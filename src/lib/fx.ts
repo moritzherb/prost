@@ -77,6 +77,12 @@ export function wakeAudio() {
   src.start();
 }
 
+/** How far this sound is off its usual pitch and level (set once per sound), so the same one twice in a row isn't a copy. */
+let drift = 1;
+const vary = () => {
+  drift = 1 + (Math.random() - 0.5) * 0.12;
+};
+
 /** One soft note: a few ms to come in (no click), then it dies away like a struck thing. */
 function tone(freq: number, start: number, duration: number, type: OscillatorType = 'sine', volume = 0.18, slideTo?: number) {
   const ac = audio();
@@ -85,10 +91,10 @@ function tone(freq: number, start: number, duration: number, type: OscillatorTyp
   const osc = ac.createOscillator();
   const gain = ac.createGain();
   osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + duration);
+  osc.frequency.setValueAtTime(freq * drift, t);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo * drift, t + duration);
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(volume, t + 0.006);
+  gain.gain.exponentialRampToValueAtTime(volume * (2 - drift), t + 0.006);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
   osc.connect(gain).connect(ac.destination);
   osc.start(t);
@@ -115,10 +121,10 @@ function noise(start: number, duration: number, freq: number, volume: number) {
   src.buffer = grainOf(ac);
   const band = ac.createBiquadFilter();
   band.type = 'bandpass';
-  band.frequency.value = freq;
+  band.frequency.value = freq * drift;
   band.Q.value = 1.2;
   const gain = ac.createGain();
-  gain.gain.setValueAtTime(volume, t);
+  gain.gain.setValueAtTime(volume * (2 - drift), t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
   src.connect(band).connect(gain).connect(ac.destination);
   src.start(t);
@@ -128,11 +134,13 @@ function noise(start: number, duration: number, freq: number, volume: number) {
 export const sfx = {
   // A card or piece set down: a papery tap with a little body under it.
   pop: () => {
+    vary();
     noise(0, 0.05, 2400, 0.22);
     tone(240, 0, 0.12, 'sine', 0.14, 150);
   },
   // An app opening: a soft breath of air rising, and two bright notes going up.
   open: () => {
+    drift = 1;
     const ac = audio();
     if (!ac) return;
     const t = ac.currentTime;
@@ -154,18 +162,29 @@ export const sfx = {
     tone(880, 0.12, 0.42, 'sine', 0.09);
   },
   // A tick, like a wheel's peg passing: tiny and dry.
-  tick: () => noise(0, 0.018, 4200, 0.12),
-  // Not this time: two soft low notes going down, not a buzzer.
-  boo: () => {
-    tone(330, 0, 0.22, 'triangle', 0.12);
-    tone(262, 0.16, 0.4, 'triangle', 0.12);
+  tick: () => {
+    vary();
+    noise(0, 0.018, 4200, 0.12);
   },
-  // A win: a bright chord struck like a bell, its notes a hair apart.
+  // Dice in a cup: a few quick knocks of wood, none quite alike.
+  roll: () => {
+    vary();
+    [0, 0.05, 0.095, 0.15, 0.205, 0.27].forEach((at, i) => noise(at, 0.03, 1800 + ((i * 677) % 1400), 0.1 + (i % 3) * 0.02));
+  },
+  // Not this time: a dull knock on the table and one soft note going down, not a buzzer.
+  boo: () => {
+    vary();
+    tone(150, 0, 0.16, 'sine', 0.2, 70);
+    noise(0, 0.04, 500, 0.16);
+    tone(220, 0.1, 0.36, 'triangle', 0.09, 185);
+  },
+  // A win: two glasses clinked. A short click, then the glass ringing on its uneven overtones.
   tada: () => {
-    [523, 659, 784, 1047].forEach((f, i) => {
-      tone(f, i * 0.035, 1.1, 'sine', 0.09);
-      tone(f * 2, i * 0.035, 0.5, 'sine', 0.025);
-    });
+    vary();
+    noise(0, 0.012, 6000, 0.12);
+    tone(2093, 0, 1.2, 'sine', 0.06);
+    tone(2093 * 2.76, 0, 0.4, 'sine', 0.032);
+    tone(2093 * 5.4, 0, 0.12, 'sine', 0.014);
   },
 };
 
