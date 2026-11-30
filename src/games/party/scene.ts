@@ -1229,8 +1229,6 @@ export class Scene {
       }
     };
     const s0 = project(c.x, c.y, SLAB)?.s ?? 40;
-    // The side nearer the camera (lower on the screen) shows its edge; railings: the far one first.
-    const sides = [BRIDGE_W, -BRIDGE_W].sort((a, b) => (edge(b, 0, SLAB)?.sy ?? 0) - (edge(a, 0, SLAB)?.sy ?? 0));
     const rail = (side: number) => {
       ctx.strokeStyle = '#5a3a1f';
       ctx.lineWidth = Math.max(1.5, s0 * 0.03);
@@ -1247,15 +1245,13 @@ export class Scene {
       line(ts.map((t) => edge(side, t, deckAt(t) + 0.2)));
       ctx.stroke();
     };
-    // Seen along its length, neither side is the far one (they stand side by side on the screen): both
-    // railings go over the deck then, or the deck would hide half of one.
-    const along = Math.abs((edge(BRIDGE_W, 0, SLAB)?.sy ?? 0) - (edge(-BRIDGE_W, 0, SLAB)?.sy ?? 0)) < s0 * 0.1;
-    if (!along) rail(sides[0]);
-    // The near edge of the deck, then the deck: planks across it.
-    const near = sides[1];
-    const top = ts.map((t) => edge(near, t, deckAt(t)));
-    const under = ts.map((t) => edge(near, t, deckAt(t) - 0.07));
-    if ([...top, ...under].every(Boolean)) {
+    // Both edges' thickness first, then the deck, then both railings, in this order whichever way the
+    // bridge is seen (choosing a near and a far side flipped as the camera went round, and the
+    // railings and the edge came and went with it).
+    for (const side of [BRIDGE_W, -BRIDGE_W]) {
+      const top = ts.map((t) => edge(side, t, deckAt(t)));
+      const under = ts.map((t) => edge(side, t, deckAt(t) - 0.07));
+      if (![...top, ...under].every(Boolean)) continue;
       ctx.beginPath();
       top.forEach((p, k) => (k ? ctx.lineTo(p!.sx, p!.sy) : ctx.moveTo(p!.sx, p!.sy)));
       for (let k = under.length - 1; k >= 0; k--) ctx.lineTo(under[k]!.sx, under[k]!.sy);
@@ -1281,8 +1277,8 @@ export class Scene {
       ctx.stroke();
     }
     ctx.stroke();
-    if (along) rail(sides[0]);
-    rail(sides[0] === BRIDGE_W ? -BRIDGE_W : BRIDGE_W);
+    rail(BRIDGE_W);
+    rail(-BRIDGE_W);
   }
 
   /** A wooden bridge from a field straight over the water to the field across it. */

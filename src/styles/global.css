@@ -13628,6 +13628,10 @@ html[data-look='pop'] .sheet-dim {
   gap: 8px;
 }
 
+.pt-pawn-choice:disabled {
+  opacity: 0.4;
+}
+
 .pt-pawn-choice {
   --chip: transparent;
   position: relative;
