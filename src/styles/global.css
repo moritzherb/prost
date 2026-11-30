@@ -2013,9 +2013,10 @@ html[data-look='pop'] .sheet-dim {
   transition-duration: 0.08s;
 }
 
+/* The chosen one: the same disc as the others, marked by a ring drawn inside it, so it neither
+   grows nor reaches out over its neighbours or the title above. */
 .avatar-choice.on {
-  background: var(--chip, var(--accent));
-  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent);
+  box-shadow: inset 0 0 0 3px var(--accent);
 }
 
 /* Someone else has it: still free to pick, just quieter. */
