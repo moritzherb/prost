@@ -157,7 +157,14 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       begin(e.touches[0].clientX, e.touches[0].clientY, e.target);
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (move(e.touches[0].clientX, e.touches[0].clientY, touchTop) && e.cancelable) e.preventDefault();
+      if (move(e.touches[0].clientX, e.touches[0].clientY, touchTop) && e.cancelable) return e.preventDefault();
+      // The keyboard up and nothing here to scroll: a drag would pan the screen over the keyboard's
+      // picture and the sheet (which stands in what shows) would follow the finger anywhere. Not
+      // from a text field (it keeps its own touch).
+      const vv = window.visualViewport;
+      const body = el.querySelector('.sheet-body');
+      const typing = (e.target as Element | null)?.closest?.('input, textarea, select');
+      if (vv && window.innerHeight - vv.height > 1 && !typing && body && body.scrollHeight <= body.clientHeight + 1 && e.cancelable) e.preventDefault();
     };
     // The mouse: from the top only (inside, a mouse selects and scrolls).
     const onPointerDown = (e: PointerEvent) => {
