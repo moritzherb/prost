@@ -747,44 +747,74 @@ export class Box3D {
     });
   }
 
+  /**
+   * A throw as a real one goes: out of the hand in one arc, over the wall (and in the square box the
+   * row of flaps), onto the felt a good way in, then three bounces, lower each time, and a roll out to
+   * its place, slowing down. One smooth path in all of it: the roll starts at the speed the flight
+   * ends with, and the die turns as fast as it travels, so it never changes its mind on the way.
+   */
   private throwDice(values: number[], seed: number) {
     const poses = this.restingPose(values, seed);
     // The die that lands further left leaves the hand further out, so their paths don't cross.
     const leftmost = poses.length > 1 && poses[1].pos.x < poses[0].pos.x ? 1 : 0;
+    const angle = this.root.rotation.y;
+    // The way towards its player (the square box's near side), in the box's own frame.
+    const near = new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, -angle);
     poses.forEach((p, i) => {
       const die = this.dice[i];
       const back = poses.length > 1 && i === leftmost ? 1 : 0;
       // From the hand, outside the box on the left, in over the wall along its own lane; into the
       // square box from in front, high over the row there.
-      const angle = this.root.rotation.y;
       const from = this.square
         ? new THREE.Vector3(p.pos.clone().applyAxisAngle(UP, angle).x * 0.4 + (back ? -1.6 : 1.6), DIE / 2 + 10, this.width / 2 + 2).applyAxisAngle(UP, -angle)
         : new THREE.Vector3(-this.width / 2 - DIE * (1 + back * 1.2), DIE / 2 + 4.2, p.pos.z + (p.rnd(i + 24) - 0.5) * 1.2);
-      // It rolls the way it goes, about as far as it travels, a little skew.
       const way = new THREE.Vector3(p.pos.x - from.x, 0, p.pos.z - from.z);
+      // How far along its way it crosses into the felt (past the wall, and the row of flaps), and how
+      // high it has to be there.
+      const cross = this.square
+        ? clamp01((from.dot(near) - this.innerW / 2) / Math.max(0.01, from.dot(near) - p.pos.dot(near)))
+        : clamp01((-this.innerW / 2 - from.x) / Math.max(0.01, p.pos.x - from.x));
+      const clear = this.square ? ROD_Y + FH + DIE : WALL_H + DIE * 0.8;
+      const rest = p.pos.y;
+      // It comes down a good way in (not on the edge), and the arc is made high enough to clear.
+      const land = Math.min(0.92, Math.max(0.62, cross + 0.12));
+      const tc = Math.min(0.95, cross / land);
+      const lift = Math.max(0.8, (clear - (from.y * (1 - tc) + rest * tc)) / (4 * tc * (1 - tc)));
+      // Flight 1 unit of time; the roll after it as long as makes its speed carry on (cubic ease-out
+      // starts at three times its average speed): so no kink where it lands.
+      const roll = (3 * (1 - land)) / land;
+      const total = 1 + roll;
+      // Three bounces, each shorter and lower, fitting in most of the roll.
+      const heights = [2, 0.8, 0.25];
+      const lens = heights.map((h) => Math.sqrt(h));
+      const scale = (0.85 * roll) / lens.reduce((a, b) => a + b, 0);
       const axis = new THREE.Vector3(way.z, 0, -way.x)
         .normalize()
         .add(new THREE.Vector3(p.rnd(i + 20) - 0.5, p.rnd(i + 21) - 0.5, p.rnd(i + 22) - 0.5).multiplyScalar(0.5))
         .normalize();
-      // How far along its way it is when it crosses the felt's near edge (the square box's row stands
-      // just beyond): the way towards its player is the root's turned +z.
-      const near = new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, -angle);
-      const d0 = from.dot(near);
-      const eEdge = this.square ? clamp01((d0 - this.innerW / 2) / Math.max(0.01, d0 - p.pos.dot(near))) : 0;
       const turns = way.length() / 1.7 + p.rnd(i + 23) * 1.5;
       const spin = new THREE.Quaternion();
       const step = (u: number) => {
-        const e = easeOut(u);
-        const left = 1 - e;
-        const bounceT = Math.min(1, u * 1.15);
-        const hop = Math.abs(Math.sin(Math.PI * 3 * bounceT)) * 2.2 * (1 - bounceT) ** 1.6;
-        // In from above at the left, three bounces lower each time, rolling out to its place.
-        const drop = (from.y - p.pos.y) * (1 - clamp01(u * 4)) ** 2;
-        // The square box: it stays up over the wall and the row of flaps until it is over the felt,
-        // and only then comes down, so it never goes through them.
-        const over = this.square ? (from.y - p.pos.y) * (1 - clamp01((e - eEdge) / Math.max(0.01, 0.5 * (1 - eEdge)))) ** 2 : drop;
-        die.position.set(from.x + (p.pos.x - from.x) * e, p.pos.y + hop + over, from.z + (p.pos.z - from.z) * e);
-        spin.setFromAxisAngle(axis, -turns * left);
+        const t = u * total;
+        let share: number;
+        let y: number;
+        if (t <= 1) {
+          share = land * t;
+          y = from.y * (1 - t) + rest * t + 4 * lift * t * (1 - t);
+        } else {
+          const r = (t - 1) / roll;
+          share = land + (1 - land) * easeOut(r);
+          y = rest;
+          let at = 0;
+          for (let k = 0; k < heights.length; k++) {
+            const len = lens[k] * scale;
+            const sigma = ((t - 1) - at) / len;
+            if (sigma >= 0 && sigma < 1) y = rest + heights[k] * 4 * sigma * (1 - sigma);
+            at += len;
+          }
+        }
+        die.position.set(from.x + (p.pos.x - from.x) * share, y, from.z + (p.pos.z - from.z) * share);
+        spin.setFromAxisAngle(axis, -turns * (1 - share));
         die.quaternion.copy(p.quat).premultiply(spin);
       };
       // Into the hand at once: the dice of the last throw don't linger where they lay.
