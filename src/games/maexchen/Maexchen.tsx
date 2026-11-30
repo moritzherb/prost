@@ -97,7 +97,7 @@ function MaexchenTable({
     setLifted(false);
     setShaking(true);
     buzz([20, 40, 20, 40, 20, 40, 30]);
-    [0, 110, 230, 340, 450].forEach((d) => window.setTimeout(() => sfx.tick(), d));
+    sfx.roll();
     timer.current = window.setTimeout(() => {
       setShaking(false);
       setR(shake(base));
