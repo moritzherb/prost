@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
@@ -118,6 +118,8 @@ function MaexchenTable({
   const lookUp = () => setLifted(false);
 
   const allowed = allowedAfter(claim?.value ?? null);
+  // What is really under the cup, as far as the player knows (nothing after a blind shake).
+  const realValue = r.peeked && !r.blind ? valueOf(r.dice) : null;
 
   const doAnnounce = () => {
     if (choice == null) return;
@@ -183,7 +185,7 @@ function MaexchenTable({
           </span>
         </div>
         <div className="mx-claim" aria-live="polite">
-          <span className="mx-claim-label">{claim ? (r.phase === 'pass' || r.phase === 'reveal' ? t('{name} says', { name: players[claim.by].name }) : t('To beat')) : t('New round')}</span>
+          <span className="mx-claim-label">{claim ? (r.phase === 'pass' || r.phase === 'reveal' ? t(claim.blind && r.phase === 'pass' ? '{name} says (blind)' : '{name} says', { name: players[claim.by].name }) : t('To beat')) : t('New round')}</span>
           {claim ? <ValueText v={claim.value} /> : <span className="mx-claim-any">{t('Anything')}</span>}
         </div>
       </div>
@@ -201,6 +203,7 @@ function MaexchenTable({
             </span>
             <span className="mx-handoff-text">{t('Hand the phone to {name}', { name: who.name })}</span>
             <span className="mx-handoff-sub">{mustLift ? t('Mäxchen: you have to lift the cup') : t('believe it or lift the cup?')}</span>
+            {claim?.blind && <span className="mx-handoff-blind">{t('{name} shook it blind and never looked', { name: players[claim.by].name })}</span>}
           </span>
         )}
         <div className={`mx-rig${shaking ? ' shaking' : ''}`}>
@@ -298,28 +301,49 @@ function MaexchenTable({
       </div>
 
       <Sheet open={picking} onClose={() => setPicking(false)} title={t('What do you announce?')} closeLabel={t('Cancel')}>
+        <div className="mx-sheet-info">
+          {claim && (
+            <span className="mx-info">
+              <span className="mx-info-label">{t('To beat')}</span>
+              <span className="mx-info-val">{claim.value === MAEXCHEN ? t('Mäxchen') : claim.value}</span>
+            </span>
+          )}
+          <span className="mx-info under">
+            <span className="mx-info-label">{t('Under your cup')}</span>
+            <span className="mx-info-val">{realValue ?? '?'}</span>
+          </span>
+        </div>
         <div className="mx-values">
-          {VALUES.map((v) => {
-            const ok = allowed.includes(v);
-            return (
-              <button
-                key={v}
-                type="button"
-                className={`mx-value${choice === v ? ' on' : ''}${v === MAEXCHEN ? ' max' : isDouble(v) ? ' double' : ''}`}
-                disabled={!ok}
-                aria-pressed={choice === v}
-                aria-label={label(v)}
-                onClick={() => {
-                  sfx.tick();
-                  buzz(6);
-                  setChoice(v);
-                }}
-              >
-                <span className="mx-value-num">{v}</span>
-                {v === MAEXCHEN ? <span className="mx-value-name">{t('Mäxchen')}</span> : isDouble(v) && <span className="mx-value-tag">{t('Double')}</span>}
-              </button>
-            );
-          })}
+          {[
+            { cap: t('Numbers'), vs: VALUES.slice(0, 14) },
+            { cap: t('Doubles'), vs: VALUES.slice(14, 20) },
+            { cap: null, vs: VALUES.slice(20) },
+          ].map(({ cap, vs }, g) => (
+            <Fragment key={g}>
+              {cap && <span className="mx-values-cap">{cap}</span>}
+              {vs.map((v) => {
+                const ok = allowed.includes(v);
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    className={`mx-value${choice === v ? ' on' : ''}${v === MAEXCHEN ? ' max' : isDouble(v) ? ' double' : ''}${v === realValue ? ' real' : ''}`}
+                    disabled={!ok}
+                    aria-pressed={choice === v}
+                    aria-label={label(v)}
+                    onClick={() => {
+                      sfx.tick();
+                      buzz(6);
+                      setChoice(v);
+                    }}
+                  >
+                    <span className="mx-value-num">{v}</span>
+                    {v === MAEXCHEN ? <span className="mx-value-name">{t('Mäxchen')}</span> : isDouble(v) && <span className="mx-value-tag">{t('Double')}</span>}
+                  </button>
+                );
+              })}
+            </Fragment>
+          ))}
         </div>
         {!known && <p className="fine-print">{t('Low to high: 31 … 65, then the doubles, then the Mäxchen (21).')}</p>}
         <BigButton size="xl" onClick={doAnnounce} disabled={choice == null}>
@@ -393,7 +417,7 @@ function Die({ n }: { n: number }) {
   );
 }
 
-/** The beer mat under the cup, lying on the table at an angle, with its edge showing. */
+/** The round beer mat under the cup, lying on the table at an angle, with its edge showing. */
 function Coaster() {
   return (
     <span className="mx-coaster" aria-hidden>
@@ -403,37 +427,44 @@ function Coaster() {
           <span key={i} className="mx-mat-layer edge" style={{ '--i': i } as CSSProperties} />
         ))}
         {/* The print: drawn here (no picture to load, so the mat is there with the cup), and no
-            brewery's: a plain pub mat of our own. */}
+            brewery's: a Heuriger mat of our own. */}
         <svg className="mx-mat-layer" viewBox="0 0 100 100">
           <defs>
             <radialGradient id="mx-mat-paper" cx="0.35" cy="0.3" r="0.9">
-              <stop offset="0" stopColor="#f7f1df" />
-              <stop offset="1" stopColor="#e6dcc0" />
+              <stop offset="0" stopColor="#f8f2e1" />
+              <stop offset="1" stopColor="#e8dec2" />
+            </radialGradient>
+            <radialGradient id="mx-grape" cx="0.35" cy="0.3" r="0.8">
+              <stop offset="0" stopColor="#a8508f" />
+              <stop offset="1" stopColor="#5a1f4d" />
             </radialGradient>
           </defs>
-          <rect width="100" height="100" rx="6.6" fill="url(#mx-mat-paper)" />
-          <rect x="4" y="4" width="92" height="92" rx="4" fill="none" stroke="#1f3f8f" strokeWidth="0.8" />
-          {/* Two hop cones and a bar between them, where a crest would be. */}
-          <g fill="#c9a23a" stroke="#8a6a1c" strokeWidth="0.4">
-            <ellipse cx="38" cy="17" rx="3.4" ry="4.6" />
-            <ellipse cx="62" cy="17" rx="3.4" ry="4.6" />
-            <rect x="43" y="16" width="14" height="2" rx="1" />
+          <circle cx="50" cy="50" r="50" fill="url(#mx-mat-paper)" />
+          {/* A Heuriger's round mat: a red band, a green one, and a bunch of grapes on a vine leaf, no words. */}
+          <circle cx="50" cy="50" r="46.6" fill="none" stroke="#c0282d" strokeWidth="5.6" />
+          <circle cx="50" cy="50" r="46.6" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeDasharray="0.1 4.6" opacity="0.9" />
+          <circle cx="50" cy="50" r="41" fill="none" stroke="#2f6b3a" strokeWidth="1.2" />
+          <circle cx="50" cy="50" r="38.6" fill="none" stroke="#c9a23a" strokeWidth="0.7" strokeDasharray="1.6 2.2" />
+          <path
+            d="M50 17c-4 0-6 4-6 7-4-3-9-1-8 4 1 3 4 3 5 4-4 1-7 5-4 9 3 3 8 0 10-1l3 6 3-6c2 1 7 4 10 1 3-4 0-8-4-9 1-1 4-1 5-4 1-5-4-7-8-4 0-3-2-7-6-7z"
+            fill="#3f8a43"
+            stroke="#2a5f2e"
+            strokeWidth="0.6"
+          />
+          <path d="M50 24v22M50 33l-6-4M50 33l6-4M50 41l-7-3M50 41l7-3" fill="none" stroke="#2a5f2e" strokeWidth="0.7" strokeLinecap="round" />
+          <g fill="url(#mx-grape)" stroke="#4a1740" strokeWidth="0.5">
+            {[
+              [39.5, 52.5], [45.5, 52.5], [51.5, 52.5], [57.5, 52.5],
+              [42.5, 58.5], [48.5, 58.5], [54.5, 58.5],
+              [45.5, 64.5], [51.5, 64.5],
+              [48.5, 70.5],
+            ].map(([x, y]) => (
+              <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" />
+            ))}
           </g>
-          {/* The best throw, two and one, where a brewery's name would be: no words, nothing to translate. */}
-          <g transform="rotate(-8 50 48)">
-            <rect x="24" y="32" width="24" height="24" rx="4.5" fill="#fbf7ea" stroke="#1f3f8f" strokeWidth="1.2" />
-            <rect x="52" y="36" width="24" height="24" rx="4.5" fill="#fbf7ea" stroke="#1f3f8f" strokeWidth="1.2" transform="rotate(14 64 48)" />
-            <g fill="#a3302a">
-              <circle cx="30.5" cy="38.5" r="2.6" />
-              <circle cx="41.5" cy="49.5" r="2.6" />
-              <circle cx="64" cy="48" r="2.8" transform="rotate(14 64 48)" />
-            </g>
-          </g>
-          <rect x="22" y="70" width="56" height="0.6" fill="#c9a23a" />
-          <path d="M0 84h100v9.4a6.6 6.6 0 0 1-6.6 6.6H6.6A6.6 6.6 0 0 1 0 93.4z" fill="#1f3f8f" />
-          <g fill="#e8c66a">
-            {[34, 42, 50, 58, 66].map((x) => (
-              <circle key={x} cx={x} cy="92.4" r="1.3" />
+          <g fill="#fff" opacity="0.55">
+            {[[38.6, 51.4], [44.6, 51.4], [50.6, 51.4], [56.6, 51.4], [41.6, 57.4], [47.6, 57.4], [53.6, 57.4]].map(([x, y]) => (
+              <circle key={`${x}-${y}`} cx={x} cy={y} r="0.8" />
             ))}
           </g>
         </svg>

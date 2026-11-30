@@ -39,8 +39,8 @@ export interface Round {
   /** Whose turn it is (index into the players). */
   turn: number;
   dice: Dice;
-  /** What the player before announced (what has to be beaten), null at the start of a round. */
-  claim: { by: number; value: Value } | null;
+  /** What the player before announced (what has to be beaten), null at the start of a round; `blind`: they shook once more blind before announcing it. */
+  claim: { by: number; value: Value; blind: boolean } | null;
   phase: 'shake' | 'look' | 'pass' | 'reveal';
   /** Looked under the cup this turn. */
   peeked: boolean;
@@ -75,7 +75,7 @@ export function peek(r: Round): Round {
 /** Announce a value (higher than the last one) and pass the cup on. */
 export function announce(r: Round, value: Value): Round {
   if (r.phase !== 'look' || (r.claim && !beats(value, r.claim.value))) return r;
-  return { ...r, claim: { by: r.turn, value }, phase: 'pass' };
+  return { ...r, claim: { by: r.turn, value, blind: r.blind }, phase: 'pass' };
 }
 
 /** The next player believes it: their turn to shake (not after a Mäxchen: that has to be lifted). */
