@@ -1234,7 +1234,7 @@ export class Scene {
     const rail = (side: number) => {
       ctx.strokeStyle = '#5a3a1f';
       ctx.lineWidth = Math.max(1.5, s0 * 0.03);
-      for (const t of [-0.5, -0.25, 0, 0.25, 0.5]) {
+      for (const t of [-BRIDGE_L, -0.28, 0, 0.28, BRIDGE_L]) {
         const a = edge(side, t, deckAt(t));
         const b = edge(side, t, deckAt(t) + 0.2);
         if (!a || !b) continue;
@@ -1244,10 +1244,13 @@ export class Scene {
         ctx.stroke();
       }
       ctx.lineWidth = Math.max(2, s0 * 0.04);
-      line(ts.filter((t) => Math.abs(t) <= 0.52).map((t) => edge(side, t, deckAt(t) + 0.2)));
+      line(ts.map((t) => edge(side, t, deckAt(t) + 0.2)));
       ctx.stroke();
     };
-    rail(sides[0]);
+    // Seen along its length, neither side is the far one (they stand side by side on the screen): both
+    // railings go over the deck then, or the deck would hide half of one.
+    const along = Math.abs((edge(BRIDGE_W, 0, SLAB)?.sy ?? 0) - (edge(-BRIDGE_W, 0, SLAB)?.sy ?? 0)) < s0 * 0.1;
+    if (!along) rail(sides[0]);
     // The near edge of the deck, then the deck: planks across it.
     const near = sides[1];
     const top = ts.map((t) => edge(near, t, deckAt(t)));
@@ -1278,6 +1281,7 @@ export class Scene {
       ctx.stroke();
     }
     ctx.stroke();
+    if (along) rail(sides[0]);
     rail(sides[0] === BRIDGE_W ? -BRIDGE_W : BRIDGE_W);
   }
 
