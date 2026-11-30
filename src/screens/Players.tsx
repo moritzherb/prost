@@ -191,6 +191,20 @@ export default function Players({ next }: { next: string | null }) {
         onClose={() => setPicking(null)}
         title={picking ? t('Pick a colour for {name}', { name: picking.name }) : ''}
         closeLabel={t('Cancel')}
+        action={
+          <BigButton
+            disabled={!picking || chosen == null || chosen === picking.color}
+            onClick={() => {
+              if (!picking || chosen == null) return;
+              sfx.pop();
+              buzz();
+              updatePlayer(picking.id, { color: chosen });
+              setPicking(null);
+            }}
+          >
+            {t('Choose')}
+          </BigButton>
+        }
       >
         <div className="avatar-grid" role="radiogroup" aria-label={t('Colour')}>
           {PLAYER_COLORS.map((c) => {
@@ -217,18 +231,6 @@ export default function Players({ next }: { next: string | null }) {
             );
           })}
         </div>
-        <BigButton
-          disabled={!picking || chosen == null || chosen === picking.color}
-          onClick={() => {
-            if (!picking || chosen == null) return;
-            sfx.pop();
-            buzz();
-            updatePlayer(picking.id, { color: chosen });
-            setPicking(null);
-          }}
-        >
-          {t('Choose')}
-        </BigButton>
       </Sheet>
 
       <div className="sticky-action">

@@ -11,6 +11,8 @@ interface Props {
   closeLabel?: string;
   /** Always as tall as it may be (a list to search through: it doesn't shrink with fewer matches). */
   tall?: boolean;
+  /** A main button above the close one, always in reach (a choice to confirm). */
+  action?: ReactNode;
 }
 
 /** How long a sheet takes to go back down (a fifth quicker than it comes up; ms, as in global.css:
@@ -24,7 +26,7 @@ const FLICK = 0.5;
 /** Bottom sheet with one big close button. Tapping outside also closes it, and so does pulling it
  *  down (as the grabber on top says). It slides back down the way it came when it closes, its
  *  dimmed backdrop (and the strip under the clock) with it. */
-export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall }: Props) {
+export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall, action }: Props) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -33,8 +35,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const dimmer = useRef<HTMLDivElement>(null);
   // Still on screen while it goes (then gone), what it showed kept as it was.
   const [shown, setShown] = useState(open);
-  const last = useRef({ title, children, closeLabel });
-  if (open) last.current = { title, children, closeLabel };
+  const last = useRef({ title, children, closeLabel, action });
+  if (open) last.current = { title, children, closeLabel, action };
   useEffect(() => {
     if (open) return setShown(true);
     const id = window.setTimeout(() => setShown(false), OUT);
@@ -238,6 +240,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
         <div className="sheet-body">{view.children}</div>
         {/* Always in reach: at the bottom, still while the text scrolls. */}
         <div className="sheet-foot">
+          {view.action}
           <BigButton variant="light" onClick={leaving ? undefined : onClose}>
             {view.closeLabel}
           </BigButton>

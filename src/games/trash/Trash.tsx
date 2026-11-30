@@ -547,7 +547,18 @@ function ghostFly(el: HTMLElement, [from, to]: [string, string], timing: Keyfram
   // Turned like the middle it stands for ('none' can't be combined with a turn: just the turn then).
   const turned = (tf: string) => (tf === 'none' ? 'rotate(180deg)' : `${tf} rotate(180deg)`);
   const a = ghost.animate([{ transform: turned(from) }, { transform: turned(to) }], timing);
+  // The card's own place can still shift by a pixel or two while the copy is on its way (the line of
+  // text beside it settling): the copy follows it, so it lands exactly where the card is and the card
+  // taking over never jumps.
+  let follow = requestAnimationFrame(function track() {
+    if (!el.isConnected) return;
+    const q = el.getBoundingClientRect();
+    ghost.style.left = `${q.left}px`;
+    ghost.style.top = `${q.top}px`;
+    follow = requestAnimationFrame(track);
+  });
   a.onfinish = a.oncancel = () => {
+    cancelAnimationFrame(follow);
     if (done) {
       // The card leaves with the move: it stays hidden, and the copy stays where it landed until the
       // move is drawn (showing the card back at its old place for a frame made it twitch).
@@ -555,8 +566,9 @@ function ghostFly(el: HTMLElement, [from, to]: [string, string], timing: Keyfram
       requestAnimationFrame(() => requestAnimationFrame(() => ghost.remove()));
       return;
     }
-    ghost.remove();
+    // The card first, the copy a moment later (both in the same place): never a frame with neither.
     el.style.visibility = '';
+    requestAnimationFrame(() => requestAnimationFrame(() => ghost.remove()));
   };
 }
 
