@@ -28,11 +28,11 @@ describe('maexchen', () => {
     expect(allowedAfter(null)).toHaveLength(21);
     expect(allowedAfter(65)[0]).toBe(11);
     expect(allowedAfter(MAEXCHEN)).toEqual([]);
-    let r: Round = { ...shake(newRound(0), seq(5, 4)), claim: { by: 2, value: 61 } };
+    let r: Round = { ...shake(newRound(0), seq(5, 4)), claim: { by: 2, value: 61, blind: false } };
     expect(announce(r, 54)).toBe(r);
     r = announce(r, 62);
     expect(r.phase).toBe('pass');
-    expect(r.claim).toEqual({ by: 0, value: 62 });
+    expect(r.claim).toEqual({ by: 0, value: 62, blind: false });
   });
 
   it('one blind shake after looking, then no more looking', () => {
@@ -45,6 +45,12 @@ describe('maexchen', () => {
     expect(r.dice).toEqual([6, 6]);
     expect(shake(r)).toBe(r); // only once
     expect(peek(r)).toBe(r); // no looking after that
+  });
+
+  it('a claim remembers whether the cup was shaken blind before it', () => {
+    const looked = peek(shake(newRound(0), seq(3, 1)));
+    expect(announce(looked, 42).claim?.blind).toBe(false);
+    expect(announce(shake(looked, seq(6, 6)), 42).claim?.blind).toBe(true);
   });
 
   it('lifting the cup: a true claim makes the lifter drink, a lie the liar', () => {
