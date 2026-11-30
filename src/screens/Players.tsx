@@ -9,6 +9,7 @@ import { unfill } from '../lib/noAutofill';
 import { navigate, paths } from '../lib/router';
 import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
+import { GameGlyph } from '../home/AppIcon';
 import { loadPeople } from '../lib/people';
 import { crewKey, loadCrewStats, loadStats, summary } from '../lib/stats';
 import { useProfile } from '../net/profile';
@@ -298,7 +299,12 @@ function PlayerName({
         stats.total > 0 && (
           <span className="player-stats">
             {stats.total === 1 ? t('1 game played') : t('{n} games played', { n: stats.total })}
-            {fav && ` · ${fav.emoji} ${t(fav.name)}`}
+            {fav && (
+              <>
+                {' · '}
+                <GameGlyph game={fav} /> {t(fav.name)}
+              </>
+            )}
           </span>
         )
       )}
