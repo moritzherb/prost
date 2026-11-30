@@ -113,6 +113,9 @@ interface Match {
   phase: 'turn' | 'handover' | 'round' | 'over';
 }
 
+/** The four sides of the square box: blue, green, red, yellow. */
+const SIDE_COLORS = ['#4f8bff', '#37c978', '#ff5a4e', '#ffc83d'];
+
 const ROLL_MS = THROW_MS + 60;
 /** A flap falling into the box, and the next one after it (ms). */
 const FALL_MS = 640;
@@ -472,6 +475,9 @@ function Play({ m, setM, players, byId, known, onSetup }: PlayProps) {
   // round, a lap more each round; the felt turns back so its writing stays upright.
   const square = squareFor(setup, players.length);
   const sideOf = (i: number) => (players.length === 2 ? i * 2 : i);
+  // Each side its own colour, the same four every time (blue, green, red, yellow), not whatever the
+  // players picked, which could be the same blue three times.
+  const sideColor = (i: number) => SIDE_COLORS[sideOf(i)];
   const seat = players.findIndex((p) => p.id === m.order[m.turn]);
   const turnAngle = -(90 * sideOf(seat) + 360 * (m.round - 1));
   // The same for the box in 3D: each side's colour and flaps, a lap more each round.
@@ -479,7 +485,7 @@ function Play({ m, setM, players, byId, known, onSetup }: PlayProps) {
     sides: [0, 1, 2, 3].map((side) => {
       const i = players.findIndex((_, k) => sideOf(k) === side);
       if (i < 0) return null;
-      return { color: players[i].color, open: i === seat ? box.open : (m.rows[players[i].id] ?? flaps(9)) };
+      return { color: sideColor(i), open: i === seat ? box.open : (m.rows[players[i].id] ?? flaps(9)) };
     }),
     live: sideOf(seat),
     turn: sideOf(seat) + 4 * (m.round - 1),
@@ -491,7 +497,7 @@ function Play({ m, setM, players, byId, known, onSetup }: PlayProps) {
           const live = i === seat && m.phase === 'turn';
           const open = i === seat ? box.open : (m.rows[p.id] ?? flaps(9));
           return (
-            <div key={p.id} className={`nf-side-row${i === seat ? ' on' : ''}`} style={{ '--side': `${sideOf(i) * 90}deg`, '--p': p.color } as CSSProperties}>
+            <div key={p.id} className={`nf-side-row${i === seat ? ' on' : ''}`} style={{ '--side': `${sideOf(i) * 90}deg`, '--p': sideColor(i) } as CSSProperties}>
               <span className="nf-side-name">{p.name}</span>
               <div className="nf-flaps">{flaps(9).map((n) => flap(n, open, live))}</div>
             </div>
@@ -521,7 +527,7 @@ function Play({ m, setM, players, byId, known, onSetup }: PlayProps) {
         {m.order.map((id, i) => {
           const p = byId(id);
           return (
-            <div key={id} className={`nf-chip${i === m.turn ? ' on' : ''}${scores[id] != null ? ' done' : ''}`} style={{ '--p': p.color } as CSSProperties}>
+            <div key={id} className={`nf-chip${i === m.turn ? ' on' : ''}${scores[id] != null ? ' done' : ''}`} style={{ '--p': square ? sideColor(players.findIndex((q) => q.id === id)) : p.color } as CSSProperties}>
               <span className="bd-avatar xs" style={{ background: p.color }}>
                 <Avatar name={p.name} color={p.color} photo={p.photo} />
               </span>
