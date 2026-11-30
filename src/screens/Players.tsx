@@ -9,6 +9,7 @@ import { unfill } from '../lib/noAutofill';
 import { navigate, paths } from '../lib/router';
 import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
+import { GameGlyph } from '../home/AppIcon';
 import { loadPeople } from '../lib/people';
 import { crewKey, loadCrewStats, loadStats, summary } from '../lib/stats';
 import { useProfile } from '../net/profile';
@@ -32,6 +33,8 @@ export default function Players({ next }: { next: string | null }) {
   const statsOf = (p: Player) => summary(p.personId === profile.clientId ? stats.mine : (stats.crew[crewKey(p)]?.played ?? {}));
   // The player whose avatar is being picked (the sheet with all avatars).
   const [picking, setPicking] = useState<Player | null>(null);
+  // The colour marked in the picker: only taken once it is confirmed.
+  const [chosen, setChosen] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [armClear, setArmClear] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -139,6 +142,7 @@ export default function Players({ next }: { next: string | null }) {
                   sfx.pop();
                   buzz();
                   setPicking(p);
+                  setChosen(p.color);
                 }}
               >
                 <Avatar name={p.name} color={p.color} photo={p.photo} />
@@ -190,9 +194,9 @@ export default function Players({ next }: { next: string | null }) {
       >
         <div className="avatar-grid" role="radiogroup" aria-label={t('Colour')}>
           {PLAYER_COLORS.map((c) => {
-            const mine = c === picking?.color;
+            const mine = c === chosen;
             // Someone else has it already (still free to pick: it's just a hint).
-            const used = !mine && players.some((o) => o.color === c);
+            const used = !mine && players.some((o) => o.id !== picking?.id && o.color === c);
             return (
               <button
                 key={c}
@@ -203,11 +207,9 @@ export default function Players({ next }: { next: string | null }) {
                 className={`avatar-choice${mine ? ' on' : ''}${used ? ' used' : ''}`}
                 style={{ '--chip': c } as CSSProperties}
                 onClick={() => {
-                  if (!picking) return;
-                  sfx.pop();
-                  buzz();
-                  updatePlayer(picking.id, { color: c });
-                  setPicking(null);
+                  sfx.tick();
+                  buzz(6);
+                  setChosen(c);
                 }}
               >
                 {picking && <Avatar name={picking.name} color={c} />}
@@ -215,6 +217,18 @@ export default function Players({ next }: { next: string | null }) {
             );
           })}
         </div>
+        <BigButton
+          disabled={!picking || chosen == null || chosen === picking.color}
+          onClick={() => {
+            if (!picking || chosen == null) return;
+            sfx.pop();
+            buzz();
+            updatePlayer(picking.id, { color: chosen });
+            setPicking(null);
+          }}
+        >
+          {t('Choose')}
+        </BigButton>
       </Sheet>
 
       <div className="sticky-action">
@@ -298,7 +312,12 @@ function PlayerName({
         stats.total > 0 && (
           <span className="player-stats">
             {stats.total === 1 ? t('1 game played') : t('{n} games played', { n: stats.total })}
-            {fav && ` · ${fav.emoji} ${t(fav.name)}`}
+            {fav && (
+              <>
+                {' · '}
+                <GameGlyph game={fav} /> {t(fav.name)}
+              </>
+            )}
           </span>
         )
       )}

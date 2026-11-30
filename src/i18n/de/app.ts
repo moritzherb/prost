@@ -34,6 +34,7 @@ const app: Record<string, string> = {
   'All games': 'Alle Spiele',
   'Change colour of {name}': 'Farbe von {name} ändern',
   'Pick a colour for {name}': 'Farbe für {name}',
+  Choose: 'Wählen',
   'Rename {name}': '{name} umbenennen',
   'Picking your game…': 'Euer Spiel wird ausgewählt…',
 

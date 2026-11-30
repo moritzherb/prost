@@ -766,6 +766,11 @@ export class Box3D {
         .normalize()
         .add(new THREE.Vector3(p.rnd(i + 20) - 0.5, p.rnd(i + 21) - 0.5, p.rnd(i + 22) - 0.5).multiplyScalar(0.5))
         .normalize();
+      // How far along its way it is when it crosses the felt's near edge (the square box's row stands
+      // just beyond): the way towards its player is the root's turned +z.
+      const near = new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, -angle);
+      const d0 = from.dot(near);
+      const eEdge = this.square ? clamp01((d0 - this.innerW / 2) / Math.max(0.01, d0 - p.pos.dot(near))) : 0;
       const turns = way.length() / 1.7 + p.rnd(i + 23) * 1.5;
       const spin = new THREE.Quaternion();
       const step = (u: number) => {
@@ -775,7 +780,10 @@ export class Box3D {
         const hop = Math.abs(Math.sin(Math.PI * 3 * bounceT)) * 2.2 * (1 - bounceT) ** 1.6;
         // In from above at the left, three bounces lower each time, rolling out to its place.
         const drop = (from.y - p.pos.y) * (1 - clamp01(u * 4)) ** 2;
-        die.position.set(from.x + (p.pos.x - from.x) * e, p.pos.y + hop + drop, from.z + (p.pos.z - from.z) * e);
+        // The square box: it stays up over the wall and the row of flaps until it is over the felt,
+        // and only then comes down, so it never goes through them.
+        const over = this.square ? (from.y - p.pos.y) * (1 - clamp01((e - eEdge) / Math.max(0.01, 0.5 * (1 - eEdge)))) ** 2 : drop;
+        die.position.set(from.x + (p.pos.x - from.x) * e, p.pos.y + hop + over, from.z + (p.pos.z - from.z) * e);
         spin.setFromAxisAngle(axis, -turns * left);
         die.quaternion.copy(p.quat).premultiply(spin);
       };

@@ -1996,6 +1996,7 @@ html[data-look='pop'] .sheet-dim {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
+  margin-bottom: 16px;
 }
 
 .avatar-choice {
