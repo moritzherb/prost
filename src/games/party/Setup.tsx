@@ -37,6 +37,8 @@ interface Props {
 /** Before the game: which board, and everyone's pawn. */
 export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, onEdit, drafts, onDraft, onShared, onStart }: Props) {
   const [picking, setPicking] = useState<Player | null>(null);
+  // The pawn marked in the picker: only taken once it is confirmed.
+  const [chosen, setChosen] = useState<PawnDef | null>(null);
   const [sharing, setSharing] = useState<Board | null>(null);
   const [fetching, setFetching] = useState(false);
   // Sharing a board and loading one by its code: one link, then the two (seldom needed).
@@ -154,7 +156,11 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         <h3 className="section-title">{t('Pawns')}</h3>
         <div className="pt-pawn-rows">
           {players.map((p) => (
-            <button key={p.id} type="button" className="pt-pawn-row" aria-label={`${p.name}: ${t(pawns[p.id].name)}`} onClick={() => setPicking(p)}>
+            <button key={p.id} type="button" className="pt-pawn-row" aria-label={`${p.name}: ${t(pawns[p.id].name)}`} onClick={() => {
+                setPicking(p);
+                setChosen(pawns[p.id]);
+              }}
+            >
               <span className="bd-avatar sm" style={{ background: p.color }}>
                 <Avatar name={p.name} color={p.color} photo={p.photo} />
               </span>
@@ -174,7 +180,14 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         </BigButton>
       </div>
 
-      <Sheet open={!!picking} onClose={() => setPicking(null)} title={picking ? t('{name}’s pawn', { name: picking.name }) : ''} closeLabel={t('Cancel')}>
+      <Sheet open={!!picking} onClose={() => setPicking(null)} title={picking ? t('{name}’s pawn', { name: picking.name }) : ''}
+        closeLabel={t('Cancel')}
+        action={
+          <BigButton disabled={!picking || !chosen || chosen.id === pawns[picking.id]?.id} onClick={() => picking && chosen && pick(picking, chosen)}>
+            {t('Choose')}
+          </BigButton>
+        }
+      >
         <div className="pt-pawn-grid">
           {PAWNS.map((def) => {
             const owner = players.find((q) => pawns[q.id]?.id === def.id);
@@ -182,9 +195,9 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
               <button
                 key={def.id}
                 type="button"
-                className={`pt-pawn-choice${picking && pawns[picking.id]?.id === def.id ? ' on' : ''}`}
+                className={`pt-pawn-choice${chosen?.id === def.id ? ' on' : ''}`}
                 style={owner ? ({ '--chip': owner.color } as CSSProperties) : undefined}
-                onClick={() => picking && pick(picking, def)}
+                onClick={() => setChosen(def)}
               >
                 <PawnIcon pawn={def} size={56} />
                 <span className="pt-pawn-choice-name">{t(def.name)}</span>
