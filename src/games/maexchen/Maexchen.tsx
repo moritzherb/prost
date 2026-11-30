@@ -184,10 +184,11 @@ function MaexchenTable({
             </span>
           </span>
         </div>
-        <div className="mx-claim" aria-live="polite">
+        {/* Once the cup is lifted the table says what was announced, so the corner doesn't. */}
+        {!(r.phase === 'reveal' && r.verdict) && <div className="mx-claim" aria-live="polite">
           <span className="mx-claim-label">{claim ? (r.phase === 'pass' || r.phase === 'reveal' ? t(claim.blind && r.phase === 'pass' ? '{name} says (blind)' : '{name} says', { name: players[claim.by].name }) : t('To beat')) : t('New round')}</span>
           {claim ? <ValueText v={claim.value} /> : <span className="mx-claim-any">{t('Anything')}</span>}
-        </div>
+        </div>}
       </div>
 
       <div className={`mx-table${open && r.verdict ? (r.verdict.truth ? ' wrong' : ' right') : ''}`}>

@@ -4801,6 +4801,11 @@ html[data-look='pop'] .sheet-dim {
   min-width: 0;
 }
 
+/* The round is lost: just who, in the middle. */
+.mx-status.verdict {
+  justify-content: center;
+}
+
 /* What has to be beaten (or what was just announced), top right. */
 .mx-claim {
   flex: none;
@@ -5171,6 +5176,8 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .mx-stamp {
+  /* The tilted stamp's corners reach down: room under it, so it never touches the line below. */
+  margin-bottom: 14px;
   padding: 6px 18px 4px;
   border: 5px solid currentColor;
   border-radius: 12px;
@@ -5249,6 +5256,11 @@ html[data-look='pop'] .sheet-dim {
 
 .mx-compare .mx-claim-tag {
   color: rgba(42, 26, 14, 0.7);
+}
+
+/* Two cells side by side: the longest value (Mäxchen) mustn't push them to the table's edges. */
+.mx-compare .mx-claim-value {
+  font-size: 1.7rem;
 }
 
 @keyframes mx-stamp {
