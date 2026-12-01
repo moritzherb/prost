@@ -136,7 +136,8 @@ export default function Paywall() {
 
   useEffect(() => {
     if (!open || !isNative) return;
-    setState(storeProducts === undefined ? 'loading' : 'idle');
+    // A purchase still running stays busy (no second Buy while the store answers).
+    setState((s) => (s === 'busy' ? s : storeProducts === undefined ? 'loading' : 'idle'));
     const stop = onNative((msg) => {
       if (msg.type === 'products') {
         setProducts(productsFrom(msg.items));

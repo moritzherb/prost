@@ -94,7 +94,14 @@ function Shell() {
   const refreshRef = useRef(refreshOwned);
   refreshRef.current = refreshOwned;
   const store = useRef<Purchases | null>(null);
-  store.current ??= revenueCatKey ? revenueCat(revenueCatKey, () => void refreshRef.current()) : notConfigured;
+  if (!store.current) {
+    try {
+      store.current = revenueCatKey ? revenueCat(revenueCatKey, () => void refreshRef.current()) : notConfigured;
+    } catch {
+      // The SDK refused to start (bad key, broken install): sell nothing rather than crash the app.
+      store.current = notConfigured;
+    }
+  }
   const purchases = store.current;
   // A buy or restore waits for a logIn still running, so it lands on the right user.
   const identified = useRef<Promise<unknown>>(Promise.resolve());

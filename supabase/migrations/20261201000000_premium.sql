@@ -65,10 +65,16 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if p_user is null or jsonb_typeof(p_rows) <> 'array' then raise exception 'bad entitlements' using errcode = '22023'; end if;
+  -- Anything but a list (null included) is refused, so a bad call never wipes a user.
+  if p_user is null or coalesce(jsonb_typeof(p_rows), '') <> 'array' then raise exception 'bad entitlements' using errcode = '22023'; end if;
+  -- One sync per user at a time (two webhooks at once): the later one replaces, never interleaves.
+  perform pg_advisory_xact_lock(hashtextextended(p_user::text, 0));
   delete from public.entitlements where user_id = p_user;
+  -- The same entitlement twice (two store products): the longer one counts, null (never ends) longest.
   insert into public.entitlements (user_id, entitlement, expires_at)
-  select p_user, r ->> 'id', (r ->> 'expires_at')::timestamptz from jsonb_array_elements(p_rows) r;
+  select p_user, r ->> 'id', case when bool_or(r ->> 'expires_at' is null) then null else max((r ->> 'expires_at')::timestamptz) end
+  from jsonb_array_elements(p_rows) r
+  group by r ->> 'id';
 end;
 $$;
 revoke all on function public.set_entitlements(uuid, jsonb) from public, anon, authenticated;

@@ -11,6 +11,9 @@ const sql = (name: string) => readFileSync(new URL(`../migrations/${name}`, impo
 const ALICE = '11111111-1111-4111-8111-111111111111';
 const BOB = '22222222-2222-4222-8222-222222222222';
 let db: PGlite;
+let before = '';
+const snapshot = async () =>
+  JSON.stringify((await db.query(`select (select json_agg(b order by code) from public.boards b) as boards, (select json_agg(k order by owner) from public.backups k) as backups`)).rows);
 
 type Role = 'anon' | 'authenticated' | 'service_role';
 async function run<T>(role: Role, user: string | null, query: string, params: unknown[] = []): Promise<T[]> {
@@ -42,8 +45,18 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   `);
   await db.exec(sql('20261103000000_init.sql'));
+  // Existing data from before Premium: it must come through the migration untouched.
+  await as(ALICE, 'select public.share_board($1, $2)', ['Old board', JSON.stringify({ id: 'b' })]);
+  await as(BOB, 'select public.save_backup($1)', [JSON.stringify({ 'prost:players': '[]' })]);
+  before = await snapshot();
   await db.exec(sql('20261201000000_premium.sql'));
 }, 60_000);
+
+describe('the migration itself', () => {
+  it('leaves existing boards and backups exactly as they were', async () => {
+    expect(await snapshot()).toBe(before);
+  });
+});
 
 describe('entitlements', () => {
   it('only the webhook (service_role) writes them', async () => {
@@ -83,6 +96,24 @@ describe('entitlements', () => {
     expect(await has(ALICE, 'premium')).toBe(false);
     expect(await has(ALICE, 'item:quiz-movies')).toBe(true);
     expect(await fails(setRows(ALICE, [{ id: 'admin', expires_at: null }]))).toBe(true);
+  });
+
+  it('a missing list changes nothing (never wipes a user)', async () => {
+    await setRows(BOB, [{ id: 'premium', expires_at: future }]);
+    expect(await fails(service('select public.set_entitlements($1, null)', [BOB]))).toBe(true);
+    expect(await has(BOB, 'premium')).toBe(true);
+  });
+
+  it('the same entitlement twice keeps the longer one', async () => {
+    await setRows(BOB, [{ id: 'item:x', expires_at: future }, { id: 'item:x', expires_at: null }, { id: 'no_ads', expires_at: past }, { id: 'no_ads', expires_at: future }]);
+    const rows = await db.query<{ entitlement: string; lifetime: boolean; active: boolean }>(
+      `select entitlement, expires_at is null as lifetime, (expires_at is null or expires_at > now()) as active from public.entitlements where user_id = $1 order by 1`,
+      [BOB],
+    );
+    expect(rows.rows).toEqual([
+      { entitlement: 'item:x', lifetime: true, active: true },
+      { entitlement: 'no_ads', lifetime: false, active: true },
+    ]);
   });
 
   it('nobody but the database calls has_entitlement', async () => {
@@ -143,4 +174,30 @@ describe('shared content', () => {
     expect(left.rows[0]).toEqual({ ents: 1, shared: 0 });
     expect(await has(CAROL, 'premium')).toBe(true);
   });
+});
+
+describe('rollback', () => {
+  it('undoes the migration and leaves the old data and functions as before', async () => {
+    const fresh = new PGlite();
+    await fresh.exec(`
+      create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+      create schema auth;
+      create function auth.uid() returns uuid language sql stable as $$ select '11111111-1111-4111-8111-111111111111'::uuid $$;
+      grant usage on schema auth to anon, authenticated, service_role;
+      grant execute on function auth.uid() to anon, authenticated, service_role;
+    `);
+    await fresh.exec(sql('20261103000000_init.sql'));
+    const def = async () => (await fresh.query<{ d: string }>(`select pg_get_functiondef('public.delete_my_data()'::regprocedure) as d`)).rows[0].d;
+    const original = await def();
+    await fresh.query('select public.share_board($1, $2)', ['Kept', JSON.stringify({ id: 'k' })]);
+    await fresh.exec(sql('20261201000000_premium.sql'));
+    await fresh.exec(readFileSync(new URL('../rollbacks/20261201000000_premium_down.sql', import.meta.url), 'utf8'));
+    expect(await def()).toBe(original);
+    const left = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_tables where schemaname = 'public' and tablename in ('entitlements', 'shared_content', 'content_reports')`);
+    expect(left.rows[0].n).toBe(0);
+    expect((await fresh.query<{ n: number }>(`select count(*)::int as n from public.boards where name = 'Kept'`)).rows[0].n).toBe(1);
+    expect((await fresh.query<{ n: number }>(`select count(*)::int as n from pg_namespace where nspname = 'private'`)).rows[0].n).toBe(0);
+    // And it can go forward again.
+    await fresh.exec(sql('20261201000000_premium.sql'));
+  }, 60_000);
 });
