@@ -11,7 +11,7 @@ import { unlocked, type FeatureId } from '../../premium/catalog';
 import Collection from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
-import { allowedSetup, cleanChallenge, FREE_TIME, ROUNDS, SIZES, standings, teamsOf, teamTotals, TIME, type Challenge, type NfSetup } from './premium';
+import { allowedSetup, challengeKey, cleanChallenge, teamsActive, FREE_TIME, ROUNDS, SIZES, standings, teamsOf, teamTotals, TIME, type Challenge, type NfSetup } from './premium';
 import ChallengeEditor from './ChallengeEditor';
 import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
@@ -158,7 +158,9 @@ export default function NumberFlip({ players }: GameProps) {
     if (s0.mode === 'challenge' && !challenge) s0 = { ...s0, mode: 'classic', challenge: undefined };
     save('number-flip-setup', s0);
     // The square box has nine flaps a side; a challenge brings its own box and level.
-    const s = squareFor(s0, players.length) ? { ...s0, size: 9 } : challenge ? { ...s0, size: challenge.size, level: challenge.level } : s0;
+    const s1 = squareFor(s0, players.length) ? { ...s0, size: 9 } : challenge ? { ...s0, size: challenge.size, level: challenge.level } : s0;
+    // 2 v 2 only where it can be played (a hidden switch never decides a result).
+    const s = { ...s1, teams: teamsActive({ ...s1, square: squareFor(s1, players.length) }, players.length) };
     setM({
       fixed: challenge?.rolls ?? null,
       setup: s,
@@ -779,7 +781,7 @@ function RoundEnd({
   const fixedDice = setup.mode === 'daily' || setup.mode === 'challenge';
   const last = setup.mode === 'tournament' ? m.round >= setup.rounds : setup.mode === 'survival' ? alive.length <= 1 : fixedDice;
   // 2 v 2: the 1st and 3rd against the 2nd and 4th (not in survival).
-  const teams = setup.teams && setup.mode !== 'survival' ? teamsOf(m.order) : null;
+  const teams = setup.teams ? teamsOf(m.order) : null;
   const table = setup.mode === 'tournament' ? standings(m.scores, setup.scoring ?? 'total', teams) : null;
   const teamRound = teams ? teamTotals(scores, teams) : null;
   // The winner: the tournament's first, the lower team, the most lives, or the lowest box.
@@ -792,7 +794,8 @@ function RoundEnd({
         : ranking(setup.mode === 'survival' ? Object.fromEntries(m.order.map((id) => [id, -lives[id]])) : scores);
 
   // The best on this phone: today's for the daily dice, all-time for a challenge.
-  const bestKey = setup.mode === 'challenge' ? `number-flip-challenge-${setup.challenge}` : `number-flip-daily-${setup.size}-${setup.level}`;
+  const bestKey =
+    setup.mode === 'challenge' && setup.challenge && m.fixed ? challengeKey(setup.challenge, { size: setup.size, level: setup.level, rolls: m.fixed }) : `number-flip-daily-${setup.size}-${setup.level}`;
   const [dayBest] = useState(() => {
     if (!fixedDice) return null;
     const saved = load<{ date: string; best: number } | null>(bestKey, null);

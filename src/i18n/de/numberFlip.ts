@@ -101,6 +101,7 @@ const numberFlip: Record<string, string> = {
   'Less': 'Weniger',
   'On': 'An',
   'Off': 'Aus',
+  'That’s the most challenges this phone keeps. Delete one to save another.': 'Mehr Challenges hebt dieses Handy nicht auf. Lösche eine, um eine weitere zu speichern.',
 };
 
 export default numberFlip;

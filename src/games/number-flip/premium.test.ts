@@ -66,3 +66,26 @@ describe('challenges', () => {
     expect(cleanChallenge('x')).toBeNull();
   });
 });
+
+describe('teams only where they can be played', () => {
+  it('needs 4 players, the long box and a mode with rounds of boxes', async () => {
+    const { teamsActive } = await import('./premium');
+    const on = { ...base, teams: true };
+    expect(teamsActive(on, 4)).toBe(true);
+    expect(teamsActive(on, 3)).toBe(false);
+    expect(teamsActive({ ...on, square: true }, 4)).toBe(false);
+    expect(teamsActive({ ...on, mode: 'survival' }, 4)).toBe(false);
+    expect(teamsActive({ ...on, mode: 'challenge' }, 4)).toBe(false);
+    expect(teamsActive(base, 4)).toBe(false);
+  });
+});
+
+describe('best on a challenge', () => {
+  it('belongs to that exact challenge: changing its dice starts a new best', async () => {
+    const { challengeKey } = await import('./premium');
+    const c = { size: 9, level: 'normal' as const, rolls: [[1, 2]] as [number, number][] };
+    expect(challengeKey('c1', c)).toBe(challengeKey('c1', { ...c }));
+    expect(challengeKey('c1', c)).not.toBe(challengeKey('c1', { ...c, rolls: [[2, 2]] }));
+    expect(challengeKey('c1', c)).not.toBe(challengeKey('c2', c));
+  });
+});

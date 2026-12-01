@@ -1,4 +1,4 @@
-import { allowedMode, ranking, type BoardSize, type Level, type Mode, type ModeFeatureId } from './logic';
+import { allowedMode, hashString, ranking, type BoardSize, type Level, type Mode, type ModeFeatureId } from './logic';
 
 /*
  * Number Flip's Premium settings, as plain data and rules (the screens are in NumberFlip.tsx):
@@ -52,6 +52,9 @@ export function allowedSetup(s: NfSetup, unlocked: (id: Feature) => boolean): Nf
   return out;
 }
 
+/** 2 v 2 is played only with 4 players on the long box, in modes made of rounds of boxes (not survival, not a challenge). */
+export const teamsActive = (s: NfSetup, players: number) => !!s.teams && players === 4 && !s.square && s.mode !== 'survival' && s.mode !== 'challenge';
+
 /** 2 v 2 teams from the order of play: 1st and 3rd, 2nd and 4th. Only for exactly 4. */
 export const teamsOf = (order: string[]): [string[], string[]] | null => (order.length === 4 ? [[order[0], order[2]], [order[1], order[3]]] : null);
 
@@ -83,6 +86,9 @@ export interface Challenge {
 }
 
 export const MAX_ROLLS = 60;
+
+/** Where the best on a challenge is kept: changing the challenge (its dice, box or level) starts a new best. */
+export const challengeKey = (id: string, c: Challenge) => `number-flip-challenge-${id}-${hashString(JSON.stringify([c.size, c.level, c.rolls]))}`;
 
 const die = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6;
 

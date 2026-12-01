@@ -25,3 +25,18 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 10 | `get_content` and `get_board` have no rate limit against guessing codes | migration | low (887 million codes) |
 | 11 | The 200-per-owner share cap is not serialized | migration | low |
 | 12 | `revenuecat-webhook` and `sync-entitlements` were never type-checked or run in Deno | `supabase/functions` | before deploy (`supabase functions serve` locally) |
+
+## Phase 3 batch 1 (Number Flip) — deferred minor findings
+
+| # | Issue | Where |
+|---|---|---|
+| 13 | Report gives no confirmation, and the reported preset stays in the list | `PresetShelf.tsx` |
+| 14 | Share has no busy state, so a double tap creates two codes; Share also shows when the backend is off | `PresetShelf.tsx` |
+| 15 | Accessibility: the preset `radiogroup` has no label and mixes in other buttons; the Custom box lock sits inside a radiogroup; the stepper buttons say only "Less" and "More" | `PresetShelf.tsx`, `NumberFlip.tsx` |
+| 16 | The Time attack text still says 45 seconds when another limit is set | `NumberFlip.tsx` |
+| 17 | Play again on a challenge saves the challenge's box and level as the user's own setup | `NumberFlip.tsx` `start` |
+| 18 | The box built ahead uses the raw setup size, not a challenge's size, and isn't rebuilt after a new look is picked. The game is correct, just slower to start. | `NumberFlip.tsx` |
+| 19 | When the picked challenge has been deleted, "Let's go" is disabled with no explanation | `NumberFlip.tsx` |
+| 20 | During a "most rounds won" tournament, the in-game stat shows points | `NumberFlip.tsx` |
+| 21 | Old best-score keys stay in storage after a challenge is edited or deleted (tiny) | `challengeKey` |
+| 22 | No screen test for the results with teams and tournament together (the repo has no DOM test setup); the logic is tested | `NumberFlip.tsx` |

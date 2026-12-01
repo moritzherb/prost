@@ -9,6 +9,20 @@
  * left with what's banned there.
  */
 
+/** What the store app must never say, in either language (store.test.ts runs every text through it). */
+export const BANNED = {
+  en: /\bshots?\b|^ex!?$|\bdown (it|in one|the whole|your drink|a shot|\{n\} shots)|\bin one(!|\.|$)|empty your glass|finish your drink|drinks? up\b|whole (glass|cup)|waterfall|mystery shot|f\*ck|fuck|asshole|pants down|snus|tschick|cigar|tobacco|smack|\bbum\b|pour (some|a splash)|king’s cup|tipsy ×2/i,
+  de: /shot|(^|\s)ex(!|\s|$)|geext|auf ex|glas leer|leer trinken|austrink|trink aus|wasserfall|arschloch|hose runter|snus|tschick|zigarett|klaps|hintern|popo|runter damit|kipp(st)? einen schluck|ganze(n|s)? (glas|becher)|king’s cup|f\*ck|beschwipst ×2/i,
+};
+
+/**
+ * Something a person typed (a preset's name from a friend's code), as the store app shows it: as
+ * typed, unless it says what the store app must not; then `neutral` instead.
+ */
+export function userText(text: string, neutral: string, store: boolean): string {
+  return store && (BANNED.en.test(text) || BANNED.de.test(text)) ? neutral : text;
+}
+
 export const STORE: Record<string, { en: string; de: string }> = {
   /* ---------- First screen: the age check says right away that any drink works ---------- */
   'Party games for pregames, house parties and everything after.': {

@@ -455,6 +455,8 @@ const app: Record<string, string> = {
   'Walnut': 'Nussbaum',
   'Jade': 'Jade',
   'How the dice and the Number Flip box look': 'Wie die Würfel und der Number-Flip-Kasten aussehen',
+  'A preset': 'Eine Vorlage',
+  'That’s the most this phone keeps. Delete one to load another.': 'Mehr hebt dieses Handy nicht auf. Lösche eins, um ein weiteres zu laden.',
 };
 
 export default app;

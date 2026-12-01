@@ -17,6 +17,7 @@ export default function ChallengeEditor({ initial, onDone }: { initial: { id: st
   const [name, setName] = useState(initial.name);
   const [c, setC] = useState(initial.challenge);
   const [first, setFirst] = useState<number | null>(null);
+  const [full50, setFull50] = useState(false);
   const valid = !!name.trim() && cleanChallenge(c) != null;
   const full = c.rolls.length >= MAX_ROLLS;
 
@@ -30,6 +31,7 @@ export default function ChallengeEditor({ initial, onDone }: { initial: { id: st
   const save = () => {
     const id = initial.id ?? newId();
     if (savePreset({ v: 1, id, game: 'number-flip', kind: 'challenge', name, data: c, updatedAt: Date.now() })) onDone(id);
+    else setFull50(true);
   };
 
   return (
@@ -46,6 +48,11 @@ export default function ChallengeEditor({ initial, onDone }: { initial: { id: st
       }
     >
       <div className="nf-editor">
+        {full50 && (
+          <p className="paywall-status error" role="alert">
+            {t('That’s the most challenges this phone keeps. Delete one to save another.')}
+          </p>
+        )}
         <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
 
         <div className="nf-opt" role="radiogroup" aria-label={t('Box')}>

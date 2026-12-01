@@ -5,11 +5,16 @@ import { cloudMessage } from '../components/CloudBits';
 import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
 import { t, tx } from '../i18n';
+import { userText } from '../i18n/store';
+import { storeSafe } from '../lib/native';
 import { cloudOn, fetchContent, groupCode, reportContent, shareContent } from '../net/cloud';
 import type { FeatureId } from './catalog';
 import { useFeature } from './catalog';
 import { Locked } from './PremiumLock';
 import { deletePreset, importPreset, listPresets, PresetError, renamePreset, savePreset, type Preset, type PresetSpec } from './presets';
+
+/** A name someone typed, as this app may show it (the store app's wording rules apply to it too). */
+const shown = (name: string) => userText(name, t('A preset'), storeSafe);
 
 interface ListProps {
   items: Preset<unknown>[];
@@ -29,18 +34,18 @@ export function PresetList({ items, picked, onPick, onEdit, onRename, onDelete, 
       {items.map((p) => (
         <div key={p.id} className={`preset-row${picked === p.id ? ' on' : ''}`}>
           <button type="button" role="radio" aria-checked={picked === p.id} className="preset-pick" onClick={() => onPick(p)}>
-            {p.name}
+            {shown(p.name)}
           </button>
-          <button type="button" className="preset-act" aria-label={t('Edit {name}', { name: p.name })} onClick={() => onEdit(p)}>
+          <button type="button" className="preset-act" aria-label={t('Edit {name}', { name: shown(p.name) })} onClick={() => onEdit(p)}>
             <Glyph name="pencil" />
           </button>
-          <button type="button" className="preset-act" aria-label={t('Rename {name}', { name: p.name })} onClick={() => onRename(p)}>
+          <button type="button" className="preset-act" aria-label={t('Rename {name}', { name: shown(p.name) })} onClick={() => onRename(p)}>
             <Glyph name="text" />
           </button>
-          <button type="button" className="preset-act" aria-label={t('Share {name}', { name: p.name })} onClick={() => onShare(p)}>
+          <button type="button" className="preset-act" aria-label={t('Share {name}', { name: shown(p.name) })} onClick={() => onShare(p)}>
             <Glyph name="share" />
           </button>
-          <button type="button" className="preset-act" aria-label={t('Delete {name}', { name: p.name })} onClick={() => onDelete(p)}>
+          <button type="button" className="preset-act" aria-label={t('Delete {name}', { name: shown(p.name) })} onClick={() => onDelete(p)}>
             <Glyph name="trash" />
           </button>
         </div>
@@ -111,12 +116,15 @@ export default function PresetShelf<T>({
     setBusy(true);
     try {
       const p = importPreset(await fetchContent(code), spec);
-      if (!savePreset(p)) throw new PresetError('shape');
+      if (!savePreset(p)) {
+        setMessage({ title: t('Not loaded'), text: t('That’s the most this phone keeps. Delete one to load another.') });
+        return;
+      }
       setLoadOpen(false);
       setCode('');
       refresh((n) => n + 1);
       onPick(p);
-      setMessage({ title: t('Loaded'), text: t('“{name}” is saved on this phone.', { name: p.name }), report: code });
+      setMessage({ title: t('Loaded'), text: t('“{name}” is saved on this phone.', { name: shown(p.name) }), report: code });
     } catch (e) {
       setMessage({ title: t('Not loaded'), text: e instanceof PresetError ? t(PRESET_ERROR[e.kind]) : cloudMessage(e) });
     } finally {
@@ -144,7 +152,7 @@ export default function PresetShelf<T>({
           }
         }}
         onRename={(p) => {
-          setName(p.name);
+          setName(shown(p.name));
           setRenaming(p);
         }}
         onDelete={setDeleting}
@@ -216,7 +224,7 @@ export default function PresetShelf<T>({
 
       {deleting && (
         <Alert
-          title={t('Delete “{name}”?', { name: deleting.name })}
+          title={t('Delete “{name}”?', { name: shown(deleting.name) })}
           text={t('It’s gone from this phone.')}
           action={t('Delete')}
           onConfirm={() => {
