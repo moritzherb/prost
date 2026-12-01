@@ -127,11 +127,11 @@ AdMob prüft, ob die App wirklich dir gehört. Dafür liest es eine Datei `app-a
 Website**, die im Store-Eintrag als Entwickler-Website steht. Vorlage: `docs/app-ads.txt`. Darin ersetzt du
 `pub-0000000000000000` durch deine Publisher-ID (AdMob → Einstellungen → Kontoinformationen).
 
-**Achtung GitHub Pages:** `https://moritzherb.github.io/GameClaude/app-ads.txt` wird **nicht** gelesen, weil sie in
+**Achtung GitHub Pages:** `https://moritzherb.github.io/prost/app-ads.txt` wird **nicht** gelesen, weil sie in
 einem Unterordner liegt. Die Datei muss unter `https://moritzherb.github.io/app-ads.txt` liegen. Am einfachsten geht das so:
 
 1. Neues öffentliches Repo **`moritzherb.github.io`** anlegen.
-2. Dort `app-ads.txt` (mit deiner Publisher-ID) und eine kleine `index.html` ablegen, die z. B. auf `/GameClaude/`
+2. Dort `app-ads.txt` (mit deiner Publisher-ID) und eine kleine `index.html` ablegen, die z. B. auf `/prost/`
    weiterleitet. Dann *Settings → Pages* aktivieren.
 3. In **beiden** Store-Einträgen als Website `https://moritzherb.github.io/` eintragen. Bei Google Play heißt das
    Feld „Website“, bei Apple „Marketing-URL“ bzw. „Support-URL“.
@@ -176,7 +176,7 @@ die eigene Nutzung unter *Reports → Realtime*.
 ## 7. Datenschutzerklärung (Du)
 
 In `public/privacy.html` alle `[ … ]` ausfüllen: Name, Anschrift, E-Mail, Datum und Supabase-Region. Danach wird sie
-mit der Website unter `https://moritzherb.github.io/GameClaude/privacy.html` veröffentlicht. Diese URL kommt in beide
+mit der Website unter `https://moritzherb.github.io/prost/privacy.html` veröffentlicht. Diese URL kommt in beide
 Store-Einträge und in AdMob. In der App ist sie unter *Einstellungen → Datenschutz* verlinkt. Die Vorlage ist keine
 Rechtsberatung. Lass sie prüfen, vor allem das Impressum, das in Deutschland für Apps mit Werbung Pflicht ist.
 
