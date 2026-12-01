@@ -379,6 +379,9 @@ const party: Record<string, string> = {
   'Share boards': 'Bretter teilen',
   'Share your boards with a code, and play the boards your friends share.': 'Teile deine Bretter per Code und spiel die Bretter, die deine Freunde teilen.',
   'Your own boards': 'Eigene Bretter',
+  'Delete this draft': 'Diesen Entwurf löschen',
+  'Delete this board': 'Dieses Brett löschen',
+  'More for {name}': 'Mehr zu {name}',
 };
 
 export default party;

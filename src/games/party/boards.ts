@@ -290,31 +290,61 @@ export function deleteBoard(id: string) {
 export const allBoards = () => [...BOARDS, ...customBoards()];
 
 /*
- * Boards of your own are Premium. Those saved before that (in an app without Premium) stay free
- * to play for good: the first time this app version sees the boards, it notes which there are.
- * Nothing is ever deleted; a board made with Premium waits, locked, if Premium ends.
+ * Boards of your own are Premium. What was saved before that (in an app without Premium) stays
+ * free for good: the first time this app version opens Party, it notes the boards and drafts
+ * there are. A legacy board is free to play; a legacy draft is free to open, finish (into a free
+ * board) and play. Deleting is always free. Nothing is ever deleted by this; a board made with
+ * Premium waits, locked, if Premium ends.
+ *
+ * This is a compatibility aid on the phone, not a security boundary: someone editing their own
+ * storage can free their own boards on their own phone, nothing more. It never unlocks another
+ * Premium feature, and the server never trusts it (sharing and loading are checked there).
  */
 const LEGACY = 'party-legacy';
 
-/** Once: note the boards already saved as legacy (later starts change nothing). */
+interface Legacy {
+  v: 2;
+  boards: string[];
+  drafts: string[];
+}
+
+const strings = (list: unknown) => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []);
+
+/** The notes as stored; a list (v1: boards only) or anything damaged counts for what it clearly says, else nothing. */
+function readLegacy(): Legacy {
+  const raw = load<unknown>(LEGACY, null);
+  if (Array.isArray(raw)) return { v: 2, boards: strings(raw), drafts: [] };
+  const r = raw as Partial<Legacy> | null;
+  return { v: 2, boards: strings(r?.boards), drafts: strings(r?.drafts) };
+}
+
+/** Once: note the boards and drafts already saved as legacy (later starts change nothing). */
 export function markLegacy() {
-  // Only when nothing is stored at all: a damaged list (even one that isn't JSON) counts as none, never as "mark everything".
+  // Only when nothing is stored at all: a damaged note (even one that isn't JSON) counts as none, never as "mark everything".
   let stored: string | null = null;
   try {
     stored = localStorage.getItem(`prost:${LEGACY}`);
   } catch {
     return;
   }
-  if (stored == null) save(LEGACY, customBoards().map((b) => b.id));
+  if (stored == null) save(LEGACY, { v: 2, boards: customBoards().map((b) => b.id), drafts: drafts().map((d) => d.id) } satisfies Legacy);
 }
 
-const legacyIds = () => {
-  const raw = load<unknown>(LEGACY, []);
-  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
-};
+/** A board anyone may play: the game's own, or one saved (or finished from a draft saved) before boards of your own were Premium. */
+export const freeToPlay = (b: Board) => !b.custom || readLegacy().boards.includes(b.id);
 
-/** A board anyone may play: the game's own, or one saved before boards of your own were Premium. */
-export const freeToPlay = (b: Board) => !b.custom || legacyIds().includes(b.id);
+/** A draft anyone may open and finish: one saved before boards of your own were Premium. */
+export const mayOpenDraft = (id: string) => readLegacy().drafts.includes(id);
+
+/**
+ * A draft was finished into a board: a legacy draft's board is legacy too, and the draft's own
+ * grandfathering is used up (it can't be finished again into more free boards).
+ */
+export function finishDraft(draftId: string, boardId: string) {
+  const legacy = readLegacy();
+  if (!legacy.drafts.includes(draftId)) return;
+  save(LEGACY, { v: 2, boards: [...new Set([...legacy.boards, boardId])], drafts: legacy.drafts.filter((id) => id !== draftId) } satisfies Legacy);
+}
 
 /**
  * A board not finished yet, kept to go on with later: the map as drawn, fields maybe still empty

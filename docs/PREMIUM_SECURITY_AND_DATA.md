@@ -33,6 +33,17 @@
 - The webhook's secrets (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`) live only in Edge Function secrets. It never logs response bodies.
 - Shared presets are user content. Each game checks `data` with its own `importPreset` spec before use, so an unknown version, the wrong game or the wrong shape is refused with a reason. Text from shared presets must go through the store-safe rules in each game that renders it (Phase 3).
 
+## Party grandfathering (local compatibility, not security)
+
+- `prost:party-legacy` (`{ v: 2, boards, drafts }`) notes the boards and drafts that existed the first time a Premium-era version opened Party. Those stay free:
+  - legacy boards can be played;
+  - legacy drafts can be opened, finished (once) and played.
+- Deleting your own boards and drafts is always free.
+- The note lives only on the phone and can be edited there. That is accepted: it is a compatibility mechanism, not a security boundary.
+  - It frees only that phone's own boards.
+  - It never feeds a server entitlement and never unlocks another feature.
+  - Sharing and loading boards are checked by the server (`20261202000000_party_premium.sql`).
+
 ## Device data
 
 - `prost:presets` holds `{ v: 1, items }`, at most 50 per game and kind. It is part of backups, as intended.

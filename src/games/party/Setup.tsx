@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import Alert from '../../components/Alert';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import Sheet from '../../components/Sheet';
@@ -30,6 +31,11 @@ interface Props {
   canPlay: (b: Board) => boolean;
   mayBoards: boolean;
   mayShare: boolean;
+  /** A draft that may be opened now: any with Premium, else one saved before boards were Premium. */
+  mayOpen: (d: Draft) => boolean;
+  /** Deleting your own boards and drafts: always free. */
+  onDeleteBoard: (b: Board) => void;
+  onDeleteDraft: (d: Draft) => void;
   onEdit: (b: Board, asNew: boolean) => void;
   /** Boards saved unfinished: tapping one goes on with it in the editor. */
   drafts: Draft[];
@@ -40,7 +46,10 @@ interface Props {
 }
 
 /** Before the game: which board, and everyone's pawn. */
-export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, canPlay, mayBoards, mayShare, onEdit, drafts, onDraft, onShared, onStart }: Props) {
+export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, canPlay, mayBoards, mayShare, mayOpen, onDeleteBoard, onDeleteDraft, onEdit, drafts, onDraft, onShared, onStart }: Props) {
+  // The ⋯ menu of a board or draft of your own, and the delete it asks about.
+  const [menu, setMenu] = useState<{ board?: Board; draft?: Draft } | null>(null);
+  const [deleting, setDeleting] = useState<{ board?: Board; draft?: Draft } | null>(null);
   const [picking, setPicking] = useState<Player | null>(null);
   // The pawn marked in the picker: only taken once it is confirmed.
   const [chosen, setChosen] = useState<PawnDef | null>(null);
@@ -62,8 +71,9 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
       <section className="section">
         <h3 className="section-title">{t('Board')}</h3>
         <div className="pt-boards">
-          {boards.map((b) =>
-            !canPlay(b) ? (
+          {boards.map((b) => (
+            <div key={b.id} className="pt-board-wrap">
+            {!canPlay(b) ? (
               <Locked key={b.id} feature="party.boards" locked className="pt-board-card" label={b.name}>
                 <span className="pt-board-emoji" aria-hidden>
                   <Glyph name="pencil" />
@@ -89,10 +99,13 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
               <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
               <span className="pt-board-sub">{b.custom ? t('Your own · {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
             </button>
-            ),
-          )}
-          {drafts.map((d) =>
-            !mayBoards ? (
+            )}
+            {b.custom && <MoreButton name={b.name} onClick={() => setMenu({ board: b })} />}
+            </div>
+          ))}
+          {drafts.map((d) => (
+            <div key={d.id} className="pt-board-wrap">
+            {!mayOpen(d) ? (
               <Locked key={d.id} feature="party.boards" locked className="pt-board-card draft" label={d.name}>
                 <span className="pt-board-emoji" aria-hidden>
                   <Glyph name="pencil" />
@@ -116,8 +129,10 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
               <span className="pt-board-name">{d.name}</span>
               <span className="pt-board-sub">{t('Draft · {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
             </button>
-            ),
-          )}
+            )}
+            <MoreButton name={d.name} onClick={() => setMenu({ draft: d })} />
+            </div>
+          ))}
         </div>
         <div className="pt-board-tools">
           {board.custom &&
@@ -191,6 +206,33 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         )}
       </section>
 
+      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.board?.name ?? menu?.draft?.name ?? ''} closeLabel={t('Cancel')}>
+        <div className="stack">
+          <BigButton
+            variant="glass"
+            onClick={() => {
+              setDeleting(menu);
+              setMenu(null);
+            }}
+          >
+            {menu?.draft ? t('Delete this draft') : t('Delete this board')}
+          </BigButton>
+        </div>
+      </Sheet>
+      {deleting && (
+        <Alert
+          title={t('Delete “{name}”?', { name: deleting.board?.name ?? deleting.draft?.name ?? '' })}
+          text={t('It’s gone from this phone.')}
+          action={t('Delete')}
+          onConfirm={() => {
+            if (deleting.board) onDeleteBoard(deleting.board);
+            if (deleting.draft) onDeleteDraft(deleting.draft);
+            setDeleting(null);
+          }}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+
       <section className="section">
         <h3 className="section-title">{t('Pawns')}</h3>
         <div className="pt-pawn-rows">
@@ -248,5 +290,14 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         </div>
       </Sheet>
     </div>
+  );
+}
+
+/** The ⋯ on a board or draft of your own: its actions (deleting is always there, Premium or not). */
+function MoreButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button type="button" className="pt-board-more" aria-label={t('More for {name}', { name })} onClick={onClick}>
+      <Glyph name="more" />
+    </button>
   );
 }

@@ -60,3 +60,79 @@ describe('a tampered legacy list', () => {
     expect(freeToPlay(customBoards()[0])).toBe(false);
   });
 });
+
+describe('drafts saved before Premium (legacy drafts)', () => {
+  const draft = (id: string) => ({ id, name: id, rows: 10, spots: [{ x: 0, y: 0 }], kinds: [null], water: [], tunnels: [] });
+
+  it('can be opened and finished for free; the board they become is free to play', async () => {
+    const { mayOpenDraft, finishDraft, saveDraft } = await import('./boards');
+    mem.set('prost:party-drafts', JSON.stringify([draft('draft-old')]));
+    markLegacy();
+    expect(mayOpenDraft('draft-old')).toBe(true);
+    saveDraft(draft('draft-old')); // going on with it keeps its id (still legacy)
+    expect(mayOpenDraft('draft-old')).toBe(true);
+    saveBoard(own('own-from-old'));
+    finishDraft('draft-old', 'own-from-old');
+    expect(freeToPlay(customBoards().find((b) => b.id === 'own-from-old')!)).toBe(true);
+    // Finished: that draft's grandfathering is used up (it can't be finished again into more boards).
+    expect(mayOpenDraft('draft-old')).toBe(false);
+  });
+
+  it('new drafts need Premium, and finishing one gives no free board', async () => {
+    const { mayOpenDraft, finishDraft, saveDraft } = await import('./boards');
+    markLegacy();
+    saveDraft(draft('draft-new'));
+    expect(mayOpenDraft('draft-new')).toBe(false);
+    saveBoard(own('own-new'));
+    finishDraft('draft-new', 'own-new');
+    expect(freeToPlay(customBoards().find((b) => b.id === 'own-new')!)).toBe(false);
+  });
+
+  it('a board list from before drafts were noted (v1) grandfathers no drafts', async () => {
+    const { mayOpenDraft } = await import('./boards');
+    mem.set('prost:party-legacy', JSON.stringify(['old-1']));
+    mem.set('prost:party-drafts', JSON.stringify([draft('draft-x')]));
+    markLegacy();
+    expect(mayOpenDraft('draft-x')).toBe(false);
+  });
+
+  it('a malformed record grants nothing and breaks nothing', async () => {
+    const { mayOpenDraft } = await import('./boards');
+    for (const bad of ['{"v":2,"boards":"x","drafts":5}', '42', 'null-ish{', '{"v":2,"boards":[1,{}],"drafts":[null]}']) {
+      mem.clear();
+      mem.set('prost:party-legacy', bad);
+      mem.set('prost:party-boards', JSON.stringify([toStored(own('b'))]));
+      markLegacy();
+      expect(freeToPlay(customBoards()[0])).toBe(false);
+      expect(mayOpenDraft('anything')).toBe(false);
+    }
+  });
+});
+
+describe('deleting is always free', () => {
+  it('removes a board and a draft without Premium, legacy or not', async () => {
+    const { deleteBoard, deleteDraft, drafts, saveDraft } = await import('./boards');
+    mem.set('prost:party-boards', JSON.stringify([toStored(own('old-1'))]));
+    markLegacy();
+    saveBoard(own('new-1'));
+    saveDraft({ id: 'd', name: 'd', rows: 10, spots: [], kinds: [], water: [], tunnels: [] });
+    deleteBoard('old-1');
+    deleteBoard('new-1');
+    deleteDraft('d');
+    expect(customBoards()).toEqual([]);
+    expect(drafts()).toEqual([]);
+  });
+});
+
+describe('local legacy notes are a compatibility aid, not a key', () => {
+  it('someone editing them can only free their own local boards, nothing else', async () => {
+    const { unlocked } = await import('../../premium/catalog');
+    markLegacy();
+    saveBoard(own('own-new'));
+    mem.set('prost:party-legacy', JSON.stringify({ v: 2, boards: ['own-new'], drafts: ['premium', 'party.share'] }));
+    expect(freeToPlay(customBoards()[0])).toBe(true); // accepted: their own board on their own phone
+    expect(unlocked('party.boards', new Set())).toBe(false);
+    expect(unlocked('party.share', new Set())).toBe(false);
+    expect(unlocked('number-flip.challenges', new Set())).toBe(false);
+  });
+});

@@ -524,3 +524,30 @@ html[data-card-back='night'],
 .nf-editor > * {
   min-width: 0;
 }
+
+/* ---------- Party: the ⋯ on a board or draft of your own (delete is always there) ---------- */
+
+.pt-board-wrap {
+  position: relative;
+  display: grid;
+}
+
+.pt-board-wrap > .pt-board-card {
+  width: 100%;
+  height: 100%;
+}
+
+.pt-board-more {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+}
