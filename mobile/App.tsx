@@ -108,9 +108,13 @@ function Shell() {
 
   // The app may be closed for good in the background: save the storage copy first.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => state !== 'active' && flush());
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flush();
+      // Back in front: a subscription may have lapsed or renewed meanwhile.
+      else void refreshOwned();
+    });
     return () => sub.remove();
-  }, []);
+  }, [refreshOwned]);
 
   // Never stuck behind the splash, whatever happens to the page.
   useEffect(() => {

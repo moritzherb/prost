@@ -65,3 +65,14 @@ describe('purchases from the app', () => {
     expect(native.storeProducts?.[0].price).toBe('€1');
   });
 });
+
+describe('productsFrom', () => {
+  it('turns anything but a list of products into null (a bad message must not break the paywall)', async () => {
+    const { native } = await load(true);
+    expect(native.productsFrom(undefined)).toBeNull();
+    expect(native.productsFrom({})).toBeNull();
+    expect(native.productsFrom([{ id: 1 }])).toEqual([]);
+    const ok = { id: 'sub', entitlement: 'premium', title: 'Premium', price: '€1' };
+    expect(native.productsFrom([ok, null, 'x'])).toEqual([ok]);
+  });
+});

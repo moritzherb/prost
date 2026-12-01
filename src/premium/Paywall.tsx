@@ -4,7 +4,7 @@ import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
 import { t, tx } from '../i18n';
 import { openLegal } from '../lib/legal';
-import { isNative, onNative, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
+import { isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { FEATURES, type FeatureId } from './catalog';
 import { closePaywall, usePaywall } from './paywallStore';
 import { setDevEntitlements, useEntitlements } from './store';
@@ -135,7 +135,7 @@ export default function Paywall() {
     setState(storeProducts === undefined ? 'loading' : 'idle');
     const stop = onNative((msg) => {
       if (msg.type === 'products') {
-        setProducts(msg.items);
+        setProducts(productsFrom(msg.items));
         setState((s) => (s === 'loading' ? 'idle' : s));
       }
       if (msg.type === 'purchase') setState(msg.result);

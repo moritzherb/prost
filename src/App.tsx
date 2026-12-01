@@ -60,7 +60,9 @@ export default function App() {
     <Fragment key={systemLang()}>
       <ErrorBoundary>{ageConfirmed ? <Screen /> : <AgeGate onConfirm={confirmAge} />}</ErrorBoundary>
       <CheersToast />
-      <Paywall />
+      <ErrorBoundary>
+        <Paywall />
+      </ErrorBoundary>
       <RoomGameRedirect />
     </Fragment>
   );

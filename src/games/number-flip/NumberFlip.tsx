@@ -161,7 +161,7 @@ export default function NumberFlip({ players }: GameProps) {
 
   useCrewButton(m ? null : 'crew');
   if (!m) return <SetupScreen setup={setup} onChange={setSetup} solo={solo} count={players.length} onStart={start} may={may} />;
-  return <Play m={m} setM={setM} players={players} byId={byId} known={known} onSetup={() => setM(null)} />;
+  return <Play m={m} setM={setM} players={players} byId={byId} known={known} onSetup={() => setM(null)} onAgain={() => start(m.setup)} />;
 }
 
 /* ---------- Before the game ---------- */
@@ -283,9 +283,11 @@ interface PlayProps {
   byId: (id: string) => Player;
   known: boolean;
   onSetup: () => void;
+  /** The same game again: through the start, so a mode no longer unlocked becomes Classic. */
+  onAgain: () => void;
 }
 
-function Play({ m, setM, players, byId, known, onSetup }: PlayProps) {
+function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
   const { setup, box } = m;
   const mRef = useRef(m);
   mRef.current = m;
@@ -405,7 +407,7 @@ function Play({ m, setM, players, byId, known, onSetup }: PlayProps) {
 
   /* ---------- The round's end ---------- */
   if (m.phase === 'round' || m.phase === 'over') {
-    return <RoundEnd {...{ m, setM, players, byId, scores, totals, onSetup }} />;
+    return <RoundEnd {...{ m, setM, byId, scores, totals, onSetup, onAgain }} />;
   }
 
   const stat = (p: Player) => {
@@ -641,19 +643,19 @@ function TurnTitle({ m, who, setup }: { m: Match; who: Player; setup: Setup }) {
 function RoundEnd({
   m,
   setM,
-  players,
   byId,
   scores,
   totals,
   onSetup,
+  onAgain,
 }: {
   m: Match;
   setM: PlayProps['setM'];
-  players: Player[];
   byId: (id: string) => Player;
   scores: Record<string, number>;
   totals: Record<string, number>;
   onSetup: () => void;
+  onAgain: () => void;
 }) {
   const { setup } = m;
   const solo = m.order.length < 2;
@@ -708,18 +710,7 @@ function RoundEnd({
           }
         : x,
     );
-  const again = () =>
-    setM({
-      setup,
-      round: 1,
-      order: players.map((p) => p.id),
-      turn: 0,
-      box: freshBox(setup.size),
-      scores: [{}],
-      lives: Object.fromEntries(players.map((p) => [p.id, LIVES])),
-      rows: {},
-      phase: 'turn',
-    });
+  const again = onAgain;
 
   const rows = [...m.order].sort((a, b) => (setup.mode === 'tournament' ? totals[a] - totals[b] : scores[a] - scores[b]));
   const title = last

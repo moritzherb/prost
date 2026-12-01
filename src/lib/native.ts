@@ -62,6 +62,14 @@ export interface StoreProduct {
   period?: string;
 }
 
+const isProduct = (x: unknown): x is StoreProduct => {
+  const p = x as StoreProduct | null;
+  return !!p && typeof p === 'object' && [p.id, p.entitlement, p.title, p.price].every((v) => typeof v === 'string') && (p.period === undefined || typeof p.period === 'string');
+};
+
+/** The `products` message's items, checked: a list of well-formed products, else null (none). */
+export const productsFrom = (items: unknown): StoreProduct[] | null => (Array.isArray(items) ? items.filter(isProduct) : null);
+
 export type PurchaseResult = 'ok' | 'cancelled' | 'pending' | 'error' | 'restored';
 
 export type FromNative =
@@ -141,7 +149,7 @@ if (isNative) {
     if (msg.type === 'ads') privacyOptions = msg.privacyOptions;
     if (msg.type === 'icon') appIcon = { supported: msg.supported, current: msg.current };
     if (msg.type === 'entitlements') applyNative(msg);
-    if (msg.type === 'products') storeProducts = Array.isArray(msg.items) ? msg.items : null;
+    if (msg.type === 'products') storeProducts = productsFrom(msg.items);
     if (msg.type === 'back') {
       const hash = window.location.hash.replace(/^#/, '');
       goBack(hash === '' || hash === '/');
