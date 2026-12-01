@@ -1,3 +1,5 @@
+import type { PurchaseResult, StoreProduct } from './purchases';
+
 /*
  * The two sides talk in small JSON messages (the page's half is src/lib/native.ts in the web app).
  */
@@ -23,13 +25,20 @@ export type FromPage =
   | { type: 'store-all'; items: Record<string, string> }
   | { type: 'settings' }
   | { type: 'review' }
-  | { type: 'icon'; name: string | null };
+  | { type: 'icon'; name: string | null }
+  | { type: 'products' }
+  | { type: 'buy'; product: string }
+  | { type: 'restore' }
+  | { type: 'manage' };
 
 export type ToPage =
   | { type: 'back' }
   | { type: 'ads'; privacyOptions: boolean }
   /** Which app icon shows (null: the first one), and whether this phone can change it. */
-  | { type: 'icon'; supported: boolean; current: string | null };
+  | { type: 'icon'; supported: boolean; current: string | null }
+  | { type: 'entitlements'; active: string[] }
+  | { type: 'products'; items: StoreProduct[] | null }
+  | { type: 'purchase'; product: string | null; result: PurchaseResult };
 
 /** A message from the page, checked: anything else is ignored. */
 export function parseMessage(data: string): FromPage | null {

@@ -1,0 +1,200 @@
+/*
+ * Premium: the lock a free user sees on a Premium feature, and the paywall sheet.
+ * Locked stays readable (muted, not faded away) and stays a button: a tap explains it.
+ */
+
+.premium-locked {
+  position: relative;
+}
+
+.premium-locked:active {
+  transform: scale(0.97);
+}
+
+/* Only the feature's own content is muted: the lock stays crisp. */
+.premium-muted {
+  display: contents;
+}
+
+.premium-locked > .premium-muted > * {
+  opacity: 0.58;
+  filter: saturate(0.3);
+}
+
+.premium-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* On a locked control: a tag on its top edge, so it never squeezes the feature's own name. */
+.premium-locked > .premium-badge {
+  position: absolute;
+  top: -8px;
+  right: 10px;
+  margin: 0;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.premium-badge .glyph {
+  width: 11px;
+  height: 11px;
+}
+
+/* ---------- Paywall ---------- */
+
+.paywall {
+  display: grid;
+  gap: 18px;
+}
+
+.paywall-feature {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 16px 18px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+
+.paywall-feature .premium-badge {
+  margin-left: 0;
+}
+
+.paywall-feature-name {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.paywall-feature-text {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.paywall-benefits {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.paywall-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.paywall-benefits .glyph {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--accent-ink);
+}
+
+.paywall-benefits .paywall-free {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+
+.paywall-products {
+  display: grid;
+  gap: 10px;
+}
+
+.paywall-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.paywall-product:active {
+  transform: scale(0.98);
+}
+
+.paywall-product:disabled {
+  opacity: 0.5;
+}
+
+.paywall-product-title {
+  font-weight: 700;
+}
+
+.paywall-product-price {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.paywall-product-period {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.paywall-note,
+.paywall-status {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  line-height: 1.4;
+}
+
+.paywall-status.ok,
+.paywall-status.restored {
+  background: color-mix(in oklab, var(--accent) 35%, var(--surface));
+}
+
+.paywall-status.error {
+  color: var(--bad-ink);
+}
+
+.paywall-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.paywall-legal {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-locked:active,
+  .paywall-product:active {
+    transform: none;
+  }
+}

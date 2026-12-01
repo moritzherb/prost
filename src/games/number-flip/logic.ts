@@ -10,6 +10,19 @@ export type Level = 'normal' | 'hard';
 export type Mode = 'classic' | 'tournament' | 'survival' | 'daily' | 'time';
 
 export const MODES: Mode[] = ['classic', 'tournament', 'survival', 'daily', 'time'];
+
+/** Every mode but Classic is Premium: its feature id (src/premium/catalog.ts). */
+export const MODE_FEATURE = {
+  tournament: 'number-flip.tournament',
+  survival: 'number-flip.survival',
+  daily: 'number-flip.daily',
+  time: 'number-flip.time-attack',
+} as const satisfies Record<Exclude<Mode, 'classic'>, string>;
+
+export type ModeFeatureId = (typeof MODE_FEATURE)[keyof typeof MODE_FEATURE];
+
+/** The mode a user may play: a locked one (e.g. saved before it was Premium) falls back to Classic. */
+export const allowedMode = (mode: Mode, unlocked: (id: ModeFeatureId) => boolean): Mode => (mode === 'classic' || unlocked(MODE_FEATURE[mode]) ? mode : 'classic');
 export const LIVES = 3;
 /** Time attack: seconds for a whole turn. */
 export const TIME_LIMIT = 45;

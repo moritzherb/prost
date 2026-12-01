@@ -9,7 +9,7 @@ This file is the roadmap and the progress log. Each phase gets its own task-leve
 | Phase | Scope | Status | Commit |
 |---|---|---|---|
 | 0 | Audit, plan, feature matrix | done | see git log: `docs: premium audit, plan and feature matrix` |
-| 1 | Entitlements, feature catalog, lock UI, paywall, bridge, ads gate, dev simulator; pilot gate on Number Flip | in progress | |
+| 1 | Entitlements, feature catalog, lock UI, paywall, bridge, ads gate, dev simulator; pilot gate on Number Flip | done (real purchases blocked on provider choice) | see git log: `feat(premium): entitlement foundation, lock UI, paywall` |
 | 2 | Presets / custom-content model, inventory, cosmetics, Supabase content tables | not started | |
 | 3 | Per-game Premium features (27 games) | not started | |
 | 4 | Hub (5 areas), friends, groups, feed, Game Nights, Host Mode, Cloud Sync | not started | |

@@ -49,3 +49,19 @@ describe('store app', () => {
     expect(FIELDS.snus.label(0)).toBe('Snus flip');
   });
 });
+
+describe('purchases from the app', () => {
+  it('hands the entitlements message to the premium store', async () => {
+    const { native } = await load(true);
+    const { getEntitlements } = await import('../premium/store');
+    window.__prostNative!({ type: 'entitlements', active: ['premium'] });
+    expect([...getEntitlements()]).toEqual(['premium']);
+    expect(native.isNative).toBe(true);
+  });
+
+  it('keeps the latest store products for the paywall', async () => {
+    const { native } = await load(true);
+    window.__prostNative!({ type: 'products', items: [{ id: 'sub', entitlement: 'premium', title: 'Premium', price: '€1', period: 'P1M' }] });
+    expect(native.storeProducts?.[0].price).toBe('€1');
+  });
+});

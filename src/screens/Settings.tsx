@@ -4,6 +4,8 @@ import Friends from '../components/Friends';
 import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
+import Glyph from '../components/Glyph';
+import { openPaywall } from '../premium/paywallStore';
 import { ChevronIcon, PlusIcon, RowIcon, type RowGlyph } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { getLang, LANGS, t, tx } from '../i18n';
@@ -319,6 +321,13 @@ export default function Settings() {
       {/* prost! itself: friends, a rating, its icon (the last two only in the store app). */}
       <section className="section">
         <div className="settings-list">
+          <button type="button" className="setting-row" onClick={() => openPaywall()}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('prost! Premium')}</span>
+              <span className="setting-hint">{t('No ads, Premium modes, restore purchases')}</span>
+            </span>
+          </button>
           <button type="button" className="setting-row" onClick={() => setFriendsOpen(true)}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">

@@ -15,6 +15,7 @@ import { adBreak, privacyChoices, startAds, type AdsState } from './src/ads';
 import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
 import { ADS, WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
+import { adFree, purchases } from './src/purchases';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
 // The splash stays until the web app has drawn its first screen (no white flash).
@@ -52,6 +53,11 @@ function Shell() {
   const [shown, setShown] = useState(false);
   const [adult, setAdult] = useState(() => loadSaved()['prost:age-ok'] === 'true');
   const [playing, setPlaying] = useState(false);
+  // What this user owns (from the purchase provider): Premium or No Ads means no ads at all.
+  const [owned, setOwned] = useState<string[]>([]);
+  const noAds = adFree(owned);
+  const noAdsRef = useRef(noAds);
+  noAdsRef.current = noAds;
   // A new WebView after the system ended its process (memory pressure): the page starts again.
   const [webKey, setWebKey] = useState(0);
 
@@ -71,6 +77,15 @@ function Shell() {
   );
 
   const send = useCallback((msg: ToPage) => web.current?.injectJavaScript(toPageScript(msg)), []);
+
+  /** Ask the provider what this user owns, and tell the page. */
+  const refreshOwned = useCallback(async () => {
+    const active = await purchases.entitlements().catch(() => null);
+    // Unreachable: keep what was known (the provider's own offline copy answers when it can).
+    if (!active) return;
+    setOwned(active);
+    if (pageReady.current) send({ type: 'entitlements', active });
+  }, [send]);
 
   const adsAsked = useRef(false);
   useEffect(() => {
@@ -122,7 +137,35 @@ function Shell() {
           setShown(true);
           send({ type: 'ads', privacyOptions: ads.privacyOptions });
           send({ type: 'icon', supported: supportsAlternateIcons, current: getAppIconName() });
+          void refreshOwned();
           break;
+        case 'products':
+          void purchases.products().then((items) => send({ type: 'products', items }), () => send({ type: 'products', items: null }));
+          break;
+        case 'buy':
+          if (typeof msg.product !== 'string') break;
+          void purchases
+            .buy(msg.product)
+            .catch(() => 'error' as const)
+            .then((result) => {
+              send({ type: 'purchase', product: msg.product, result });
+              return refreshOwned();
+            });
+          break;
+        case 'restore':
+          void purchases
+            .restore()
+            .catch(() => 'error' as const)
+            .then((result) => {
+              send({ type: 'purchase', product: null, result });
+              return refreshOwned();
+            });
+          break;
+        case 'manage': {
+          const url = purchases.manageUrl();
+          if (url) void Linking.openURL(url).catch(() => {});
+          break;
+        }
         case 'settings':
           void Linking.openSettings().catch(() => {});
           break;
@@ -155,7 +198,7 @@ function Shell() {
           setPlaying(!!msg.playing);
           break;
         case 'break':
-          adBreak();
+          if (!noAdsRef.current) adBreak();
           break;
         case 'privacy':
           void privacyChoices().then((state) => {
@@ -185,7 +228,7 @@ function Shell() {
           break;
       }
     },
-    [ads.privacyOptions, restart, send],
+    [ads.privacyOptions, refreshOwned, restart, send],
   );
 
   const onShouldStart = useCallback((req: ShouldStartLoadRequest) => {
@@ -225,7 +268,7 @@ function Shell() {
           webviewDebuggingEnabled={__DEV__}
         />
       </KeyboardAvoidingView>
-      {ads.ready && ADS.bannerOn && !playing && (
+      {ads.ready && ADS.bannerOn && !playing && !noAds && (
         <View style={styles.banner}>
           <BannerAd unitId={ADS.banner} size={BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER} />
         </View>

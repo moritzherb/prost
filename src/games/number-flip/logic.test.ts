@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canGrow, dailyRolls, flaps, isMove, loseLives, moves, oneDieAllowed, ranking, score } from './logic';
+import { allowedMode, canGrow, dailyRolls, flaps, isMove, loseLives, moves, oneDieAllowed, ranking, score } from './logic';
 
 describe('moves', () => {
   it('normal: any open flaps that add up to the roll', () => {
@@ -50,5 +50,28 @@ describe('the rest', () => {
     expect(ranking({ a: 3, b: 9, c: 3 })).toEqual({ best: ['a', 'c'], worst: ['b'] });
     expect(ranking({ a: 4, b: 4 })).toEqual({ best: ['a', 'b'], worst: [] });
     expect(loseLives({ a: 3, b: 1 }, { a: 2, b: 10 })).toEqual({ a: 3, b: 0 });
+  });
+});
+
+describe('allowedMode (Premium)', () => {
+  it('turns a Premium mode into Classic for a free user (an old saved setup)', () => {
+    expect(allowedMode('survival', () => false)).toBe('classic');
+    expect(allowedMode('daily', () => false)).toBe('classic');
+    expect(allowedMode('time', () => false)).toBe('classic');
+    expect(allowedMode('tournament', () => false)).toBe('classic');
+  });
+
+  it('keeps a Premium mode when unlocked', () => {
+    expect(allowedMode('survival', () => true)).toBe('survival');
+  });
+
+  it('asks for the right feature', () => {
+    const asked: string[] = [];
+    allowedMode('time', (id) => (asked.push(id), true));
+    expect(asked).toEqual(['number-flip.time-attack']);
+  });
+
+  it('keeps Classic always', () => {
+    expect(allowedMode('classic', () => false)).toBe('classic');
   });
 });

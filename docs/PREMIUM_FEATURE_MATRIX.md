@@ -9,13 +9,13 @@ Rejected features (must stay absent): listed per game under "Excluded".
 
 | Feature | Access | Status | Code / tests |
 |---|---|---|---|
-| Entitlement store, single source of truth | – | todo (Phase 1) | `src/premium/` |
-| Feature catalog (typed ids) | – | todo (Phase 1) | `src/premium/catalog.ts` |
-| Lock UI (muted + lock + PREMIUM, tappable) | – | todo (Phase 1) | `src/premium/PremiumLock.tsx` |
-| Contextual paywall + restore + manage | – | todo (Phase 1) | `src/premium/Paywall.tsx` |
-| Dev-only entitlement simulator | – | todo (Phase 1) | |
+| Entitlement store, single source of truth | – | done | `src/premium/store.ts`, `entitlements.ts`; `store.test.ts`, `entitlements.test.ts` |
+| Feature catalog (typed ids) | – | done (grows per phase) | `src/premium/catalog.ts`; `catalog.test.ts` |
+| Lock UI (muted + lock + Premium tag, tappable, labelled) | – | done | `src/premium/PremiumLock.tsx`, `src/styles/premium.css`; `Paywall.test.tsx` |
+| Contextual paywall + restore + manage | – | done (UI and bridge); real purchases blocked by the provider | `src/premium/Paywall.tsx`, Settings row; `Paywall.test.tsx` |
+| Dev-only entitlement simulator | – | done | `setDevEntitlements` + DEV button; absent from `dist/` |
 | Purchase provider (RevenueCat or alternative) | – | blocked: owner authorization | `mobile/src/purchases.ts` |
-| No Ads (Premium or standalone) | NA/P | todo (Phase 1 wiring; real once billing is live) | `mobile/src/ads.ts` |
+| No Ads (Premium or standalone) | NA/P | wired (`mobile/App.tsx` `adFree`); real once billing is live | |
 | Long-term stats across all games | P | todo (Phase 4) | |
 | Cosmetic inventory (cards, tables, dice, icons, avatars, sounds) | P/I/SP/F (achievements) | todo (Phase 2) | |
 | Achievements | F | todo (Phase 5) | |
@@ -48,7 +48,7 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | 19 | Egyptian Rat Screw | Slap rules; Classic/Chaos/Survival; Tournament; presets | Classic | Custom Deck Settings | todo |
 | 20 | Color Clash | Chaos/Reverse modes; deck builder (existing types only); Tournament; presets; "Dazwischen Werfen" option | Full Classic | generic Custom Rules Editor | todo |
 | 21 | Spellbound | Team Mode; rounds/distribution; Tournament; fantasy card themes | Classic | rule sets, Chaos/No-Trump, presets | todo |
-| 22 | Number Flip | Team 2v2; advanced settings (6–12 box, rounds, time limit); Tournament; custom challenges; designs; Survival; Daily; Time Attack | Classic, boxes 1–9 and 1–12, Normal/Hard | – | Tournament/Survival/Daily/Time Attack **exist free**; Phase 1 gates them |
+| 22 | Number Flip | Team 2v2; advanced settings (6–12 box, rounds, time limit); Tournament; custom challenges; designs; Survival; Daily; Time Attack | Classic, boxes 1–9 and 1–12, Normal/Hard | – | Tournament/Survival/Daily/Time Attack **gated** (Phase 1, `allowedMode` tests); rest todo |
 | 23 | Mega Tic Tac Toe | Blitz; Best of 3/5; Ultimate Challenge; board settings; Tournament; custom start positions; designs | Classic | – | todo |
 | 24 | Beat the Deck | Difficulty + stacks 5/9/12; Survival/Time Attack/Perfect Run; daily/weekly; custom challenges; designs; advanced stats | Classic | – | todo |
 | 25 | Accordion | Same-rank/same-suit/larger-move sets; difficulty; undo + history; daily/weekly; custom challenges; designs | Classic | – | todo |

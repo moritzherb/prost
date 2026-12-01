@@ -4,6 +4,7 @@ import { findGame } from './games/registry';
 import { CATEGORIES, type CategoryId } from './games/types';
 import { useRoute } from './lib/router';
 import CheersToast from './components/CheersToast';
+import Paywall from './premium/Paywall';
 import ErrorBoundary from './components/ErrorBoundary';
 import RoomGameRedirect from './components/RoomGameRedirect';
 import AgeGate from './screens/AgeGate';
@@ -59,6 +60,7 @@ export default function App() {
     <Fragment key={systemLang()}>
       <ErrorBoundary>{ageConfirmed ? <Screen /> : <AgeGate onConfirm={confirmAge} />}</ErrorBoundary>
       <CheersToast />
+      <Paywall />
       <RoomGameRedirect />
     </Fragment>
   );

@@ -7,9 +7,13 @@ import { buzz, celebrate, sfx } from '../../lib/fx';
 import { shake } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
 import { load, save } from '../../lib/storage';
+import { unlocked } from '../../premium/catalog';
+import { Locked } from '../../premium/PremiumLock';
+import { useEntitlements } from '../../premium/store';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import {
+  allowedMode,
   canGrow,
   canMove,
   dailyRolls,
@@ -17,6 +21,7 @@ import {
   isMove,
   LIVES,
   loseLives,
+  MODE_FEATURE,
   MODES,
   oneDieAllowed,
   ranking,
@@ -26,6 +31,7 @@ import {
   TIME_LIMIT,
   today,
   type BoardSize,
+  type ModeFeatureId,
   type Level,
   type Mode,
 } from './logic';
@@ -131,7 +137,12 @@ export default function NumberFlip({ players }: GameProps) {
   const byId = (id: string) => players.find((p) => p.id === id)!;
   const solo = players.length < 2;
 
-  const start = (s0: Setup) => {
+  const owned = useEntitlements();
+  const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, owned);
+
+  const start = (picked: Setup) => {
+    // Checked again here, not only in the setup's buttons: a stale or saved Premium mode starts Classic.
+    const s0 = { ...picked, mode: allowedMode(picked.mode, may) };
     save('number-flip-setup', s0);
     // The square box has nine flaps a side.
     const s = squareFor(s0, players.length) ? { ...s0, size: 9 as const } : s0;
@@ -149,19 +160,20 @@ export default function NumberFlip({ players }: GameProps) {
   };
 
   useCrewButton(m ? null : 'crew');
-  if (!m) return <SetupScreen setup={setup} onChange={setSetup} solo={solo} count={players.length} onStart={start} />;
+  if (!m) return <SetupScreen setup={setup} onChange={setSetup} solo={solo} count={players.length} onStart={start} may={may} />;
   return <Play m={m} setM={setM} players={players} byId={byId} known={known} onSetup={() => setM(null)} />;
 }
 
 /* ---------- Before the game ---------- */
 
-function SetupScreen({ setup, onChange, solo, count, onStart }: { setup: Setup; onChange: (s: Setup) => void; solo: boolean; count: number; onStart: (s: Setup) => void }) {
+function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Setup; onChange: (s: Setup) => void; solo: boolean; count: number; onStart: (s: Setup) => void; may: (id: ModeFeatureId) => boolean }) {
   const set = (patch: Partial<Setup>) => {
     sfx.tick();
     buzz(8);
     onChange({ ...setup, ...patch });
   };
-  const mode = solo && setup.mode === 'survival' ? 'classic' : setup.mode;
+  const allowed = allowedMode(setup.mode, may);
+  const mode = solo && allowed === 'survival' ? 'classic' : allowed;
   const square = squareFor(setup, count);
   const picked: Pick = square ? 'four' : mode;
   // The box takes a moment to build: done while the setup shows, not when the game starts.
@@ -179,28 +191,42 @@ function SetupScreen({ setup, onChange, solo, count, onStart }: { setup: Setup; 
       <section className="section">
         <h3 className="section-title">{t('Mode')}</h3>
         <div className="nf-modes" role="radiogroup" aria-label={t('Mode')}>
-          {PICKS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={picked === id}
-              className={`nf-mode${picked === id ? ' on' : ''}`}
-              disabled={id === 'four' ? count !== 4 : solo && id === 'survival'}
-              onClick={() => set(id === 'four' ? { mode: 'classic', square: true } : { mode: id, square: false })}
-            >
-              <span className="nf-mode-icon" aria-hidden>
-                <Glyph name={MODE_INFO[id].icon} />
-              </span>
-              <span className="nf-mode-name">{t(MODE_INFO[id].name)}</span>
-            </button>
-          ))}
+          {PICKS.map((id) => {
+            const feature = id === 'four' || id === 'classic' ? null : MODE_FEATURE[id];
+            const inner = (
+              <>
+                <span className="nf-mode-icon" aria-hidden>
+                  <Glyph name={MODE_INFO[id].icon} />
+                </span>
+                <span className="nf-mode-name">{t(MODE_INFO[id].name)}</span>
+              </>
+            );
+            if (feature && !may(feature))
+              return (
+                <Locked key={id} feature={feature} locked className="nf-mode">
+                  {inner}
+                </Locked>
+              );
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={picked === id}
+                className={`nf-mode${picked === id ? ' on' : ''}`}
+                disabled={id === 'four' ? count !== 4 : solo && id === 'survival'}
+                onClick={() => set(id === 'four' ? { mode: 'classic', square: true } : { mode: id, square: false })}
+              >
+                {inner}
+              </button>
+            );
+          })}
         </div>
         {/* Every mode's text in the same place, only the picked one seen: as tall as the longest, so
             nothing below moves when the mode changes. */}
         <div className="nf-mode-texts">
           {[...PICKS, 'solo' as const].map((id) => {
-            const on = id === 'solo' ? solo && setup.mode === 'survival' : id === picked && !(solo && setup.mode === 'survival');
+            const on = id === 'solo' ? solo && allowed === 'survival' : id === picked && !(solo && allowed === 'survival');
             return (
               <p key={id} className={`nf-mode-text${on ? ' on' : ''}`} aria-hidden={!on}>
                 {id === 'solo' ? t('Survival needs 2 or more players.') : t(MODE_INFO[id].text)}
