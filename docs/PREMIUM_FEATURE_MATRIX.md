@@ -1,0 +1,76 @@
+# prost! Premium: feature matrix
+
+Status: **done** (built, wired to the UI, tested) · **partial** · **exists free** (in the app today without a gate; gating pending) · **todo** · **blocked** (needs an external account or decision).
+Access: F = Free, P = Premium subscription, NA = No Ads (standalone), SP = season pass, I = individual item.
+
+Rejected features (must stay absent): listed per game under "Excluded".
+
+## Global
+
+| Feature | Access | Status | Code / tests |
+|---|---|---|---|
+| Entitlement store, single source of truth | – | todo (Phase 1) | `src/premium/` |
+| Feature catalog (typed ids) | – | todo (Phase 1) | `src/premium/catalog.ts` |
+| Lock UI (muted + lock + PREMIUM, tappable) | – | todo (Phase 1) | `src/premium/PremiumLock.tsx` |
+| Contextual paywall + restore + manage | – | todo (Phase 1) | `src/premium/Paywall.tsx` |
+| Dev-only entitlement simulator | – | todo (Phase 1) | |
+| Purchase provider (RevenueCat or alternative) | – | blocked: owner authorization | `mobile/src/purchases.ts` |
+| No Ads (Premium or standalone) | NA/P | todo (Phase 1 wiring; real once billing is live) | `mobile/src/ads.ts` |
+| Long-term stats across all games | P | todo (Phase 4) | |
+| Cosmetic inventory (cards, tables, dice, icons, avatars, sounds) | P/I/SP/F (achievements) | todo (Phase 2) | |
+| Achievements | F | todo (Phase 5) | |
+| Season pass, 8 weeks, two tracks, retroactive claim | F/P/SP | todo (Phase 5) | |
+| Store: design, avatar, card/dice/table packs, quiz packs, season passes, No Ads | I | todo (Phase 5) | |
+| Server-side entitlement table + webhook | – | todo (Phase 2), blocked on the provider | |
+
+## Games (27; there is no 28th, see the plan's audit)
+
+| # | Game | Premium features | Free stays | Excluded | Status |
+|---|---|---|---|---|---|
+| 1 | Bus Driver | Custom Ride Editor; Diamond + Zigzag routes; Short/Classic/Long ride lengths; save/rename/edit/delete presets; share presets | Classic route, Daily Challenge, base game | – | Diamond/Zigzag **exist free**; rest todo |
+| 2 | Hose Runter | none game-specific | starting lives | custom modes/presets/editors | n/a (globals only) |
+| 3 | Kings Cup | Rules editor (13 values); deck builder; reveal animations | Classic deck | – | todo |
+| 4 | Klatschen | Deck editor: toggle, frequency, custom cards (title/description/icon); save/rename/delete; share | 60-card deck | custom standing rules | todo |
+| 5 | Fuck the Dealer | Rules editor; presets save/edit/share; card order; fails before dealer change; Reverse Dealer; Survival; correct-guess rewards; custom right/wrong rules; non-alcohol scoring | Classic | – | todo |
+| 6 | 5000 | Custom Target; Custom Entry; Custom Penalties; rule sets save/edit/delete/share; Team Mode (target fixed at 5,000) | Classic | Custom Scoring | todo |
+| 7 | Mäxchen | House rules; points/lives/penalty scoring; Tournament | Classic | – | todo |
+| 8 | Schweinerei | Risk Mode; Tournament; alternative characters/environments (same physics); custom challenges; presets | Classic | – | todo |
+| 9 | Speed | Hand limit/start cards; Best of 3/5; Sudden Death; Team Relay; match builder presets | Classic duel | – | todo |
+| 10 | Palace | Special-card editor (2, 3, 7, 10); Classic/Chaos/Hardcore sets; Tournament; presets | Classic | Custom Starting Setup | todo |
+| 11 | President | Exchange count/off; Classic/Chaos/Reverse; Tournament; presets | Classic | Custom Ranking System | todo |
+| 12 | Arschloch | Events editor incl. four-of-a-kind; losing condition other than four Jacks; Classic/Double Trouble/No Mercy; Tournament; presets | Classic | – | todo |
+| 13 | Horse Race | Track length, side cards; Championship; Mystery Race; points/chips betting; presets; figure/track collections; animation/commentator styles | Classic | – | todo |
+| 14 | Trash | Jack rules/values editor; Speed/Chaos Trash; Tournament; starting slots; presets | Classic | – | todo |
+| 15 | Who Drinks? | Fate editor; fate packs; category filters; presets + share; wheel designs; non-alcohol consequences | Classic tasks, wheel | – | todo |
+| 16 | Princess / King Treatment | Card editor + categories; packs; category filters; custom verdicts; presets; voting visuals | Basic game, default verdicts | – | todo |
+| 17 | He's a 10/10, but… | Card editor + categories; packs; filters; custom modes/wording; presets; designs | Basic + classic modes | – | todo |
+| 18 | Party | Board packs; board editor (create/save/edit/delete/share); load friends' boards; pawn collection; game settings; board/dice designs | 1–2 built-in boards (config, currently 2), default pawns | Tournament | editor, sharing and loading **exist free**; rest todo |
+| 19 | Egyptian Rat Screw | Slap rules; Classic/Chaos/Survival; Tournament; presets | Classic | Custom Deck Settings | todo |
+| 20 | Color Clash | Chaos/Reverse modes; deck builder (existing types only); Tournament; presets; "Dazwischen Werfen" option | Full Classic | generic Custom Rules Editor | todo |
+| 21 | Spellbound | Team Mode; rounds/distribution; Tournament; fantasy card themes | Classic | rule sets, Chaos/No-Trump, presets | todo |
+| 22 | Number Flip | Team 2v2; advanced settings (6–12 box, rounds, time limit); Tournament; custom challenges; designs; Survival; Daily; Time Attack | Classic, boxes 1–9 and 1–12, Normal/Hard | – | Tournament/Survival/Daily/Time Attack **exist free**; Phase 1 gates them |
+| 23 | Mega Tic Tac Toe | Blitz; Best of 3/5; Ultimate Challenge; board settings; Tournament; custom start positions; designs | Classic | – | todo |
+| 24 | Beat the Deck | Difficulty + stacks 5/9/12; Survival/Time Attack/Perfect Run; daily/weekly; custom challenges; designs; advanced stats | Classic | – | todo |
+| 25 | Accordion | Same-rank/same-suit/larger-move sets; difficulty; undo + history; daily/weekly; custom challenges; designs | Classic | – | todo |
+| 26 | 4er / Vierer | Custom scoring; Classic/Hardcore/Strategic; round enable/order; round frequency/flow; Tournament; Team 2v2; designs; presets | Classic | – | todo |
+| 27 | Pub Quiz | Question editor; quiz packs; advanced settings; presets; Sudden Death/Speed/Wager (points)/Survival; designs; all categories and types | Limited classic categories/types (subset configurable, **not yet decided**) | – | todo; the Free subset needs the owner's decision |
+
+## Hub and social (Phase 4)
+
+| Area | Free | Premium | Status |
+|---|---|---|---|
+| Discover | games, achievements, Free Pass, previews | Premium modes/packs, events, Premium Pass claims | todo |
+| My Profile | basic profile, stats, badges | styling, exclusive cosmetics, long-term stats, history | todo |
+| Friends | add/invite, profiles, list, join sessions/groups | private leaderboards, head-to-head, rivalries, group stats | todo |
+| Game Nights | normal sessions | planner, order/duration, presets, recurring, Host Mode, session rules; free guests join | todo |
+| Collection & Studio | free designs, achievement rewards, standard presets | Premium designs, themes, icons, avatar/sound packs, loadouts, personal presets | todo |
+| Activity Feed / Titles & Badges / Shared Groups | basic groups free | advanced analytics | todo |
+| Cloud Sync | – | – | todo; extends the existing backup |
+
+## Native (Phase 6)
+
+| Item | Status |
+|---|---|
+| iOS WidgetKit (Today View, Home, Lock Screen) | todo; device verification by the owner |
+| Android widgets + launcher shortcuts | todo; device verification by the owner |
+| Deep links `prost://hub/...` | todo |
