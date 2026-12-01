@@ -28,7 +28,7 @@ Rejected features (must stay absent): listed per game under "Excluded".
 
 | # | Game | Premium features | Free stays | Excluded | Status |
 |---|---|---|---|---|---|
-| 1 | Bus Driver | Custom Ride Editor; Diamond + Zigzag routes; Short/Classic/Long ride lengths; save/rename/edit/delete presets; share presets | Classic route, Daily Challenge, base game | – | Diamond/Zigzag **exist free**; rest todo |
+| 1 | Bus Driver | Custom Ride Editor (road, length, question order, rule for a miss); Diamond + Zigzag roads; Short/Classic/Long lengths (choosing; classic = today's ride, free); save/rename/edit/delete presets; share/load by code | Classic road at classic length; base game | – | **done** (Phase 3 batch 2): `bus-driver/premium.ts`, `RideEditor.tsx`, `BusRide.tsx`; a miss never costs more than 5 sips (§2.12). The spec's "Daily Challenge stays free" has no counterpart in the code: there was none, and none was invented |
 | 2 | Hose Runter | none game-specific | starting lives | custom modes/presets/editors | n/a (globals only) |
 | 3 | Kings Cup | Rules editor (13 values); deck builder; reveal animations | Classic deck | – | todo |
 | 4 | Klatschen | Deck editor: toggle, frequency, custom cards (title/description/icon); save/rename/delete; share | 60-card deck | custom standing rules | todo |
@@ -45,7 +45,7 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | 15 | Who Drinks? | Fate editor; fate packs; category filters; presets + share; wheel designs; non-alcohol consequences | Classic tasks, wheel | – | todo |
 | 16 | Princess / King Treatment | Card editor + categories; packs; category filters; custom verdicts; presets; voting visuals | Basic game, default verdicts | – | todo |
 | 17 | He's a 10/10, but… | Card editor + categories; packs; filters; custom modes/wording; presets; designs | Basic + classic modes | – | todo |
-| 18 | Party | Board packs; board editor (create/save/edit/delete/share); load friends' boards; pawn collection; game settings; board/dice designs | 1–2 built-in boards (config, currently 2), default pawns | Tournament | editor, sharing and loading **exist free**; rest todo |
+| 18 | Party | Board packs; board editor (create/save/edit/delete/share); load friends' boards; pawn collection; game settings; board/dice designs | 2 built-in boards; boards saved before Premium (legacy, playable for good); default pawns | Tournament | **partial** (batch 2): editor, own boards, sharing and loading gated in the app and **on the server** (`20261202000000_party_premium.sql`, not applied); legacy boards stay free (`markLegacy`, `legacy.test.ts`); dice designs apply. Board packs, pawn collection, game settings and 3D designs: todo (batch 3) |
 | 19 | Egyptian Rat Screw | Slap rules; Classic/Chaos/Survival; Tournament; presets | Classic | Custom Deck Settings | todo |
 | 20 | Color Clash | Chaos/Reverse modes; deck builder (existing types only); Tournament; presets; "Dazwischen Werfen" option | Full Classic | generic Custom Rules Editor | todo |
 | 21 | Spellbound | Team Mode; rounds/distribution; Tournament; fantasy card themes | Classic | rule sets, Chaos/No-Trump, presets | todo |

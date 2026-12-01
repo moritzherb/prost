@@ -94,7 +94,8 @@ export async function shareBoard(name: string, stored: object): Promise<string> 
 
 /** A shared board by its code (as stored; check it with fromStored before playing it). */
 export async function fetchBoard(code: string): Promise<{ name: string; board: unknown }> {
-  const { data, error } = await db().rpc('get_board', { p_code: cleanCode(code) });
+  // Premium only, checked by the server (20261202000000_party_premium.sql): signed in first.
+  const { data, error } = await (await signedIn()).rpc('get_board', { p_code: cleanCode(code) });
   if (error) cloudFail(error);
   const row = Array.isArray(data) ? data[0] : null;
   if (!row) throw new CloudError('not-found');

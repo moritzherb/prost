@@ -40,3 +40,14 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 20 | During a "most rounds won" tournament, the in-game stat shows points | `NumberFlip.tsx` |
 | 21 | Old best-score keys stay in storage after a challenge is edited or deleted (tiny) | `challengeKey` |
 | 22 | No screen test for the results with teams and tournament together (the repo has no DOM test setup); the logic is tested | `NumberFlip.tsx` |
+
+## Phase 3 batch 2 (Bus Driver, Party)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 23 | New migration `20261202000000_party_premium.sql`: `share_board` and `get_board` require Premium on the server. **Not applied.** Wait for the same backup confirmation as the first migration. Its rollback is `supabase/rollbacks/20261202000000_party_premium_down.sql`, tested. | `supabase/` | apply with 20261201 |
+| 24 | Legacy Party boards are noted on the phone (`prost:party-legacy`), the first time this version opens Party. Someone who edits localStorage could mark their own boards as legacy. This is client-only gating of local single-player content; server-side sharing and loading stay enforced. | `games/party/boards.ts` | low |
+| 25 | A legacy list that was damaged counts as none. A user with damaged storage would see their old boards locked, though not deleted. | `boards.ts` | low |
+| 26 | Party Premium content is not built yet: board packs, pawn collection, game settings, 3D designs | Party | **batch 3** |
+| 27 | The custom ride editor doesn't say why Save is off when the questions are out of order (it is just disabled) | `RideEditor.tsx` | minor |
+| 28 | The Diamond road's description still says "1-2-3-2-1" on short and long rides | `BusRide.tsx` | minor |

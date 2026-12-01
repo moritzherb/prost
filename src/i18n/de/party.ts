@@ -375,6 +375,10 @@ const party: Record<string, string> = {
   'The players on your left and right drink 2.': 'Deine Nachbarn links und rechts trinken 2.',
   'Water break': 'Wasserpause',
   'Everyone has a glass of water before the game goes on.': 'Alle trinken ein Glas Wasser, bevor es weitergeht.',
+  'Make boards of your own in the editor, change and save them, and play them. Boards you saved before stay free to play.': 'Bau eigene Spielbretter im Editor, ändere und speichere sie und spiel sie. Bretter, die du vorher gespeichert hast, bleiben kostenlos spielbar.',
+  'Share boards': 'Bretter teilen',
+  'Share your boards with a code, and play the boards your friends share.': 'Teile deine Bretter per Code und spiel die Bretter, die deine Freunde teilen.',
+  'Your own boards': 'Eigene Bretter',
 };
 
 export default party;

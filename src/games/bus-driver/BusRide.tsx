@@ -5,13 +5,27 @@ import { t, tx } from '../../i18n';
 import { useApp, type Player } from '../../state/AppState';
 import Boarding from './Boarding';
 import BoardRide from './BoardRide';
-import { BOARD_ROWS, type BoardMode } from './board';
+import { BOARD_ROWS } from './board';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import PresetShelf from '../../premium/PresetShelf';
+import { Locked } from '../../premium/PremiumLock';
+import { useEntitlements } from '../../premium/store';
+import { allowedRide, boardLayout, classicQuestions, cleanRide, type CustomRide, type RideLength, type Road } from './premium';
+import RideEditor from './RideEditor';
 import ClassicRide from './ClassicRide';
 import RideFinish, { type RideStats } from './RideFinish';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
 
-type RideMode = 'classic' | BoardMode;
+type RideMode = Road;
+
+const LENGTH_INFO: Record<RideLength, { name: string; text: string }> = {
+  short: { name: tx('Short'), text: tx('A shorter ride: three questions, or three rows of cards.') },
+  classic: { name: tx('Classic'), text: tx('The ride as it always was.') },
+  long: { name: tx('Long'), text: tx('A longer ride: eight questions, or seven rows. A miss never costs more than 5 sips.') },
+};
+
+const RIDE_SPEC = { game: 'bus-driver', kind: 'ride', data: cleanRide };
 
 const MODES: { id: RideMode; name: string; layout: number[]; explain: string }[] = [
   {
@@ -50,6 +64,13 @@ interface Props {
 export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
   const known = useApp().knows('bus-driver');
   const [mode, setMode] = useState<RideMode>('classic');
+  const [length, setLength] = useState<RideLength>('classic');
+  const [custom, setCustom] = useState<{ id: string; ride: CustomRide } | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; name: string; ride: CustomRide } | null>(null);
+  const owned = useEntitlements();
+  const may = (id: FeatureId) => unlocked(id, owned);
+  // What will be driven: Premium choices only with Premium (checked again here, not only in the buttons).
+  const drive = allowedRide({ road: mode, length, ride: custom?.ride }, may);
   const [started, setStarted] = useState(false);
   // "Start the ride": the bus pulls up and takes the driver away first. The ride starts under the
   // bus while it fades out, so the road picker never shows through again.
@@ -60,16 +81,16 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
 
   if (stats) return <RideFinish driver={driver} stats={stats} onPlayAgain={onPlayAgain} onExit={onExit} />;
 
-  const current = MODES.find((m) => m.id === mode)!;
+  const current = MODES.find((m) => m.id === drive.road)!;
   // In the same place either way, so the bus doesn't start over when the ride appears under it.
   const bus = boarding && <Boarding driver={driver} road={t(current.name)} onRide={ride} onDone={boarded} />;
   if (started) {
     return (
       <>
-        {mode === 'classic' ? (
-          <ClassicRide driver={driver} onFinish={setStats} />
+        {drive.road === 'classic' ? (
+          <ClassicRide driver={driver} onFinish={setStats} ids={drive.ride?.questions ?? classicQuestions(drive.length)} onWrong={drive.ride?.onWrong} />
         ) : (
-          <BoardRide key={mode} driver={driver} mode={mode} onFinish={setStats} />
+          <BoardRide key={drive.road} driver={driver} mode={drive.road} length={drive.length} onFinish={setStats} />
         )}
         {bus}
       </>
@@ -95,14 +116,56 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
         <section className="section">
           <h3 className="section-title">{t('Which road?')}</h3>
           <div className="seg three">
-            {MODES.map((m) => (
-              <Tap key={m.id} className={`seg-btn size-btn${m.id === mode ? ' active' : ''}`} onClick={() => setMode(m.id)} ariaLabel={t(m.name)}>
-                <MiniLayout rows={m.layout} />
-                <span className="seg-main">{t(m.name)}</span>
-              </Tap>
-            ))}
+            {MODES.map((m) => {
+              const rows = m.id === 'classic' ? [classicQuestions(drive.length).length] : boardLayout(m.id, drive.length).rows;
+              const inner = (
+                <>
+                  <MiniLayout rows={rows} />
+                  <span className="seg-main">{t(m.name)}</span>
+                </>
+              );
+              return m.id !== 'classic' && !may('bus-driver.roads') ? (
+                <Locked key={m.id} feature="bus-driver.roads" locked className="seg-btn size-btn" label={t(m.name)}>
+                  {inner}
+                </Locked>
+              ) : (
+                <Tap key={m.id} className={`seg-btn size-btn${m.id === drive.road ? ' active' : ''}`} onClick={() => (setCustom(null), setMode(m.id))} ariaLabel={t(m.name)}>
+                  {inner}
+                </Tap>
+              );
+            })}
           </div>
           {!known && <p className="lead">{t(current.explain)}</p>}
+        </section>
+
+        <section className="section">
+          <h3 className="section-title">{t('How long?')}</h3>
+          <div className="seg three" role="radiogroup" aria-label={t('How long?')}>
+            {(['short', 'classic', 'long'] as const).map((l) =>
+              l !== 'classic' && !may('bus-driver.length') ? (
+                <Locked key={l} feature="bus-driver.length" locked className="seg-btn" label={t(LENGTH_INFO[l].name)}>
+                  <span className="seg-main">{t(LENGTH_INFO[l].name)}</span>
+                </Locked>
+              ) : (
+                <button key={l} type="button" role="radio" aria-checked={drive.length === l} className={`seg-btn${drive.length === l ? ' active' : ''}`} onClick={() => (setCustom(null), setLength(l))}>
+                  <span className="seg-main">{t(LENGTH_INFO[l].name)}</span>
+                </button>
+              ),
+            )}
+          </div>
+          {!known && <p className="lead">{t(LENGTH_INFO[drive.length].text)}</p>}
+        </section>
+
+        <section className="section">
+          <h3 className="section-title">{t('Your rides')}</h3>
+          <PresetShelf
+            feature="bus-driver.custom-ride"
+            spec={RIDE_SPEC}
+            picked={custom?.id}
+            title={t('Custom rides')}
+            onPick={(p) => setCustom(custom?.id === p.id ? null : { id: p.id, ride: p.data })}
+            onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, ride: p.data } : { id: null, name: '', ride: { road: drive.road, length: drive.length, onWrong: 'start' } })}
+          />
         </section>
 
         <div className="sticky-action">
@@ -112,6 +175,15 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
         </div>
       </div>
       {bus}
+      {editing && (
+        <RideEditor
+          initial={editing}
+          onDone={(saved) => {
+            setEditing(null);
+            if (saved) setCustom(saved);
+          }}
+        />
+      )}
     </>
   );
 }

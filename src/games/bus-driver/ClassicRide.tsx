@@ -10,7 +10,8 @@ import type { Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import CardRow from './CardRow';
 import type { RideStats } from './RideFinish';
-import { QUESTIONS, type Guess, type Result } from './logic';
+import { QUESTIONS, type Guess, type QuestionId, type Result } from './logic';
+import type { OnWrong } from './premium';
 import { answerRide, startRide, type RideState } from './ride';
 import Avatar from '../../components/Avatar';
 
@@ -24,20 +25,31 @@ interface Reveal {
   index: number;
 }
 
-export default function ClassicRide({ driver, onFinish }: { driver: Player; onFinish: (stats: RideStats) => void }) {
+export default function ClassicRide({
+  driver,
+  onFinish,
+  ids = QUESTIONS.map((q) => q.id),
+  onWrong = 'start',
+}: {
+  driver: Player;
+  onFinish: (stats: RideStats) => void;
+  /** The questions in order (Premium: by the ride's length, or a custom ride's own). */
+  ids?: QuestionId[];
+  onWrong?: OnWrong;
+}) {
   useTurnBubble(driver);
   const [ride, setRide] = useState<RideState>(() => startRide());
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const answered = useRef(false);
 
-  // The classic ride always uses all five questions, including "Which suit?".
-  const questions = QUESTIONS;
+  // The classic ride uses all five questions, "Which suit?" included; Premium rides their own.
+  const questions = ids.map((id) => QUESTIONS.find((q) => q.id === id)!);
 
   /* ---------- Riding ---------- */
   const answer = (guess: Guess) => {
     if (reveal || answered.current) return;
     answered.current = true;
-    const step = answerRide(ride, guess, questions.length);
+    const step = answerRide(ride, guess, questions.length, undefined, onWrong);
     setReveal({ card: step.card, result: step.result, shown: step.shown, reshuffled: step.reshuffled, index: ride.drawn });
     setRide(step.state);
     window.setTimeout(() => {

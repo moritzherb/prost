@@ -50,6 +50,7 @@ beforeAll(async () => {
   await as(BOB, 'select public.save_backup($1)', [JSON.stringify({ 'prost:players': '[]' })]);
   before = await snapshot();
   await db.exec(sql('20261201000000_premium.sql'));
+  await db.exec(sql('20261202000000_party_premium.sql'));
 }, 60_000);
 
 describe('the migration itself', () => {
@@ -176,6 +177,23 @@ describe('shared content', () => {
   });
 });
 
+describe('Party boards (Premium on the server)', () => {
+  const DAN = '44444444-4444-4444-8444-444444444444';
+  const board = JSON.stringify({ id: 'b', name: 'x', cols: 3, rows: 10, path: [], water: [], tunnels: [] });
+  let code = '';
+  it('only Premium shares a board', async () => {
+    expect(await fails(as(DAN, 'select public.share_board($1, $2)', ['Mine', board]))).toBe(true);
+    await setRows(DAN, [{ id: 'premium', expires_at: future }]);
+    [{ share_board: code }] = await as<{ share_board: string }>(DAN, 'select public.share_board($1, $2)', ['Mine', board]);
+    expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+  });
+  it('only Premium loads a board by its code (signed in)', async () => {
+    expect(await fails(as(null, 'select * from public.get_board($1)', [code]))).toBe(true);
+    expect(await fails(as(BOB, 'select * from public.get_board($1)', [code]))).toBe(true);
+    expect(await as(DAN, 'select name from public.get_board($1)', [code])).toEqual([{ name: 'Mine' }]);
+  });
+});
+
 describe('rollback', () => {
   it('undoes the migration and leaves the old data and functions as before', async () => {
     const fresh = new PGlite();
@@ -189,10 +207,16 @@ describe('rollback', () => {
     await fresh.exec(sql('20261103000000_init.sql'));
     const def = async () => (await fresh.query<{ d: string }>(`select pg_get_functiondef('public.delete_my_data()'::regprocedure) as d`)).rows[0].d;
     const original = await def();
+    const boardDefs = async () =>
+      (await fresh.query<{ d: string }>(`select string_agg(pg_get_functiondef(p.oid), '' order by p.proname) as d from pg_proc p where p.proname in ('share_board', 'get_board')`)).rows[0].d;
+    const originalBoards = await boardDefs();
     await fresh.query('select public.share_board($1, $2)', ['Kept', JSON.stringify({ id: 'k' })]);
     await fresh.exec(sql('20261201000000_premium.sql'));
+    await fresh.exec(sql('20261202000000_party_premium.sql'));
+    await fresh.exec(readFileSync(new URL('../rollbacks/20261202000000_party_premium_down.sql', import.meta.url), 'utf8'));
     await fresh.exec(readFileSync(new URL('../rollbacks/20261201000000_premium_down.sql', import.meta.url), 'utf8'));
     expect(await def()).toBe(original);
+    expect(await boardDefs()).toBe(originalBoards);
     const left = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_tables where schemaname = 'public' and tablename in ('entitlements', 'shared_content', 'content_reports')`);
     expect(left.rows[0].n).toBe(0);
     expect((await fresh.query<{ n: number }>(`select count(*)::int as n from public.boards where name = 'Kept'`)).rows[0].n).toBe(1);

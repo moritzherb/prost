@@ -289,6 +289,26 @@ export function deleteBoard(id: string) {
 
 export const allBoards = () => [...BOARDS, ...customBoards()];
 
+/*
+ * Boards of your own are Premium. Those saved before that (in an app without Premium) stay free
+ * to play for good: the first time this app version sees the boards, it notes which there are.
+ * Nothing is ever deleted; a board made with Premium waits, locked, if Premium ends.
+ */
+const LEGACY = 'party-legacy';
+
+/** Once: note the boards already saved as legacy (later starts change nothing). */
+export function markLegacy() {
+  if (load<unknown>(LEGACY, null) == null) save(LEGACY, customBoards().map((b) => b.id));
+}
+
+const legacyIds = () => {
+  const raw = load<unknown>(LEGACY, []);
+  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
+};
+
+/** A board anyone may play: the game's own, or one saved before boards of your own were Premium. */
+export const freeToPlay = (b: Board) => !b.custom || legacyIds().includes(b.id);
+
 /**
  * A board not finished yet, kept to go on with later: the map as drawn, fields maybe still empty
  * (null), no finish yet. `base` is the board it changes (none: a new one).
