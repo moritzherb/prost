@@ -46,11 +46,9 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
   const board = boards.find((b) => b.id === boardId) ?? boards[0];
 
   const pick = (p: Player, def: PawnDef) => {
-    // Taken by someone else: they get this player's old pawn instead.
-    const other = players.find((q) => q.id !== p.id && pawns[q.id]?.id === def.id);
-    const next = { ...pawns, [p.id]: def };
-    if (other) next[other.id] = pawns[p.id];
-    onPawns(next);
+    // One pawn each: the picker doesn't offer one that someone else has.
+    if (players.some((q) => q.id !== p.id && pawns[q.id]?.id === def.id)) return;
+    onPawns({ ...pawns, [p.id]: def });
     setPicking(null);
   };
 
@@ -197,6 +195,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 type="button"
                 className={`pt-pawn-choice${chosen?.id === def.id ? ' on' : ''}`}
                 style={owner ? ({ '--chip': owner.color } as CSSProperties) : undefined}
+                disabled={!!owner && owner.id !== picking?.id}
                 onClick={() => setChosen(def)}
               >
                 <PawnIcon pawn={def} size={56} />
