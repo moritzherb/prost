@@ -298,7 +298,14 @@ const LEGACY = 'party-legacy';
 
 /** Once: note the boards already saved as legacy (later starts change nothing). */
 export function markLegacy() {
-  if (load<unknown>(LEGACY, null) == null) save(LEGACY, customBoards().map((b) => b.id));
+  // Only when nothing is stored at all: a damaged list (even one that isn't JSON) counts as none, never as "mark everything".
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(`prost:${LEGACY}`);
+  } catch {
+    return;
+  }
+  if (stored == null) save(LEGACY, customBoards().map((b) => b.id));
 }
 
 const legacyIds = () => {

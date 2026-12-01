@@ -37,7 +37,7 @@ describe('ride lengths', () => {
     const s = { ...startRide(deck), streak: deck.slice(40, 47) };
     const card = s.deck[0];
     const wrong = answerRide(s, { q: 'color', color: card.suit === 'hearts' || card.suit === 'diamonds' ? 'black' : 'red' }, 8, undefined, 'stay');
-    expect(wrong.result.sips).toBeLessThanOrEqual(5);
+    expect(wrong.result.sips).toBe(5);
     expect(wrong.state.streak).toHaveLength(7);
   });
 });
@@ -69,6 +69,9 @@ describe('custom rides', () => {
     expect(cleanRide({ road: 'bridge', length: 'classic', onWrong: 'start' })).toBeNull();
     expect(cleanRide({ road: 'diamond', length: 'huge', onWrong: 'start' })).toBeNull();
     expect(cleanRide({ road: 'diamond', length: 'short', onWrong: 'maybe' })).toBeNull();
+  });
+  it('a miss on a board road always starts over (the rule is only for the classic road)', () => {
+    expect(cleanRide({ road: 'zigzag', length: 'long', onWrong: 'stay' })).toEqual({ road: 'zigzag', length: 'long', onWrong: 'start' });
   });
   it('drops questions on a board road (the board decides them)', () => {
     expect(cleanRide({ road: 'diamond', length: 'short', onWrong: 'start', questions: ['color'] })).toEqual({ road: 'diamond', length: 'short', onWrong: 'start' });

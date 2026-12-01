@@ -47,7 +47,12 @@ Fix anything marked **before billing** before live purchases are switched on.
 |---|---|---|---|
 | 23 | New migration `20261202000000_party_premium.sql`: `share_board` and `get_board` require Premium on the server. **Not applied.** Wait for the same backup confirmation as the first migration. Its rollback is `supabase/rollbacks/20261202000000_party_premium_down.sql`, tested. | `supabase/` | apply with 20261201 |
 | 24 | Legacy Party boards are noted on the phone (`prost:party-legacy`), the first time this version opens Party. Someone who edits localStorage could mark their own boards as legacy. This is client-only gating of local single-player content; server-side sharing and loading stay enforced. | `games/party/boards.ts` | low |
-| 25 | A legacy list that was damaged counts as none. A user with damaged storage would see their old boards locked, though not deleted. | `boards.ts` | low |
+| 25 | A damaged legacy list (even one that isn't JSON) counts as none. A user with damaged storage would see their old boards locked, though not deleted. This is tested. | `boards.ts` | low |
 | 26 | Party Premium content is not built yet: board packs, pawn collection, game settings, 3D designs | Party | **batch 3** |
 | 27 | The custom ride editor doesn't say why Save is off when the questions are out of order (it is just disabled) | `RideEditor.tsx` | minor |
 | 28 | The Diamond road's description still says "1-2-3-2-1" on short and long rides | `BusRide.tsx` | minor |
+| 29 | `BOARD_ROWS` and `BOARD_QUESTIONS` repeat `boardLayout(…, 'classic')` and can drift. `BOARD_QUESTIONS` is now unused. | `bus-driver/board.ts` | minor |
+| 30 | No test for the stay rule together with a deck reshuffle | `bus-driver/ride.ts` | minor |
+| 31 | **Release note:** once `20261202000000_party_premium.sql` is applied, app builds from before it can't load shared boards. They get the generic "That didn't work" message. | release | note |
+| 32 | Free users can't delete their legacy boards (delete lives in the editor, which is Premium) | Party | owner's call |
+| 33 | Drafts saved before this version can't be opened without Premium. They were never playable and are kept, not deleted. | Party | owner's call |

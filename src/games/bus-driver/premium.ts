@@ -54,7 +54,7 @@ export function classicQuestions(length: RideLength): QuestionId[] {
 }
 
 /** Cards a question needs in hand before it can be asked (higher or lower: one to compare, …). */
-const NEEDS: Record<QuestionId, number> = { color: 0, 'higher-lower': 1, 'have-it': 1, 'inside-outside': 2, suit: 0 };
+export const NEEDS: Record<QuestionId, number> = { color: 0, 'higher-lower': 1, 'have-it': 1, 'inside-outside': 2, suit: 0 };
 const IDS = QUESTIONS.map((q) => q.id);
 export const MAX_QUESTIONS = 8;
 
@@ -63,7 +63,8 @@ export function cleanRide(raw: unknown): CustomRide | null {
   const r = raw as Partial<CustomRide> | null;
   if (!r || typeof r !== 'object' || !ROADS.includes(r.road as Road) || !LENGTHS.includes(r.length as RideLength)) return null;
   if (r.onWrong !== 'start' && r.onWrong !== 'stay') return null;
-  const out: CustomRide = { road: r.road as Road, length: r.length as RideLength, onWrong: r.onWrong };
+  // The rule for a miss is the classic road's; on a board a miss always starts over.
+  const out: CustomRide = { road: r.road as Road, length: r.length as RideLength, onWrong: r.road === 'classic' ? r.onWrong : 'start' };
   if (out.road !== 'classic' || r.questions == null) return out;
   const q = r.questions;
   if (!Array.isArray(q) || q.length < 1 || q.length > MAX_QUESTIONS) return null;

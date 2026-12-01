@@ -3,13 +3,11 @@ import BigButton from '../../components/BigButton';
 import Sheet from '../../components/Sheet';
 import { t, tx } from '../../i18n';
 import { savePreset } from '../../premium/presets';
-import { QUESTIONS, type QuestionId } from './logic';
-import { classicQuestions, cleanRide, MAX_QUESTIONS, type CustomRide, type RideLength, type Road } from './premium';
+import { QUESTIONS } from './logic';
+import { classicQuestions, cleanRide, MAX_QUESTIONS, NEEDS, type CustomRide, type RideLength, type Road } from './premium';
 
 const ROAD_NAME: Record<Road, string> = { classic: tx('Classic'), diamond: tx('Diamond'), zigzag: '1-2-1-2-1' };
 const LENGTH_NAME: Record<RideLength, string> = { short: tx('Short'), classic: tx('Classic'), long: tx('Long') };
-/** Cards in hand a question needs first (as premium.ts checks). */
-const NEEDS: Record<QuestionId, number> = { color: 0, 'higher-lower': 1, 'have-it': 1, 'inside-outside': 2, suit: 0 };
 const newId = () => `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /**

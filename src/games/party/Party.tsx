@@ -62,13 +62,16 @@ export default function Party({ players, exit }: GameProps) {
   // Boards saved unfinished, to go on with.
   const [drafts, setDrafts] = useState(savedDrafts);
   const [game, setGame] = useState(0);
+  // The board a game is played on, fixed at its start: Premium ending mid-game never swaps it.
+  const [playing, setPlaying] = useState<Board | null>(null);
   // A board that's locked now (saved as the last one played, made with Premium that has ended) isn't played: the first one is.
   const found = boards.find((b) => b.id === boardId);
   const board = found && canPlay(found) ? found : boards[0];
   // The crew button on the setup (board and pawns), not in the editor or the game.
   useCrewButton(!editing && !game ? 'crew' : null);
 
-  if (editing && mayBoards) {
+  // The editor stays open once entered (only entering it is Premium): work in it is never lost.
+  if (editing) {
     return (
       <Editor
         key={editing.board.id + editing.asNew + (editing.draft?.id ?? '')}
@@ -77,6 +80,8 @@ export default function Party({ players, exit }: GameProps) {
         draft={editing.draft}
         onCancel={() => setEditing(null)}
         onSave={(b) => {
+          // Saving a board to play is Premium (checked again here); a draft can always be kept.
+          if (!mayBoards) return openPaywall('party.boards');
           saveBoard(b);
           // Finished: the draft it was is done with.
           if (editing.draft) deleteDraft(editing.draft.id);
@@ -87,7 +92,7 @@ export default function Party({ players, exit }: GameProps) {
           setEditing(null);
         }}
         onDraft={(d) => {
-        if (!mayBoards) return openPaywall('party.boards');
+          // A draft is always kept, Premium or not: no work is lost.
           saveDraft(d);
           setDrafts(savedDrafts());
           setEditing(null);
@@ -112,7 +117,25 @@ export default function Party({ players, exit }: GameProps) {
     );
   }
 
-  if (game) return <Play key={game} board={board} players={players} pawns={pawns} exit={exit} onAgain={() => setGame(game + 1)} />;
+  if (game && playing)
+    return (
+      <Play
+        key={game}
+        board={playing}
+        players={players}
+        pawns={pawns}
+        exit={exit}
+        onAgain={() => {
+          // Play again: checked again, as at a start.
+          if (!canPlay(playing)) {
+            setGame(0);
+            setPlaying(null);
+            return;
+          }
+          setGame(game + 1);
+        }}
+      />
+    );
 
   return (
     <Setup
@@ -134,6 +157,7 @@ export default function Party({ players, exit }: GameProps) {
       onEdit={(b, asNew) => (mayBoards ? setEditing({ board: b, asNew }) : openPaywall('party.boards'))}
       drafts={drafts}
       onDraft={(d) => {
+        if (!mayBoards) return openPaywall('party.boards');
         // Going on with a draft: of the board it changes (if that's still there), else a new one.
         const base = d.base ? boards.find((b) => b.id === d.base) : undefined;
         setEditing({ board: base ?? BOARDS[0], asNew: !base, draft: d });
@@ -145,7 +169,10 @@ export default function Party({ players, exit }: GameProps) {
         setBoardId(b.id);
         save('party-board', b.id);
       }}
-      onStart={() => setGame(1)}
+      onStart={() => {
+        setPlaying(board);
+        setGame(1);
+      }}
     />
   );
 }

@@ -102,7 +102,7 @@ export default function ClassicRide({
           tone={outcome}
           icon={outcome === 'same' ? 'zap' : 'beer'}
           title={outcome === 'same' ? t('Same value. Drink {n}', { n: sips }) : t('Wrong. Drink {n}', { n: sips })}
-          sub={t('Back to question 1.')}
+          sub={onWrong === 'stay' ? t('Same question again') : t('Back to question 1.')}
         />
       );
       nextLabel = t('Start over');
@@ -112,8 +112,8 @@ export default function ClassicRide({
   return (
     <div className="bd bd-turn fill">
       <div className="bd-progress" aria-label={t('Question {n} of {total}', { n: q + 1, total: questions.length })}>
-        {questions.map((x, i) => (
-          <span key={x.id} className={i < q ? 'done' : i === q ? (reveal ? (failed ? 'fail' : 'done') : 'now') : ''} />
+        {questions.map((_, i) => (
+          <span key={i} className={i < q ? 'done' : i === q ? (reveal ? (failed ? 'fail' : 'done') : 'now') : ''} />
         ))}
       </div>
 

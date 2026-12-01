@@ -51,3 +51,12 @@ describe('boards saved before Premium (legacy)', () => {
     expect(freeToPlay(customBoards()[0])).toBe(false);
   });
 });
+
+describe('a tampered legacy list', () => {
+  it('that isn’t even JSON makes nothing legacy (it never marks the boards there now)', () => {
+    mem.set('prost:party-legacy', '{not json');
+    mem.set('prost:party-boards', JSON.stringify([toStored(own('premium-1'))]));
+    markLegacy();
+    expect(freeToPlay(customBoards()[0])).toBe(false);
+  });
+});

@@ -70,7 +70,10 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
   // What will be driven: Premium choices only with Premium (checked again here, not only in the buttons).
-  const drive = allowedRide({ road: mode, length, ride: custom?.ride }, may);
+  const choice = allowedRide({ road: mode, length, ride: custom?.ride }, may);
+  // Fixed when the bus sets off: Premium ending mid-ride never changes or ends the ride.
+  const [driving, setDriving] = useState<typeof choice | null>(null);
+  const drive = driving ?? choice;
   const [started, setStarted] = useState(false);
   // "Start the ride": the bus pulls up and takes the driver away first. The ride starts under the
   // bus while it fades out, so the road picker never shows through again.
@@ -169,7 +172,10 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
         </section>
 
         <div className="sticky-action">
-          <BigButton size="xl" onClick={() => setBoarding(true)}>
+          <BigButton size="xl" onClick={() => {
+            setDriving(choice);
+            setBoarding(true);
+          }}>
             {t('Start the ride')}
           </BigButton>
         </div>
