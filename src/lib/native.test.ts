@@ -61,7 +61,7 @@ describe('purchases from the app', () => {
 
   it('keeps the latest store products for the paywall', async () => {
     const { native } = await load(true);
-    window.__prostNative!({ type: 'products', items: [{ id: 'sub', entitlement: 'premium', title: 'Premium', price: '€1', period: 'P1M' }] });
+    window.__prostNative!({ type: 'products', items: [{ id: 'sub', title: 'Premium', price: '€1', period: 'P1M' }] });
     expect(native.storeProducts?.[0].price).toBe('€1');
   });
 });
@@ -72,7 +72,7 @@ describe('productsFrom', () => {
     expect(native.productsFrom(undefined)).toBeNull();
     expect(native.productsFrom({})).toBeNull();
     expect(native.productsFrom([{ id: 1 }])).toEqual([]);
-    const ok = { id: 'sub', entitlement: 'premium', title: 'Premium', price: '€1' };
+    const ok = { id: 'sub', title: 'Premium', price: '€1' };
     expect(native.productsFrom([ok, null, 'x'])).toEqual([ok]);
   });
 });

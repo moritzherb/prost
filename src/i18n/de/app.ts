@@ -409,6 +409,15 @@ const app: Record<string, string> = {
   'Purchases restored.': 'Käufe wiederhergestellt.',
   'Purchase cancelled. Nothing was charged.': 'Kauf abgebrochen. Es wurde nichts berechnet.',
   'The purchase didn’t go through. Check your connection and try again.': 'Der Kauf hat nicht geklappt. Prüfe deine Verbindung und versuch es noch mal.',
+  'Sharing needs prost! Premium.': 'Teilen braucht prost! Premium.',
+  'Neon': 'Neon',
+  'Velvet': 'Samt',
+  'Night sky': 'Nachthimmel',
+  'Card backs': 'Kartenrücken',
+  'How the backs of the cards look': 'Wie die Rückseiten der Karten aussehen',
+  'For every card game. Only the look changes, never the game.': 'Für jedes Kartenspiel. Nur das Aussehen ändert sich, nie das Spiel.',
+  'Premium card backs': 'Premium-Kartenrücken',
+  'Neon, Velvet, Gold and Night sky backs for every card game. Only the look changes, never the game.': 'Neon, Samt, Gold und Nachthimmel als Rückseiten für jedes Kartenspiel. Nur das Aussehen ändert sich, nie das Spiel.',
 };
 
 export default app;

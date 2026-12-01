@@ -14,14 +14,15 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | Lock UI (muted + lock + Premium tag, tappable, labelled) | – | done | `src/premium/PremiumLock.tsx`, `src/styles/premium.css`; `Paywall.test.tsx` |
 | Contextual paywall + restore + manage | – | done (UI and bridge); real purchases blocked by the provider | `src/premium/Paywall.tsx`, Settings row; `Paywall.test.tsx` |
 | Dev-only entitlement simulator | – | done | `setDevEntitlements` + DEV button; absent from `dist/` |
-| Purchase provider (RevenueCat or alternative) | – | blocked: owner authorization | `mobile/src/purchases.ts` |
+| Purchase provider: RevenueCat (approved 2026-12-01) | – | done in code (`mobile/src/revenuecat.ts`); live once keys and products are set up (`PREMIUM_BILLING_SETUP.md`) | `entitlementIds.test.ts` |
 | No Ads (Premium or standalone) | NA/P | wired (`mobile/App.tsx` `adFree`); real once billing is live | |
 | Long-term stats across all games | P | todo (Phase 4) | |
-| Cosmetic inventory (cards, tables, dice, icons, avatars, sounds) | P/I/SP/F (achievements) | todo (Phase 2) | |
+| Cosmetic inventory (cards, tables, dice, icons, avatars, sounds) | P/I/SP/F (achievements) | partial: inventory model + **card backs** (1 free, 4 Premium, every card game), gallery with preview; other categories later | `src/premium/cosmetics.ts`, `Collection.tsx`; `cosmetics.test.ts` |
 | Achievements | F | todo (Phase 5) | |
 | Season pass, 8 weeks, two tracks, retroactive claim | F/P/SP | todo (Phase 5) | |
 | Store: design, avatar, card/dice/table packs, quiz packs, season passes, No Ads | I | todo (Phase 5) | |
-| Server-side entitlement table + webhook | – | todo (Phase 2), blocked on the provider | |
+| Server-side entitlement table + webhook | – | done in code; needs migration applied, secrets and deploy (owner) | `supabase/migrations/20261201000000_premium.sql`, `supabase/functions/revenuecat-webhook`; `premium.test.ts`, `sync.test.ts` |
+| Versioned presets (save, rename, delete) + sharing (server-side Premium check) + report | P | done as foundation; used per game in Phase 3 | `src/premium/presets.ts`, `net/cloud.ts`; `presets.test.ts`, `premium.test.ts` |
 
 ## Games (27; there is no 28th, see the plan's audit)
 
@@ -53,7 +54,7 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | 24 | Beat the Deck | Difficulty + stacks 5/9/12; Survival/Time Attack/Perfect Run; daily/weekly; custom challenges; designs; advanced stats | Classic | – | todo |
 | 25 | Accordion | Same-rank/same-suit/larger-move sets; difficulty; undo + history; daily/weekly; custom challenges; designs | Classic | – | todo |
 | 26 | 4er / Vierer | Custom scoring; Classic/Hardcore/Strategic; round enable/order; round frequency/flow; Tournament; Team 2v2; designs; presets | Classic | – | todo |
-| 27 | Pub Quiz | Question editor; quiz packs; advanced settings; presets; Sudden Death/Speed/Wager (points)/Survival; designs; all categories and types | Limited classic categories/types (subset configurable, **not yet decided**) | – | todo; the Free subset needs the owner's decision |
+| 27 | Pub Quiz | Question editor; quiz packs; advanced settings; presets; Sudden Death/Speed/Wager (points)/Survival; designs; all other categories and knowledge-based types | **Decided 2026-12-01:** General Knowledge, Geography, History, Sports, Music & Movies; basic difficulty levels; classic open-answer questions only (no multiple choice) | – | todo (Phase 3) |
 
 ## Hub and social (Phase 4)
 

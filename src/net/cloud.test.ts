@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBackup, cleanCode, collectBackup, CloudError, groupCode } from './cloud';
+import { applyBackup, cleanCode, cloudFail, collectBackup, CloudError, groupCode } from './cloud';
 
 /** localStorage, in memory. */
 function memory(init: Record<string, string> = {}): Storage {
@@ -57,5 +57,20 @@ describe('backups', () => {
       expect(() => applyBackup(bad, s)).toThrow(CloudError);
     }
     expect(collectBackup(s)).toEqual({ 'prost:players': '[1]', 'prost:settings': '{}' });
+  });
+});
+
+describe('server errors', () => {
+  const kind = (error: { code?: string; message?: string }) => {
+    try {
+      cloudFail(error);
+    } catch (e) {
+      return (e as CloudError).kind;
+    }
+  };
+  it('names a Premium-only refusal, a limit, and anything else', () => {
+    expect(kind({ code: '42501', message: 'premium only' })).toBe('premium');
+    expect(kind({ code: '54000' })).toBe('too-big');
+    expect(kind({ code: 'XX000' })).toBe('failed');
   });
 });

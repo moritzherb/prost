@@ -1,57 +1,80 @@
-# Premium billing setup
+# Premium billing setup (RevenueCat)
 
-No secrets belong in this file or anywhere in the repo.
+The owner authorized RevenueCat on 2026-12-01. No secrets belong in this file or anywhere in the repo.
+**Check RevenueCat's current pricing and fees before launch.** They could not be checked from the build environment, because its network can't reach revenuecat.com.
 
-## Current state
+## How it fits together
 
-- The page and the native bridge are complete for products, purchase, restore, manage and entitlements (`src/lib/native.ts`, `mobile/src/bridge.ts`).
-- `mobile/src/purchases.ts` defines the `Purchases` interface. The only implementation is `notConfigured`: no products, nothing owned. The store app therefore shows "Not available yet" and never a price.
-- Ads: `mobile/App.tsx` hides the banner and skips interstitials whenever the provider reports `premium` or `no_ads`.
-- The browser/PWA sells nothing. It says Premium is bought in the app.
+1. **Purchase.** The store app uses `react-native-purchases`, pinned to `11.0.3` (`mobile/src/revenuecat.ts`). It shows the current offering's packages and buys or restores through Apple and Google. It reports `entitlements` to the page.
+2. **Who.** When the paywall opens, the page signs in to Supabase anonymously, as backups do, and sends its user id. The app calls `Purchases.logIn(userId)`, so RevenueCat's `app_user_id` equals `auth.uid()`.
+   - Purchases made before that, under an anonymous RevenueCat id, move to the user on `logIn`.
+   - Keep user ids private. Anyone who knows one could `logIn` as that user in RevenueCat.
+3. **Server.** RevenueCat calls `supabase/functions/revenuecat-webhook`. The function:
+   - checks the Authorization value;
+   - reads each named user's current state from `GET https://api.revenuecat.com/v1/subscribers/{id}`;
+   - replaces their rows in `public.entitlements` through `public.set_entitlements`.
+   Server rules that need Premium (for example `share_content`) check that table, never the phone.
+4. **App UI.** The page shows locks and features from the app's report. That report is display only. Ads are off for `premium` or `no_ads`.
 
-## Entitlement ids (stable, used by the app)
+## Entitlements
 
-| Entitlement | Unlocks |
-|---|---|
-| `premium` | Subscription: No Ads, every catalog feature, every season's Premium track while active, every `item:*` except those in `SOLD_SEPARATELY` (`src/premium/entitlements.ts`) |
-| `no_ads` | Standalone No Ads, one-time purchase. Nothing else. |
-| `season_pass:<seasonId>` | That season's Premium track |
-| `item:<packId>` | One pack (quiz pack, design pack, avatar pack, …) |
-
-Ids must match `^(premium|no_ads|(season_pass|item):[a-z0-9][a-z0-9._-]{0,63})$`. Anything else from the native side is ignored.
-
-Store product ids (App Store / Play) are **not** used by the web app. The provider maps each store product to one entitlement. Prices, periods, trials and offers come from the store only.
-
-## Owner decision needed: provider
-
-| Option | Cost | Work |
+| App id | RevenueCat entitlement identifier | Unlocks |
 |---|---|---|
-| RevenueCat (`react-native-purchases`, Expo config plugin) | Free up to a monthly revenue threshold, then a share of revenue. Check current pricing on revenuecat.com before agreeing. | Small: entitlements, restore, receipts and webhooks are handled by RevenueCat |
-| `expo-iap` / `react-native-iap` direct | No fee | Large: own receipt validation server (Edge Function) with Apple and Google API credentials |
+| `premium` | `premium` | Subscription: No Ads, all Premium features, every season's Premium track while active, every pack except `SOLD_SEPARATELY` ones |
+| `no_ads` | `no_ads` | Standalone No Ads (one-time) |
+| `season_pass:<id>` | `season_pass__<id>` | One season's Premium track |
+| `item:<id>` | `item__<id>` | One pack (quiz pack, design pack, …) |
 
-Nothing is installed until the owner chooses.
+The identifiers use a double underscore because whether RevenueCat accepts `:` could not be confirmed. Both the app (`mobile/src/entitlementIds.ts`) and the webhook (`sync.ts`) map the first `__` to `:`. `<id>` must be lowercase letters, digits, `.`, `_` or `-`.
 
-## Manual steps once chosen (RevenueCat path)
+## Owner steps
 
 1. **App Store Connect:**
-   - Create a subscription group "prost! Premium" and add its subscription(s).
-   - Add non-consumables: No Ads, season passes and packs.
-   - Agree to the Paid Apps agreement and fill in tax and banking.
+   - Sign the Paid Apps agreement and fill in tax and banking.
+   - Create a subscription group "prost! Premium" with its subscription(s).
+   - Create non-consumables for No Ads, each season pass and each pack.
+   - Enable the In-App Purchase capability, which is on by default for new App IDs.
 2. **Google Play Console:**
-   - Create the same subscription with its base plan(s) and one-time products.
-   - Set up a merchant account.
-3. **RevenueCat project:**
-   - Add both apps.
-   - Create entitlements with exactly the ids above, and attach products.
-   - Create an offering, which becomes the paywall's product list.
-4. **EAS:** set the public SDK keys as `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. These are public SDK keys, safe in the app. Never use the secret API key.
-5. **Webhook (server-side entitlement, Phase 2):**
-   - Create a RevenueCat webhook to a Supabase Edge Function.
-   - Its auth header secret lives only in the Edge Function's secrets.
-6. **Testing:** use sandbox testers (App Store) and license testers (Play).
-   - Check buy, cancel, pending ("Ask to Buy" or a slow card), restore on a second device, and expiry. Sandbox subscriptions renew within minutes.
-   - The Manage subscription button opens the store's management page.
+   - Create a merchant account.
+   - Create the subscription with its base plan(s) and the one-time products.
+   - Link a Google Cloud service account to RevenueCat, following RevenueCat's guide.
+3. **RevenueCat:**
+   - Create the project and add the iOS and Android apps.
+   - Create the entitlements with the identifiers in the table above, and attach the products.
+   - Create a **current** offering. Its packages become the paywall's list, in that order.
+4. **EAS environment variables** (public SDK keys; never the secret key):
+   - `EXPO_PUBLIC_REVENUECAT_IOS_KEY`
+   - `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`
+   Without them, the app sells nothing and says "Not available yet".
+5. **Supabase:**
+   - Apply `supabase/migrations/20261201000000_premium.sql`. This needs your go-ahead; it is not applied yet.
+   - Set the secrets:
+     ```bash
+     supabase secrets set REVENUECAT_WEBHOOK_AUTH='Bearer <long random value>' REVENUECAT_SECRET_API_KEY='<RevenueCat secret API key (v1)>'
+     ```
+   - Deploy the webhook. RevenueCat sends no Supabase token, so JWT checks must be off; the function checks its own Authorization value instead.
+     ```bash
+     supabase functions deploy revenuecat-webhook --no-verify-jwt
+     ```
+6. **RevenueCat webhook:**
+   - URL: `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`.
+   - Authorization header: exactly the `REVENUECAT_WEBHOOK_AUTH` value.
+   - Send a test event. The function answers 200 with "nothing to sync", because a test user isn't a Supabase id.
+7. **Testing:**
+   - Use Sandbox testers (Apple) and license testers (Google).
+   - Check that buy, cancel, pending ("Ask to Buy"), restore on a second device, expiry (sandbox renewals take minutes), refund and Manage subscription all work.
+   - After each, check the user's rows: `select * from public.entitlements where user_id = '<id>'`.
+
+## Facts to check against RevenueCat's docs before launch
+
+These are taken from the SDK's own TypeScript types. Facts marked † are from memory, because the docs host was unreachable.
+
+- SDK: `configure({ apiKey })`, `logIn`, `getCustomerInfo().entitlements.active`, `getOfferings().current.availablePackages[].product.{identifier,title,priceString,subscriptionPeriod}`, `purchasePackage`, `restorePurchases`, `addCustomerInfoUpdateListener`, `CustomerInfo.managementURL`, error codes `"1"` (cancelled) and `"20"` (payment pending). These come from the types.
+- † The webhook sends the configured Authorization header value verbatim, and retries on non-2xx responses.
+- † Event fields: `event.app_user_id`, `original_app_user_id`, `aliases`, and `transferred_from` / `transferred_to` on TRANSFER.
+- † REST v1 `GET /v1/subscribers/{app_user_id}` with `Authorization: Bearer <secret key>` returns `subscriber.entitlements.<id>.expires_date`, which is null for lifetime purchases, and `grace_period_expires_date`.
+- † Which characters entitlement identifiers may contain. If `:` is allowed, the `__` mapping still works and can stay.
 
 ## Development
 
-`setDevEntitlements` and the "DEV: simulate Premium" button in the paywall exist only in `vite` dev builds. `import.meta.env.DEV` is false in production. The function throws (tested), and the button is not in `dist/` (checked by grepping the build).
+`setDevEntitlements` and the "DEV: simulate Premium" button exist only in `vite` dev builds. Neither is in `dist/`; this was checked by grepping the build. A development store build without RevenueCat keys sells nothing. It never fakes a purchase.

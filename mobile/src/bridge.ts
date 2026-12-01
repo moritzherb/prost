@@ -29,7 +29,8 @@ export type FromPage =
   | { type: 'products' }
   | { type: 'buy'; product: string }
   | { type: 'restore' }
-  | { type: 'manage' };
+  | { type: 'manage' }
+  | { type: 'identity'; userId: string };
 
 export type ToPage =
   | { type: 'back' }

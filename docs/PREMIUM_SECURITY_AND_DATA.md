@@ -15,11 +15,25 @@
 - Unchanged format. Entitlements are not in a backup. A restored phone gets its purchases back through Restore Purchases, from the store.
 - New Premium data (presets, inventory, Phase 2+) will use versioned `prost:` keys. Each is listed here when it is added.
 
-## Supabase
+## Supabase (migration `20261201000000_premium.sql`, tested in `supabase/tests/premium.test.ts`, **not yet applied remotely**)
 
-- No new tables in Phase 1. The existing tables `boards` and `backups` are untouched.
-- Planned (Phase 2+), each with RLS deny-by-default and access through `security definer` functions:
-  - `entitlements`, written only by the webhook function.
-  - Content and presets with share codes.
-  - Social tables.
-- Remote migrations are applied only after the owner's go-ahead.
+| Object | Who can do what |
+|---|---|
+| `public.entitlements` | RLS on. A signed-in user selects only their own rows. Only `service_role` (the webhook) writes, through `set_entitlements`, which replaces the whole set. |
+| `private.has_entitlement(user, id)` | Not callable by phones (the `private` schema is not exposed, and EXECUTE is revoked). It applies the same rules as the app: Premium covers `no_ads`, `season_pass:*` and `item:*`, and an expired row counts for nothing. |
+| `public.my_entitlements()` | Security invoker: the caller's own active rows, through RLS. |
+| `public.shared_content` | RLS on. The owner may list their own shares; others see none. Writes go only through functions. |
+| `share_content` | Signed in, and **server-side** `has_entitlement(auth.uid(), 'premium')`. At most 200 per owner. `data` must be an object under 64 KB; game and kind must match `^[a-z0-9-]{1,32}$`; the name is 1–40 characters. |
+| `get_content(code)` | Anyone with the 6-letter code: about 887 million codes, so they can't be listed. |
+| `unshare_content` | The owner only. |
+| `content_reports` / `report_content` | Signed in, at most 20 reports per day. Phones can't read reports; a person reviews them in the dashboard. |
+| `delete_my_data()` | Now also deletes entitlements, shared content and the user's reports. |
+
+- Every new `security definer` function sets `search_path = ''` and has EXECUTE revoked from `public` (and from `anon` where it requires sign-in).
+- The webhook's secrets (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`) live only in Edge Function secrets. It never logs response bodies.
+- Shared presets are user content. Each game checks `data` with its own `importPreset` spec before use, so an unknown version, the wrong game or the wrong shape is refused with a reason. Text from shared presets must go through the store-safe rules in each game that renders it (Phase 3).
+
+## Device data
+
+- `prost:presets` holds `{ v: 1, items }`, at most 50 per game and kind. It is part of backups, as intended.
+- `prost:cosmetics` holds only the picked looks. Ownership always comes from entitlements, so a forged pick shows the free default.

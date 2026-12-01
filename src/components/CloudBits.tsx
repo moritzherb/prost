@@ -10,6 +10,7 @@ export function cloudMessage(e: unknown) {
   if (kind === 'offline') return t('No connection. Try again with internet.');
   if (kind === 'not-found') return t('Nothing found under this code.');
   if (kind === 'too-big') return t('Too big to save.');
+  if (kind === 'premium') return t('Sharing needs prost! Premium.');
   return t('That didn’t work. Try again in a moment.');
 }
 

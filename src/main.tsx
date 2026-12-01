@@ -11,6 +11,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { watchAppHeight } from './lib/appHeight';
+import { watchCosmetics } from './premium/cosmetics';
 import { watchBoxes } from './lib/boxes';
 import { watchTyping } from './lib/forgetTyping';
 import { isNative, toNative, watchScreens } from './lib/native';
@@ -66,6 +67,7 @@ if (document.getElementById('boot')) coverTop(BOOT_GROUND);
 
 // The window's real height for the CSS (an iPhone home-screen app gets 100dvh wrong).
 watchAppHeight();
+watchCosmetics();
 
 // The game tables' sizes for the CSS (instead of container queries, see lib/boxes.ts): watching
 // before the first render, so the first picture has them.

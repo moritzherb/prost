@@ -3,6 +3,7 @@ import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
 import { t, tx } from '../i18n';
+import { cloudUserId } from '../net/cloud';
 import { openLegal } from '../lib/legal';
 import { isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { FEATURES, type FeatureId } from './catalog';
@@ -35,8 +36,9 @@ export function periodText(period: string | undefined) {
 
 /** What Premium unlocks today, from the catalog: never more than the app has. */
 function benefits() {
-  const areas = [...new Set(Object.values(FEATURES).map((f) => f.area))];
-  return [t('No ads'), ...areas.map((a) => t('Premium modes in {game}', { game: t(findGame(a)?.name ?? a) }))];
+  const games = [...new Set(Object.values(FEATURES).map((f) => f.area))].filter((a) => findGame(a));
+  const other = Object.values(FEATURES).filter((f) => !findGame(f.area));
+  return [t('No ads'), ...games.map((a) => t('Premium modes in {game}', { game: t(findGame(a)!.name) })), ...other.map((f) => t(f.name))];
 }
 
 const STATUS: Partial<Record<PaywallState, string>> = {
@@ -141,6 +143,8 @@ export default function Paywall() {
       if (msg.type === 'purchase') setState(msg.result);
     });
     toNative({ type: 'products' });
+    // Purchases are made under this phone's backend id, so the server learns about them.
+    void cloudUserId().then((userId) => userId && toNative({ type: 'identity', userId }));
     return stop;
   }, [open]);
 

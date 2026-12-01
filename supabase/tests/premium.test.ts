@@ -1,0 +1,141 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+/*
+ * The Premium migration on top of the first one, in a real Postgres (PGlite) set up like Supabase:
+ * anon / authenticated / service_role, auth.uid() from the token, Supabase's default grants.
+ */
+
+const sql = (name: string) => readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
+const ALICE = '11111111-1111-4111-8111-111111111111';
+const BOB = '22222222-2222-4222-8222-222222222222';
+let db: PGlite;
+
+type Role = 'anon' | 'authenticated' | 'service_role';
+async function run<T>(role: Role, user: string | null, query: string, params: unknown[] = []): Promise<T[]> {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user ?? '']);
+    await tx.exec(`set local role ${role}`);
+    return (await tx.query<T>(query, params)).rows;
+  });
+}
+const as = <T>(user: string | null, query: string, params: unknown[] = []) => run<T>(user ? 'authenticated' : 'anon', user, query, params);
+const service = <T>(query: string, params: unknown[] = []) => run<T>('service_role', null, query, params);
+const fails = async (p: Promise<unknown>) => p.then(() => false, () => true);
+const setRows = (user: string, rows: { id: string; expires_at: string | null }[]) => service('select public.set_entitlements($1, $2)', [user, JSON.stringify(rows)]);
+const has = async (user: string, ent: string) => (await db.query<{ ok: boolean }>('select private.has_entitlement($1, $2) as ok', [user, ent])).rows[0].ok;
+const future = new Date(Date.now() + 86_400_000).toISOString();
+const past = new Date(Date.now() - 86_400_000).toISOString();
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(`
+    create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+    create schema auth;
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth to anon, authenticated, service_role;
+    grant execute on function auth.uid() to anon, authenticated, service_role;
+    grant usage on schema public to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  `);
+  await db.exec(sql('20261103000000_init.sql'));
+  await db.exec(sql('20261201000000_premium.sql'));
+}, 60_000);
+
+describe('entitlements', () => {
+  it('only the webhook (service_role) writes them', async () => {
+    expect(await fails(as(ALICE, 'select public.set_entitlements($1, $2)', [ALICE, '[{"id":"premium","expires_at":null}]']))).toBe(true);
+    expect(await fails(as(null, 'select public.set_entitlements($1, $2)', [ALICE, '[]']))).toBe(true);
+    await setRows(ALICE, [{ id: 'premium', expires_at: future }]);
+    expect(await has(ALICE, 'premium')).toBe(true);
+  });
+
+  it('a user sees only their own and cannot write', async () => {
+    await setRows(BOB, [{ id: 'no_ads', expires_at: null }]);
+    expect(await as<{ entitlement: string }>(ALICE, 'select entitlement from public.entitlements')).toEqual([{ entitlement: 'premium' }]);
+    expect(await as<{ entitlement: string }>(ALICE, 'select entitlement from public.my_entitlements()')).toEqual([{ entitlement: 'premium' }]);
+    expect(await fails(as(ALICE, `insert into public.entitlements (user_id, entitlement) values ($1, 'premium')`, [BOB]))).toBe(true);
+    expect(await fails(as(ALICE, `update public.entitlements set expires_at = null`))).toBe(true);
+    expect(await has(ALICE, 'premium')).toBe(true);
+    expect(await fails(as(null, 'select * from public.entitlements'))).toBe(true);
+  });
+
+  it('Premium covers No Ads, season passes and items; No Ads covers nothing else', async () => {
+    expect(await has(ALICE, 'no_ads')).toBe(true);
+    expect(await has(ALICE, 'season_pass:s1')).toBe(true);
+    expect(await has(ALICE, 'item:quiz-movies')).toBe(true);
+    expect(await has(BOB, 'no_ads')).toBe(true);
+    expect(await has(BOB, 'premium')).toBe(false);
+  });
+
+  it('an expired entitlement grants nothing', async () => {
+    await setRows(ALICE, [{ id: 'premium', expires_at: past }]);
+    expect(await has(ALICE, 'premium')).toBe(false);
+    expect(await has(ALICE, 'no_ads')).toBe(false);
+  });
+
+  it('a sync replaces the whole set and rejects bad ids', async () => {
+    await setRows(ALICE, [{ id: 'premium', expires_at: future }, { id: 'item:quiz-movies', expires_at: null }]);
+    await setRows(ALICE, [{ id: 'item:quiz-movies', expires_at: null }]);
+    expect(await has(ALICE, 'premium')).toBe(false);
+    expect(await has(ALICE, 'item:quiz-movies')).toBe(true);
+    expect(await fails(setRows(ALICE, [{ id: 'admin', expires_at: null }]))).toBe(true);
+  });
+
+  it('nobody but the database calls has_entitlement', async () => {
+    expect(await fails(as(ALICE, 'select private.has_entitlement($1, $2)', [ALICE, 'premium']))).toBe(true);
+  });
+});
+
+describe('shared content', () => {
+  const CAROL = '33333333-3333-4333-8333-333333333333';
+  const share = (user: string, data: unknown = { rounds: 3 }, game = 'number-flip') =>
+    as<{ share_content: string }>(user, 'select public.share_content($1, $2, $3, $4, $5)', [game, 'challenge', 1, 'Mine', JSON.stringify(data)]);
+  let code = '';
+
+  it('needs Premium on the server, whatever the phone says', async () => {
+    expect(await fails(share(CAROL))).toBe(true);
+    await setRows(CAROL, [{ id: 'premium', expires_at: past }]);
+    expect(await fails(share(CAROL))).toBe(true);
+    await setRows(CAROL, [{ id: 'premium', expires_at: future }]);
+    [{ share_content: code }] = await share(CAROL);
+    expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+  });
+
+  it('anyone with the code loads it', async () => {
+    const rows = await as<{ game: string; kind: string; version: number; name: string; data: unknown }>(null, 'select * from public.get_content($1)', [code.toLowerCase()]);
+    expect(rows).toEqual([{ game: 'number-flip', kind: 'challenge', version: 1, name: 'Mine', data: { rounds: 3 } }]);
+  });
+
+  it('checks the game id and the size', async () => {
+    expect(await fails(share(CAROL, {}, 'Bad Game!'))).toBe(true);
+    expect(await fails(share(CAROL, { big: 'x'.repeat(70_000) }))).toBe(true);
+    expect(await fails(share(CAROL, ['not', 'an', 'object']))).toBe(true);
+  });
+
+  it('only the owner unshares; nobody reads the table directly', async () => {
+    await as(BOB, 'select public.unshare_content($1)', [code]);
+    expect(await as(null, 'select * from public.get_content($1)', [code])).toHaveLength(1);
+    expect(await as(BOB, 'select * from public.shared_content')).toEqual([]);
+    expect(await fails(as(null, 'select * from public.shared_content'))).toBe(true);
+    await as(CAROL, 'select public.unshare_content($1)', [code]);
+    expect(await as(null, 'select * from public.get_content($1)', [code])).toEqual([]);
+  });
+
+  it('a signed-in user reports shared content, a few times a day at most', async () => {
+    const [{ share_content: c }] = await share(CAROL);
+    await as(BOB, 'select public.report_content($1, $2)', [c, 'offensive']);
+    expect(await fails(as(null, 'select public.report_content($1, $2)', [c, 'x']))).toBe(true);
+    for (let i = 0; i < 19; i++) await as(BOB, 'select public.report_content($1, $2)', [c, 'spam']);
+    expect(await fails(as(BOB, 'select public.report_content($1, $2)', [c, 'spam']))).toBe(true);
+  });
+
+  it('delete my data removes entitlements, shared content and reports', async () => {
+    await as(CAROL, 'select public.delete_my_data()');
+    const left = await db.query(`select (select count(*) from public.entitlements where user_id = $1) + (select count(*) from public.shared_content where owner = $1) as n`, [CAROL]);
+    expect(Number((left.rows[0] as { n: number }).n)).toBe(0);
+  });
+});

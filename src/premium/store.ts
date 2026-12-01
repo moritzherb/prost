@@ -36,4 +36,7 @@ const subscribe = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 
+/** Hear every change of what's owned; returns the way to stop. */
+export const onEntitlements = subscribe;
+
 export const useEntitlements = () => useSyncExternalStore(subscribe, getEntitlements, getEntitlements);

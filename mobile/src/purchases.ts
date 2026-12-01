@@ -1,14 +1,14 @@
+import { Platform } from 'react-native';
+
 /*
  * In-app purchases. The page asks for products, a purchase, a restore; the store (Apple or Google,
- * through a provider SDK) answers. Which provider is the owner's decision (docs/PREMIUM_BILLING_SETUP.md):
- * until one is set up, `purchases` is `notConfigured` and the app has no products and owns nothing.
+ * through a provider SDK) answers. RevenueCat (src/revenuecat.ts) once its key is set (docs/PREMIUM_BILLING_SETUP.md);
+ * without a key `notConfigured`: no products, nothing owned. Never a pretend purchase.
  * Never log purchase tokens or the store's error details.
  */
 
 export interface StoreProduct {
   id: string;
-  /** What it unlocks: 'premium', 'no_ads', 'season_pass:<id>' or 'item:<id>'. */
-  entitlement: string;
   title: string;
   /** The store's localized price. */
   price: string;
@@ -27,7 +27,9 @@ export interface Purchases {
   /** 'restored' or 'error'; then ask entitlements() again. */
   restore(): Promise<PurchaseResult>;
   /** Where the store manages subscriptions, if anywhere. */
-  manageUrl(): string | null;
+  manageUrl(): Promise<string | null>;
+  /** Buy as this backend user (a UUID), so the server's webhook can match purchases to them. */
+  identify(userId: string): Promise<void>;
 }
 
 /** No provider yet: nothing for sale, nothing owned. */
@@ -36,10 +38,14 @@ export const notConfigured: Purchases = {
   products: async () => null,
   buy: async () => 'error',
   restore: async () => 'error',
-  manageUrl: () => null,
+  manageUrl: async () => null,
+  identify: async () => {},
 };
 
-export const purchases: Purchases = notConfigured;
+/** RevenueCat's public SDK key for this platform (EAS environment variables, see docs/PREMIUM_BILLING_SETUP.md). */
+export const revenueCatKey = Platform.select({ ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY, android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY, default: undefined }) || null;
+
+export const isUserId = (id: unknown): id is string => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
 /** Owning either means no ads. */
 export const adFree = (active: readonly string[]) => active.includes('premium') || active.includes('no_ads');

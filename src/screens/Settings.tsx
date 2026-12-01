@@ -5,6 +5,7 @@ import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
 import Glyph from '../components/Glyph';
+import CardBacks from '../premium/Collection';
 import { openPaywall } from '../premium/paywallStore';
 import { ChevronIcon, PlusIcon, RowIcon, type RowGlyph } from '../components/Icons';
 import TopBar from '../components/TopBar';
@@ -233,6 +234,7 @@ export default function Settings() {
   const adChoices = useAdChoices();
   const [lookOpen, setLookOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  const [backsOpen, setBacksOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
   const icons = useAppIcon();
@@ -328,6 +330,13 @@ export default function Settings() {
               <span className="setting-hint">{t('No ads, Premium modes, restore purchases')}</span>
             </span>
           </button>
+          <button type="button" className="setting-row" onClick={() => setBacksOpen(true)}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="cards" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Card backs')}</span>
+              <span className="setting-hint">{t('How the backs of the cards look')}</span>
+            </span>
+          </button>
           <button type="button" className="setting-row" onClick={() => setFriendsOpen(true)}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">
@@ -387,6 +396,7 @@ export default function Settings() {
         </div>
       </section>
 
+      <CardBacks open={backsOpen} onClose={() => setBacksOpen(false)} />
       <Sheet open={friendsOpen} onClose={() => setFriendsOpen(false)} title={t('Friends')} closeLabel={t('Done')}>
         <Friends />
       </Sheet>

@@ -15,7 +15,8 @@ import { adBreak, privacyChoices, startAds, type AdsState } from './src/ads';
 import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
 import { ADS, WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
-import { adFree, purchases } from './src/purchases';
+import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
+import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
 // The splash stays until the web app has drawn its first screen (no white flash).
@@ -80,12 +81,21 @@ function Shell() {
 
   /** Ask the provider what this user owns, and tell the page. */
   const refreshOwned = useCallback(async () => {
+    const purchases = store.current ?? notConfigured;
     const active = await purchases.entitlements().catch(() => null);
     // Unreachable: keep what was known (the provider's own offline copy answers when it can).
     if (!active) return;
     setOwned(active);
     if (pageReady.current) send({ type: 'entitlements', active });
   }, [send]);
+
+  // The purchase provider, set up once (RevenueCat with its key; else nothing for sale). Its own
+  // updates (a renewal, an expiry, a purchase approved later) are told to the page.
+  const refreshRef = useRef(refreshOwned);
+  refreshRef.current = refreshOwned;
+  const store = useRef<Purchases | null>(null);
+  store.current ??= revenueCatKey ? revenueCat(revenueCatKey, () => void refreshRef.current()) : notConfigured;
+  const purchases = store.current;
 
   const adsAsked = useRef(false);
   useEffect(() => {
@@ -165,11 +175,15 @@ function Shell() {
               return refreshOwned();
             });
           break;
-        case 'manage': {
-          const url = purchases.manageUrl();
-          if (url) void Linking.openURL(url).catch(() => {});
+        case 'manage':
+          void purchases
+            .manageUrl()
+            .then((url) => (url ? Linking.openURL(url) : undefined))
+            .catch(() => {});
           break;
-        }
+        case 'identity':
+          if (isUserId(msg.userId)) void purchases.identify(msg.userId).then(refreshOwned, () => {});
+          break;
         case 'settings':
           void Linking.openSettings().catch(() => {});
           break;
@@ -232,7 +246,7 @@ function Shell() {
           break;
       }
     },
-    [ads.privacyOptions, refreshOwned, restart, send],
+    [ads.privacyOptions, purchases, refreshOwned, restart, send],
   );
 
   const onShouldStart = useCallback((req: ShouldStartLoadRequest) => {

@@ -30,6 +30,15 @@ export const FEATURES = {
   'number-flip.survival': local('number-flip', tx('Survival'), tx('3 lives each. The highest score of a round loses one. Last one standing wins.')),
   'number-flip.daily': local('number-flip', tx('Daily challenge'), tx('Today’s dice, the same for everyone who plays today. One box each: beat the others, and your best.')),
   'number-flip.time-attack': local('number-flip', tx('Time attack'), tx('45 seconds for your whole box. Whatever is still open when time runs out counts.')),
+  'cosmetics.card-backs': {
+    area: 'collection',
+    name: tx('Premium card backs'),
+    description: tx('Neon, Velvet, Gold and Night sky backs for every card game. Only the look changes, never the game.'),
+    requires: 'premium',
+    preview: true,
+    offline: true,
+    cloud: false,
+  },
 } satisfies Record<string, Feature>;
 
 export type FeatureId = keyof typeof FEATURES;

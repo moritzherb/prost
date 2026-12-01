@@ -10,7 +10,7 @@ This file is the roadmap and the progress log. Each phase gets its own task-leve
 |---|---|---|---|
 | 0 | Audit, plan, feature matrix | done | see git log: `docs: premium audit, plan and feature matrix` |
 | 1 | Entitlements, feature catalog, lock UI, paywall, bridge, ads gate, dev simulator; pilot gate on Number Flip | done (real purchases blocked on provider choice) | see git log: `feat(premium): entitlement foundation, lock UI, paywall` |
-| 2 | Presets / custom-content model, inventory, cosmetics, Supabase content tables | not started | |
+| 2 | RevenueCat provider, server entitlements + webhook, presets + sharing, cosmetic inventory (card backs) | done in code; remote migration, secrets, deploy and store setup are owner steps | see git log: `feat(premium): RevenueCat, server entitlements, presets, cosmetics` |
 | 3 | Per-game Premium features (27 games) | not started | |
 | 4 | Hub (5 areas), friends, groups, feed, Game Nights, Host Mode, Cloud Sync | not started | |
 | 5 | Achievements, Season Pass, XP ledger, store items | not started | |
@@ -83,7 +83,8 @@ Out of scope for Phase 1. The browser/PWA build shows Premium as "available in t
 
 ## Blockers and owner decisions
 
-1. **Billing provider (needs authorization, costs money).** RevenueCat (`react-native-purchases`) is the spec's preferred candidate. It is free up to a monthly revenue threshold, then takes a share of revenue. The owner must authorize it, per the "no paid services without authorization" rule. The alternative is `expo-iap` / `react-native-iap`. That is free, but it needs our own receipt validation server: more code and more risk. Phase 1 is provider-agnostic.
+1. ~~Billing provider~~: **RevenueCat approved 2026-12-01.** Pricing must be checked by the owner before launch.
+   Original note: **Billing provider (needs authorization, costs money).** RevenueCat (`react-native-purchases`) is the spec's preferred candidate. It is free up to a monthly revenue threshold, then takes a share of revenue. The owner must authorize it, per the "no paid services without authorization" rule. The alternative is `expo-iap` / `react-native-iap`. That is free, but it needs our own receipt validation server: more code and more risk. Phase 1 is provider-agnostic.
 2. **Store console setup:** App Store Connect and Play Console products, subscription group and RevenueCat project. These are manual owner steps (`PREMIUM_BILLING_SETUP.md`).
 3. **Remote Supabase migrations:** the owner's go-ahead is needed before each one is applied.
 4. **Native widgets (Phase 6)** need Xcode or EAS to build and a device to verify. This container cannot build iOS. The code and config plugin can be written here; verification is the owner's job on a device.

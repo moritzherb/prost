@@ -7,7 +7,7 @@ import { LockBadge, Locked } from './PremiumLock';
 const noop = () => {};
 const base: PaywallProps = { products: null, state: 'idle', native: true, onBuy: noop, onRestore: noop, onManage: noop };
 const html = (p: Partial<PaywallProps>) => renderToStaticMarkup(<PaywallBody {...base} {...p} />);
-const sub: StoreProduct = { id: 'premium_monthly', entitlement: 'premium', title: 'prost! Premium', price: '4,99 €', period: 'P1M' };
+const sub: StoreProduct = { id: 'premium_monthly', title: 'prost! Premium', price: '4,99 €', period: 'P1M' };
 
 describe('paywall', () => {
   it('says nothing is for sale yet when the store has no products, and shows no price', () => {
@@ -59,6 +59,15 @@ describe('lock', () => {
     expect(out).toContain('premium-locked');
     expect(out).toContain('aria-label="Daily challenge. Premium feature, locked. Tap to learn more."');
     expect(out).toMatch(/^<button/);
+  });
+
+  it('names the item itself when several share one feature', () => {
+    const out = renderToStaticMarkup(
+      <Locked feature="cosmetics.card-backs" locked label="Neon">
+        <span>Neon</span>
+      </Locked>,
+    );
+    expect(out).toContain('aria-label="Neon. Premium feature, locked. Tap to learn more."');
   });
 
   it('leaves an unlocked control alone', () => {

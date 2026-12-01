@@ -19,13 +19,26 @@ export function LockBadge() {
  * tap explains it (the paywall for this feature). Unlocked: `children` as they are.
  * `children` must not be a button itself when locked (this is the button then).
  */
-export function Locked({ feature, locked, className = '', children }: { feature: FeatureId; locked: boolean; className?: string; children: ReactNode }) {
+export function Locked({
+  feature,
+  locked,
+  className = '',
+  label,
+  children,
+}: {
+  feature: FeatureId;
+  locked: boolean;
+  className?: string;
+  /** What this one is, when several items share one feature (translated); else the feature's name. */
+  label?: string;
+  children: ReactNode;
+}) {
   if (!locked) return <>{children}</>;
   return (
     <button
       type="button"
       className={`${className} premium-locked`.trim()}
-      aria-label={`${t(FEATURES[feature].name)}. ${t('Premium feature, locked. Tap to learn more.')}`}
+      aria-label={`${label ?? t(FEATURES[feature].name)}. ${t('Premium feature, locked. Tap to learn more.')}`}
       onClick={() => openPaywall(feature)}
     >
       <span className="premium-muted">{children}</span>

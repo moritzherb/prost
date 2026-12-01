@@ -48,13 +48,13 @@ export type ToNative =
   /** Restore Purchases (answered with `purchase` 'restored' or 'error', then `entitlements`). */
   | { type: 'restore' }
   /** Open the store's subscription management. */
-  | { type: 'manage' };
+  | { type: 'manage' }
+  /** Who buys: this phone's backend user id, so purchases reach the server under it. */
+  | { type: 'identity'; userId: string };
 
 /** A product as the store describes it: its price and period are the store's, never ours. */
 export interface StoreProduct {
   id: string;
-  /** What it unlocks (see src/premium/entitlements.ts). */
-  entitlement: string;
   title: string;
   /** Localized by the store, e.g. "4,99 €". */
   price: string;
@@ -64,7 +64,7 @@ export interface StoreProduct {
 
 const isProduct = (x: unknown): x is StoreProduct => {
   const p = x as StoreProduct | null;
-  return !!p && typeof p === 'object' && [p.id, p.entitlement, p.title, p.price].every((v) => typeof v === 'string') && (p.period === undefined || typeof p.period === 'string');
+  return !!p && typeof p === 'object' && [p.id, p.title, p.price].every((v) => typeof v === 'string') && (p.period === undefined || typeof p.period === 'string');
 };
 
 /** The `products` message's items, checked: a list of well-formed products, else null (none). */
