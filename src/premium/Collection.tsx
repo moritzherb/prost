@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import Sheet from '../components/Sheet';
 import { t, tx } from '../i18n';
 import type { FeatureId } from './catalog';
-import { BOX_WOODS, COSMETICS, DICE_LOOKS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
+import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
 
@@ -20,6 +20,14 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
     preview: (c) => {
       const w = BOX_WOODS[c.id];
       return <span className="cos-wood" style={{ '--frame-a': rgb(w.frame.light), '--frame-b': rgb(w.frame.dark), '--flap': rgb(w.flap.light) } as CSSProperties} aria-hidden="true" />;
+    },
+  },
+  'party-world': {
+    title: tx('Party worlds'),
+    feature: 'cosmetics.party-world',
+    preview: (c) => {
+      const w = PARTY_WORLDS[c.id] ?? { near: '#f1ebdf', far: '#d9cdf2', water: '#5aa7e6' };
+      return <span className="cos-world" style={{ '--near': w.near, '--far': w.far, '--water': w.water } as CSSProperties} aria-hidden="true" />;
     },
   },
   dice: {

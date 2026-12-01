@@ -48,7 +48,7 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 23 | New migration `20261202000000_party_premium.sql`: `share_board` and `get_board` require Premium on the server. **Not applied.** Wait for the same backup confirmation as the first migration. Its rollback is `supabase/rollbacks/20261202000000_party_premium_down.sql`, tested. | `supabase/` | apply with 20261201 |
 | 24 | Legacy Party boards and drafts are noted on the phone (`prost:party-legacy`, v2), the first time this version opens Party. **This is a compatibility aid, not a security boundary** (accepted by the owner, 2026-12-01). Someone who edits localStorage can free their own boards on their own phone. It never unlocks another Premium feature (tested), the server never reads it, and sharing and loading stay checked on the server. | `games/party/boards.ts` | accepted |
 | 25 | A damaged legacy list (even one that isn't JSON) counts as none. A user with damaged storage would see their old boards locked, though not deleted. This is tested. | `boards.ts` | low |
-| 26 | Party Premium content is not built yet: board packs, pawn collection, game settings, 3D designs | Party | **batch 3** |
+| 26 | ~~Party Premium content~~ **Done:** board packs, pawn collection, game settings, worlds | Party | done |
 | 27 | The custom ride editor doesn't say why Save is off when the questions are out of order (it is just disabled) | `RideEditor.tsx` | minor |
 | 28 | The Diamond road's description still says "1-2-3-2-1" on short and long rides | `BusRide.tsx` | minor |
 | 29 | `BOARD_ROWS` and `BOARD_QUESTIONS` repeat `boardLayout(…, 'classic')` and can drift. `BOARD_QUESTIONS` is now unused. | `bus-driver/board.ts` | minor |
@@ -56,3 +56,11 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 31 | **Release note:** once `20261202000000_party_premium.sql` is applied, app builds from before it can't load shared boards. They get the generic "That didn't work" message. | release | note |
 | 32 | ~~Free users can't delete their legacy boards~~ **Fixed:** a ⋯ menu on every board and draft of your own has Delete, free for everyone (owner decision 2026-12-01) | Party | done |
 | 33 | ~~Legacy drafts locked~~ **Fixed:** drafts saved before Premium open for free, can be finished into a free board, then played and deleted. Each legacy draft is grandfathered once: finishing it uses its grandfathering up. Tested in `legacy.test.ts`. | Party | done |
+
+## Phase 3 batch 3 (Party content)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 34 | The 12 special pawns (Gold, Disco, the figures) were free before and are now Premium, per spec 6.18 ("free users have only the default pawns"). A saved special pawn shows as the next free classic one. | Party | note for release |
+| 35 | Victory conditions are "land on the finish exactly" (today's rule) and "reach it". A podium mode, playing on after the first finisher, was not built: it would cut through seat swaps, leaders and the prison logic. | Party | owner may ask for more |
+| 36 | Board packs use only field kinds the free boards already have (and so their store-safe wording). No new field types. | Party | note |

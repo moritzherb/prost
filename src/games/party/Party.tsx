@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { load, save } from '../../lib/storage';
 import type { GameProps } from '../types';
-import { unlocked } from '../../premium/catalog';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import { allowedPawn, cleanSettings, type PartySettings } from './premium';
 import { openPaywall } from '../../premium/paywallStore';
 import { useEntitlements } from '../../premium/store';
 import { allBoards, BOARDS, deleteBoard, finishDraft, freeToPlay, markLegacy, mayOpenDraft, deleteDraft, drafts as savedDrafts, saveBoard, saveDraft, type Board, type Draft } from './boards';
@@ -10,6 +11,19 @@ import { pawnById, PAWNS, type PawnDef } from './pawns';
 import Play from './Play';
 import Setup from './Setup';
 import { useCrewButton } from '../../lib/turn';
+
+/** Pawns as they may be played: a Premium one without Premium becomes the next free classic one. */
+function freePawns(pawns: Record<string, PawnDef>, ok: (p: PawnDef) => boolean): Record<string, PawnDef> {
+  const used = new Set(Object.values(pawns).filter(ok).map((p) => p.id));
+  return Object.fromEntries(
+    Object.entries(pawns).map(([id, p]) => {
+      if (ok(p)) return [id, p];
+      const swap = PAWNS.find((q) => ok(q) && !used.has(q.id)) ?? PAWNS[0];
+      used.add(swap.id);
+      return [id, swap];
+    }),
+  );
+}
 
 /** Everyone's pawn: the one they had last time, else the next free classic one. */
 function pawnsFor(ids: string[]): Record<string, PawnDef> {
@@ -42,7 +56,12 @@ export default function Party({ players, exit }: GameProps) {
   const owned = useEntitlements();
   const mayBoards = unlocked('party.boards', owned);
   const mayShare = unlocked('party.share', owned);
-  const canPlay = (b: Board) => freeToPlay(b) || mayBoards;
+  const mayPacks = unlocked('party.board-packs', owned);
+  const may = (id: FeatureId) => unlocked(id, owned);
+  const canPlay = (b: Board) => (b.premium ? mayPacks : freeToPlay(b) || mayBoards);
+  const [settings, setSettings] = useState(() => load<unknown>('party-settings', null));
+  // Settings and pawns as they may be played (checked again at the start).
+  const playable = cleanSettings(settings, may);
   const [boardId, setBoardId] = useState(() => load<string>('party-board', 'classic'));
   const [picked, setPawns] = useState(() => pawnsFor(players.map((p) => p.id)));
   // Someone added to the crew mid-way gets the next free pawn (and plays from the next game).
@@ -63,7 +82,7 @@ export default function Party({ players, exit }: GameProps) {
   const [drafts, setDrafts] = useState(savedDrafts);
   const [game, setGame] = useState(0);
   // The board a game is played on, fixed at its start: Premium ending mid-game never swaps it.
-  const [playing, setPlaying] = useState<Board | null>(null);
+  const [playing, setPlaying] = useState<{ board: Board; settings: PartySettings; pawns: Record<string, PawnDef> } | null>(null);
   // A board that's locked now (saved as the last one played, made with Premium that has ended) isn't played: the first one is.
   const found = boards.find((b) => b.id === boardId);
   const board = found && canPlay(found) ? found : boards[0];
@@ -124,13 +143,14 @@ export default function Party({ players, exit }: GameProps) {
     return (
       <Play
         key={game}
-        board={playing}
+        board={playing.board}
+        settings={playing.settings}
         players={players}
-        pawns={pawns}
+        pawns={playing.pawns}
         exit={exit}
         onAgain={() => {
           // Play again: checked again, as at a start.
-          if (!canPlay(playing)) {
+          if (!canPlay(playing.board)) {
             setGame(0);
             setPlaying(null);
             return;
@@ -149,7 +169,7 @@ export default function Party({ players, exit }: GameProps) {
         setBoardId(id);
         save('party-board', id);
       }}
-      pawns={pawns}
+      pawns={freePawns(pawns, (p) => allowedPawn(p, may))}
       onPawns={(p) => {
         setPawns(p);
         save('party-pawns', { ...load<Record<string, string>>('party-pawns', {}), ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v.id])) });
@@ -158,6 +178,13 @@ export default function Party({ players, exit }: GameProps) {
       mayBoards={mayBoards}
       mayShare={mayShare}
       mayOpen={(d) => mayBoards || mayOpenDraft(d.id)}
+      mayPawns={may('party.pawns')}
+      maySettings={may('party.settings')}
+      settings={playable}
+      onSettings={(s) => {
+        setSettings(s);
+        save('party-settings', s);
+      }}
       onDeleteBoard={(b) => {
         deleteBoard(b.id);
         setBoards(allBoards());
@@ -188,7 +215,7 @@ export default function Party({ players, exit }: GameProps) {
         save('party-board', b.id);
       }}
       onStart={() => {
-        setPlaying(board);
+        setPlaying({ board, settings: playable, pawns: freePawns(pawns, (p) => allowedPawn(p, may)) });
         setGame(1);
       }}
     />

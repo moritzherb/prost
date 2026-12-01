@@ -9,7 +9,7 @@ import { getEntitlements, onEntitlements } from './store';
  * comes back by itself when Premium does. Looks never change a game: same cards, same rules.
  */
 
-export type CosmeticCategory = 'card-back' | 'box' | 'dice';
+export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world';
 
 export interface Cosmetic {
   id: string;
@@ -30,6 +30,10 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'ebony', category: 'box', name: tx('Ebony'), requires: 'premium' },
   { id: 'cherry', category: 'box', name: tx('Cherry'), requires: 'premium' },
   { id: 'oak', category: 'box', name: tx('Oak'), requires: 'premium' },
+  { id: 'board', category: 'party-world', name: tx('The board’s own'), requires: null },
+  { id: 'neon', category: 'party-world', name: tx('Neon night'), requires: 'premium' },
+  { id: 'sunset', category: 'party-world', name: tx('Sunset'), requires: 'premium' },
+  { id: 'forest', category: 'party-world', name: tx('Forest'), requires: 'premium' },
   { id: 'ivory', category: 'dice', name: tx('Ivory'), requires: null },
   { id: 'ruby', category: 'dice', name: tx('Ruby'), requires: 'premium' },
   { id: 'jade', category: 'dice', name: tx('Jade'), requires: 'premium' },
@@ -57,10 +61,20 @@ export const BOX_WOODS: Record<string, { frame: { light: RGB; dark: RGB }; flap:
   oak: { frame: { light: [206, 168, 112], dark: [136, 98, 56] }, flap: { light: [250, 236, 206], dark: [214, 182, 132] } },
 };
 
+/** Party worlds: the board's colours near the start and far away, and its water (as boards.ts Theme). */
+export const PARTY_WORLDS: Record<string, { near: string; far: string; water: string }> = {
+  neon: { near: '#2a1f4f', far: '#0f2a46', water: '#ff4fa3' },
+  sunset: { near: '#ffd9a8', far: '#f08a8a', water: '#6a5acd' },
+  forest: { near: '#d8ecc4', far: '#6fa36b', water: '#3f8fb5' },
+};
+
+/** The picked Party world, or null: each board's own (the free choice, or a pick no longer owned). */
+export const partyWorld = (owned = getEntitlements()) => PARTY_WORLDS[selectedCosmetic('party-world', owned)] ?? null;
+
 export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
 
 const KEY = 'cosmetics';
-const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory' };
+const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board' };
 
 export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
 

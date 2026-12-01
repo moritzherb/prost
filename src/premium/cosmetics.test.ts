@@ -59,3 +59,14 @@ describe('box and dice designs', () => {
     for (const [id, look] of Object.entries(DICE_LOOKS)) expect(Math.abs(lum(look.body) - lum(look.pip)), id).toBeGreaterThan(100);
   });
 });
+
+describe('Party worlds', () => {
+  it('free: each board’s own world; Premium worlds only while owned', async () => {
+    const { partyWorld, PARTY_WORLDS } = await import('./cosmetics');
+    expect(partyWorld(free)).toBeNull();
+    mem.set('prost:cosmetics', JSON.stringify({ 'party-world': 'neon' }));
+    expect(partyWorld(premium)).toEqual(PARTY_WORLDS.neon);
+    expect(partyWorld(free)).toBeNull();
+    expect(COSMETICS.filter((c) => c.category === 'party-world' && c.requires == null).map((c) => c.id)).toEqual(['board']);
+  });
+});

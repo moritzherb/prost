@@ -405,7 +405,7 @@ export default function Settings() {
       </section>
 
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back']} title={t('Card backs')} />
-      <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'box']} title={t('Dice & box')} />
+      <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'box', 'party-world']} title={t('Dice & box')} />
       <Sheet open={friendsOpen} onClose={() => setFriendsOpen(false)} title={t('Friends')} closeLabel={t('Done')}>
         <Friends />
       </Sheet>

@@ -551,3 +551,30 @@ html[data-card-back='night'],
   color: var(--muted);
   font-size: 20px;
 }
+
+/* A Party world: the board fading from near to far, a strip of its water. */
+.cos-world {
+  display: block;
+  width: 72px;
+  height: 46px;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, transparent 62%, var(--water) 62% 76%, transparent 76%),
+    linear-gradient(160deg, var(--near), var(--far));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.cos-tile.premium-locked > .premium-muted > .cos-world {
+  opacity: 1;
+  filter: none;
+}
+
+/* Party game settings: choices wrap on narrow phones instead of running off the edge. */
+.pt-setting {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.pt-setting .nf-pill {
+  min-width: 0;
+}

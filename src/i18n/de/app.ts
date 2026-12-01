@@ -457,6 +457,12 @@ const app: Record<string, string> = {
   'How the dice and the Number Flip box look': 'Wie die Würfel und der Number-Flip-Kasten aussehen',
   'A preset': 'Eine Vorlage',
   'That’s the most this phone keeps. Delete one to load another.': 'Mehr hebt dieses Handy nicht auf. Lösche eins, um ein weiteres zu laden.',
+  'Party worlds': 'Party-Welten',
+  'Neon night': 'Neonnacht',
+  'Sunset': 'Sonnenuntergang',
+  'Forest': 'Wald',
+  'The board’s own': 'Die des Bretts',
+  'Neon night, Sunset and Forest worlds for every Party board. Only the look changes, never the game.': 'Neonnacht, Sonnenuntergang und Wald als Welten für jedes Party-Brett. Nur das Aussehen ändert sich, nie das Spiel.',
 };
 
 export default app;
