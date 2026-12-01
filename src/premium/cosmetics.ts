@@ -9,7 +9,7 @@ import { getEntitlements, onEntitlements } from './store';
  * comes back by itself when Premium does. Looks never change a game: same cards, same rules.
  */
 
-export type CosmeticCategory = 'card-back';
+export type CosmeticCategory = 'card-back' | 'box' | 'dice';
 
 export interface Cosmetic {
   id: string;
@@ -26,10 +26,41 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'velvet', category: 'card-back', name: tx('Velvet'), requires: 'premium' },
   { id: 'gold', category: 'card-back', name: tx('Gold'), requires: 'premium' },
   { id: 'night', category: 'card-back', name: tx('Night sky'), requires: 'premium' },
+  { id: 'walnut', category: 'box', name: tx('Walnut'), requires: null },
+  { id: 'ebony', category: 'box', name: tx('Ebony'), requires: 'premium' },
+  { id: 'cherry', category: 'box', name: tx('Cherry'), requires: 'premium' },
+  { id: 'oak', category: 'box', name: tx('Oak'), requires: 'premium' },
+  { id: 'ivory', category: 'dice', name: tx('Ivory'), requires: null },
+  { id: 'ruby', category: 'dice', name: tx('Ruby'), requires: 'premium' },
+  { id: 'jade', category: 'dice', name: tx('Jade'), requires: 'premium' },
+  { id: 'midnight', category: 'dice', name: tx('Midnight'), requires: 'premium' },
 ];
 
+type RGB = [number, number, number];
+
+/** Each dice design: the body and the pips (kept far apart in brightness, so every number reads). */
+export const DICE_LOOKS: Record<string, { body: RGB; pip: RGB }> = {
+  ivory: { body: [247, 244, 236], pip: [23, 21, 15] },
+  ruby: { body: [178, 24, 44], pip: [252, 248, 240] },
+  jade: { body: [20, 110, 82], pip: [252, 248, 240] },
+  midnight: { body: [22, 30, 70], pip: [242, 204, 96] },
+};
+
+/** The picked dice design's colours (every game with dice draws with these). */
+export const diceLook = (owned = getEntitlements()) => DICE_LOOKS[selectedCosmetic('dice', owned)] ?? DICE_LOOKS.ivory;
+
+/** Each box design: the frame's wood and the flaps' wood (pale, so the burnt numbers read). */
+export const BOX_WOODS: Record<string, { frame: { light: RGB; dark: RGB }; flap: { light: RGB; dark: RGB } }> = {
+  walnut: { frame: { light: [170, 112, 62], dark: [86, 48, 22] }, flap: { light: [246, 222, 176], dark: [205, 157, 99] } },
+  ebony: { frame: { light: [74, 56, 44], dark: [22, 15, 10] }, flap: { light: [250, 244, 230], dark: [221, 205, 178] } },
+  cherry: { frame: { light: [184, 88, 56], dark: [98, 36, 20] }, flap: { light: [246, 222, 176], dark: [205, 157, 99] } },
+  oak: { frame: { light: [206, 168, 112], dark: [136, 98, 56] }, flap: { light: [250, 236, 206], dark: [214, 182, 132] } },
+};
+
+export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
+
 const KEY = 'cosmetics';
-const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic' };
+const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory' };
 
 export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
 

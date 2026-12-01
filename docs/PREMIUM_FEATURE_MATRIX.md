@@ -17,7 +17,7 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | Purchase provider: RevenueCat (approved 2026-12-01) | – | done in code (`mobile/src/revenuecat.ts`); live once keys and products are set up (`PREMIUM_BILLING_SETUP.md`) | `entitlementIds.test.ts` |
 | No Ads (Premium or standalone) | NA/P | wired (`mobile/App.tsx` `adFree`); real once billing is live | |
 | Long-term stats across all games | P | todo (Phase 4) | |
-| Cosmetic inventory (cards, tables, dice, icons, avatars, sounds) | P/I/SP/F (achievements) | partial: inventory model + **card backs** (1 free, 4 Premium, every card game), gallery with preview; other categories later | `src/premium/cosmetics.ts`, `Collection.tsx`; `cosmetics.test.ts` |
+| Cosmetic inventory (cards, tables, dice, icons, avatars, sounds) | P/I/SP/F (achievements) | partial: inventory model; **card backs** (every card game), **dice** (Number Flip, Party; more dice games as they're done), **Number Flip box**; gallery with previews; tables, icons, avatars and sounds later | `src/premium/cosmetics.ts`, `Collection.tsx`; `cosmetics.test.ts` |
 | Achievements | F | todo (Phase 5) | |
 | Season pass, 8 weeks, two tracks, retroactive claim | F/P/SP | todo (Phase 5) | |
 | Store: design, avatar, card/dice/table packs, quiz packs, season passes, No Ads | I | todo (Phase 5) | |
@@ -49,7 +49,7 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | 19 | Egyptian Rat Screw | Slap rules; Classic/Chaos/Survival; Tournament; presets | Classic | Custom Deck Settings | todo |
 | 20 | Color Clash | Chaos/Reverse modes; deck builder (existing types only); Tournament; presets; "Dazwischen Werfen" option | Full Classic | generic Custom Rules Editor | todo |
 | 21 | Spellbound | Team Mode; rounds/distribution; Tournament; fantasy card themes | Classic | rule sets, Chaos/No-Trump, presets | todo |
-| 22 | Number Flip | Team 2v2; advanced settings (6–12 box, rounds, time limit); Tournament; custom challenges; designs; Survival; Daily; Time Attack | Classic, boxes 1–9 and 1–12, Normal/Hard | – | Tournament/Survival/Daily/Time Attack **gated** (Phase 1, `allowedMode` tests); rest todo |
+| 22 | Number Flip | Team 2v2; advanced settings (6–12 box, rounds, time limit); Tournament (lowest total or most rounds won, team rankings); custom challenges (save/rename/edit/delete/share/load by code/report); box and dice designs; Survival; Daily; Time Attack | Classic, boxes 1–9 and 1–12, Normal/Hard | – | **done** (Phase 3 batch 1): `number-flip/premium.ts`, `ChallengeEditor.tsx`, `premium/PresetShelf.tsx`, `premium/Collection.tsx`; tests `premium.test.ts`, `PresetShelf.test.tsx`, `cosmetics.test.ts` |
 | 23 | Mega Tic Tac Toe | Blitz; Best of 3/5; Ultimate Challenge; board settings; Tournament; custom start positions; designs | Classic | – | todo |
 | 24 | Beat the Deck | Difficulty + stacks 5/9/12; Survival/Time Attack/Perfect Run; daily/weekly; custom challenges; designs; advanced stats | Classic | – | todo |
 | 25 | Accordion | Same-rank/same-suit/larger-move sets; difficulty; undo + history; daily/weekly; custom challenges; designs | Classic | – | todo |

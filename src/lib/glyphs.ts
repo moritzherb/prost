@@ -130,6 +130,9 @@ import {
   X,
   Zap,
   Lock,
+  Share2,
+  Trash2,
+  Type,
 } from 'lucide';
 
 /** One picture: SVG elements with their attributes (Lucide's own form). */
@@ -264,6 +267,9 @@ const GLYPHS = {
   // Game things
   crown: Crown,
   lock: Lock,
+  share: Share2,
+  trash: Trash2,
+  text: Type,
   king: ChessKing,
   pawn: ChessPawn,
   dice: Dices,

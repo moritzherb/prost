@@ -7,13 +7,17 @@ import { buzz, celebrate, sfx } from '../../lib/fx';
 import { shake } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
 import { load, save } from '../../lib/storage';
-import { unlocked } from '../../premium/catalog';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import Collection from '../../premium/Collection';
+import PresetShelf from '../../premium/PresetShelf';
+import { listPresets } from '../../premium/presets';
+import { allowedSetup, cleanChallenge, FREE_TIME, ROUNDS, SIZES, standings, teamsOf, teamTotals, TIME, type Challenge, type NfSetup } from './premium';
+import ChallengeEditor from './ChallengeEditor';
 import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import {
-  allowedMode,
   canGrow,
   canMove,
   dailyRolls,
@@ -31,8 +35,6 @@ import {
   TIME_LIMIT,
   today,
   type BoardSize,
-  type ModeFeatureId,
-  type Level,
   type Mode,
 } from './logic';
 import FeltDice, { THROW_MS } from './FeltDice';
@@ -62,14 +64,19 @@ import { useCrewButton } from '../../lib/turn';
 import Glyph from '../../components/Glyph';
 import type { GlyphName } from '../../lib/glyphs';
 
-interface Setup {
-  mode: Mode;
-  size: BoardSize;
-  level: Level;
-  rounds: 5 | 10;
-  /** The 4 players mode: a square box, each player's row of flaps on a side of their own. */
-  square?: boolean;
-}
+type Setup = NfSetup;
+
+/** Boxes of 10–12 flaps lie in two rows (the flat box) and look like the 12 one; up to 9, one row. */
+const sizeClass = (size: number) => (size > 9 ? 'size-12' : 'size-9');
+const rowsOf = (size: number) => (size > 9 ? [flaps(size).slice(0, Math.ceil(size / 2)), flaps(size).slice(Math.ceil(size / 2))] : [flaps(size)]);
+
+/** A saved challenge by its preset id, checked (null: gone or not playable). */
+const challengeById = (id: string | undefined) => {
+  const p = id ? listPresets('number-flip', 'challenge').find((x) => x.id === id) : null;
+  return p ? cleanChallenge(p.data) : null;
+};
+
+const CHALLENGE_SPEC = { game: 'number-flip', kind: 'challenge', data: cleanChallenge };
 
 /** The square box is for exactly 4 players. */
 const squareFor = (setup: Setup, players: number) => !!setup.square && players === 4;
@@ -85,6 +92,7 @@ const MODE_INFO: Record<Pick, { name: string; text: string; icon: GlyphName }> =
   survival: { name: tx('Survival'), text: tx('3 lives each. The highest score of a round loses one. Last one standing wins.'), icon: 'heart' },
   daily: { name: tx('Daily challenge'), text: tx('Today’s dice, the same for everyone who plays today. One box each: beat the others, and your best.'), icon: 'calendar' },
   time: { name: tx('Time attack'), text: tx('45 seconds for your whole box. Whatever is still open when time runs out counts.'), icon: 'timer' },
+  challenge: { name: tx('Challenges'), text: tx('Your own row of dice: everyone plays the same rolls. Make one, or load one a friend shared.'), icon: 'target' },
 };
 
 /** One player's box this round. */
@@ -93,7 +101,7 @@ interface Box {
   dice: number[] | null;
   rolling: boolean;
   picked: number[];
-  /** Rolls so far (the daily dice go by it). */
+  /** Rolls so far (the daily dice, and a challenge's, go by it). */
   rolls: number;
   /** Over: no move left, all shut, or out of time. */
   over: boolean;
@@ -105,6 +113,8 @@ const freshBox = (size: BoardSize): Box => ({ open: flaps(size), dice: null, rol
 
 interface Match {
   setup: Setup;
+  /** A challenge's dice, played in order (null: random, or the day's). */
+  fixed: [number, number][] | null;
   round: number;
   /** Who plays this round, in order (survival: the ones still in). */
   order: string[];
@@ -138,15 +148,19 @@ export default function NumberFlip({ players }: GameProps) {
   const solo = players.length < 2;
 
   const owned = useEntitlements();
-  const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, owned);
+  const may = (id: FeatureId) => unlocked(id, owned);
 
   const start = (picked: Setup) => {
-    // Checked again here, not only in the setup's buttons: a stale or saved Premium mode starts Classic.
-    const s0 = { ...picked, mode: allowedMode(picked.mode, may) };
+    // Checked again here, not only in the setup's buttons: anything Premium that isn't unlocked
+    // (a stale or saved setup) falls back to the free choice.
+    let s0 = allowedSetup(picked, may);
+    const challenge = s0.mode === 'challenge' ? challengeById(s0.challenge) : null;
+    if (s0.mode === 'challenge' && !challenge) s0 = { ...s0, mode: 'classic', challenge: undefined };
     save('number-flip-setup', s0);
-    // The square box has nine flaps a side.
-    const s = squareFor(s0, players.length) ? { ...s0, size: 9 as const } : s0;
+    // The square box has nine flaps a side; a challenge brings its own box and level.
+    const s = squareFor(s0, players.length) ? { ...s0, size: 9 } : challenge ? { ...s0, size: challenge.size, level: challenge.level } : s0;
     setM({
+      fixed: challenge?.rolls ?? null,
       setup: s,
       round: 1,
       order: players.map((p) => p.id),
@@ -166,14 +180,18 @@ export default function NumberFlip({ players }: GameProps) {
 
 /* ---------- Before the game ---------- */
 
-function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Setup; onChange: (s: Setup) => void; solo: boolean; count: number; onStart: (s: Setup) => void; may: (id: ModeFeatureId) => boolean }) {
+function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Setup; onChange: (s: Setup) => void; solo: boolean; count: number; onStart: (s: Setup) => void; may: (id: FeatureId) => boolean }) {
+  const [editing, setEditing] = useState<{ id: string | null; name: string; challenge: Challenge } | null>(null);
+  const [looksOpen, setLooksOpen] = useState(false);
   const set = (patch: Partial<Setup>) => {
     sfx.tick();
     buzz(8);
     onChange({ ...setup, ...patch });
   };
-  const allowed = allowedMode(setup.mode, may);
+  const shown = allowedSetup(setup, may);
+  const allowed = shown.mode;
   const mode = solo && allowed === 'survival' ? 'classic' : allowed;
+  const teamsPossible = count === 4 && !squareFor(setup, count) && mode !== 'survival';
   const square = squareFor(setup, count);
   const picked: Pick = square ? 'four' : mode;
   // The box takes a moment to build: done while the setup shows, not when the game starts.
@@ -236,26 +254,117 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
         </div>
       </section>
 
-      {/* The box and the level. Rounds only for a tournament: last, with its room kept when it's not there. */}
-      <section className={`panel nf-opts${mode === 'tournament' ? '' : ' no-rounds'}`}>
-        <Choice label={t('Box')} options={[9, 12] as const} value={square ? 9 : setup.size} name={(n) => `1–${n}`} off={(n) => square && n !== 9} onPick={(n) => set({ size: n })} />
-        <Choice label={t('Level')} options={['normal', 'hard'] as const} value={setup.level} name={(l) => (l === 'hard' ? t('Hard') : t('Normal'))} onPick={(l) => set({ level: l })} />
-        <div className="nf-opt-notes">
-          <p className={`nf-opt-note${setup.level === 'normal' ? ' on' : ''}`} aria-hidden={setup.level !== 'normal'}>
-            {t('Normal: any open flaps that add up.')}
-          </p>
-          <p className={`nf-opt-note${setup.level === 'hard' ? ' on' : ''}`} aria-hidden={setup.level !== 'hard'}>
-            {t('Hard: only the total, or the two dice themselves.')}
-          </p>
-        </div>
-        {mode === 'tournament' && <Choice label={t('Rounds')} options={[5, 10] as const} value={setup.rounds} name={(n) => String(n)} onPick={(n) => set({ rounds: n })} />}
-      </section>
+      {mode === 'challenge' && (
+        <section className="section">
+          <h3 className="section-title">{t('Your challenges')}</h3>
+          <PresetShelf
+            feature="number-flip.challenges"
+            spec={CHALLENGE_SPEC}
+            picked={setup.challenge}
+            title={t('Challenges')}
+            onPick={(p) => set({ challenge: p.id })}
+            onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, challenge: p.data } : { id: null, name: '', challenge: { size: setup.size, level: setup.level, rolls: [] } })}
+          />
+        </section>
+      )}
+
+      {/* The box and the level (a challenge brings its own). Rounds only for a tournament. */}
+      {mode !== 'challenge' && (
+        <section className={`panel nf-opts${mode === 'tournament' ? '' : ' no-rounds'}`}>
+          <div className="nf-opt" role="radiogroup" aria-label={t('Box')}>
+            <span className="nf-opt-label">{t('Box')}</span>
+            {[9, 12].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={shown.size === n} className={`nf-pill${(square ? 9 : shown.size) === n ? ' on' : ''}`} disabled={square && n !== 9} onClick={() => set({ size: n })}>
+                {`1–${n}`}
+              </button>
+            ))}
+            {may('number-flip.advanced') ? (
+              <button type="button" role="radio" aria-checked={![9, 12].includes(shown.size)} className={`nf-pill${![9, 12].includes(shown.size) ? ' on' : ''}`} disabled={square} onClick={() => set({ size: [9, 12].includes(setup.size) ? 10 : setup.size })}>
+                {t('Custom')}
+              </button>
+            ) : (
+              <Locked feature="number-flip.advanced" locked className="nf-pill" label={t('Custom box')}>
+                {t('Custom')}
+              </Locked>
+            )}
+          </div>
+          {![9, 12].includes(shown.size) && !square && <Stepper label={t('Flaps')} value={shown.size} min={SIZES.min} max={SIZES.max} name={(n) => `1–${n}`} onChange={(n) => set({ size: n })} />}
+          <Choice label={t('Level')} options={['normal', 'hard'] as const} value={setup.level} name={(l) => (l === 'hard' ? t('Hard') : t('Normal'))} onPick={(l) => set({ level: l })} />
+          <div className="nf-opt-notes">
+            <p className={`nf-opt-note${setup.level === 'normal' ? ' on' : ''}`} aria-hidden={setup.level !== 'normal'}>
+              {t('Normal: any open flaps that add up.')}
+            </p>
+            <p className={`nf-opt-note${setup.level === 'hard' ? ' on' : ''}`} aria-hidden={setup.level !== 'hard'}>
+              {t('Hard: only the total, or the two dice themselves.')}
+            </p>
+          </div>
+          {mode === 'tournament' && (
+            <>
+              <Stepper label={t('Rounds')} value={shown.rounds} min={ROUNDS.min} max={ROUNDS.max} name={String} onChange={(n) => set({ rounds: n })} />
+              <Choice
+                label={t('Winner')}
+                options={['total', 'wins'] as const}
+                value={shown.scoring ?? 'total'}
+                name={(v) => (v === 'wins' ? t('Most rounds won') : t('Lowest total'))}
+                onPick={(v) => set({ scoring: v })}
+              />
+            </>
+          )}
+          {mode === 'time' && <Stepper label={t('Time')} value={shown.timeLimit ?? FREE_TIME} min={TIME.min} max={TIME.max} step={15} name={(n) => t('{n} s', { n })} onChange={(n) => set({ timeLimit: n })} />}
+          {teamsPossible && (
+            <div className="nf-opt" role="group" aria-label={t('2 v 2 teams')}>
+              <span className="nf-opt-label">{t('2 v 2 teams')}</span>
+              {may('number-flip.teams') ? (
+                <button type="button" role="switch" aria-checked={!!shown.teams} className={`nf-pill${shown.teams ? ' on' : ''}`} onClick={() => set({ teams: !shown.teams })}>
+                  {shown.teams ? t('On') : t('Off')}
+                </button>
+              ) : (
+                <Locked feature="number-flip.teams" locked className="nf-pill">
+                  {t('Off')}
+                </Locked>
+              )}
+            </div>
+          )}
+          {teamsPossible && shown.teams && <p className="nf-opt-note on">{t('1st and 3rd against 2nd and 4th. Both boxes of a team add up: the lower team total wins.')}</p>}
+        </section>
+      )}
 
       <div className="sticky-action">
-        <BigButton size="xl" onClick={() => onStart({ ...setup, mode })}>
+        <BigButton size="xl" disabled={mode === 'challenge' && !challengeById(setup.challenge)} onClick={() => onStart({ ...setup, mode })}>
           {t('Let’s go')}
         </BigButton>
       </div>
+      <button type="button" className="text-btn nf-looks" onClick={() => setLooksOpen(true)}>
+        {t('Dice & box')}
+      </button>
+      <Collection open={looksOpen} onClose={() => setLooksOpen(false)} categories={['dice', 'box']} title={t('Dice & box')} />
+      {editing && (
+        <ChallengeEditor
+          initial={editing}
+          onDone={(id) => {
+            setEditing(null);
+            if (id) set({ challenge: id });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** A number setting: − and + around its value. */
+function Stepper({ label, value, min, max, step = 1, name, onChange }: { label: string; value: number; min: number; max: number; step?: number; name: (n: number) => string; onChange: (n: number) => void }) {
+  return (
+    <div className="nf-opt nf-stepper" role="group" aria-label={label}>
+      <span className="nf-opt-label">{label}</span>
+      <button type="button" className="nf-pill" aria-label={t('Less')} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>
+        −
+      </button>
+      <output className="nf-stepper-value" aria-live="polite">
+        {name(value)}
+      </output>
+      <button type="button" className="nf-pill" aria-label={t('More')} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>
+        +
+      </button>
     </div>
   );
 }
@@ -292,7 +401,9 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
   const mRef = useRef(m);
   mRef.current = m;
   const who = byId(m.order[m.turn]);
-  const daily = useMemo(() => (setup.mode === 'daily' ? dailyRolls(today(), setup.size) : null), [setup.mode, setup.size]);
+  // Dice in a set order: a challenge's own, or the day's (the same for everyone today).
+  const daily = useMemo(() => m.fixed ?? (setup.mode === 'daily' ? dailyRolls(today(), setup.size) : null), [m.fixed, setup.mode, setup.size]);
+  const limit = setup.timeLimit ?? TIME_LIMIT;
   const [oneDie, setOneDie] = useState(false);
   /** The flaps falling right now, in the order they go. */
   const [falling, setFalling] = useState<number[]>([]);
@@ -320,7 +431,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
   }, [timed]);
-  const left = box.started != null ? Math.max(0, TIME_LIMIT - (now - box.started) / 1000) : TIME_LIMIT;
+  const left = box.started != null ? Math.max(0, limit - (now - box.started) / 1000) : limit;
   useEffect(() => {
     if (timed && left <= 0 && !box.rolling) stuckEnd(box.open.length);
   });
@@ -407,7 +518,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
 
   /* ---------- The round's end ---------- */
   if (m.phase === 'round' || m.phase === 'over') {
-    return <RoundEnd {...{ m, setM, byId, scores, totals, onSetup, onAgain }} />;
+    return <RoundEnd {...{ m, setM, byId, scores, onSetup, onAgain }} />;
   }
 
   const stat = (p: Player) => {
@@ -536,9 +647,9 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
     </div>
   );
   const flatBox = () => (
-        <div className={`nf-box size-${setup.size}${stuck ? ' stuck' : ''}`} style={woodVars() as CSSProperties}>
-          {(setup.size === 12 ? [flaps(12).slice(0, 6), flaps(12).slice(6)] : [flaps(9)]).map((row) => (
-            <div key={row[0]} className="nf-flaps">
+        <div className={`nf-box ${sizeClass(setup.size)}${stuck ? ' stuck' : ''}`} style={woodVars() as CSSProperties}>
+          {rowsOf(setup.size).map((row) => (
+            <div key={row[0]} className="nf-flaps" style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}>
               {row.map((n) => flap(n, box.open, true))}
             </div>
           ))}
@@ -568,7 +679,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
       {/* Time attack: the time left, under the names. */}
       {setup.mode === 'time' && (
         <div className="nf-clock" aria-label={t('{n} seconds left', { n: Math.ceil(left) })}>
-          <span className="nf-clock-bar" style={{ transform: `scaleX(${left / TIME_LIMIT})` }} />
+          <span className="nf-clock-bar" style={{ transform: `scaleX(${left / limit})` }} />
           <span className="nf-clock-n">{Math.ceil(left)}</span>
         </div>
       )}
@@ -576,7 +687,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
       {square && !three ? (
         squareBox()
       ) : three ? (
-        <Suspense fallback={<div className={`nf-stage size-${setup.size}${square ? ' square' : ''}`}><div className="nf-canvas-host" /></div>}>
+        <Suspense fallback={<div className={`nf-stage ${sizeClass(setup.size)}${square ? ' square' : ''}`}><div className="nf-canvas-host" /></div>}>
           <Box3DView
             size={setup.size}
             flaps={flapState}
@@ -629,7 +740,9 @@ function TurnTitle({ m, who, setup }: { m: Match; who: Player; setup: Setup }) {
       ? t('Round {n} of {of}', { n: m.round, of: setup.rounds })
       : setup.mode === 'daily'
         ? t('Daily challenge · {date}', { date: today() })
-        : t('Round {n}', { n: m.round });
+        : setup.mode === 'challenge'
+          ? t('Challenge')
+          : t('Round {n}', { n: m.round });
   return (
     <div className="nf-turn">
       <span className="nf-turn-round">{round}</span>
@@ -645,7 +758,6 @@ function RoundEnd({
   setM,
   byId,
   scores,
-  totals,
   onSetup,
   onAgain,
 }: {
@@ -653,7 +765,6 @@ function RoundEnd({
   setM: PlayProps['setM'];
   byId: (id: string) => Player;
   scores: Record<string, number>;
-  totals: Record<string, number>;
   onSetup: () => void;
   onAgain: () => void;
 }) {
@@ -665,18 +776,30 @@ function RoundEnd({
   // Survival: lives go once, when the round ends.
   const lives = setup.mode === 'survival' ? loseLives(m.lives, scores) : m.lives;
   const alive = m.order.filter((id) => lives[id] > 0);
-  const last = setup.mode === 'tournament' ? m.round >= setup.rounds : setup.mode === 'survival' ? alive.length <= 1 : setup.mode === 'daily';
-  const final = last ? ranking(setup.mode === 'tournament' ? totals : setup.mode === 'survival' ? Object.fromEntries(m.order.map((id) => [id, -lives[id]])) : scores) : null;
+  const fixedDice = setup.mode === 'daily' || setup.mode === 'challenge';
+  const last = setup.mode === 'tournament' ? m.round >= setup.rounds : setup.mode === 'survival' ? alive.length <= 1 : fixedDice;
+  // 2 v 2: the 1st and 3rd against the 2nd and 4th (not in survival).
+  const teams = setup.teams && setup.mode !== 'survival' ? teamsOf(m.order) : null;
+  const table = setup.mode === 'tournament' ? standings(m.scores, setup.scoring ?? 'total', teams) : null;
+  const teamRound = teams ? teamTotals(scores, teams) : null;
+  // The winner: the tournament's first, the lower team, the most lives, or the lowest box.
+  const final = !last
+    ? null
+    : table
+      ? ranking(Object.fromEntries(table.map((r) => [r.id, setup.scoring === 'wins' ? r.total - r.wins * 1_000_000 : r.total])))
+      : teamRound
+        ? ranking({ 'team-1': teamRound[0], 'team-2': teamRound[1] })
+        : ranking(setup.mode === 'survival' ? Object.fromEntries(m.order.map((id) => [id, -lives[id]])) : scores);
 
-  // The day's best on this phone.
-  const dailyKey = `number-flip-daily-${setup.size}-${setup.level}`;
+  // The best on this phone: today's for the daily dice, all-time for a challenge.
+  const bestKey = setup.mode === 'challenge' ? `number-flip-challenge-${setup.challenge}` : `number-flip-daily-${setup.size}-${setup.level}`;
   const [dayBest] = useState(() => {
-    if (setup.mode !== 'daily') return null;
-    const saved = load<{ date: string; best: number } | null>(dailyKey, null);
+    if (!fixedDice) return null;
+    const saved = load<{ date: string; best: number } | null>(bestKey, null);
     const mine = Math.min(...Object.values(scores));
-    const before = saved?.date === today() ? saved.best : null;
+    const before = saved && (setup.mode === 'challenge' || saved.date === today()) ? saved.best : null;
     const now = before == null ? mine : Math.min(before, mine);
-    save(dailyKey, { date: today(), best: now });
+    save(bestKey, { date: today(), best: now });
     return { before, now };
   });
 
@@ -691,7 +814,8 @@ function RoundEnd({
   const names = (ids: string[]) => ids.map((id) => byId(id).name).join(', ');
   let drinks = '';
   if (setup.mode === 'survival') drinks = worst.length ? t('{names}: lose a life', { names: names(worst) }) : t('All level: nobody loses a life');
-  else if (setup.mode === 'tournament') drinks = last && final?.worst.length ? t('{names}: highest total', { names: names(final.worst) }) : '';
+  else if (teamRound) drinks = teamRound[0] === teamRound[1] ? t('Both teams level') : t('{names} win the round', { names: names(teams![teamRound[0] < teamRound[1] ? 0 : 1]) });
+  else if (setup.mode === 'tournament') drinks = last && final?.worst.length ? t('{names}: last place', { names: names(final.worst) }) : '';
   else if (!solo) drinks = shut.length ? t('{names} shut the box and win the round', { names: names(shut) }) : worst.length ? t('{names}: highest score this round', { names: names(worst) }) : t('All level');
 
   const next = () =>
@@ -712,14 +836,20 @@ function RoundEnd({
     );
   const again = onAgain;
 
-  const rows = [...m.order].sort((a, b) => (setup.mode === 'tournament' ? totals[a] - totals[b] : scores[a] - scores[b]));
+  const order = table && !teams ? table.map((r) => r.id) : [...m.order].sort((a, b) => scores[a] - scores[b]);
+  const rows = order.filter((id) => m.order.includes(id));
+  const winnerName = (id: string) => (id.startsWith('team-') && teams ? names(teams[Number(id.slice(5)) - 1]) : byId(id).name);
   const title = last
     ? final && final.best.length === 1
       ? solo
         ? t('{n} left open', { n: scores[final.best[0]] })
-        : t('{name} wins', { name: byId(final.best[0]).name })
+        : t('{name} wins', { name: winnerName(final.best[0]) })
       : t('A tie')
     : t('Round {n}', { n: m.round });
+  const tableValue = (id: string) => {
+    const r = table?.find((x) => x.id === id);
+    return r ? (setup.scoring === 'wins' ? t('{n} won', { n: r.wins }) : t('{n} pts', { n: r.total })) : '';
+  };
 
   return (
     <div className="bd nf-end">
@@ -740,15 +870,32 @@ function RoundEnd({
               <span className="nf-row-name">{p.name}</span>
               {setup.mode === 'survival' && <span className="nf-row-lives">{lives[id] ? <Lives n={lives[id]} /> : t('Out')}</span>}
               <span className="nf-row-score">{scores[id] === 0 ? t('Shut') : scores[id]}</span>
-              {setup.mode === 'tournament' && <span className="nf-row-total">{t('{n} pts', { n: totals[id] })}</span>}
+              {table && !teams && <span className="nf-row-total">{tableValue(id)}</span>}
             </div>
           );
         })}
       </section>
+      {teams && (
+        <section className="panel nf-table nf-teams" aria-label={t('Teams')}>
+          {teams.map((team, i) => (
+            <div key={i} className={`nf-row${final?.best.includes(`team-${i + 1}`) || (!last && teamRound && teamRound[i] <= teamRound[1 - i]) ? ' best' : ''}`}>
+              <span className="nf-row-name">{names(team)}</span>
+              <span className="nf-row-score">{teamRound?.[i]}</span>
+              {table && <span className="nf-row-total">{tableValue(`team-${i + 1}`)}</span>}
+            </div>
+          ))}
+        </section>
+      )}
       {drinks && <p className="nf-drinks">{drinks}</p>}
       {dayBest && (
         <p className="nf-mode-text">
-          {dayBest.before == null || dayBest.now < dayBest.before ? t('Your best today: {n}', { n: dayBest.now }) : t('Your best today is still {n}', { n: dayBest.now })}
+          {setup.mode === 'challenge'
+            ? dayBest.before == null || dayBest.now < dayBest.before
+              ? t('Your best on this challenge: {n}', { n: dayBest.now })
+              : t('Your best on this challenge is still {n}', { n: dayBest.now })
+            : dayBest.before == null || dayBest.now < dayBest.before
+              ? t('Your best today: {n}', { n: dayBest.now })
+              : t('Your best today is still {n}', { n: dayBest.now })}
         </p>
       )}
       <div className="sticky-action nf-end-actions">

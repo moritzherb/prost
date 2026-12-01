@@ -1,47 +1,81 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import Sheet from '../components/Sheet';
-import { t } from '../i18n';
-import { COSMETICS, owns, selectCosmetic, selectedCosmetic } from './cosmetics';
+import { t, tx } from '../i18n';
+import type { FeatureId } from './catalog';
+import { BOX_WOODS, COSMETICS, DICE_LOOKS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
 
-/** Card backs: every design on a little card, the one in use marked. Premium ones locked but on show. */
-export default function CardBacks({ open, onClose }: { open: boolean; onClose: () => void }) {
+const rgb = (c: number[]) => `rgb(${c.join(',')})`;
+
+const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; preview: (c: Cosmetic) => ReactNode }> = {
+  'card-back': {
+    title: tx('Card backs'),
+    feature: 'cosmetics.card-backs',
+    preview: (c) => <span className={`cos-card cos-back-${c.id}`} aria-hidden="true" />,
+  },
+  box: {
+    title: tx('Box'),
+    feature: 'cosmetics.box',
+    preview: (c) => {
+      const w = BOX_WOODS[c.id];
+      return <span className="cos-wood" style={{ '--frame-a': rgb(w.frame.light), '--frame-b': rgb(w.frame.dark), '--flap': rgb(w.flap.light) } as CSSProperties} aria-hidden="true" />;
+    },
+  },
+  dice: {
+    title: tx('Dice'),
+    feature: 'cosmetics.dice',
+    preview: (c) => {
+      const d = DICE_LOOKS[c.id];
+      return (
+        <span className="cos-die" style={{ '--body': rgb(d.body), '--pip': rgb(d.pip) } as CSSProperties} aria-hidden="true">
+          {Array.from({ length: 5 }, (_, i) => (
+            <i key={i} />
+          ))}
+        </span>
+      );
+    },
+  },
+};
+
+/** Looks to pick, by category: each on a little preview, the one in use marked; Premium ones locked but on show. */
+export default function Collection({ open, onClose, categories, title }: { open: boolean; onClose: () => void; categories: CosmeticCategory[]; title: string }) {
   const owned = useEntitlements();
-  // Re-read on every pick and every change of what's owned (an expired pick shows Classic).
+  // Re-read on every pick and every change of what's owned (an expired pick shows the free one).
   const [, setPicks] = useState(0);
-  const current = selectedCosmetic('card-back', owned);
   return (
-    <Sheet open={open} onClose={onClose} title={t('Card backs')} closeLabel={t('Done')}>
-      <p className="cos-lead">{t('For every card game. Only the look changes, never the game.')}</p>
-      <div className="cos-grid" role="radiogroup" aria-label={t('Card backs')}>
-        {COSMETICS.filter((c) => c.category === 'card-back').map((c) => {
-          const inner = (
-            <>
-              <span className={`cos-card cos-back-${c.id}`} style={{ '--cw': '64px' } as CSSProperties} aria-hidden="true" />
-              <span className="cos-name">{t(c.name)}</span>
-            </>
-          );
-          if (!owns(c, owned))
-            return (
-              <Locked key={c.id} feature="cosmetics.card-backs" locked className="cos-tile" label={t(c.name)}>
-                {inner}
-              </Locked>
-            );
-          return (
-            <button
-              key={c.id}
-              type="button"
-              role="radio"
-              aria-checked={current === c.id}
-              className={`cos-tile${current === c.id ? ' on' : ''}`}
-              onClick={() => selectCosmetic('card-back', c.id, owned) && setPicks((n) => n + 1)}
-            >
-              {inner}
-            </button>
-          );
-        })}
-      </div>
+    <Sheet open={open} onClose={onClose} title={title} closeLabel={t('Done')}>
+      <p className="cos-lead">{t('Only the look changes, never the game.')}</p>
+      {categories.map((cat) => {
+        const section = SECTIONS[cat];
+        const current = selectedCosmetic(cat, owned);
+        return (
+          <section key={cat} className="cos-section">
+            {categories.length > 1 && <h3 className="section-title">{t(section.title)}</h3>}
+            <div className="cos-grid" role="radiogroup" aria-label={t(section.title)}>
+              {COSMETICS.filter((c) => c.category === cat).map((c) => {
+                const inner = (
+                  <>
+                    {section.preview(c)}
+                    <span className="cos-name">{t(c.name)}</span>
+                  </>
+                );
+                if (!owns(c, owned))
+                  return (
+                    <Locked key={c.id} feature={section.feature} locked className="cos-tile" label={t(c.name)}>
+                      {inner}
+                    </Locked>
+                  );
+                return (
+                  <button key={c.id} type="button" role="radio" aria-checked={current === c.id} className={`cos-tile${current === c.id ? ' on' : ''}`} onClick={() => selectCosmetic(cat, c.id, owned) && setPicks((n) => n + 1)}>
+                    {inner}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
     </Sheet>
   );
 }

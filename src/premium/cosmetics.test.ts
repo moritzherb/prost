@@ -38,3 +38,24 @@ describe('cosmetics', () => {
     expect(selectedCosmetic('card-back', premium)).toBe('neon');
   });
 });
+
+describe('box and dice designs', () => {
+  it('has a free default and Premium ones for the box and the dice', () => {
+    for (const cat of ['box', 'dice'] as const) {
+      const items = COSMETICS.filter((c) => c.category === cat);
+      expect(items.filter((c) => c.requires == null)).toHaveLength(1);
+      expect(items.some((c) => c.requires === 'premium')).toBe(true);
+    }
+  });
+  it('gives the dice colours of the picked design, the classic ones when it isn’t owned', async () => {
+    const { diceLook } = await import('./cosmetics');
+    mem.set('prost:cosmetics', JSON.stringify({ dice: 'ruby' }));
+    expect(diceLook(premium)).not.toEqual(diceLook(free));
+    expect(diceLook(free)).toEqual(diceLook(new Set()));
+  });
+  it('keeps every dice design readable: pips stand out from the body', async () => {
+    const { DICE_LOOKS } = await import('./cosmetics');
+    const lum = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    for (const [id, look] of Object.entries(DICE_LOOKS)) expect(Math.abs(lum(look.body) - lum(look.pip)), id).toBeGreaterThan(100);
+  });
+});
