@@ -6,7 +6,7 @@ import { t } from '../i18n';
 import { SETTLE, tween } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp } from './AppIcon';
-import { searchGames } from './search';
+import { searchGames } from './search-logic';
 
 /** Pushing the search up this far (px), or quickly, puts it away. */
 const AWAY = 70;

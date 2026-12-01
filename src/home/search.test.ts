@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fold, searchGames } from './search';
+import { fold, searchGames } from './search-logic';
 
 const games = [
   { name: 'Kings Cup', more: ['Every card is a rule.', 'Cards'] },

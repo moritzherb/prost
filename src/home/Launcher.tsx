@@ -8,7 +8,7 @@ import { buzz, sfx } from '../lib/fx';
 import { navigate, paths } from '../lib/router';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp } from './AppIcon';
-import { searchGames } from './search';
+import { searchGames } from './search-logic';
 import type { HomeProps } from './Springboard';
 import { useHomeEdit } from './useHomeEdit';
 import { useRows } from './useRows';

@@ -93,10 +93,13 @@ const config: ExpoConfig = {
       ],
     ],
   ],
-  extra: {
-    // From `npx eas-cli init` (docs/STORE.md): paste the project ID here.
-    eas: { projectId: process.env.EAS_PROJECT_ID ?? undefined },
+
+extra: {
+  eas: {
+    projectId: '9665591d-8f9e-4d9f-a8b6-36174522187e',
   },
+},
+
 };
 
 export default config;

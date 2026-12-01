@@ -6,7 +6,7 @@ import { rankLabel, type Card } from '../../lib/cards';
 import { buzz, sfx } from '../../lib/fx';
 import { useApp, type Player } from '../../state/AppState';
 import { Verdict, VERDICT_DELAY_MS } from './Answers';
-import { dealTiebreak, flipTiebreak, type TiebreakOutcome, type TiebreakState } from './pyramid';
+import { dealTiebreak, flipTiebreak, type TiebreakOutcome, type TiebreakState } from './pyramid-logic';
 import Avatar from '../../components/Avatar';
 
 interface Shown {

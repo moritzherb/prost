@@ -8,7 +8,7 @@ import { launch } from '../lib/launch';
 import { navigate, paths } from '../lib/router';
 import { useTopTint } from '../lib/useTopTint';
 import { GameGlyph, glyphsOf, IconArt } from './AppIcon';
-import { searchGames } from './search';
+import { searchGames } from './search-logic';
 
 /**
  * The App Library's own search, as on the iPhone: not Spotlight (pulled down over the blurred home
