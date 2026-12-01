@@ -10,7 +10,7 @@ import type { Player } from '../../state/AppState';
 import { BigDie, BigRoll, BigToss, PawnIcon, TossStage, useRoll } from './bits';
 import type { Thrown } from './solid3d';
 import { jumps, type Board } from './boards';
-import { DEFAULT_SETTINGS, startField, stepsFor, type PartySettings } from './premium';
+import { DEFAULT_SETTINGS, smallDie, startField, stepsFor, topFace, type PartySettings } from './premium';
 import FieldCard, { type Outcome } from './FieldCard';
 import { ACE } from './ace';
 import { FIELDS, param, type Field, type FieldPic } from './fields';
@@ -50,6 +50,8 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
   });
   // A 6 was rolled for this move (the 'a 6 rolls again' setting).
   const sixRolled = useRef(false);
+  // Two dice: both shown with their total (the die on screen shows the second).
+  const [rolled, setRolled] = useState<number[] | null>(null);
   const gRef = useRef(g);
   const commit = (x: Game) => {
     gRef.current = x;
@@ -126,7 +128,7 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
   const next = () => {
     if (sixRolled.current) {
       sixRolled.current = false;
-      setPhase({ kind: 'note', icon: 'dice', title: t('A 6: roll again'), then: 'again' });
+      setPhase({ kind: 'note', icon: 'dice', title: settings.dice === 'small' ? t('A 3: roll again') : t('A 6: roll again'), then: 'again' });
       return;
     }
     const x = nextTurn(gRef.current);
@@ -176,7 +178,9 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
     const p = x.pawns[id];
     scene.current?.follow(id);
     setPhase({ kind: 'busy' });
-    const v = await roll();
+    setRolled(null);
+    // The small die shows 1–3; prison and bridges still need the full die (a 6, a 5 or 6) to get out.
+    const v = await roll(settings.dice === 'small' && !p.jailed && !p.gate ? smallDie() : undefined);
     if (p.jailed) {
       if (v === 6) {
         commit(setPawn(gRef.current, id, { jailed: false }));
@@ -195,7 +199,8 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
     }
     // Two dice: a second roll, added. A small die: a 6 is a 3. (Prison and bridges go by the first die.)
     const rolls = settings.dice === 'two' ? [v, await roll()] : [v];
-    sixRolled.current = settings.sixAgain && rolls.includes(6);
+    if (rolls.length === 2) setRolled(rolls);
+    sixRolled.current = settings.sixAgain && rolls.includes(topFace(settings.dice));
     await move(id, walk(x.fields, p.pos, stepsFor(settings.dice, rolls), settings.finish === 'exact'));
   };
 
@@ -295,6 +300,7 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
           total: last,
           field: FIELDS[here.kind].title(param(here)),
         });
+  if (rolled) status = `${t('Rolled {a} + {b} = {n}', { a: rolled[0], b: rolled[1], n: rolled[0] + rolled[1] })} · ${status}`;
   if (pawn.jailed) status = t('In prison: only a 6 gets you out');
   else if (pawn.gate) status = param(g.fields[pawn.pos]) ? t('At the bridge: a 1 or 2 gets you over') : t('At the bridge: a 5 or 6 gets you over');
 

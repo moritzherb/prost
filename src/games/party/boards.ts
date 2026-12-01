@@ -192,7 +192,7 @@ function houseParty(): Board {
   return { id: 'house-party', name: tx('House party'), icon: 'music', theme: 'classic', cols: 7, rows: spots[spots.length - 1].y + 2, fields, spots, water: [], tunnels: [] };
 }
 
-/** The Beach bar pack: a sunny loop with a lagoon to cross, the group and word games. */
+/** The Beach bar pack: a sunny board by the water, the group and word games. */
 function beachBar(): Board {
   const fields = [
     F('start'), F('cheers', 2), F('hydrate'), F('rps'), F('give', 2), F('dare'),

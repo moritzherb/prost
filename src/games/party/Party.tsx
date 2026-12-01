@@ -100,7 +100,7 @@ export default function Party({ players, exit }: GameProps) {
         onCancel={() => setEditing(null)}
         onSave={(b) => {
           // Saving a board to play is Premium (checked again here), except finishing a legacy draft; a draft can always be kept.
-          if (!mayBoards && !(editing.legacy && editing.draft && mayOpenDraft(editing.draft.id))) return openPaywall('party.boards');
+          if (!mayBoards && !(editing.draft && mayOpenDraft(editing.draft.id))) return openPaywall('party.boards');
           saveBoard(b);
           // Finished: the draft it was is done with (a legacy one's board is legacy too).
           if (editing.draft) {
@@ -139,6 +139,9 @@ export default function Party({ players, exit }: GameProps) {
     );
   }
 
+  // The pawns as they'll be played (a Premium pick without Premium shows as a free one).
+  const shownPawns = freePawns(pawns, (p) => allowedPawn(p, may));
+
   if (game && playing)
     return (
       <Play
@@ -155,6 +158,8 @@ export default function Party({ players, exit }: GameProps) {
             setPlaying(null);
             return;
           }
+          // Settings and pawns checked again too (Premium may have ended).
+          setPlaying({ ...playing, settings: playable, pawns: freePawns(playing.pawns, (p) => allowedPawn(p, may)) });
           setGame(game + 1);
         }}
       />
@@ -169,10 +174,12 @@ export default function Party({ players, exit }: GameProps) {
         setBoardId(id);
         save('party-board', id);
       }}
-      pawns={freePawns(pawns, (p) => allowedPawn(p, may))}
+      pawns={shownPawns}
       onPawns={(p) => {
-        setPawns(p);
-        save('party-pawns', { ...load<Record<string, string>>('party-pawns', {}), ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v.id])) });
+        // Only the pawn that was picked changes: saved picks shown as a free pawn (Premium ended) stay saved.
+        const changed = Object.fromEntries(Object.entries(p).filter(([k, v]) => shownPawns[k]?.id !== v.id));
+        setPawns({ ...picked, ...changed });
+        save('party-pawns', { ...load<Record<string, string>>('party-pawns', {}), ...Object.fromEntries(Object.entries(changed).map(([k, v]) => [k, v.id])) });
       }}
       canPlay={canPlay}
       mayBoards={mayBoards}

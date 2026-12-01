@@ -35,10 +35,11 @@ describe('game settings', () => {
     expect(cleanSettings({ length: 'huge', dice: 7, finish: null, sixAgain: 'yes' }, () => true)).toEqual(DEFAULT_SETTINGS);
     expect(cleanSettings('junk', () => true)).toEqual(DEFAULT_SETTINGS);
   });
-  it('dice: one die, two dice added, or a small die (1–3)', () => {
+  it('dice: one die, two dice added, or the small die (it shows 1–3)', () => {
     expect(stepsFor('one', [5])).toBe(5);
     expect(stepsFor('two', [5, 6])).toBe(11);
     expect(stepsFor('small', [1])).toBe(1);
+    expect(stepsFor('small', [3])).toBe(3);
     expect(stepsFor('small', [6])).toBe(3);
   });
   it('a short game starts a third of the way in, never on a bridge', () => {
@@ -50,5 +51,22 @@ describe('game settings', () => {
     const fields = [field('start'), ...Array.from({ length: 5 }, () => field('safe')), field('goal')];
     expect(walk(fields, 4, 4)).toEqual([5, 6, 5, 4]);
     expect(walk(fields, 4, 4, false)).toEqual([5, 6]);
+  });
+});
+
+describe('long rolls on small boards', () => {
+  it('walking back from the finish stops at the start, never below it', () => {
+    const fields = [field('start'), ...Array.from({ length: 6 }, () => field('safe')), field('goal')];
+    const path = walk(fields, 6, 12);
+    expect(Math.min(...path)).toBe(0);
+    expect(path[path.length - 1]).toBe(0);
+  });
+});
+
+describe('small die', () => {
+  it('shows what it moves: 1–3', async () => {
+    const { smallDie } = await import('./premium');
+    expect(smallDie(() => 0)).toBe(1);
+    expect(smallDie(() => 0.999)).toBe(3);
   });
 });

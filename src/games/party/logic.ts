@@ -63,6 +63,8 @@ export function walk(fields: Field[], from: number, steps: number, bounce = true
       if (!bounce) break;
       dir = -1;
     }
+    // Walking back from the finish never goes past the start (a long roll on a small board).
+    if (dir === -1 && pos === 0) break;
     pos += dir;
     out.push(pos);
     if (dir === 1 && fields[pos].kind === 'bridge') break;

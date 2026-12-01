@@ -463,6 +463,8 @@ const app: Record<string, string> = {
   'Forest': 'Wald',
   'The board’s own': 'Die des Bretts',
   'Neon night, Sunset and Forest worlds for every Party board. Only the look changes, never the game.': 'Neonnacht, Sonnenuntergang und Wald als Welten für jedes Party-Brett. Nur das Aussehen ändert sich, nie das Spiel.',
+  'Dice, box & worlds': 'Würfel, Kasten & Welten',
+  'How the dice, the Number Flip box and the Party worlds look': 'Wie die Würfel, der Number-Flip-Kasten und die Party-Welten aussehen',
 };
 
 export default app;

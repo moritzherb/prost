@@ -64,3 +64,8 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 34 | The 12 special pawns (Gold, Disco, the figures) were free before and are now Premium, per spec 6.18 ("free users have only the default pawns"). A saved special pawn shows as the next free classic one. | Party | note for release |
 | 35 | Victory conditions are "land on the finish exactly" (today's rule) and "reach it". A podium mode, playing on after the first finisher, was not built: it would cut through seat swaps, leaders and the prison logic. | Party | owner may ask for more |
 | 36 | Board packs use only field kinds the free boards already have (and so their store-safe wording). No new field types. | Party | note |
+| 37 | With more than 10 players and no Premium, players after the 10th all get the same pawn (only 10 classic pawns exist) | `Party.tsx` `freePawns` | minor |
+| 38 | "A 6 rolls again" followed by a Roll-again field gives one extra roll, not two; a 6 that lands on prison shows "A 6: roll again" (it works, but reads oddly) | `Play.tsx` | minor |
+| 39 | A short game can start a pawn on a prison or mole field without triggering it (only bridges are skipped) | `party/premium.ts` `startField` | minor |
+| 40 | A Premium user editing a legacy board (or finishing a non-legacy draft based on one) keeps its legacy id, so it stays free after Premium ends. A narrow gap under owner decision 2. | `Party.tsx` | minor |
+| 41 | No screen test for the legacy `onSave` branch (the repo has no DOM test setup); `finishDraft` is tested directly | tests | minor |

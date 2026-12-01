@@ -404,6 +404,8 @@ const party: Record<string, string> = {
   'Gold, Disco and all the figures, from the Unicorn to the Alien, as pawns.': 'Gold, Disco und alle Figuren, vom Einhorn bis zum Alien, als Spielfiguren.',
   'More boards to play: the Beach bar and the Ski hut, each with its own world.': 'Mehr Bretter zum Spielen: die Strandbar und die Skihütte, jede mit eigener Welt.',
   'Pawn collection': 'Figurensammlung',
+  'A 3: roll again': 'Eine 3: noch mal würfeln',
+  'Rolled {a} + {b} = {n}': 'Gewürfelt {a} + {b} = {n}',
 };
 
 export default party;
