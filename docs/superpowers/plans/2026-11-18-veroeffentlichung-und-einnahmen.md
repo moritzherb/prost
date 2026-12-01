@@ -17,7 +17,7 @@
 - Interstitial nur nach einem Spiel, höchstens alle 4 Minuten, nie in den ersten 3 Minuten; Banner nur in Menüs, nie im Spiel (`mobile/src/config.ts`).
 - Echte Werbe-IDs nur über EAS-Umgebungsvariablen; in Development immer Googles Test-Anzeigen; nie auf eigene echte Anzeigen klicken.
 - Google Play (privates Entwicklerkonto): geschlossener Test mit mindestens 12 Testern über 14 Tage vor dem ersten Produktions-Release.
-- `app-ads.txt` muss unter `https://moritzherb.github.io/app-ads.txt` liegen, nicht unter `/GameClaude/`.
+- `app-ads.txt` muss unter `https://moritzherb.github.io/app-ads.txt` liegen, nicht unter `/prost/`.
 - Neue Texte brauchen Store-Fassung und deutsche Übersetzung (`src/i18n/store.test.ts`, `src/i18n/i18n.test.ts`).
 
 ## Review-Fokus
@@ -75,7 +75,7 @@ Der Play-Test (14 Tage) und AdMob-Prüfung (24 h oder länger) sind die Wartezei
 - [ ] **Code:** Die Wörter „Emoji“/„emoji“ in `public/privacy.html` (Zeilen um 119, 127, 187, 195) durch „Farbe und Anfangsbuchstabe“ ersetzen, weil Avatare keine Emoji mehr sind. Der Foto-Upload bleibt benannt.
 - [ ] **Code:** Den Absatz „Nur falls Supabase nicht eingerichtet ist“ entfernen, sobald Task 2 erledigt ist (die Store-Version läuft nur mit Supabase).
 - [ ] **Du: Prüfen lassen** (Anwalt oder Datenschutz-Dienst); die Vorlage ist keine Rechtsberatung.
-- [ ] **Verifikation:** Nach dem Deploy öffnet `https://moritzherb.github.io/GameClaude/privacy.html` ohne eckige Klammern: `curl -s <URL> | grep -c "\["` liefert nur Treffer aus Skript/CSS, keinen Platzhalter mehr.
+- [ ] **Verifikation:** Nach dem Deploy öffnet `https://moritzherb.github.io/prost/privacy.html` ohne eckige Klammern: `curl -s <URL> | grep -c "\["` liefert nur Treffer aus Skript/CSS, keinen Platzhalter mehr.
 
 ### Task 4: Test auf echten Geräten
 
@@ -100,7 +100,7 @@ Der Play-Test (14 Tage) und AdMob-Prüfung (24 h oder länger) sind die Wartezei
 
 - [ ] **Du:** Zwei Apps (iOS, Android) und je Interstitial- und adaptiven Banner-Block anlegen; die sechs IDs plus `ADMOB_*_APP_ID` in Expo (production) eintragen.
 - [ ] **Du:** DSGVO-Einwilligungsmitteilung für beide Apps **veröffentlichen**; ohne sie kaum Anzeigen in der EU.
-- [ ] **Du:** Neues öffentliches Repo `moritzherb.github.io` mit `app-ads.txt` (`google.com, pub-<deine-ID>, DIRECT, f08c47fec0942fa0`) und Weiterleitung auf `/GameClaude/`; Pages aktivieren.
+- [ ] **Du:** Neues öffentliches Repo `moritzherb.github.io` mit `app-ads.txt` (`google.com, pub-<deine-ID>, DIRECT, f08c47fec0942fa0`) und Weiterleitung auf `/prost/`; Pages aktivieren.
 - [ ] **Verifikation:** `curl -s https://moritzherb.github.io/app-ads.txt` zeigt die Zeile mit deiner Publisher-ID.
 - [ ] Nach Store-Veröffentlichung: App in AdMob mit dem Store-Eintrag verknüpfen, 24 h bis mehrere Tage auf die Prüfung warten.
 

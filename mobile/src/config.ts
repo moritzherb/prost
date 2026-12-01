@@ -5,7 +5,7 @@ import { TestIds } from 'react-native-google-mobile-ads';
  * Where the web app lives online. The bundled copy runs under this address (as its origin), so
  * room links and QR codes point at the website: friends without the app join in their browser.
  */
-export const WEB_URL = 'https://moritzherb.github.io/GameClaude/';
+export const WEB_URL = 'https://moritzherb.github.io/prost/';
 
 /** The privacy policy (both stores and AdMob want one). */
 export const PRIVACY_URL = `${WEB_URL}privacy.html`;

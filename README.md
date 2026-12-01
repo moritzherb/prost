@@ -19,7 +19,7 @@ npm test          # game logic tests (vitest)
 
 ### Website (GitHub Pages)
 
-Every push to `main` builds the app and publishes it to **https://moritzherb.github.io/GameClaude/**
+Every push to `main` builds the app and publishes it to **https://moritzherb.github.io/prost/**
 (`.github/workflows/deploy.yml`). One-time setup in the repo: *Settings → Pages → Build and deployment →
 Source: GitHub Actions*. Pull requests run the tests and the build (`.github/workflows/ci.yml`).
 
