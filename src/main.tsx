@@ -14,7 +14,9 @@ import { watchAppHeight } from './lib/appHeight';
 import { watchCosmetics } from './premium/cosmetics';
 import { watchBoxes } from './lib/boxes';
 import { watchTyping } from './lib/forgetTyping';
-import { isNative, toNative, watchScreens } from './lib/native';
+import { isNative, onNative, toNative, watchScreens } from './lib/native';
+import { cloudOn, cloudUserId, syncEntitlements } from './net/cloud';
+import { linker } from './premium/serverSync';
 import { BOOT_GROUND, SPLASH_MS, fadeBoot } from './lib/launch';
 import { coverTop } from './lib/themeColor';
 import { watchForUpdates } from './lib/update';
@@ -111,6 +113,8 @@ function hideBoot() {
 
 // The store app brings its own copy of the app (and its updates come through the store).
 if (isNative) watchScreens();
+// Store purchases reach the server under this phone's backend user (premium/serverSync.ts).
+if (isNative && cloudOn) onNative(linker({ userId: cloudUserId, send: toNative, sync: syncEntitlements }));
 else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

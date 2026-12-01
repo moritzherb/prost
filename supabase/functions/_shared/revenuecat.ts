@@ -1,7 +1,8 @@
 /*
- * The webhook's logic, with no Deno or network in it (tested by the app's vitest).
- * RevenueCat's event only says "something changed for these users": what they own is read
- * again from RevenueCat's REST API (index.ts) and turned into rows here.
+ * RevenueCat to public.entitlements, shared by the webhook (revenuecat-webhook) and the app's own
+ * request (sync-entitlements). The pure parts are tested by the app's vitest; syncUser does the
+ * network: what a user owns is always read again from RevenueCat's REST API, never taken from
+ * a request.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,4 +52,20 @@ export function activeRows(body: unknown, now: Date): { id: string; expires_at: 
     if (last > now) rows.push({ id, expires_at: last.toISOString() });
   }
   return rows;
+}
+
+/** Minimal shape of the supabase-js client used here (service role). */
+interface Db {
+  rpc(fn: 'set_entitlements', args: { p_user: string; p_rows: { id: string; expires_at: string | null }[] }): PromiseLike<{ error: unknown }>;
+}
+
+/** Read the user's state from RevenueCat and store it; throws on any failure (the caller answers 500). */
+export async function syncUser(db: Db, user: string, revenueCatSecret: string, now = new Date()) {
+  const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(user)}`, {
+    headers: { Authorization: `Bearer ${revenueCatSecret}` },
+  });
+  // No details anywhere: they may hold purchase data.
+  if (!res.ok) throw new Error('revenuecat unavailable');
+  const { error } = await db.rpc('set_entitlements', { p_user: user, p_rows: activeRows(await res.json(), now) });
+  if (error) throw new Error('sync failed');
 }

@@ -3,7 +3,7 @@ import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
 import { t, tx } from '../i18n';
-import { cloudUserId } from '../net/cloud';
+import { cloudOn, cloudUserId } from '../net/cloud';
 import { openLegal } from '../lib/legal';
 import { isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { FEATURES, type FeatureId } from './catalog';
@@ -131,6 +131,8 @@ export default function Paywall() {
   const { open, feature } = usePaywall();
   const [products, setProducts] = useState<StoreProduct[] | null>(storeProducts ?? null);
   const [state, setState] = useState<PaywallState>('idle');
+  // Buying waits until the store app knows who buys (so the server can see the purchase).
+  const [linked, setLinked] = useState(!cloudOn);
 
   useEffect(() => {
     if (!open || !isNative) return;
@@ -143,8 +145,12 @@ export default function Paywall() {
       if (msg.type === 'purchase') setState(msg.result);
     });
     toNative({ type: 'products' });
-    // Purchases are made under this phone's backend id, so the server learns about them.
-    void cloudUserId().then((userId) => userId && toNative({ type: 'identity', userId }));
+    // Purchases are made under this phone's backend id, so the server learns about them. Without
+    // a backend (offline), buying still works: the purchase is linked on a later start.
+    void cloudUserId().then((userId) => {
+      if (userId) toNative({ type: 'identity', userId });
+      setLinked(true);
+    });
     return stop;
   }, [open]);
 
@@ -153,7 +159,7 @@ export default function Paywall() {
       <PaywallBody
         feature={feature}
         products={products}
-        state={state}
+        state={linked ? state : 'loading'}
         native={isNative}
         onBuy={(product) => {
           setState('busy');

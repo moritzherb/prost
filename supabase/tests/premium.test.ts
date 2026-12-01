@@ -133,9 +133,14 @@ describe('shared content', () => {
     expect(await fails(as(BOB, 'select public.report_content($1, $2)', [c, 'spam']))).toBe(true);
   });
 
-  it('delete my data removes entitlements, shared content and reports', async () => {
+  it('delete my data removes shared content and reports, but keeps purchases (they mirror the store)', async () => {
+    await setRows(CAROL, [{ id: 'premium', expires_at: future }]);
     await as(CAROL, 'select public.delete_my_data()');
-    const left = await db.query(`select (select count(*) from public.entitlements where user_id = $1) + (select count(*) from public.shared_content where owner = $1) as n`, [CAROL]);
-    expect(Number((left.rows[0] as { n: number }).n)).toBe(0);
+    const left = await db.query<{ ents: number; shared: number }>(
+      `select (select count(*) from public.entitlements where user_id = $1)::int as ents, (select count(*) from public.shared_content where owner = $1)::int as shared`,
+      [CAROL],
+    );
+    expect(left.rows[0]).toEqual({ ents: 1, shared: 0 });
+    expect(await has(CAROL, 'premium')).toBe(true);
   });
 });

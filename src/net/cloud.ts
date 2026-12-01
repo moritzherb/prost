@@ -51,6 +51,12 @@ export async function cloudUserId(): Promise<string | null> {
   }
 }
 
+/** Ask the server to re-read this user's purchases from RevenueCat (Edge Function sync-entitlements). */
+export async function syncEntitlements() {
+  const { error } = await (await signedIn()).functions.invoke('sync-entitlements', { method: 'POST' });
+  if (error) throw new CloudError('failed');
+}
+
 /** A server error as one of the kinds the screens explain. */
 export function cloudFail(error: { code?: string; message?: string }): never {
   if (globalThis.navigator?.onLine === false || /fetch|network/i.test(error.message ?? '')) throw new CloudError('offline');
@@ -105,13 +111,24 @@ export async function shareContent(p: { game: string; kind: string; v: number; n
   return String(data);
 }
 
-/** A shared preset by its code, as stored: check it with importPreset before using it. */
-export async function fetchContent(code: string): Promise<{ v: number; game: string; kind: string; name: string; data: unknown }> {
+/** A shared row as a preset envelope; its id comes from the code, so loading the same code again updates one copy. */
+export const sharedPreset = (code: string, row: { game: unknown; kind: unknown; version: unknown; name: unknown; data: unknown }) => ({
+  v: Number(row.version),
+  id: `shared-${cleanCode(code)}`,
+  game: String(row.game),
+  kind: String(row.kind),
+  name: String(row.name ?? ''),
+  data: row.data,
+  updatedAt: Date.now(),
+});
+
+/** A shared preset by its code: check it with importPreset before using it. */
+export async function fetchContent(code: string) {
   const { data, error } = await db().rpc('get_content', { p_code: cleanCode(code) });
   if (error) cloudFail(error);
   const row = Array.isArray(data) ? data[0] : null;
   if (!row) throw new CloudError('not-found');
-  return { v: Number(row.version), game: String(row.game), kind: String(row.kind), name: String(row.name ?? ''), data: row.data };
+  return sharedPreset(code, row);
 }
 
 export async function unshareContent(code: string) {

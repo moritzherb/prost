@@ -80,7 +80,9 @@ export type FromNative =
   | { type: 'entitlements'; active: string[] }
   /** null: the store has nothing configured (or can't be reached). */
   | { type: 'products'; items: StoreProduct[] | null }
-  | { type: 'purchase'; product: string | null; result: PurchaseResult };
+  | { type: 'purchase'; product: string | null; result: PurchaseResult }
+  /** The store app now buys as the user sent with `identity`. */
+  | { type: 'identified' };
 
 declare global {
   interface Window {

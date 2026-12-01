@@ -7,7 +7,8 @@ The owner authorized RevenueCat on 2026-12-01. No secrets belong in this file or
 
 1. **Purchase.** The store app uses `react-native-purchases`, pinned to `11.0.3` (`mobile/src/revenuecat.ts`). It shows the current offering's packages and buys or restores through Apple and Google. It reports `entitlements` to the page.
 2. **Who.** When the paywall opens, the page signs in to Supabase anonymously, as backups do, and sends its user id. The app calls `Purchases.logIn(userId)`, so RevenueCat's `app_user_id` equals `auth.uid()`.
-   - Purchases made before that, under an anonymous RevenueCat id, move to the user on `logIn`.
+   - Buy and Restore wait until that `logIn` has finished.
+   - A purchase made before it (offline, for example) sits under an anonymous RevenueCat id. `logIn` moves it to the user but sends no webhook. So after every `logIn`, purchase and restore, the page calls the Edge Function `sync-entitlements`, which re-reads RevenueCat for the signed-in caller (`src/premium/serverSync.ts`). At every app start, the page links again for anyone who owns something.
    - Keep user ids private. Anyone who knows one could `logIn` as that user in RevenueCat.
 3. **Server.** RevenueCat calls `supabase/functions/revenuecat-webhook`. The function:
    - checks the Authorization value;
@@ -25,7 +26,7 @@ The owner authorized RevenueCat on 2026-12-01. No secrets belong in this file or
 | `season_pass:<id>` | `season_pass__<id>` | One season's Premium track |
 | `item:<id>` | `item__<id>` | One pack (quiz pack, design pack, …) |
 
-The identifiers use a double underscore because whether RevenueCat accepts `:` could not be confirmed. Both the app (`mobile/src/entitlementIds.ts`) and the webhook (`sync.ts`) map the first `__` to `:`. `<id>` must be lowercase letters, digits, `.`, `_` or `-`.
+The identifiers use a double underscore because whether RevenueCat accepts `:` could not be confirmed. Both the app (`mobile/src/entitlementIds.ts`) and the webhook (`supabase/functions/_shared/revenuecat.ts`) map the first `__` to `:`. `<id>` must be lowercase letters, digits, `.`, `_` or `-`.
 
 ## Owner steps
 
@@ -56,6 +57,11 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
      ```bash
      supabase functions deploy revenuecat-webhook --no-verify-jwt
      ```
+   - Deploy `sync-entitlements` with JWT checks **on** (the default). It syncs only the signed-in caller, whose id comes from the verified token.
+     ```bash
+     supabase functions deploy sync-entitlements
+     ```
+   - Shared code lives in `supabase/functions/_shared/` and is bundled with each function.
 6. **RevenueCat webhook:**
    - URL: `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`.
    - Authorization header: exactly the `REVENUECAT_WEBHOOK_AUTH` value.

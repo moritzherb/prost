@@ -96,6 +96,8 @@ function Shell() {
   const store = useRef<Purchases | null>(null);
   store.current ??= revenueCatKey ? revenueCat(revenueCatKey, () => void refreshRef.current()) : notConfigured;
   const purchases = store.current;
+  // A buy or restore waits for a logIn still running, so it lands on the right user.
+  const identified = useRef<Promise<unknown>>(Promise.resolve());
 
   const adsAsked = useRef(false);
   useEffect(() => {
@@ -158,8 +160,8 @@ function Shell() {
           break;
         case 'buy':
           if (typeof msg.product !== 'string') break;
-          void purchases
-            .buy(msg.product)
+          void identified.current
+            .then(() => purchases.buy(msg.product))
             .catch(() => 'error' as const)
             .then((result) => {
               send({ type: 'purchase', product: msg.product, result });
@@ -167,8 +169,8 @@ function Shell() {
             });
           break;
         case 'restore':
-          void purchases
-            .restore()
+          void identified.current
+            .then(() => purchases.restore())
             .catch(() => 'error' as const)
             .then((result) => {
               send({ type: 'purchase', product: null, result });
@@ -182,7 +184,15 @@ function Shell() {
             .catch(() => {});
           break;
         case 'identity':
-          if (isUserId(msg.userId)) void purchases.identify(msg.userId).then(refreshOwned, () => {});
+          // shortcut: trusts any UUID the page sends, upgrade to a server-signed token if the page ever renders untrusted HTML.
+          if (isUserId(msg.userId))
+            identified.current = purchases.identify(msg.userId).then(
+              () => {
+                send({ type: 'identified' });
+                return refreshOwned();
+              },
+              () => {},
+            );
           break;
         case 'settings':
           void Linking.openSettings().catch(() => {});

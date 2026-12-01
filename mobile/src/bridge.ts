@@ -39,7 +39,8 @@ export type ToPage =
   | { type: 'icon'; supported: boolean; current: string | null }
   | { type: 'entitlements'; active: string[] }
   | { type: 'products'; items: StoreProduct[] | null }
-  | { type: 'purchase'; product: string | null; result: PurchaseResult };
+  | { type: 'purchase'; product: string | null; result: PurchaseResult }
+  | { type: 'identified' };
 
 /** A message from the page, checked: anything else is ignored. */
 export function parseMessage(data: string): FromPage | null {

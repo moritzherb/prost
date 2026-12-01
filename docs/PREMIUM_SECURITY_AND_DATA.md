@@ -27,7 +27,7 @@
 | `get_content(code)` | Anyone with the 6-letter code: about 887 million codes, so they can't be listed. |
 | `unshare_content` | The owner only. |
 | `content_reports` / `report_content` | Signed in, at most 20 reports per day. Phones can't read reports; a person reviews them in the dashboard. |
-| `delete_my_data()` | Now also deletes entitlements, shared content and the user's reports. |
+| `delete_my_data()` | Now also deletes shared content and the user's reports. Entitlements are **kept**: they mirror the store's purchase records, and a lifetime purchase would never be re-sent. |
 
 - Every new `security definer` function sets `search_path = ''` and has EXECUTE revoked from `public` (and from `anon` where it requires sign-in).
 - The webhook's secrets (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`) live only in Edge Function secrets. It never logs response bodies.

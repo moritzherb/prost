@@ -60,3 +60,13 @@ describe('saved presets', () => {
     expect(listPresets('number-flip', 'challenge')).toEqual([]);
   });
 });
+
+describe('shared presets', () => {
+  it('a fetched shared preset imports, under an id of its own code', async () => {
+    const { sharedPreset } = await import('../net/cloud');
+    const raw = sharedPreset('ABC234', { game: 'number-flip', kind: 'challenge', version: 1, name: 'From Lena', data: { rounds: 3 } });
+    const p = importPreset(raw, expect_);
+    expect(p.id).toBe('shared-ABC234');
+    expect(p.name).toBe('From Lena');
+  });
+});

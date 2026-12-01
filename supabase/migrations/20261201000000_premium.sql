@@ -173,7 +173,9 @@ begin
 end;
 $$;
 
--- "Delete my data", now with everything above (replaces the first migration's version).
+-- "Delete my data", now with shared content and reports too (replaces the first migration's version).
+-- Entitlements stay: they are the store's purchase records, not the user's content, and a lifetime
+-- purchase would otherwise never come back (no webhook follows). The store keeps them anyway.
 create or replace function public.delete_my_data()
 returns void
 language plpgsql
@@ -188,7 +190,6 @@ begin
   delete from public.boards where owner = me;
   delete from public.shared_content where owner = me;
   delete from public.content_reports where reporter = me;
-  delete from public.entitlements where user_id = me;
 end;
 $$;
 

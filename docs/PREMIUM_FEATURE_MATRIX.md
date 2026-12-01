@@ -21,7 +21,7 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | Achievements | F | todo (Phase 5) | |
 | Season pass, 8 weeks, two tracks, retroactive claim | F/P/SP | todo (Phase 5) | |
 | Store: design, avatar, card/dice/table packs, quiz packs, season passes, No Ads | I | todo (Phase 5) | |
-| Server-side entitlement table + webhook | – | done in code; needs migration applied, secrets and deploy (owner) | `supabase/migrations/20261201000000_premium.sql`, `supabase/functions/revenuecat-webhook`; `premium.test.ts`, `sync.test.ts` |
+| Server-side entitlement table + webhook | – | done in code; needs migration applied, secrets and deploy (owner) | `supabase/migrations/20261201000000_premium.sql`, `supabase/functions/{revenuecat-webhook,sync-entitlements,_shared}`; `premium.test.ts`, `_shared/revenuecat.test.ts` |
 | Versioned presets (save, rename, delete) + sharing (server-side Premium check) + report | P | done as foundation; used per game in Phase 3 | `src/premium/presets.ts`, `net/cloud.ts`; `presets.test.ts`, `premium.test.ts` |
 
 ## Games (27; there is no 28th, see the plan's audit)
