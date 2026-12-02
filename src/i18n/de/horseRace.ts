@@ -122,6 +122,7 @@ const horseRace: Record<string, string> = {
   'Premium: a track of 3 to 12 rows with fewer side cards, Championship (3 or 5 races for points), Mystery Race (side cards that boost, send back or stop an Ace), points instead of sips and a highest stake.': 'Premium: eine Strecke mit 3 bis 12 Reihen und weniger Seitenkarten, Meisterschaft (3 oder 5 Rennen um Punkte), Mystery-Rennen (Seitenkarten, die ein Ass vorbringen, zurückschicken oder anhalten), Punkte statt Schlucke und ein höchster Einsatz.',
   'Cup': 'Pokal',
   'Mystery': 'Mystery',
+  'A track of more than {n} rows is played for points, nobody drinks.': 'Eine Strecke mit mehr als {n} Reihen wird um Punkte gespielt, niemand trinkt.',
 };
 
 export default horseRace;

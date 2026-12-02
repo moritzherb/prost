@@ -375,19 +375,23 @@ export default function Speed() {
     const champ = after ? seriesWinner(after) : null;
     const sideName = (i: 0 | 1) => (match.teams ? t('Team {n}', { n: i + 1 }) : match.seats[i].name);
     // The next game of the match: Premium and the room checked again (else the match ends here).
+    const inRoom = (x: Seat) => room.members.some((m) => m.id === x.id);
     const nextGame = () => {
       if (!after || champ != null) return;
       const rules = allowedSpeed(g.rules ?? CLASSIC_SPEED, (id) => unlocked(id, getEntitlements()));
-      if (!newSeries(rules) || outdated(room.members, CAP).length) return setHostMatch(null);
       const seats = match.teams ? duelSeats(match.teams, after.duel) : match.seats;
+      // Premium gone, an older app in the room, or a player of this duel left: the match ends here.
+      if (!newSeries(rules) || outdated(room.members, CAP).length || !seats.every(inRoom)) return setHostMatch(null);
       setHostMatch({ game: newGame(undefined, rules), seats, count: 0, series: after, teams: match.teams });
     };
-    // The same players again (a match starts over), the rules checked again.
+    // The same players again (a match starts over) with the host's setup, the rules checked again.
     const rematch = () => {
-      const { game, rules } = dealWith(allowedSpeed(g.rules ?? CLASSIC_SPEED, (id) => unlocked(id, getEntitlements())), room.members);
+      const { game, rules } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), room.members);
       const series = newSeries(rules) ?? undefined;
-      const teams = rules.mode === 'relay' ? match.teams : undefined;
-      setHostMatch({ game, seats: teams ? duelSeats(teams, 0) : match.seats, count: 0, series, teams });
+      const teams = rules.mode === 'relay' && match.teams?.every((team) => team.every(inRoom)) ? match.teams : undefined;
+      const seats = teams ? duelSeats(teams, 0) : match.seats;
+      if (!seats.every(inRoom)) return setHostMatch(null);
+      setHostMatch({ game, seats, count: 0, series, teams });
     };
     return (
       <div className="bd">

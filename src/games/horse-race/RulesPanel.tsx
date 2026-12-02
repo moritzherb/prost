@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import { Locked } from '../../premium/PremiumLock';
 import { LooksButton, ModeSeg, RulesBlock, useMay } from '../../premium/RulesBits';
 import { ROW_OPTIONS } from './logic';
-import { allowedRace, CLASSIC_RACE, cleanRace, ROWS, type RaceRules } from './premium';
+import { allowedRace, CLASSIC_RACE, cleanRace, FREE_MAX_ROWS, ROWS, type RaceRules } from './premium';
 
 /** The race the group picked: the settings and the preset they came from. */
 export interface RaceSetup {
@@ -87,7 +87,7 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
           <>
             <div className="seg" role="radiogroup" aria-label={t('Betting')}>
               {(['sips', 'points'] as const).map((b) => (
-                <button key={b} type="button" role="radio" aria-checked={shown.betting === b} disabled={shown.mode === 'championship'} className={`seg-btn${shown.betting === b ? ' active' : ''}`} onClick={() => set({ betting: b })}>
+                <button key={b} type="button" role="radio" aria-checked={shown.betting === b} disabled={shown.mode === 'championship' || shown.rows > FREE_MAX_ROWS} className={`seg-btn${shown.betting === b ? ' active' : ''}`} onClick={() => set({ betting: b })}>
                   <span className="seg-main">{b === 'sips' ? t('Sips') : t('Points')}</span>
                 </button>
               ))}
@@ -95,7 +95,7 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
             <div className="panel nf-opts no-rounds">
               <Stepper label={t('Highest stake')} value={r.maxStake} min={1} max={CLASSIC_RACE.maxStake} name={String} onChange={(maxStake) => set({ maxStake })} />
             </div>
-            <p className="nf-opt-note on">{shown.mode === 'championship' ? t('A Championship is always played for points, nobody drinks.') : shown.betting === 'points' ? t('Points instead of sips: nobody drinks.') : t('Never more than {n} sips on a horse.', { n: r.maxStake })}</p>
+            <p className="nf-opt-note on">{shown.mode === 'championship' ? t('A Championship is always played for points, nobody drinks.') : shown.rows > FREE_MAX_ROWS ? t('A track of more than {n} rows is played for points, nobody drinks.', { n: FREE_MAX_ROWS }) : shown.betting === 'points' ? t('Points instead of sips: nobody drinks.') : t('Never more than {n} sips on a horse.', { n: r.maxStake })}</p>
           </>
         ) : (
           <Locked feature="horse-race.betting" locked className="preset-locked">

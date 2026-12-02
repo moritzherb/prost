@@ -6,7 +6,7 @@ import { DEFAULT_ROWS, ROW_OPTIONS, STAKE_MAX } from './logic';
  * cards (horse-race.settings, presets of the whole race too); Championship and Mystery Race
  * (horse-race.modes); points instead of sips and a lower most-a-stake-can-be (horse-race.betting).
  * Betting never adds alcohol: a stake stays at most the classic 10 sips, and a Championship is
- * played for points only. Track lengths 5 to 8 with a side card in every row stay free.
+ * played for points only, as is a track past 8 rows. Track lengths 5 to 8 with a side card in every row stay free.
  */
 
 export interface RaceRules {
@@ -22,6 +22,8 @@ export interface RaceRules {
 }
 
 export const ROWS = { min: 3, max: 12 };
+/** The longest free track: past it, a race is played for points. */
+export const FREE_MAX_ROWS = ROW_OPTIONS[ROW_OPTIONS.length - 1];
 export const CLASSIC_RACE: RaceRules = { rows: DEFAULT_ROWS, sides: DEFAULT_ROWS, mode: 'classic', races: 3, betting: 'sips', maxStake: STAKE_MAX };
 const MODES = ['classic', 'championship', 'mystery'] as const;
 
@@ -53,8 +55,9 @@ export function allowedRace(raw: unknown, unlocked: (id: FeatureId) => boolean):
     sides: settings ? r.sides : rows,
     mode,
     races: modes ? r.races : 3,
-    // A Championship is played for points: more races never mean more drinking.
-    betting: mode === 'championship' ? 'points' : betting ? r.betting : 'sips',
+    // A Championship, or a track past the free 8 rows (a side card gives out its row number), is
+    // played for points: Premium never means more drinking.
+    betting: mode === 'championship' || rows > FREE_MAX_ROWS ? 'points' : betting ? r.betting : 'sips',
     maxStake: betting ? r.maxStake : STAKE_MAX,
   };
 }

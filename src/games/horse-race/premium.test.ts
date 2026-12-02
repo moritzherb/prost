@@ -79,4 +79,10 @@ describe('Horse Race Premium', () => {
     expect(allowedRace(r, (id) => id === 'horse-race.settings')).toMatchObject({ rows: 10, sides: 4 });
     expect(isClassic(CLASSIC_RACE)).toBe(true);
   });
+
+  it('a track longer than the free 8 rows is played for points: a side card never gives out more sips than in the classic race', () => {
+    const long = cleanRace({ rows: 12, betting: 'sips' });
+    expect(allowedRace(long, () => true).betting).toBe('points');
+    expect(allowedRace({ ...long, rows: 8 }, () => true).betting).toBe('sips');
+  });
 });

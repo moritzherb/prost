@@ -34,7 +34,7 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
         </p>
       </section>
 
-      <RulesBlock title={t('Rules')} feature="trash.rules" locked={t('Jacks and Kings your way')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules, id, tour: tour ?? setup.tour })}>
+      <RulesBlock title={t('Rules')} feature="trash.rules" locked={t('Jacks and Kings your way')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules: tour === undefined ? { ...rules, start: r.start } : rules, id, tour: tour ?? setup.tour })}>
         <div className="panel nf-opts no-rounds">
           <div className="nf-opt wrap" role="radiogroup" aria-label={t('Jacks')}>
             <span className="nf-opt-label">{t('Jacks')}</span>
