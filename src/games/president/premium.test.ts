@@ -59,6 +59,20 @@ describe('President custom rules', () => {
     expect(nextRound(last)).toBe(last);
   });
 
+  it('Chaos: four Aces still close the trick (and start the revolution)', () => {
+    const rules = { ...CLASSIC_PRESIDENT, mode: 'chaos' as const };
+    const aces = [c(14), c(14, 'hearts'), c(14, 'clubs'), c(14, 'diamonds')];
+    const g = play(playing(rules, [[...aces, c(8)], [c(9)], [c(10)], [c(11)]]), 0, aces);
+    expect(g.flipped).toBe(true);
+    expect(g.trick).toEqual([]);
+  });
+
+  it('a damaged or missing value is the classic one, not 0', () => {
+    expect(cleanPresident({ exchange: null })).toEqual(CLASSIC_PRESIDENT);
+    expect(cleanPresident({ exchange: '' })).toEqual(CLASSIC_PRESIDENT);
+    expect(cleanPresident({ exchange: true })).toEqual(CLASSIC_PRESIDENT);
+  });
+
   it('only real values; without Premium the classic game', () => {
     expect(cleanPresident({ exchange: 9, mode: 'x', rounds: 4 })).toEqual({ ...CLASSIC_PRESIDENT, exchange: 3 });
     const custom = { exchange: 1, mode: 'reverse', rounds: 5 };

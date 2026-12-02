@@ -14,7 +14,8 @@ import { layRing, type Slot } from '../kings-cup/ring';
 import { call, draw, JACK, loserValues, lowestClaim, MAX_PLAYERS, MIN_PLAYERS, newGame, options, play, same, type ArschRules, type Entry, type Game } from './logic';
 import { allowedArsch, CLASSIC_ARSCH, cleanArsch, isClassic } from './premium';
 import RulesPanel, { cleanSetup, loserText } from './RulesPanel';
-import { Standings, useMay, useStored } from '../../premium/RulesBits';
+import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
+import { outdated } from '../../net/protocol';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
@@ -104,13 +105,15 @@ export default function Arschloch() {
         </div>
         {!known && <p className="fine-print">{t('The order of the room is the order at the table. Everyone else in the room watches.')}</p>}
         <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={room.members} custom={!isClassic(allowedArsch(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
             size="xl"
             disabled={seats.length < MIN_PLAYERS}
             onClick={() => {
               // Premium is checked as the game starts: without it, the classic game.
-              const rules = allowedArsch(setup.rules, may);
+              // A phone with an older app would play the classic rules: then the classic game for everyone.
+              const rules = outdated(room.members).length ? CLASSIC_ARSCH : allowedArsch(setup.rules, may);
               const games = may('arschloch.tournament') ? setup.tour : 0;
               set({ g: gameWith(seats.length, rules), seats, slots: layRing(32), ...(games ? { tour: newTour(games, seats.length) } : {}) });
             }}
@@ -140,10 +143,12 @@ export default function Arschloch() {
       onNextGame={() =>
         set((s) => {
           const owned = getEntitlements();
-          if (!s.g || !s.tour || !unlocked('arschloch.tournament', owned)) return { ...s, g: null, tour: undefined };
-          const next = addGame(s.tour, lossesOf(s.g));
+          const before = s.g && s.tour ? cleanTour(s.tour, s.g.hands.length) : null;
+          if (!s.g || !before || !unlocked('arschloch.tournament', owned)) return { ...s, g: null, tour: undefined };
+          const next = addGame(before, lossesOf(s.g));
           if (tourOver(next)) return { ...s, g: null, tour: undefined };
-          return { ...s, g: gameWith(s.seats.length, allowedArsch(s.g.rules ?? CLASSIC_ARSCH, (id) => unlocked(id, owned))), slots: layRing(32), tour: next };
+          const rules = outdated(room.members).length ? CLASSIC_ARSCH : allowedArsch(s.g.rules ?? CLASSIC_ARSCH, (id) => unlocked(id, owned));
+          return { ...s, g: gameWith(s.seats.length, rules), slots: layRing(32), tour: next };
         })
       }
     />
@@ -320,6 +325,12 @@ function Table({
     <div className="ar fill">
       <div className={`ar-status${up ? ' mine' : ''}`}>
         <span className="ar-status-text">{headline}</span>
+        {g.rules && (
+          <span className="ar-rules">
+            {t('{cards} make the Asshole', { cards: loserText(g.rules) })}
+            {g.rules.mode === 'nomercy' ? ` · ${t('No Mercy')}` : g.rules.mode === 'double' ? ` · ${t('Double Trouble')}` : ''}
+          </span>
+        )}
       </div>
 
       <div ref={seatsRef} className="as-seats ar-seats">

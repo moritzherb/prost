@@ -51,6 +51,10 @@ describe('Arschloch custom rules', () => {
     expect(g.sips[0].drunk).toBe(PILE_SIPS_MAX);
   });
 
+  it('a damaged or missing value is the classic one, not 0', () => {
+    expect(cleanArsch({ quadSips: null, loser: '12' })).toEqual(CLASSIC_ARSCH);
+  });
+
   it('only real values; without Premium the classic game', () => {
     expect(cleanArsch({ loser: 3, count: 9, quadSips: 99, mode: 'x' })).toEqual({ ...CLASSIC_ARSCH, quadSips: 3 });
     const custom = { loser: 13, count: 3, quadSips: 0, mode: 'nomercy' };

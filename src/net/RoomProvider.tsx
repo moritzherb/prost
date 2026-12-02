@@ -4,7 +4,7 @@ import { rememberPeople } from '../lib/people';
 import { buzz, sfx } from '../lib/fx';
 import { load } from '../lib/storage';
 import { cloudOn } from './cloud';
-import { newRoomCode, peerIdFor, type Member, type Profile, type ToGuest, type ToHost } from './protocol';
+import { CAPS, cleanCaps, newRoomCode, peerIdFor, type Member, type Profile, type ToGuest, type ToHost } from './protocol';
 import { SUPABASE_LINE } from './realtime';
 import { DataConnection, Peer, type PeerError } from './relay';
 import { forgetSavedGames } from './saved';
@@ -198,7 +198,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         setStatus('open');
         saveRoom({ role: 'host', code: roomCode, game: gameRef.current });
         if (!membersRef.current.some((m) => m.host)) {
-          setAllMembers([{ id: profile.clientId, name: profile.name, avatar: profile.avatar, color: profile.color, photo: profile.photo, host: true, online: true }]);
+          setAllMembers([{ id: profile.clientId, name: profile.name, avatar: profile.avatar, color: profile.color, photo: profile.photo, host: true, online: true, caps: CAPS }]);
         }
       });
 
@@ -217,7 +217,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
             const existing = membersRef.current.find((m) => m.id === pr.clientId);
             // Only a small picture is passed on to everyone (anything else is dropped).
             const photo = typeof pr.photo === 'string' && pr.photo.startsWith('data:image/') && pr.photo.length < 16_000 ? pr.photo : undefined;
-            const member: Member = { id: pr.clientId, name: pr.name, avatar: pr.avatar, color: pr.color, photo, host: false, online: true };
+            const member: Member = { id: pr.clientId, name: pr.name, avatar: pr.avatar, color: pr.color, photo, host: false, online: true, caps: cleanCaps(pr.caps) };
             setAllMembers(existing ? membersRef.current.map((m) => (m.id === pr.clientId ? member : m)) : [...others, member]);
             if (!existing) {
               sfx.tick();
@@ -292,7 +292,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       everConnected.current = true;
       saveRoom({ role: 'guest', code: roomCode });
       retry.current.since = undefined;
-      conn.send({ t: 'hello', profile } satisfies ToHost);
+      conn.send({ t: 'hello', profile: { ...profile, caps: CAPS } } satisfies ToHost);
       setStatus('open');
       setMessage(null);
     });

@@ -17,6 +17,8 @@ import { useApp } from '../../state/AppState';
 import { CLASSIC_FTD, direction, guess, newGame, next, nextGuesser, outOf, possible, rulesOf, takeOver, VALUES, type FtdRules, type Game } from './logic';
 import { allowedFtd, cleanFtd, lives } from './premium';
 import RulesPanel, { amount, typed } from './RulesPanel';
+import { OldPhones } from '../../premium/RulesBits';
+import { outdated } from '../../net/protocol';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import Finished from '../../components/Finished';
@@ -177,7 +179,8 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
   };
   const start = () => {
     const may = (id: FeatureId) => unlocked(id, getEntitlements());
-    const rules = allowedFtd(setup.rules, may);
+    // A phone with an older app would show classic hints: then the classic game for everyone.
+    const rules = outdated(room.members).length ? CLASSIC_FTD : allowedFtd(setup.rules, may);
     // The classic game keeps the shape it always had (no rules in the shared state).
     const custom = JSON.stringify(rules) !== JSON.stringify(CLASSIC_FTD);
     onStart({
@@ -247,6 +250,7 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
       </button>
 
       <RulesPanel rules={setup.rules} presetId={setup.id} onChange={changeRules} />
+      <OldPhones members={room.members} custom={JSON.stringify(allowedFtd(setup.rules, (id) => unlocked(id, getEntitlements()))) !== JSON.stringify(CLASSIC_FTD)} />
 
       <div className="sticky-action">
         <BigButton

@@ -359,6 +359,8 @@ export interface View {
   hand: Card[];
   /** The rules played (absent: the classic ones). */
   rules?: PalaceRules;
+  /** Chaos: -1 once a Jack has turned the direction round. */
+  dir?: 1 | -1;
 }
 
 export function viewFor(g: Game, me: number): View {
@@ -379,5 +381,6 @@ export function viewFor(g: Game, me: number): View {
     me,
     hand: g.sides[me]?.hand ?? [],
     ...(g.rules ? { rules: g.rules } : {}),
+    ...(g.dir ? { dir: g.dir } : {}),
   };
 }

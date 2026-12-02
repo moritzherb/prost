@@ -24,6 +24,11 @@ const SPEC = { game: 'palace', kind: 'rules', data: (raw: unknown) => (raw && ty
 /** English; render with t(). */
 export const EFFECT_NAME: Record<Effect, string> = { reset: tx('Start again'), copy: tx('Copy'), lower: tx('Lower'), burn: tx('Clear'), none: tx('Nothing') };
 
+const MODE_NAME = { classic: tx('Classic'), chaos: tx('Chaos'), hardcore: tx('Hardcore') };
+
+/** The rules in one line, for everyone at the table: "Chaos · 2: Start again · 3: Copy · …". */
+export const rulesText = (r: PalaceRules) => [t(MODE_NAME[r.mode]), ...SPECIALS.map((v) => `${v}: ${t(EFFECT_NAME[r.effects[v]])}`)].join(' · ');
+
 /** The host's Palace rules: mode, what the special cards do, presets, tournament and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; onChange: (s: PalaceSetup) => void }) {
   const may = useMay();
@@ -49,7 +54,7 @@ export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; on
           {mode === 'chaos'
             ? t('An 8 skips the next player, a Jack turns the direction round.')
             : mode === 'hardcore'
-              ? t('No risking it from the stock, and four of a kind are only cards: only a 10 clears the pile.')
+              ? t('No risking it from the stock, and four of a kind are only cards: they don’t clear the pile.')
               : t('The classic rules.')}
         </p>
       </section>

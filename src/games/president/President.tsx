@@ -14,7 +14,9 @@ import { HandSpread } from '../palace/Palace';
 import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, tournamentOver, type Entry, type Game, type Rank } from './logic';
 import { allowedPresident, cleanPresident, isClassic } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
-import { Standings, useMay, useStored } from '../../premium/RulesBits';
+import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
+import { outdated } from '../../net/protocol';
+import { CLASSIC_PRESIDENT } from './logic';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import Finished from '../../components/Finished';
@@ -53,7 +55,12 @@ export const RANK_ICON: Record<Rank, GlyphName> = {
 const group = (cards: Card[]) => (cards.length > 1 ? `${cards.length}× ${rankLabel(cards[0].value)}` : cardName(cards[0]));
 
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
-const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanPresident(g.rules) } : g);
+function checked(g: Game): Game {
+  if (!g.rules && !g.points && g.flipped === undefined) return g;
+  const { points, flipped, ...rest } = g;
+  const okPoints = Array.isArray(points) && points.length === g.hands.length && points.every((n) => Number.isInteger(n) && n >= 0);
+  return { ...rest, ...(g.rules ? { rules: cleanPresident(g.rules) } : {}), ...(okPoints ? { points } : {}), ...(flipped === true ? { flipped } : {}) };
+}
 
 /** President: every player on their own phone. */
 export default function President() {
@@ -108,13 +115,15 @@ export default function President() {
         </div>
         {!known && <p className="fine-print">{t('Everyone else in the room watches.')}</p>}
         <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={room.members} custom={!isClassic(allowedPresident(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
             size="xl"
             disabled={seats.length < MIN_PLAYERS}
             onClick={() => {
               // Premium is checked as the game starts: without it, the classic game.
-              const rules = allowedPresident(setup.rules, may);
+              // A phone with an older app would play the classic rules: then the classic game for everyone.
+              const rules = outdated(room.members).length ? CLASSIC_PRESIDENT : allowedPresident(setup.rules, may);
               set({ g: newGame(seats.length, undefined, isClassic(rules) ? undefined : rules), seats });
             }}
           >
@@ -139,6 +148,7 @@ export default function President() {
       connected={isHost || room.status === 'open'}
       act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
+      oldPhones={outdated(room.members).length > 0}
     />
   );
 }
@@ -173,6 +183,7 @@ function Table({
   connected,
   act,
   onNewGame,
+  oldPhones,
 }: {
   g: Game;
   seats: Seat[];
@@ -183,6 +194,8 @@ function Table({
   connected: boolean;
   act: (next: (g: Game) => Game) => void;
   onNewGame: () => void;
+  /** A phone in the room has an older app: from the next round on, the classic rules. */
+  oldPhones: boolean;
 }) {
   const [sel, setSel] = useState<Card[]>([]);
   const [sip, setSip] = useState<{ id: number; text: string } | null>(null);
@@ -309,7 +322,7 @@ function Table({
           me={me}
           isHost={isHost}
           // The next round: Premium and the rules checked again (without it, the classic rules from here on).
-          onNext={() => act((x) => nextRound(x.rules ? { ...x, rules: allowedPresident(x.rules, (id) => unlocked(id, getEntitlements())) } : x))}
+          onNext={() => act((x) => nextRound(x.rules ? { ...x, rules: oldPhones ? CLASSIC_PRESIDENT : allowedPresident(x.rules, (id) => unlocked(id, getEntitlements())) } : x))}
           onNewGame={onNewGame}
         />
       ) : (

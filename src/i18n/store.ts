@@ -44,10 +44,11 @@ export const STORE: Record<string, { en: string; de: string }> = {
   'Which four (or three) cards make the Asshole, and what four of a kind hand out. Save, share and load your rules.': { en: 'Which four (or three) cards make the Beggar, and what four of a kind hand out. Save, share and load your rules.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen. Speichere, teile und lade deine Regeln.' },
   'Double Trouble: two values make the Asshole. No Mercy: every card has to be said higher than the one before.': { en: 'Double Trouble: two values make the Beggar. No Mercy: every card has to be said higher than the one before.', de: 'Double Trouble: Zwei Werte machen den Bettler. No Mercy: Jede Karte muss höher angesagt werden als die davor.' },
   '3, 5 or 7 games: who is the Asshole the fewest times wins.': { en: '3, 5 or 7 games: who is the Beggar the fewest times wins.', de: '3, 5 oder 7 Spiele: Wer am seltensten der Bettler ist, gewinnt.' },
-  'Two values make the Asshole: the one set below and the one above it.': { en: 'Two values make the Beggar: the one set below and the one above it.', de: 'Zwei Werte machen den Bettler: der unten eingestellte und der darüber.' },
+  'Two values make the Asshole: the one set below and the one above it (the King, with the Ace).': { en: 'Two values make the Beggar: the one set below and the one above it (the King, with the Ace).', de: 'Zwei Werte machen den Bettler: der unten eingestellte und der darüber (beim Ass der König).' },
   'Makes the Asshole': { en: 'Makes the Beggar', de: 'Macht den Bettler' },
   'Now: {cards} make the Asshole. With your own rules, a pile taken up costs at most 10 sips.': { en: 'Now: {cards} make the Beggar. With your own rules, a pile taken up costs at most 10 sips.', de: 'Jetzt: {cards} machen den Bettler. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.' },
   'What makes the Asshole, what four of a kind hand out': { en: 'What makes the Beggar, what four of a kind hand out', de: 'Was den Bettler macht, was vier Gleiche verteilen' },
+  '{cards} make the Asshole': { en: '{cards} make the Beggar', de: '{cards} machen den Bettler' },
   'All four Jacks. Empty your glass': { en: 'All four Jacks. Drink 3!', de: 'Alle vier Buben. Trink 3!' },
   'Whoever ends up with all four Jacks is the Asshole. The game is over.': {
     en: 'Whoever ends up with all four Jacks is the Beggar. The game is over.',

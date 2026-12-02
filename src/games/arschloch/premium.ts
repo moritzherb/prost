@@ -13,8 +13,8 @@ export const LIMITS = { count: [3, 4], quadSips: { min: 0, max: 3 } };
 
 export function cleanArsch(raw: unknown): ArschRules {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof ArschRules, unknown>>;
-  const loser = Number(r.loser);
-  const quad = Number(r.quadSips);
+  const loser = typeof r.loser === 'number' ? r.loser : NaN;
+  const quad = typeof r.quadSips === 'number' ? r.quadSips : NaN;
   return {
     loser: Number.isInteger(loser) && loser >= LOWEST && loser <= ACE ? loser : CLASSIC_ARSCH.loser,
     count: LIMITS.count.includes(r.count as number) ? (r.count as number) : CLASSIC_ARSCH.count,

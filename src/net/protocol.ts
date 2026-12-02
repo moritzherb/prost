@@ -9,7 +9,19 @@ export interface Profile {
   color: string;
   /** A small photo (a JPEG data URL, about 4 kB), shown instead of the emoji. */
   photo?: string;
+  /** What this phone's app can do (missing: an app from before capabilities). */
+  caps?: string[];
 }
+
+/** Plays Premium room rules (Phase 3 batch 5): an older app would play them by the classic rules. */
+export const RULES_CAP = 'rules-1';
+export const CAPS = [RULES_CAP];
+
+/** Capabilities a phone says it has, as the host keeps them (short known-looking strings only). */
+export const cleanCaps = (raw: unknown) => (Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string' && /^[a-z0-9-]{1,16}$/.test(c)).slice(0, 8) : undefined);
+
+/** Members whose app can't play Premium room rules (they'd play the classic ones). */
+export const outdated = (members: Pick<Member, 'caps' | 'name'>[]) => members.filter((m) => !m.caps?.includes(RULES_CAP));
 
 export interface Member extends Omit<Profile, 'clientId'> {
   /** The member's clientId. */

@@ -50,7 +50,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
         />
         <p className="nf-opt-note on">
           {mode === 'double'
-            ? t('Two values make the Asshole: the one set below and the one above it.')
+            ? t('Two values make the Asshole: the one set below and the one above it (the King, with the Ace).')
             : mode === 'nomercy'
               ? t('Every card has to be said higher than the one before. After an Ace, the next player has to turn it over.')
               : t('The classic rules.')}

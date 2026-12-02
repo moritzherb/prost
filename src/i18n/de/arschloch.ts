@@ -64,13 +64,14 @@ const arschloch: Record<string, string> = {
   'or': 'oder',
   'Double Trouble': 'Double Trouble',
   'No Mercy': 'No Mercy',
-  'Two values make the Asshole: the one set below and the one above it.': 'Zwei Werte machen das Arschloch: der unten eingestellte und der darüber.',
+  'Two values make the Asshole: the one set below and the one above it (the King, with the Ace).': 'Zwei Werte machen das Arschloch: der unten eingestellte und der darüber (beim Ass der König).',
   'Every card has to be said higher than the one before. After an Ace, the next player has to turn it over.': 'Jede Karte muss höher angesagt werden als die davor. Nach einem Ass muss der Nächste sie umdrehen.',
   'Makes the Asshole': 'Macht das Arschloch',
   'How many of them': 'Wie viele davon',
   'Four of a kind hand out': 'Vier Gleiche verteilen',
   'Now: {cards} make the Asshole. With your own rules, a pile taken up costs at most 10 sips.': 'Jetzt: {cards} machen das Arschloch. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.',
   'What makes the Asshole, what four of a kind hand out': 'Was das Arschloch macht, was vier Gleiche verteilen',
+  '{cards} make the Asshole': '{cards} machen das Arschloch',
 };
 
 export default arschloch;

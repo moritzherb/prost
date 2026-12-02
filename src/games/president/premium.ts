@@ -14,9 +14,9 @@ export const EXCHANGE = { min: 0, max: 3 };
 
 export function cleanPresident(raw: unknown): PresidentRules {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof PresidentRules, unknown>>;
-  const n = Number(r.exchange);
+  const n = r.exchange;
   return {
-    exchange: Number.isFinite(n) ? Math.min(EXCHANGE.max, Math.max(EXCHANGE.min, Math.round(n))) : CLASSIC_PRESIDENT.exchange,
+    exchange: typeof n === 'number' && Number.isFinite(n) ? Math.min(EXCHANGE.max, Math.max(EXCHANGE.min, Math.round(n))) : CLASSIC_PRESIDENT.exchange,
     mode: r.mode === 'chaos' || r.mode === 'reverse' ? r.mode : 'classic',
     rounds: TOUR_GAMES.includes(r.rounds as number) ? (r.rounds as number) : 0,
   };

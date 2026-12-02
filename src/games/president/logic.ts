@@ -298,8 +298,8 @@ export function play(g: Game, who: number, cards: Card[]): Game {
     log: pushLog(g.log, { k: 'play', by: who, cards, out: !hands[who].length }),
   };
   if (hands.filter((h) => h.length).length <= 1) return finish(next);
-  // An Ace can't be beaten (in Reverse, a 7): the trick is closed right away.
-  if (cards[0].value === best(next)) return close(next);
+  // An Ace can't be beaten (in Reverse, a 7): the trick is closed right away (as it stood before a revolution).
+  if (cards[0].value === best(g)) return close(next);
   // Nobody left in the trick to answer: it's closed.
   const to = nextInTrick(next, who);
   if (to === null) return close(next);

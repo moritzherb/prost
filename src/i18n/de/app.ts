@@ -511,6 +511,7 @@ const app: Record<string, string> = {
   'The classic rules.': 'Die klassischen Regeln.',
   '{n} games': '{n} Spiele',
   'Tournament: {n} of {of}': 'Turnier: {n} von {of}',
+  '{names} need the newest prost! for your own rules. Until they update, this game is played with the classic rules.': '{names} brauchen das neueste prost! für eure eigenen Regeln. Bis sie aktualisieren, wird dieses Spiel mit den klassischen Regeln gespielt.',
 };
 
 export default app;

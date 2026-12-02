@@ -964,3 +964,11 @@ html[data-table] .fk-cup-hint {
   flex-wrap: wrap;
   row-gap: 6px;
 }
+
+/* The house rules in play, one small line for everyone at the table. */
+.pl-rules,
+.ar-rules {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+}

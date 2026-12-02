@@ -25,4 +25,4 @@ These are notes for the store "What's new" text and the support FAQ. They list c
 
 - Once `supabase/migrations/20261202000000_party_premium.sql` is applied, app builds from before it can't load shared Party boards: they see "That didn't work". Release the new app version together with that migration.
 - Party grandfathering is kept on the phone (`prost:party-legacy`). It is a compatibility aid, not a security boundary (owner decision 2026-12-01).
-- Premium rules (Fuck the Dealer, and the room card games next) travel inside a room's game. Phones with an older app ignore them and show classic hints, so ask everyone in a room to update before using custom rules.
+- Premium rules in room games (Fuck the Dealer, Palace, President, Arschloch) need every phone in the room on this version. If one phone has an older app, the game is played with the classic rules and the lobby says who needs to update.

@@ -5,6 +5,8 @@ import { unlocked, type FeatureId } from './catalog';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
 import { TOUR_GAMES } from './tournament';
+import { outdated } from '../net/protocol';
+import type { Member } from '../net/protocol';
 
 /** A game's setting kept for next time (checked again against Premium whenever a game starts). */
 export function useStored<T>(key: string, clean: (raw: unknown) => T): [T, (v: T) => void] {
@@ -63,6 +65,13 @@ export function TourSeg({ value, feature, unit, onPick }: { value: number; featu
       ))}
     </div>
   );
+}
+
+/** Custom rules picked, but a phone in the room has an older app: the game is played classic (said here). */
+export function OldPhones({ members, custom }: { members: Pick<Member, 'caps' | 'name'>[]; custom: boolean }) {
+  const old = outdated(members);
+  if (!custom || !old.length) return null;
+  return <p className="notice">{t('{names} need the newest prost! for your own rules. Until they update, this game is played with the classic rules.', { names: old.map((m) => m.name).join(', ') })}</p>;
 }
 
 /** Tournament standings: seats by score (best first), leaders marked. */
