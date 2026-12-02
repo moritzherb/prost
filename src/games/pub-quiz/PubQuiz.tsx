@@ -10,7 +10,7 @@ import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
-import { buzz, canBuzz, judge, questionAt, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
+import { buzz, canBuzz, judge, questionAt, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
 import { type Level, type Question, type Topic } from './questions';
 import { cleanQuiz } from './premium';
 import { typedQ, useQuizSetup } from './QuizSetup';
@@ -18,8 +18,6 @@ import { OldPhones } from '../../premium/RulesBits';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 
 const CAP = ROOM_CAPS['pub-quiz'];
-/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
-const rulesInPlay = (s: Shared) => (s.quiz ? { rules: s.quiz.rules ?? null, extra: s.quiz.extra ?? null } : null);
 /** Rules from another phone or storage, checked again. */
 const checked = (q: Quiz): Quiz => (q.rules ? { ...q, rules: cleanQuiz(q.rules) } : q);
 /** The topic line of a question: one of your own says its category, the others their topic. */
@@ -149,7 +147,7 @@ export const SETUP_NAMES = {
 
 /** Pub Quiz: this phone (the host's) asks; every other phone is a buzzer. */
 export default function PubQuiz() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, rulesInPlay, CAP);
+  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP);
   useCrewButton(!state.quiz && isHost ? 'room' : null);
   if (!state.quiz) return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : <Waiting host={room.members.find((m) => m.host)?.name} />;
   const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(checked(s.quiz)) } : s));

@@ -31,8 +31,9 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
   }, [locked]);
   const group = players.length > 1;
   useCrewButton(q ? null : 'crew');
-  // Whose question it is, with a crew.
-  const on = q && group ? q.sides[q.at % q.sides.length] : null;
+  // Whose question it is, with a crew (sides that are out are skipped).
+  const live = q ? q.sides.filter((s) => !q.out?.includes(s.id)) : [];
+  const on = q && group && live.length ? live[q.at % live.length] : null;
   useTurnBubble(on && q?.phase !== 'over' ? players.find((p) => p.id === on.id) : null);
   const over = q?.phase === 'over';
   const score = q?.scores.me ?? 0;
@@ -84,7 +85,7 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
         game="pub-quiz"
         won={won}
         kicker={t('Quiz over')}
-        title={t('{n} of {m} right', { n: score, m: q.deck.length })}
+        title={q.rules ? t('{n} points', { n: score }) : t('{n} of {m} right', { n: score, m: q.deck.length })}
         onAgain={() => setQ(null)}
         exit={exit}
       />

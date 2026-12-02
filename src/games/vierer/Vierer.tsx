@@ -13,7 +13,7 @@ import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
-import { call, canMove, canPlay, JACK, KING_OF_CLUBS, newGame, play, PLAYERS, POINTS, QUEEN, ROUNDS, same, skip, teamScores, winners, type Game, type RoundKind } from './logic';
+import { call, canMove, canPlay, JACK, KING_OF_CLUBS, newGame, play, PLAYERS, POINTS, QUEEN, ROUNDS, same, skip, teamScores, winners, type FlowKind, type Game, type RoundKind } from './logic';
 import { allowedVierer, CLASSIC_VIERER, cleanVierer, isClassic, type ViererRules } from './premium';
 import RulesPanel, { cleanSetup, KIND_NAME } from './RulesPanel';
 import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
@@ -48,11 +48,13 @@ interface Shared {
 }
 
 const ROUND_NAME: Record<RoundKind, string> = { queens: tx('Queens'), king: tx('King of clubs'), tricks: tx('Tricks') };
-const ROUND_RULE: Record<RoundKind, string> = {
-  queens: tx('20 points for every Queen in your tricks'),
-  king: tx('50 points for whoever takes the King of clubs'),
-  tricks: tx('5 points for every trick you take'),
+const ROUND_RULE: Record<RoundKind, [string, keyof typeof POINTS]> = {
+  queens: [tx('{n} points for every Queen in your tricks'), 'queen'],
+  king: [tx('{n} points for whoever takes the King of clubs'), 'king'],
+  tricks: [tx('{n} points for every trick you take'), 'trick'],
 };
+/** A round's points as shown: a plus only for what costs (the Jacks round gives minus points). */
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 /** 4er: four phones, three called trick rounds and the Jacks round; the fewest points win. */
 export default function Vierer() {
@@ -182,7 +184,8 @@ function Table({
     setShownTrick(lt);
     const queens = lt.plays.filter((p) => p.card.value === QUEEN).length;
     const king = lt.plays.some((p) => same(p.card, KING_OF_CLUBS));
-    const pts = lt.kind === 'queens' ? queens * POINTS.queen : lt.kind === 'king' ? (king ? POINTS.king : 0) : lt.kind === 'tricks' ? POINTS.trick : 0;
+    const P = g.rules?.points ?? POINTS;
+    const pts = lt.kind === 'queens' ? queens * P.queen : lt.kind === 'king' ? (king ? P.king : 0) : lt.kind === 'tricks' ? P.trick : 0;
     const what = lt.kind === 'queens' && queens ? (queens === 1 ? t('A Queen') : t('{n} Queens', { n: queens })) : lt.kind === 'king' && king ? t('The King of clubs') : null;
     setGain(pts ? { seat: lt.by, pts, what, key: g.seq } : null);
     if (what) {
@@ -232,7 +235,12 @@ function Table({
           ))}
         </ol>
         {g.rules?.teams && <p className="pl-rules center">{t('Team {a}: {x} · Team {b}: {y}', { a: `${seats[0].name} & ${seats[2].name}`, x: teamScores(g)[0], b: `${seats[1].name} & ${seats[3].name}`, y: teamScores(g)[1] })}</p>}
-        {after && <Standings names={seats.map((x) => x.name)} score={after.score} best="low" played={after.played} games={after.games} unit={String} />}
+        {after &&
+          (g.rules?.teams ? (
+            <Standings names={[`${seats[0].name} & ${seats[2].name}`, `${seats[1].name} & ${seats[3].name}`]} score={[after.score[0] + after.score[2], after.score[1] + after.score[3]]} best="low" played={after.played} games={after.games} unit={String} />
+          ) : (
+            <Standings names={seats.map((x) => x.name)} score={after.score} best="low" played={after.played} games={after.games} unit={String} />
+          ))}
         {isHost && (
           <div className="sticky-action">
             <BigButton size="xl" onClick={after && !tourOver(after) ? onNextGame : onNewGame}>
@@ -322,7 +330,7 @@ function Table({
               {ROUNDS.filter((r) => !g.played.includes(r)).map((r) => (
                 <button key={r} type="button" className="vr-call" onClick={() => act((x) => call(x, me, r))}>
                   <strong>{t(ROUND_NAME[r])}</strong>
-                  <span>{t(ROUND_RULE[r])}</span>
+                  <span>{t(ROUND_RULE[r][0], { n: (g.rules?.points ?? POINTS)[ROUND_RULE[r][1]] })}</span>
                 </button>
               ))}
             </div>
@@ -359,8 +367,8 @@ function Table({
                     <Avatar name={st.name} color={st.color} photo={photoOf(st.id)} />
                   </span>
                   <span className="vr-roundup-name">{name(i)}</span>
-                  <span className="vr-roundup-why">{why(roundUp.kind, roundUp.points[i])}</span>
-                  <span className={`vr-roundup-n${roundUp.points[i] ? '' : ' zero'}`}>{roundUp.points[i] ? `+${roundUp.points[i]}` : '0'}</span>
+                  <span className="vr-roundup-why">{why(roundUp.kind, roundUp.points[i], g.rules)}</span>
+                  <span className={`vr-roundup-n${roundUp.points[i] ? '' : ' zero'}`}>{signed(roundUp.points[i])}</span>
                 </span>
               ))}
             </span>
@@ -385,11 +393,15 @@ function Table({
 }
 
 /** Why a seat got its points in a round: the Queens, the King, the tricks it took (or nothing). */
-function why(kind: RoundKind, pts: number) {
+function why(kind: FlowKind, pts: number, rules: Game['rules']) {
   if (!pts) return t('Nothing');
-  if (kind === 'queens') return pts / POINTS.queen === 1 ? t('1 Queen') : t('{n} Queens', { n: pts / POINTS.queen });
+  // Hardcore's last trick and Strategic's sitting out mix into the sum: then only the points show.
+  if (rules?.set === 'hardcore' || (rules?.set === 'strategic' && kind === 'jacks')) return '';
+  const P = rules?.points ?? POINTS;
+  if (kind === 'jacks') return pts === P.first ? t('Out first') : pts === P.second ? t('Out second') : '';
+  if (kind === 'queens') return pts / P.queen === 1 ? t('1 Queen') : t('{n} Queens', { n: pts / P.queen });
   if (kind === 'king') return t('King of clubs');
-  return pts / POINTS.trick === 1 ? t('1 trick') : t('{n} tricks', { n: pts / POINTS.trick });
+  return pts / P.trick === 1 ? t('1 trick') : t('{n} tricks', { n: pts / P.trick });
 }
 
 /**

@@ -26,7 +26,7 @@ export function leaders(t: Tour, best: 'high' | 'low') {
 export function cleanTour(raw: unknown, players: number): Tour | null {
   const r = raw as Partial<Tour> | null;
   if (!r || typeof r !== 'object' || !TOUR_GAMES.includes(r.games as number)) return null;
-  // Scores may be negative (4er's Jacks round), never anything but whole numbers.
+  // Scores may be negative (4er's Jacks round, Spellbound's missed bids), never anything but whole numbers.
   if (!Array.isArray(r.score) || r.score.length !== players || !r.score.every((n) => Number.isInteger(n))) return null;
   if (!Number.isInteger(r.played) || (r.played as number) < 0 || (r.played as number) > (r.games as number)) return null;
   return { games: r.games as number, played: r.played as number, score: [...r.score] };

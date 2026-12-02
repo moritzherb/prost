@@ -63,11 +63,15 @@ export const questionAt = (q: Pick<Quiz, 'deck' | 'extra'>, at: number) => {
 };
 
 export function newQuiz(sides: Side[], levels: Level[], count: number, pool = QUESTIONS, keep: (q: Question) => boolean = () => true, rules?: QuizRules, extra?: Question[]): Quiz {
-  const fit = pool.map((q, i) => (levels.includes(q.level) && keep(q) ? i : -1)).filter((i) => i >= 0);
-  const deck = shuffle(fit).slice(0, count);
+  // Questions of your own are never left out for their level.
+  const fit = pool.map((q, i) => ((q.own || levels.includes(q.level)) && keep(q) ? i : -1)).filter((i) => i >= 0);
+  const dealt = shuffle(fit).slice(0, count);
+  // Only the questions of your own that were dealt travel with the quiz (renumbered after QUESTIONS).
+  const used = (extra ?? []).filter((x) => dealt.some((i) => pool[i] === x));
+  const deck = dealt.map((i) => (i < QUESTIONS.length ? i : QUESTIONS.length + used.indexOf(pool[i])));
   return {
     ...(rules ? { rules } : {}),
-    ...(extra?.length ? { extra } : {}),
+    ...(used.length ? { extra: used } : {}),
     ...(rules?.mode === 'survival' ? { lives: Object.fromEntries(sides.map((s) => [s.id, SURVIVAL_LIVES])) } : {}),
     sides,
     deck,
@@ -129,8 +133,11 @@ export function skip(q: Quiz): Quiz {
 /** The side a phone buzzes for. */
 export const sideOf = (q: Quiz, playerId: string) => q.sides.find((s) => s.members.includes(playerId)) ?? null;
 
-/** Best first. */
-export const ranking = (q: Quiz) => [...q.sides].sort((a, b) => q.scores[b.id] - q.scores[a.id]);
+/** Best first (sides that are out after the ones still in: the last one in wins). */
+export const ranking = (q: Quiz) => [...q.sides].sort((a, b) => Number(!!q.out?.includes(a.id)) - Number(!!q.out?.includes(b.id)) || q.scores[b.id] - q.scores[a.id]);
+
+/** What a guest's move must leave as it is (the host checks, net/shared.ts): the rules and the questions of your own; none in a classic quiz. */
+export const quizRulesInPlay = (s: { quiz: Pick<Quiz, 'rules' | 'extra'> | null }) => (s.quiz && (s.quiz.rules || s.quiz.extra?.length) ? { rules: s.quiz.rules ?? null, extra: s.quiz.extra ?? null } : null);
 
 /** The question types besides a classic question; any other topic is a category of classic ones. */
 export const TYPES = ['truefalse', 'estimate', 'first', 'lie', 'odd', 'words', 'plot', 'connect'] as const satisfies readonly Topic[];

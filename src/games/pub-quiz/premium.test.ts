@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buzz, canBuzz, judge, newQuiz, questionAt, type Side } from './logic';
-import { QUESTIONS } from './questions';
+import { buzz, canBuzz, judge, newQuiz, questionAt, ranking, type Side } from './logic';
+import { QUESTIONS, type Question } from './questions';
 import { allowedQuiz, CLASSIC_QUIZ, cleanQuiz, FREE, freeKeep, type QuizRules } from './premium';
 
 const sides: Side[] = ['a', 'b', 'c'].map((id) => ({ id, name: id, color: '#000', members: [id] }));
@@ -61,5 +61,22 @@ describe('Pub Quiz Premium', () => {
     expect(allowedQuiz(r, () => false)).toEqual(CLASSIC_QUIZ);
     expect(allowedQuiz(r, (id) => id === 'pub-quiz.settings')).toEqual({ ...CLASSIC_QUIZ, seconds: 15, points: 2, penalty: 1 });
     expect(allowedQuiz(r, () => true)).toEqual(r);
+  });
+
+  it('sudden death: the last one in wins, whatever the points', () => {
+    let q = quiz({ ...CLASSIC_QUIZ, mode: 'sudden' });
+    q = judge(buzz(q, 'a'), true);
+    q = judge(buzz(q, 'a'), false);
+    q = judge(buzz(q, 'b'), false);
+    expect(q.phase).toBe('over');
+    expect(ranking(q)[0].id).toBe('c');
+  });
+
+  it('only the questions of your own that are dealt travel with the quiz, and their level is never filtered', () => {
+    const own: Question[] = [1, 2, 3].map((n) => ({ topic: 'general', level: 4, q: { de: `Q${n}`, en: `Q${n}` }, a: { de: 'A', en: 'A' }, own: true }));
+    const q = newQuiz(sides, [1], 2, [...QUESTIONS, ...own], (x) => own.includes(x), undefined, own);
+    expect(q.deck).toHaveLength(2);
+    expect(q.extra).toHaveLength(2);
+    expect([questionAt(q, 0), questionAt(q, 1)].every((x) => own.includes(x))).toBe(true);
   });
 });

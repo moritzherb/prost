@@ -65,7 +65,7 @@ export interface Game {
   /** The trick just taken, by whom, in which round (shown a moment on every phone). */
   lastTrick: { by: number; plays: Play[]; kind: RoundKind | null } | null;
   /** The round just over and what each seat got in it (for the look back between rounds). */
-  lastRound: { kind: RoundKind; points: number[] } | null;
+  lastRound: { kind: FlowKind; points: number[] } | null;
   /** Counts the deals, so every phone deals its hand in once per deal. */
   deal: number;
   /** Tricks taken this round, by seat. */
@@ -193,10 +193,10 @@ function playTrick(g: Game, seat: number, card: Card): Game {
 /** A round's points go onto the scores; whoever called it deals the next. */
 function endRound(g: Game, deck: Card[] = shuffle(newDeck())): Game {
   const scores = g.scores.map((s, i) => s + g.roundPoints[i]);
-  const kind = g.phase === 'jacks' ? 'jacks' : g.round;
+  const kind: FlowKind | null = g.phase === 'jacks' ? 'jacks' : g.round;
   // shortcut: `played` and `lastRound` take 'jacks' only with a sequence of your own; the classic game ends on it.
   const played = (kind ? [...g.played, kind] : g.played) as RoundKind[];
-  const lastRound = kind ? { kind: kind as RoundKind, points: g.roundPoints } : g.lastRound;
+  const lastRound = kind ? { kind, points: g.roundPoints } : g.lastRound;
   const step = (g.step ?? 0) + 1;
   // A sequence of your own: over once its last round is played.
   if (g.rules?.flow.length && step >= g.rules.flow.length) return { ...g, phase: 'over', scores, played, lastRound, step };

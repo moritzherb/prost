@@ -31,4 +31,10 @@ describe('host check of a guest state (shared rooms)', () => {
     expect(acceptsGuest(custom, next, [RULES_CAP], rulesOf, ROOM_CAPS.trash)).toBe(false);
     expect(acceptsGuest(custom, next, [RULES_CAP, ROOM_CAPS.trash], rulesOf, ROOM_CAPS.trash)).toBe(true);
   });
+
+  it('a classic quiz takes moves from any app (no rules, no questions of your own)', async () => {
+    const { quizRulesInPlay } = await import('../games/pub-quiz/logic');
+    const classic = { quiz: { rules: undefined, extra: undefined } };
+    expect(acceptsGuest(classic, { quiz: { rules: undefined, extra: undefined } }, undefined, quizRulesInPlay, 'rules-quiz-1')).toBe(true);
+  });
 });

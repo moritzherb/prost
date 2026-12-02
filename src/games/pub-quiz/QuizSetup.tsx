@@ -307,8 +307,10 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
     </>
   );
 
-  /** The classic quiz from the free questions only (a phone with an older app in the room). */
-  const classic = (sides: Side[]): Quiz => newQuiz(sides, FREE.levels, Math.min(count, 30), QUESTIONS, picked(FREE.topics, FREE.kinds));
+  /** The classic quiz from the free questions only, of the ones picked (a phone with an older app in the room). */
+  const freeOf = <T,>(picks: T[], free: T[]) => (picks.some((x) => free.includes(x)) ? picks.filter((x) => free.includes(x)) : free);
+  const classic = (sides: Side[]): Quiz => newQuiz(sides, freeOf(live.levels, FREE.levels), Math.min(count, 30), QUESTIONS, picked(freeOf(live.cats, FREE.topics), freeOf(live.kinds, FREE.kinds)));
+  const premiumPicks = live.cats.some((c) => !FREE.topics.includes(c)) || live.kinds.some((k) => !FREE.kinds.includes(k)) || live.levels.some((l) => !FREE.levels.includes(l));
 
-  return { pickView, levelsView, premiumView, start, classic, available, count, setCount: (n: number) => set({ count: n }), custom: JSON.stringify(allowedQuiz(setup.rules, may)) !== JSON.stringify(CLASSIC_QUIZ) || live.own.length > 0 || live.cats.some((c) => PACK_TOPICS.includes(c)) };
+  return { pickView, levelsView, premiumView, start, classic, available, count, setCount: (n: number) => set({ count: n }), custom: JSON.stringify(allowedQuiz(setup.rules, may)) !== JSON.stringify(CLASSIC_QUIZ) || live.own.length > 0 || premiumPicks };
 }
