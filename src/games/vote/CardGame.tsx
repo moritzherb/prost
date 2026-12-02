@@ -28,6 +28,14 @@ export interface Round {
   text: string;
   who: string;
   reader: number;
+  /** A card of the group's own: shown as typed (store-safe), not translated. */
+  custom?: boolean;
+}
+
+/** A card to deal: an English key, or (custom) text someone typed. */
+export interface DealCard {
+  text: string;
+  custom?: boolean;
 }
 
 export interface CardGameProps<C> extends GameProps {
@@ -41,6 +49,10 @@ export interface CardGameProps<C> extends GameProps {
   intro?: string;
   /** The card, big: the statement to read out. */
   Card: (p: { round: Round }) => ReactNode;
+  /** Premium: the cards to deal (asked at every start, so Premium is checked then); default: `cards`. */
+  draw?: () => DealCard[];
+  /** Premium: the game's own settings on the setup screen (deck, verdicts, modes…). */
+  setup?: ReactNode;
   /**
    * One tap for the whole table (no going round), and the next card follows by itself. Without it,
    * the card is just for talking about, and a Next button deals the next one.
@@ -80,7 +92,7 @@ function useFit(stage: RefObject<HTMLDivElement | null>, card: unknown) {
 const CHOSEN_MS = 900;
 
 interface State<C> {
-  deck: string[];
+  deck: DealCard[];
   drawn: number;
   mode: string;
   round: Round;
@@ -102,8 +114,8 @@ export default function CardGame<C>(props: CardGameProps<C>) {
   /** Who a card is about: the mode picked, or one of the others at random for a mixed one. */
   const whoFor = (id: string) => (modes?.find((m) => m.id === id)?.mixed ? pick(modes.filter((m) => !m.mixed)).id : id);
   const deal = (modeId: string): State<C> => {
-    const deck = shuffle(cards);
-    return { deck, drawn: 1, mode: modeId, round: { text: deck[0], who: whoFor(modeId), reader: 0 }, chosen: null, picks: [], over: false };
+    const deck = shuffle(props.draw ? props.draw() : cards.map((text) => ({ text })));
+    return { deck, drawn: 1, mode: modeId, round: { ...deck[0], who: whoFor(modeId), reader: 0 }, chosen: null, picks: [], over: false };
   };
   // Without anything to pick first, the first card is on the table right away.
   const [s, setS] = useState<State<C> | null>(() => (modes ? null : deal('')));
@@ -116,7 +128,7 @@ export default function CardGame<C>(props: CardGameProps<C>) {
     return {
       ...prev,
       drawn: prev.drawn + 1,
-      round: { text: prev.deck[prev.drawn], who: whoFor(prev.mode), reader: players.length ? (prev.round.reader + 1) % players.length : 0 },
+      round: { ...prev.deck[prev.drawn], who: whoFor(prev.mode), reader: players.length ? (prev.round.reader + 1) % players.length : 0 },
       chosen: null,
       picks,
     };
@@ -168,6 +180,7 @@ export default function CardGame<C>(props: CardGameProps<C>) {
           </div>
         </section>
         {!known && props.intro && <p className="fine-print">{props.intro}</p>}
+        {props.setup}
         <div className="sticky-action">
           <BigButton size="xl" onClick={() => setS(deal(mode))}>
             {t('Let’s go')}

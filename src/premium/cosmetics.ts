@@ -9,7 +9,7 @@ import { getEntitlements, onEntitlements } from './store';
  * comes back by itself when Premium does. Looks never change a game: same cards, same rules.
  */
 
-export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw' | 'reveal';
+export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw' | 'reveal' | 'wheel' | 'talk-card';
 
 export interface Cosmetic {
   id: string;
@@ -47,6 +47,14 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'ruby', category: 'dice', name: tx('Ruby'), requires: 'premium' },
   { id: 'jade', category: 'dice', name: tx('Jade'), requires: 'premium' },
   { id: 'midnight', category: 'dice', name: tx('Midnight'), requires: 'premium' },
+  { id: 'classic', category: 'wheel', name: tx('Classic'), requires: null },
+  { id: 'neon', category: 'wheel', name: tx('Neon'), requires: 'premium' },
+  { id: 'gold', category: 'wheel', name: tx('Gold'), requires: 'premium' },
+  { id: 'candy', category: 'wheel', name: tx('Candy'), requires: 'premium' },
+  { id: 'classic', category: 'talk-card', name: tx('Classic'), requires: null },
+  { id: 'neon', category: 'talk-card', name: tx('Neon'), requires: 'premium' },
+  { id: 'paper', category: 'talk-card', name: tx('Paper'), requires: 'premium' },
+  { id: 'gold', category: 'talk-card', name: tx('Gold'), requires: 'premium' },
   { id: 'flip', category: 'reveal', name: tx('Flip'), requires: null },
   { id: 'spin', category: 'reveal', name: tx('Spin'), requires: 'premium' },
   { id: 'drop', category: 'reveal', name: tx('Drop'), requires: 'premium' },
@@ -151,10 +159,19 @@ export const throwLook = (owned = getEntitlements()) => THROW_LOOKS[selectedCosm
 /** The picked card reveal (the classic flip unless another is picked and owned). */
 export const revealLook = (owned = getEntitlements()) => REVEALS[selectedCosmetic('reveal', owned)] ?? REVEALS.flip;
 
+/** How the Who Drinks? wheel ticks: its sound and how much it slows down (the classic one: tick, 1). */
+export const WHEELS: Record<string, { sound: 'tick' | 'pop'; slow: number }> = {
+  classic: { sound: 'tick', slow: 1 },
+  neon: { sound: 'tick', slow: 0.8 },
+  gold: { sound: 'pop', slow: 1.25 },
+  candy: { sound: 'pop', slow: 1 },
+};
+export const wheelLook = (owned = getEntitlements()) => WHEELS[selectedCosmetic('wheel', owned)] ?? WHEELS.classic;
+
 export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
 
 const KEY = 'cosmetics';
-const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip' };
+const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip', wheel: 'classic', 'talk-card': 'classic' };
 
 export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
 
@@ -190,6 +207,13 @@ export function applyCosmetics(owned = getEntitlements()) {
   // Dice in HTML/SVG games: the design's colours as custom properties (none for ivory).
   for (const name of Object.keys(diceVars('ruby'))) root.style.removeProperty(name);
   for (const [name, value] of Object.entries(diceVars(selectedCosmetic('dice', owned)))) root.style.setProperty(name, value);
+  // Looks drawn in CSS (styles/premium.css reads these): the wheel and the talking games' cards.
+  for (const cat of ['wheel', 'talk-card'] as const) {
+    const pick = selectedCosmetic(cat, owned);
+    const key = cat === 'wheel' ? 'wheel' : 'talkCard';
+    if (pick === DEFAULT[cat]) delete root.dataset[key];
+    else root.dataset[key] = pick;
+  }
   const table = selectedCosmetic('table', owned);
   if (table === DEFAULT.table) delete root.dataset.table;
   else root.dataset.table = table;

@@ -130,3 +130,13 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 73 | Color Clash: a deck of your own too small for the table (7 each plus 20 to draw) plays the classic 108 cards; the lobby says so but doesn't block. Universal cards then offer only the deck's colours. | Color Clash | note |
 | 74 | Dazwischen werfen: two phones throwing in at the same moment are settled by the shared state's version check (the second is refused and gets the new state). Needs the two-device test. | Color Clash | note |
 | 75 | Rat Screw Survival: the lives show in the rules line on each phone; the table doesn't show everyone's lives yet. | `RatScrew.tsx` | minor |
+
+## Phase 3 batch 6b (Who Drinks?, Princess/King Treatment, He's a 10/10, but…)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 76 | Each Premium pack holds 8 cards (English and German). More cards per pack is content work, not code. | `*/packs.ts` | content |
+| 77 | Princess/King Treatment's "alternative voting designs, animations, characters" are covered by the card designs, the verdicts' colours and icons, and a press animation; no new drawn characters besides the classic heads. | Princess/King | owner may ask for more |
+| 78 | Who Drinks? points: the wheel picks a player and a task; "Done" adds 1–3 points. The scores live in memory for the session. | `WhoDrinks.tsx` | minor |
+| 79 | With many modes of your own, the "Mixed" tile in 10/10 shows all their icons and gets crowded. | `vote/CardGame.tsx` | minor |
+| 80 | Cards of your own live in the deck (setup and presets), at most 200 per game; their text goes through the store-safe check when shown, and when loaded from a code. | `premium/deck.ts` | note |
