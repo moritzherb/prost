@@ -357,6 +357,8 @@ export interface View {
   me: number;
   /** This phone's own hand (empty for the table). */
   hand: Card[];
+  /** The rules played (absent: the classic ones). */
+  rules?: PalaceRules;
 }
 
 export function viewFor(g: Game, me: number): View {
@@ -376,5 +378,6 @@ export function viewFor(g: Game, me: number): View {
     winner: g.winner,
     me,
     hand: g.sides[me]?.hand ?? [],
+    ...(g.rules ? { rules: g.rules } : {}),
   };
 }

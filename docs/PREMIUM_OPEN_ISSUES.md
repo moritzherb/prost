@@ -95,3 +95,14 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 55 | No screen test for the rules sheets (the repo has no DOM test setup); the logic is tested and the screens were checked in a browser | tests | minor |
 | 56 | **Release note:** Premium rules travel inside a room's shared game. A phone with an app from before this version ignores them: as Fuck the Dealer's deck phone it shows classic hints (higher/lower in the classic order, "6 sips") while the host plays the custom rules correctly. The rooms have no app-version handshake yet; every phone in a room should run this version before custom rules are used. | rooms | note for release |
 | 57 | Fixed after review: preset text from a friend's code is made store-safe on loading (so editors never show it raw); the dealer's pot is capped at 10 under any custom rules; saved and received games have their rules re-checked (`cleanFtd`); a deleted or locked Klatschen deck no longer plays; duplicate card ids from a code are dropped; the order editor no longer swaps the ends; Kings Cup no longer re-deals the ring on opening; Survival shows "Finish game" when one player is left; the points tally lists the fewest first. | batch 5a | done |
+
+## Phase 3 batch 5b (Palace, President, Arschloch)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 58 | The host's Premium sets the room's rules, modes and tournament (as in Fuck the Dealer, #49). Every phone receives the rules with the game and re-checks them (`clean…`), so a damaged or older state can't break a game; phones with an app from before this version ignore them (#56). | rooms | note |
+| 59 | A tournament's next game (Palace, Arschloch) and President's next round check Premium again: without it, the next game is classic and a Palace or Arschloch tournament ends (President plays on without points). | rooms | note |
+| 60 | Tournament points are added when the host deals the next game; the end screen shows them already counted. If the host leaves on the end screen, that game isn't counted. | Palace, Arschloch | minor |
+| 61 | Palace Chaos: an 8 or Jack that clears the pile or gives another go doesn't skip or turn round. With 2 players a Jack changes nothing and an 8 gives another go. | `palace/logic.ts` | note |
+| 62 | Arschloch: the classic game still costs a sip per card in a taken pile, without a cap (unchanged free game); the cap of 10 applies with custom rules. | `arschloch/logic.ts` | note |
+| 63 | No screen test for the lobbies and end screens (no DOM test setup); the rules panels were checked in a browser, the rooms themselves need two phones | tests | minor |

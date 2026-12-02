@@ -86,6 +86,20 @@ const palace: Record<string, string> = {
   'Every player’s phone (plus one for the table, if you like)': 'Jedes Spieler-Handy (plus eins als Tisch, wenn ihr wollt)',
   'Tap them again or drag them onto the pile': 'Nochmal antippen oder auf den Stapel ziehen',
   'Take the pile': 'Stapel nehmen',
+  '{rank} or lower': '{rank} oder tiefer',
+  '1 win': '1 Sieg',
+  '{n} wins': '{n} Siege',
+  'Hardcore': 'Hardcore',
+  'An 8 skips the next player, a Jack turns the direction round.': 'Eine 8 lässt den Nächsten aussetzen, ein Bube dreht die Richtung um.',
+  'No risking it from the stock, and four of a kind are only cards: only a 10 clears the pile.': 'Kein Risiko vom Stapel, und vier Gleiche sind nur Karten: Nur eine 10 räumt den Stapel ab.',
+  'What the {rank} does': 'Was die {rank} macht',
+  'Start again, Copy and Clear go on anything. Lower: the next card must be that value or lower. Nothing: a plain card.': 'Neu anfangen, Kopieren und Abräumen gehen auf alles. Tiefer: Die nächste Karte muss diesen Wert haben oder tiefer sein. Nichts: eine normale Karte.',
+  'What the 2, 3, 7 and 10 do': 'Was die 2, 3, 7 und 10 machen',
+  'Start again': 'Neu anfangen',
+  'Copy': 'Kopieren',
+  'Lower': 'Tiefer',
+  'Clear': 'Abräumen',
+  'Nothing': 'Nichts',
 };
 
 export default palace;

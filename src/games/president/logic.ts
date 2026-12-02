@@ -103,8 +103,8 @@ export interface Game {
 export const tournamentOver = (g: Game) => !!g.rules?.rounds && g.phase === 'done' && g.round >= g.rules.rounds;
 
 /** Does low beat high right now (Reverse, or a revolution; both together cancel out)? */
-const lowWins = (g: Pick<Game, 'rules' | 'flipped'>) => (g.rules?.mode === 'reverse') !== !!g.flipped;
-const beats = (g: Pick<Game, 'rules' | 'flipped'>, a: number, b: number) => (lowWins(g) ? a < b : a > b);
+export const lowWins = (g: Pick<Game, 'rules' | 'flipped'>) => (g.rules?.mode === 'reverse') !== !!g.flipped;
+export const beats = (g: Pick<Game, 'rules' | 'flipped'>, a: number, b: number) => (lowWins(g) ? a < b : a > b);
 /** The card nothing beats: it closes the trick at once. */
 const best = (g: Pick<Game, 'rules' | 'flipped'>) => (lowWins(g) ? LOW : ACE);
 

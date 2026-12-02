@@ -507,6 +507,10 @@ const app: Record<string, string> = {
   'Double Trouble and No Mercy': 'Double Trouble und No Mercy',
   'Double Trouble: two values make the Asshole. No Mercy: every card has to be said higher than the one before.': 'Double Trouble: Zwei Werte machen das Arschloch. No Mercy: Jede Karte muss höher angesagt werden als die davor.',
   '3, 5 or 7 games: who is the Asshole the fewest times wins.': '3, 5 oder 7 Spiele: Wer am seltensten das Arschloch ist, gewinnt.',
+  'Chaos': 'Chaos',
+  'The classic rules.': 'Die klassischen Regeln.',
+  '{n} games': '{n} Spiele',
+  'Tournament: {n} of {of}': 'Turnier: {n} von {of}',
 };
 
 export default app;

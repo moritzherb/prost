@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
@@ -11,7 +11,13 @@ import { recordLoss } from '../../lib/stats';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import { layRing, type Slot } from '../kings-cup/ring';
-import { call, draw, JACK, lowestClaim, MAX_PLAYERS, MIN_PLAYERS, newGame, options, play, same, type Entry, type Game } from './logic';
+import { call, draw, JACK, loserValues, lowestClaim, MAX_PLAYERS, MIN_PLAYERS, newGame, options, play, same, type ArschRules, type Entry, type Game } from './logic';
+import { allowedArsch, CLASSIC_ARSCH, cleanArsch, isClassic } from './premium';
+import RulesPanel, { cleanSetup, loserText } from './RulesPanel';
+import { Standings, useMay, useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
 import Finished from '../../components/Finished';
 
 interface Seat {
@@ -26,7 +32,19 @@ interface Shared {
   seats: Seat[];
   /** Where the circle's cards lie (the same on every phone). */
   slots: Slot[];
+  /** Premium: a tournament over several games (the losses before the game in play). */
+  tour?: Tour;
 }
+
+/** Rules from another phone or storage, checked again (a damaged one can't break the game). */
+const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanArsch(g.rules) } : g);
+/** A new game with these rules (the classic game keeps its shape: no rules in it). */
+const gameWith = (players: number, rules: ArschRules) => {
+  const g = newGame(players, Math.floor(Math.random() * players));
+  return isClassic(rules) ? g : { ...g, rules };
+};
+/** Tournament: a loss for the Asshole. */
+const lossesOf = (g: Game) => g.hands.map((_, i) => (i === g.loser ? 1 : 0));
 
 const VALUES = [7, 8, 9, 10, 11, 12, 13, 14];
 /** A card taken from the circle lifts off (CSS .ar-taking) before it's in your hand. */
@@ -41,6 +59,11 @@ export default function Arschloch() {
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
   const [picked, setPicked] = useState<string[] | null>(null);
+  const [setup, setSetup] = useStored('arschloch:setup', cleanSetup);
+  const may = useMay();
+  // Once per new state (a fresh object every render would re-run the table's effects).
+  const game = useMemo(() => state.g && checked(state.g), [state.g]);
+  const tour = state.tour && state.g ? (cleanTour(state.tour, state.g.hands.length) ?? undefined) : undefined;
   // Setting up: new players join the room (its code is in the crew sheet).
   useCrewButton((!state.g || state.seats.length < MIN_PLAYERS) && isHost ? 'room' : null);
 
@@ -80,11 +103,17 @@ export default function Arschloch() {
           ))}
         </div>
         {!known && <p className="fine-print">{t('The order of the room is the order at the table. Everyone else in the room watches.')}</p>}
+        <RulesPanel setup={setup} onChange={setSetup} />
         <div className="sticky-action">
           <BigButton
             size="xl"
             disabled={seats.length < MIN_PLAYERS}
-            onClick={() => set({ g: newGame(seats.length, Math.floor(Math.random() * seats.length)), seats, slots: layRing(32) })}
+            onClick={() => {
+              // Premium is checked as the game starts: without it, the classic game.
+              const rules = allowedArsch(setup.rules, may);
+              const games = may('arschloch.tournament') ? setup.tour : 0;
+              set({ g: gameWith(seats.length, rules), seats, slots: layRing(32), ...(games ? { tour: newTour(games, seats.length) } : {}) });
+            }}
           >
             {seats.length < MIN_PLAYERS ? t('At least 2 players') : t('Lay out the circle')}
           </BigButton>
@@ -97,15 +126,26 @@ export default function Arschloch() {
   const photoOf = (id: string) => room.members.find((m) => m.id === id)?.photo;
   return (
     <Table
-      g={state.g}
+      g={game ?? state.g}
       seats={state.seats}
       slots={state.slots}
+      tour={tour}
       photoOf={photoOf}
       me={me}
       isHost={isHost}
       connected={isHost || room.status === 'open'}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(s.g) } : s))}
-      onNewGame={() => set((s) => ({ ...s, g: null }))}
+      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
+      onNewGame={() => set((s) => ({ ...s, g: null, tour: undefined }))}
+      // A tournament goes on with the next game: Premium and the rules checked again.
+      onNextGame={() =>
+        set((s) => {
+          const owned = getEntitlements();
+          if (!s.g || !s.tour || !unlocked('arschloch.tournament', owned)) return { ...s, g: null, tour: undefined };
+          const next = addGame(s.tour, lossesOf(s.g));
+          if (tourOver(next)) return { ...s, g: null, tour: undefined };
+          return { ...s, g: gameWith(s.seats.length, allowedArsch(s.g.rules ?? CLASSIC_ARSCH, (id) => unlocked(id, owned))), slots: layRing(32), tour: next };
+        })
+      }
     />
   );
 }
@@ -122,10 +162,14 @@ function Table({
   connected,
   act,
   onNewGame,
+  onNextGame,
+  tour,
 }: {
   g: Game;
   seats: Seat[];
   slots: Slot[];
+  tour?: Tour;
+  onNextGame: () => void;
   photoOf: (id: string) => string | undefined;
   me: number;
   isHost: boolean;
@@ -245,7 +289,7 @@ function Table({
   if (g.phase === 'over')
     return (
       <>
-        <Over g={g} seats={seats} photoOf={photoOf} me={me} isHost={isHost} onNewGame={onNewGame} />
+        <Over g={g} seats={seats} photoOf={photoOf} me={me} isHost={isHost} onNewGame={onNewGame} onNextGame={onNextGame} tour={tour} />
         {/* The card that brought the last Jack, turned over big on top of the end. */}
         {reveal && <Reveal key={reveal.id} e={reveal.e} seats={seats} onClose={suspense ? undefined : () => setReveal(null)} />}
         {sip && (
@@ -511,6 +555,8 @@ function Over({
   me,
   isHost,
   onNewGame,
+  onNextGame,
+  tour: before,
 }: {
   g: Game;
   seats: Seat[];
@@ -518,9 +564,16 @@ function Over({
   me: number;
   isHost: boolean;
   onNewGame: () => void;
+  onNextGame: () => void;
+  tour?: Tour;
 }) {
   const loser = seats[g.loser ?? 0];
-  const jacks = g.hands[g.loser ?? 0].filter((c) => c.value === JACK);
+  const classic = !g.rules || isClassic(g.rules);
+  // The cards that made the Asshole (the Jacks in the classic game).
+  const losers = loserValues(g.rules);
+  const jacks = g.hands[g.loser ?? 0].filter((c) => (classic ? c.value === JACK : losers.includes(c.value)));
+  // The tournament with this game counted (stored once the next game starts).
+  const tour = before && addGame(before, lossesOf(g));
   const reveal = [...g.log].reverse().find((e): e is Extract<Entry, { k: 'call' }> => e.k === 'call');
   return (
     <div className="bd ar-over">
@@ -531,8 +584,8 @@ function Over({
           <Avatar name={loser?.name ?? ''} color={loser?.color} photo={loser ? photoOf(loser.id) : undefined} />
         </span>
         <h2 className="bd-title big">{g.loser === me ? t('You’re the Asshole') : t('{name} is the Asshole', { name: loser?.name ?? '' })}</h2>
-        <p className="lead">{t('All four Jacks. Empty your glass')}</p>
-        {reveal && <p className="fine-print">{reveal.lied ? t('Caught lying, and the pile held the last Jack.') : t('Turned over the truth, and the pile held the last Jack.')}</p>}
+        <p className="lead">{classic ? t('All four Jacks. Empty your glass') : t('{cards}. The game is over.', { cards: loserText(g.rules!) })}</p>
+        {classic && reveal && <p className="fine-print">{reveal.lied ? t('Caught lying, and the pile held the last Jack.') : t('Turned over the truth, and the pile held the last Jack.')}</p>}
       </div>
       <div className="ar-jacks">
         {jacks.map((c) => (
@@ -541,11 +594,18 @@ function Over({
           </span>
         ))}
       </div>
+      {tour && <Standings names={seats.map((s) => s.name)} score={tour.score} best="low" played={tour.played} games={tour.games} unit={(n) => (n === 1 ? t('1 loss') : t('{n} losses', { n }))} />}
       <div className="sticky-action">
         {isHost ? (
-          <BigButton size="xl" onClick={onNewGame}>
-            {t('Play again')}
-          </BigButton>
+          tour && !tourOver(tour) ? (
+            <BigButton size="xl" onClick={onNextGame}>
+              {t('Next game')}
+            </BigButton>
+          ) : (
+            <BigButton size="xl" onClick={onNewGame}>
+              {t('Play again')}
+            </BigButton>
+          )
         ) : (
           <p className="fine-print">{t('The host starts the next game.')}</p>
         )}

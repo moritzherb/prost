@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
@@ -11,7 +11,12 @@ import { recordRank } from '../../lib/stats';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import { HandSpread } from '../palace/Palace';
-import { canPlay, giveBack, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, type Entry, type Game, type Rank } from './logic';
+import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, tournamentOver, type Entry, type Game, type Rank } from './logic';
+import { allowedPresident, cleanPresident, isClassic } from './premium';
+import RulesPanel, { cleanSetup } from './RulesPanel';
+import { Standings, useMay, useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
 import Finished from '../../components/Finished';
 import Glyph from '../../components/Glyph';
 import type { GlyphName } from '../../lib/glyphs';
@@ -47,6 +52,9 @@ export const RANK_ICON: Record<Rank, GlyphName> = {
 
 const group = (cards: Card[]) => (cards.length > 1 ? `${cards.length}× ${rankLabel(cards[0].value)}` : cardName(cards[0]));
 
+/** Rules from another phone or storage, checked again (a damaged one can't break the game). */
+const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanPresident(g.rules) } : g);
+
 /** President: every player on their own phone. */
 export default function President() {
   const { state, set, room, isHost, myId } = useShared<Shared>('pres', { g: null, seats: [] });
@@ -56,6 +64,10 @@ export default function President() {
   // Setting up: new players join the room (its code is in the crew sheet).
   useCrewButton((!state.g || state.seats.length < MIN_PLAYERS) && isHost ? 'room' : null);
   const [picked, setPicked] = useState<string[] | null>(null);
+  const [setup, setSetup] = useStored('president:setup', cleanSetup);
+  // Once per new state (a fresh object every render would re-run the table's effects).
+  const game = useMemo(() => state.g && checked(state.g), [state.g]);
+  const may = useMay();
 
   /* ---------- Lobby ---------- */
   if (!state.g || state.seats.length < MIN_PLAYERS) {
@@ -95,8 +107,17 @@ export default function President() {
           ))}
         </div>
         {!known && <p className="fine-print">{t('Everyone else in the room watches.')}</p>}
+        <RulesPanel setup={setup} onChange={setSetup} />
         <div className="sticky-action">
-          <BigButton size="xl" disabled={seats.length < MIN_PLAYERS} onClick={() => set({ g: newGame(seats.length), seats })}>
+          <BigButton
+            size="xl"
+            disabled={seats.length < MIN_PLAYERS}
+            onClick={() => {
+              // Premium is checked as the game starts: without it, the classic game.
+              const rules = allowedPresident(setup.rules, may);
+              set({ g: newGame(seats.length, undefined, isClassic(rules) ? undefined : rules), seats });
+            }}
+          >
             {seats.length < MIN_PLAYERS ? t('At least 3 players') : t('Deal the cards')}
           </BigButton>
         </div>
@@ -109,14 +130,14 @@ export default function President() {
   const photoOf = (id: string) => room.members.find((m) => m.id === id)?.photo;
   return (
     <Table
-      g={state.g}
+      g={game ?? state.g}
       seats={state.seats}
       photoOf={photoOf}
       me={me}
       known={known}
       isHost={isHost}
       connected={isHost || room.status === 'open'}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(s.g) } : s))}
+      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
     />
   );
@@ -214,7 +235,7 @@ function Table({
   }, [myTurn]);
 
   const count = (v: number) => hand.filter((c) => c.value === v).length;
-  const beats = (c: Card) => !top || (c.value > top.cards[0].value && count(c.value) >= top.cards.length);
+  const beats = (c: Card) => !top || (beatsValue(g, c.value, top.cards[0].value) && count(c.value) >= top.cards.length);
 
   const tap = (c: Card) => {
     if (owe) {
@@ -282,7 +303,15 @@ function Table({
       </div>
 
       {g.phase === 'done' ? (
-        <RoundOver g={g} seats={seats} me={me} isHost={isHost} onNext={() => act(nextRound)} onNewGame={onNewGame} />
+        <RoundOver
+          g={g}
+          seats={seats}
+          me={me}
+          isHost={isHost}
+          // The next round: Premium and the rules checked again (without it, the classic rules from here on).
+          onNext={() => act((x) => nextRound(x.rules ? { ...x, rules: allowedPresident(x.rules, (id) => unlocked(id, getEntitlements())) } : x))}
+          onNewGame={onNewGame}
+        />
       ) : (
         <>
           <div className="as-table">
@@ -339,9 +368,14 @@ function Table({
                 )}
               </div>
             ) : null}
+            {g.phase === 'play' && lowWins(g) && <p className="pl-hint">{g.flipped ? t('Revolution: low beats high') : t('Reverse: low beats high')}</p>}
             {g.phase === 'play' && !known && myTurn && connected && (
               <p className="pl-hint">
-                {top ? t('Play {n}× one value higher than {rank}, or pass.', { n: top.cards.length, rank: rankLabel(top.cards[0].value) }) : t('Lead one card or several of one value.')}
+                {top
+                  ? lowWins(g)
+                    ? t('Play {n}× one value lower than {rank}, or pass.', { n: top.cards.length, rank: rankLabel(top.cards[0].value) })
+                    : t('Play {n}× one value higher than {rank}, or pass.', { n: top.cards.length, rank: rankLabel(top.cards[0].value) })
+                  : t('Lead one card or several of one value.')}
               </p>
             )}
           </div>
@@ -376,12 +410,17 @@ function RoundOver({ g, seats, me, isHost, onNext, onNewGame }: { g: Game; seats
           );
         })}
       </ol>
+      {g.rules?.rounds && g.points ? (
+        <Standings names={seats.map((s) => s.name)} score={g.points} best="high" played={Math.min(g.round, g.rules.rounds)} games={g.rules.rounds} unit={(n) => (n === 1 ? t('1 point') : t('{n} points', { n }))} />
+      ) : null}
       <div className="sticky-action stack">
         {isHost ? (
           <>
-            <BigButton size="xl" onClick={onNext}>
-              {t('Next round')}
-            </BigButton>
+            {!tournamentOver(g) && (
+              <BigButton size="xl" onClick={onNext}>
+                {t('Next round')}
+              </BigButton>
+            )}
             <BigButton variant="glass" onClick={onNewGame}>
               {t('New players')}
             </BigButton>

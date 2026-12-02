@@ -56,6 +56,16 @@ const president: Record<string, string> = {
   Passed: 'Gepasst',
   'End of the round: everyone keeps their rank into the next one.': 'Ende der Runde: Jeder nimmt seinen Rang mit in die nächste.',
   'Once you pass, you sit out the rest of the trick.': 'Wer passt, setzt für den Rest des Stichs aus.',
+  'Revolution: low beats high': 'Revolution: Niedrig schlägt hoch',
+  'Reverse: low beats high': 'Reverse: Niedrig schlägt hoch',
+  'Play {n}× one value lower than {rank}, or pass.': 'Spiel {n}× einen Wert niedriger als {rank}, oder pass.',
+  'Four of a kind start a revolution: low beats high until the round ends (another four of a kind turns it back).': 'Vier Gleiche starten eine Revolution: Niedrig schlägt hoch bis zum Rundenende (weitere vier Gleiche drehen es zurück).',
+  'Low beats high: the 7 is the best card, the Ace the worst.': 'Niedrig schlägt hoch: Die 7 ist die beste Karte, das Ass die schlechteste.',
+  'Card exchange': 'Kartentausch',
+  'Cards handed over': 'Abgegebene Karten',
+  'No exchange': 'Kein Tausch',
+  'The worst-placed player hands over this many best cards, the second-worst one fewer; the best-placed give the same number back.': 'Der Letzte gibt so viele beste Karten ab, der Vorletzte eine weniger; die Besten geben genauso viele zurück.',
+  'How many cards change hands': 'Wie viele Karten den Besitzer wechseln',
 };
 
 export default president;

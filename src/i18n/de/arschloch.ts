@@ -58,6 +58,19 @@ const arschloch: Record<string, string> = {
   '{name} turns it over: a {card}, not a {claim}! {liar} takes the pile.': '{name} deckt auf: {card}, nicht {claim}! {liar} nimmt den Stapel.',
   '{name} turns it over: it really is a {card}. {name} takes the pile.': '{name} deckt auf: Es ist wirklich {card}. {name} nimmt den Stapel.',
   '{name} lays down four {rank}s.': '{name} legt vier {rank} ab.',
+  '{cards}. The game is over.': '{cards}. Das Spiel ist vorbei.',
+  '1 loss': '1 Niederlage',
+  '{n} losses': '{n} Niederlagen',
+  'or': 'oder',
+  'Double Trouble': 'Double Trouble',
+  'No Mercy': 'No Mercy',
+  'Two values make the Asshole: the one set below and the one above it.': 'Zwei Werte machen das Arschloch: der unten eingestellte und der darüber.',
+  'Every card has to be said higher than the one before. After an Ace, the next player has to turn it over.': 'Jede Karte muss höher angesagt werden als die davor. Nach einem Ass muss der Nächste sie umdrehen.',
+  'Makes the Asshole': 'Macht das Arschloch',
+  'How many of them': 'Wie viele davon',
+  'Four of a kind hand out': 'Vier Gleiche verteilen',
+  'Now: {cards} make the Asshole. With your own rules, a pile taken up costs at most 10 sips.': 'Jetzt: {cards} machen das Arschloch. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.',
+  'What makes the Asshole, what four of a kind hand out': 'Was das Arschloch macht, was vier Gleiche verteilen',
 };
 
 export default arschloch;

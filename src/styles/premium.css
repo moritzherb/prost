@@ -587,6 +587,9 @@ html[data-card-back='night'],
 html[data-table='felt'] .mx-table,
 html[data-table='felt'] .fk-table,
 html[data-table='felt'] .kl-table,
+html[data-table='felt'] .pl-felt,
+html[data-table='felt'] .as-table,
+html[data-table='felt'] .ar-table,
 html[data-table='felt'] .kc-ring::before,
 .cos-table-felt {
   background:
@@ -598,6 +601,9 @@ html[data-table='felt'] .kc-ring::before,
 html[data-table='velvet'] .mx-table,
 html[data-table='velvet'] .fk-table,
 html[data-table='velvet'] .kl-table,
+html[data-table='velvet'] .pl-felt,
+html[data-table='velvet'] .as-table,
+html[data-table='velvet'] .ar-table,
 html[data-table='velvet'] .kc-ring::before,
 .cos-table-velvet {
   background:
@@ -608,6 +614,9 @@ html[data-table='velvet'] .kc-ring::before,
 html[data-table='bar'] .mx-table,
 html[data-table='bar'] .fk-table,
 html[data-table='bar'] .kl-table,
+html[data-table='bar'] .pl-felt,
+html[data-table='bar'] .as-table,
+html[data-table='bar'] .ar-table,
 html[data-table='bar'] .kc-ring::before,
 .cos-table-bar {
   background:
@@ -619,6 +628,9 @@ html[data-table='bar'] .kc-ring::before,
 html[data-table='midnight-table'] .mx-table,
 html[data-table='midnight-table'] .fk-table,
 html[data-table='midnight-table'] .kl-table,
+html[data-table='midnight-table'] .pl-felt,
+html[data-table='midnight-table'] .as-table,
+html[data-table='midnight-table'] .ar-table,
 html[data-table='midnight-table'] .kc-ring::before,
 .cos-table-midnight-table {
   background:
@@ -920,4 +932,35 @@ html[data-table] .fk-cup-hint {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* ---------- Tournament standings (room card games) ---------- */
+
+.tour-standings {
+  margin: 12px 0;
+  padding: 12px 16px;
+}
+
+.tour-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tour-list li.lead strong::before {
+  content: '★ ';
+}
+
+/* Rows of many pills (special cards, tournament, values) wrap on narrow phones. */
+.nf-opt.wrap {
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
