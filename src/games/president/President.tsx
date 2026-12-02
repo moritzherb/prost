@@ -332,7 +332,10 @@ function Table({
               // otherwise the classic game from here on (no rules left in the state).
               if (oldPhones && x.rules.rounds) return { ...x, rules: { ...x.rules, rounds: x.round } };
               if (oldPhones) return nextRound((({ rules: _dropped, ...rest }) => rest)(x));
-              return nextRound({ ...x, rules: allowedPresident(x.rules, (id) => unlocked(id, getEntitlements())) });
+              const rules = allowedPresident(x.rules, (id) => unlocked(id, getEntitlements()));
+              // Premium ran out: the classic game, with no rules key (as a classic game starts).
+              if (isClassic(rules)) return nextRound((({ rules: _dropped, ...rest }) => rest)(x));
+              return nextRound({ ...x, rules });
             })
           }
           onNewGame={onNewGame}

@@ -179,8 +179,12 @@ export default function HorseRace({ players, exit }: GameProps) {
 
   /** The race starts: Premium checked now (a Championship plays on with what it started with). */
   function start() {
-    const r = cup?.rules ?? allowedRace(setup.rules, (id) => unlocked(id, getEntitlements()));
-    if (!cup && r.mode === 'championship') setCup({ rules: r, done: 0, totals: {} });
+    const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
+    // A Championship goes on only while Premium does (checked before every race, as in the other games).
+    const going = cup && may('horse-race.modes') ? cup : null;
+    if (cup && !going) setCup(null);
+    const r = going ? allowedRace(going.rules, may) : allowedRace(setup.rules, may);
+    if (!going && r.mode === 'championship') setCup({ rules: r, done: 0, totals: {} });
     setInPlay(r);
     setRace(newRace(r.rows, undefined, SUITS.filter((s) => players.some((p) => bets[p.id] === s)), { sides: r.sides, mystery: r.mode === 'mystery' }));
   }
