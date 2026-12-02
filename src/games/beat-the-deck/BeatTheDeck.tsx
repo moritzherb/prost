@@ -11,6 +11,26 @@ import Bump from '../../components/Bump';
 import SoloCard, { lie, PileUnder } from '../solo/SoloCard';
 import SoloEnd from '../solo/SoloEnd';
 import { alive, guess, newGame, over, won, type Game, type Guess } from './logic';
+import { newDeck } from '../../lib/cards';
+import { allowedBtd, CLASSIC_BTD, cleanBtd, isClassic, PLACE_COUNTS, TIME_LIMIT_S, type BtdRules } from './premium';
+import SoloSheet, { dealOrder, deckOf, type SoloStart } from '../../premium/SoloSheet';
+import { Locked } from '../../premium/PremiumLock';
+import { ModeSeg, useMay, useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { recordPlay } from '../../premium/solo';
+
+const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
+
+/** A new game: Premium checked now. Daily and weekly cards are played with the classic rules (the same for everyone). */
+function start(how: SoloStart<BtdRules>, rules: BtdRules): Game {
+  const live =
+    how.kind === 'free' ? allowedBtd(rules, may) : how.kind === 'challenge' ? (may('beat-the-deck.challenges') ? allowedBtd(how.rules, may) : CLASSIC_BTD) : CLASSIC_BTD;
+  const shared = (how.kind === 'daily' || how.kind === 'weekly') && !may('beat-the-deck.daily');
+  const kind = shared || (how.kind === 'challenge' && !may('beat-the-deck.challenges')) ? ({ kind: 'free' } as const) : how;
+  const deck = dealOrder(deckOf('beat-the-deck', kind, newDeck()));
+  return newGame(deck, isClassic(live) ? undefined : live);
+}
 
 /** When a wrong place is edge on, half way through turning over (.btd-place.turning: delay + duration). */
 const TURN_MS = 1200;
@@ -19,7 +39,29 @@ const TURN_LAST_MS = 760;
 
 /** Beat the Deck: higher or lower on one of nine cards, through the whole deck. */
 export default function BeatTheDeck({ exit }: GameProps) {
-  const [g, setG] = useState(newGame);
+  const [setup, setSetup] = useStored<BtdRules>('beat-the-deck:setup', cleanBtd);
+  const [g, setG] = useState(() => start({ kind: 'free' }, setup));
+  const [how, setHow] = useState<SoloStart<BtdRules>>({ kind: 'free' });
+  const [sheet, setSheet] = useState(false);
+  const mayNow = useMay();
+  const again = (next = how) => {
+    setHow(next);
+    setG(start(next, setup));
+    setPick(null);
+  };
+  // Time attack: the whole deck within the limit, or the deck wins.
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (g.rules?.mode !== 'time') return setLeft(null);
+    setLeft(TIME_LIMIT_S);
+    const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
+    return () => window.clearInterval(id);
+    // A new game starts the clock again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.places]);
+  useEffect(() => {
+    if (left === 0 && !over(g)) setG({ ...g, failed: true });
+  }, [left, g]);
   const [pick, setPick] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
   // A wrong guess: the card lands, shows red a moment and the place lifts and turns over (.turning),
@@ -51,6 +93,13 @@ export default function BeatTheDeck({ exit }: GameProps) {
     if (el) flyIn(el, f.from, 420);
   }, [g]);
   const done = endOf === g;
+  // Kept for the records once per game.
+  const recorded = useRef<Game | null>(null);
+  useEffect(() => {
+    if (!done || recorded.current === g) return;
+    recorded.current = g;
+    recordPlay('beat-the-deck', { won: won(g), score: g.deck.length });
+  }, [done, g]);
   // Start over, in the bar (asked first; not once the end shows, which has its own).
   useResetButton(done ? null : () => g.last && setAsking(true));
   useEffect(() => {
@@ -66,11 +115,8 @@ export default function BeatTheDeck({ exit }: GameProps) {
         game="beat-the-deck"
         won={won(g)}
         title={won(g) ? t('You beat the deck') : t('The deck wins')}
-        lead={won(g) ? t('{n} of 9 places still open.', { n: alive(g) }) : t('{n} cards were left in the pile.', { n: g.deck.length })}
-        onAgain={() => {
-          setG(newGame());
-          setPick(null);
-        }}
+        lead={won(g) ? t('{n} of {of} places still open.', { n: alive(g), of: g.places.length }) : t('{n} cards were left in the pile.', { n: g.deck.length })}
+        onAgain={() => again()}
         exit={exit}
       />
     );
@@ -102,8 +148,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
           action={t('Start over')}
           onConfirm={() => {
             setAsking(false);
-            setG(newGame());
-            setPick(null);
+            again();
           }}
           onCancel={() => setAsking(false)}
         />
@@ -111,7 +156,78 @@ export default function BeatTheDeck({ exit }: GameProps) {
       <p className="sol-status">
         {sel ? t('Higher or lower than {rank}?', { rank: rankLabel(sel.top.value) }) : t('Pick a card')}
       </p>
-      <div ref={felt} className="sol-felt btd-grid">
+      {(g.rules || how.kind !== 'free') && (
+        <p className="pl-rules center">
+          {[
+            how.kind === 'daily' ? t('Today’s cards') : how.kind === 'weekly' ? t('This week’s cards') : how.kind === 'challenge' ? t('Challenge') : null,
+            g.lives != null ? t('Lives: {n}', { n: g.lives }) : null,
+            left != null ? t('{n} s left', { n: Math.max(0, left) }) : null,
+            g.rules?.mode === 'perfect' ? t('Perfect run') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
+      {g.deck.length === 52 - g.places.length && !g.last && (
+        <button type="button" className="text-btn nf-looks" onClick={() => setSheet(true)}>
+          {t('Modes & challenges')}
+        </button>
+      )}
+      <SoloSheet
+        game="beat-the-deck"
+        open={sheet}
+        onClose={() => setSheet(false)}
+        title={t('Modes & challenges')}
+        features={{ daily: 'beat-the-deck.daily', challenges: 'beat-the-deck.challenges', stats: 'beat-the-deck.stats' }}
+        rules={setup}
+        cleanRules={cleanBtd}
+        allCards={() => newDeck()}
+        onPlay={(next) => again(next)}
+      >
+        <section className="section">
+          <h3 className="section-title">{t('Mode')}</h3>
+          <ModeSeg
+            value={mayNow('beat-the-deck.modes') ? setup.mode : 'classic'}
+            feature="beat-the-deck.modes"
+            modes={[
+              { id: 'classic', name: t('Classic') },
+              { id: 'survival', name: t('Survival') },
+              { id: 'time', name: t('Time attack') },
+              { id: 'perfect', name: t('Perfect run') },
+            ]}
+            onPick={(mode) => setSetup({ ...setup, mode })}
+          />
+        </section>
+        <section className="section">
+          <h3 className="section-title">{t('Difficulty')}</h3>
+          {mayNow('beat-the-deck.difficulty') ? (
+            <div className="panel nf-opts no-rounds">
+              <div className="nf-opt" role="radiogroup" aria-label={t('Places')}>
+                <span className="nf-opt-label">{t('Places')}</span>
+                {PLACE_COUNTS.map((n) => (
+                  <button key={n} type="button" role="radio" aria-checked={setup.places === n} className={`nf-pill${setup.places === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, places: n })}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <div className="nf-opt wrap" role="radiogroup" aria-label={t('Level')}>
+                <span className="nf-opt-label">{t('Level')}</span>
+                {(['easy', 'normal', 'hard'] as const).map((l) => (
+                  <button key={l} type="button" role="radio" aria-checked={setup.level === l} className={`nf-pill${setup.level === l ? ' on' : ''}`} onClick={() => setSetup({ ...setup, level: l })}>
+                    {l === 'easy' ? t('Easy') : l === 'hard' ? t('Hard') : t('Normal')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <Locked feature="beat-the-deck.difficulty" locked className="preset-locked">
+              <span className="preset-locked-title">{t('5, 9 or 12 places, easy or hard')}</span>
+            </Locked>
+          )}
+          <BigButton onClick={() => (setSheet(false), again({ kind: 'free' }))}>{t('Play with these settings')}</BigButton>
+        </section>
+      </SoloSheet>
+      <div ref={felt} className={`sol-felt btd-grid${g.places.length > 9 ? ' many' : ''}`}>
         {g.places.map((p, i) => {
           const face = !p.dead || showing === i;
           // The last guess: a green rim if it was right, red if not (gone once the place lies face down).

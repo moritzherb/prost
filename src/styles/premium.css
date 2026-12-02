@@ -591,6 +591,7 @@ html[data-table='felt'] .pl-felt,
 html[data-table='felt'] .as-table,
 html[data-table='felt'] .ar-table,
 html[data-table='felt'] .vt-stage,
+html[data-table='felt'] .sol-felt,
 html[data-table='felt'] .kc-ring::before,
 .cos-table-felt {
   background:
@@ -606,6 +607,7 @@ html[data-table='velvet'] .pl-felt,
 html[data-table='velvet'] .as-table,
 html[data-table='velvet'] .ar-table,
 html[data-table='velvet'] .vt-stage,
+html[data-table='velvet'] .sol-felt,
 html[data-table='velvet'] .kc-ring::before,
 .cos-table-velvet {
   background:
@@ -620,6 +622,7 @@ html[data-table='bar'] .pl-felt,
 html[data-table='bar'] .as-table,
 html[data-table='bar'] .ar-table,
 html[data-table='bar'] .vt-stage,
+html[data-table='bar'] .sol-felt,
 html[data-table='bar'] .kc-ring::before,
 .cos-table-bar {
   background:
@@ -635,6 +638,7 @@ html[data-table='midnight-table'] .pl-felt,
 html[data-table='midnight-table'] .as-table,
 html[data-table='midnight-table'] .ar-table,
 html[data-table='midnight-table'] .vt-stage,
+html[data-table='midnight-table'] .sol-felt,
 html[data-table='midnight-table'] .kc-ring::before,
 .cos-table-midnight-table {
   background:
@@ -1102,4 +1106,27 @@ html[data-talk-card] .vt-card-in {
 /* The talking games: a picked table lies under the card, with rounded corners. */
 html[data-table] .vt-stage {
   border-radius: var(--radius-lg, 20px);
+}
+
+.solo-stats {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+/* Beat the Deck with 12 places: four rows, so each card a little smaller. */
+.btd-grid.many {
+  --cw: min(calc((100vw - 2 * var(--gutter) - 64px) / 3), 10.5dvh / 1.4 * 1.2, 84px);
+  gap: 10px 14px;
+}
+
+.acc-tools {
+  justify-content: center;
+  gap: 16px;
+}
+
+.acc-history {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.4em;
 }

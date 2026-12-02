@@ -142,3 +142,12 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 80 | Cards of your own live in the deck (setup and presets), at most 200 per game; their text goes through the store-safe check when shown, and when loaded from a code. | `premium/deck.ts` | note |
 | 81 | Fixed after review: a mode that's gone (deleted, or Premium ended) falls back to the default at the deal; categories of your own are filtered apart from the packs (`cat:`); "Back to the classic cards" keeps your cards but leaves them out; the free pack can't be switched off without Premium; harmless/points fall back only to packs not turned off; Princess/King presets save the verdicts with the cards; a blank verdict label keeps the last complete pair in play; categories are trimmed; no drinking wording in the non-alcohol modes. | batch 6b | done |
 | 82 | Presets of Who Drinks? and 10/10 save the deck (cards, packs, filters); the scoring and the modes of your own are not part of a preset. Princess/King's presets also save the verdicts (spec: "cards and modes"). | presets | owner may ask for more |
+
+## Phase 3 batch 6c, part 1 (Beat the Deck, Accordion)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 83 | Daily and weekly challenges use the phone's own date and the classic rules, so everyone that day gets the same cards. There is no shared leaderboard yet (Phase 4 Hub). | `premium/solo.ts` | note |
+| 84 | Personal records are kept on the phone (`prost:<game>:records`), part of backups. Beat the Deck shows them (spec 6.24); Accordion records them but only shows its best, as before. | solitaires | note |
+| 85 | Challenges of your own are card codes (AS, 10H, QD …) in dealing order; the cards not listed follow in a fixed order, so everyone with the code gets the same deck. There is no drag-and-drop card picker. | `SoloSheet.tsx` | minor |
+| 86 | Time attack runs on the screen's clock: leaving the screen and coming back starts a new game anyway. | Beat the Deck | note |
