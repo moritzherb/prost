@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { canStop, newGame, roll, rulesOf, setAside, sideOf, type Face, type Game } from './logic';
-import { allowedRules, cleanRules, DEFAULT_RULES, teamSeats, TEAM_TARGET } from './premium';
+import { acceptsGuest } from '../../net/shared';
+import { ROOM_CAPS } from '../../net/protocol';
+import { allowedRules, checkedGame, cleanRules, DEFAULT_RULES, roomGame, roomRulesOf, teamSeats, TEAM_TARGET } from './premium';
 
 /** A fixed roll: rand values picking these faces in order. */
 const dice = (...faces: Face[]) => {
@@ -66,5 +68,48 @@ describe('team mode', () => {
     const old = { ...newGame(2, 0), rules: undefined, side: undefined } as unknown as Game;
     expect(rulesOf(old)).toEqual(DEFAULT_RULES);
     expect(sideOf(old, 1)).toBe(1);
+  });
+
+  describe('in a room', () => {
+    const all = () => true;
+    it('the classic room game carries no rules key (older phones play it as before)', () => {
+      const g = roomGame(3, 1, { rules: DEFAULT_RULES, teams: 0 }, all, false);
+      expect('rules' in g).toBe(false);
+      expect('side' in g).toBe(false);
+      expect(g.current).toBe(1);
+    });
+    it('Premium rules and teams in the room, checked when the host deals', () => {
+      const r = { target: 3000, entry: 300, penalty: 100 };
+      expect(roomGame(4, 0, { rules: r, teams: 0 }, all, false).rules).toEqual(r);
+      const t = roomGame(4, 0, { rules: r, teams: 2 }, all, false);
+      expect(t.side).toEqual([0, 1, 0, 1]);
+      expect(rulesOf(t).target).toBe(TEAM_TARGET);
+      // Without Premium (it ran out before the deal): the classic game.
+      expect('rules' in roomGame(4, 0, { rules: r, teams: 2 }, () => false, false)).toBe(false);
+      // Uneven teams: no teams.
+      expect('side' in roomGame(5, 0, { rules: DEFAULT_RULES, teams: 2 }, all, false)).toBe(false);
+    });
+    it('an older app in the room: the classic game', () => {
+      expect('rules' in roomGame(4, 0, { rules: { target: 3000, entry: 300, penalty: 100 }, teams: 2 }, all, true)).toBe(false);
+    });
+    it('rules and teams from the host are checked again: anything damaged fails safe', () => {
+      const g = newGame(4, 0, { rules: { target: 3000, entry: 500, penalty: 300 } });
+      expect(checkedGame({ ...g, rules: { target: 99999, entry: -5, penalty: 'x' } as never })?.rules).toEqual({ target: 20000, entry: 0, penalty: 300 });
+      const t = newGame(4, 0, { teams: [0, 1, 0, 1] });
+      expect(checkedGame(t)).toEqual(t);
+      expect(checkedGame({ ...t, side: [0, 0, 0, 1] })).toBeNull();
+      expect(checkedGame({ ...t, rules: { ...rulesOf(t), target: 3000 } })?.rules?.target).toBe(TEAM_TARGET);
+      const classic = newGame(2, 0);
+      expect(checkedGame(classic)).toBe(classic);
+    });
+    it('a guest move can never change the rules, and a phone without the capability can’t play a custom game', () => {
+      const custom = { g: newGame(2, 0, { rules: { target: 3000, entry: 500, penalty: 300 } }) };
+      const next = { g: roll(custom.g, dice(13, 9, 9, 10, 10)) };
+      expect(acceptsGuest(custom, next, [ROOM_CAPS['five-thousand']], roomRulesOf, ROOM_CAPS['five-thousand'])).toBe(true);
+      expect(acceptsGuest(custom, next, [], roomRulesOf, ROOM_CAPS['five-thousand'])).toBe(false);
+      expect(acceptsGuest(custom, { g: { ...next.g, rules: DEFAULT_RULES } }, [ROOM_CAPS['five-thousand']], roomRulesOf, ROOM_CAPS['five-thousand'])).toBe(false);
+      const classic = { g: newGame(2, 0) };
+      expect(acceptsGuest(classic, { g: roll(classic.g, dice(13, 9, 9, 10, 10)) }, undefined, roomRulesOf, ROOM_CAPS['five-thousand'])).toBe(true);
+    });
   });
 });
