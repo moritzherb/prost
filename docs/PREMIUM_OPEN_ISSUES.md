@@ -108,3 +108,15 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 63 | No screen test for the lobbies and end screens (no DOM test setup); the rules panels were checked in a browser, the rooms themselves need two phones | tests | minor |
 | 64 | Fixed after review: the house rules show during play (Palace: mode, special cards and direction; Arschloch: what makes the Asshole and the mode); saved and received state is re-checked beyond the rules (Palace `dir` and tournament, President points, Arschloch tournament); damaged numbers in rules fall back to the classic value, not 0; four Aces in President Chaos close the trick; picking a President rule set keeps the tournament setting; Palace's next game goes through the same ref as moves; help texts corrected. | batch 5b | done |
 | 65 | The games' own help (the rules sheet on the game page) describes the classic game, e.g. President's "2 best cards"; the lobby and the screens in play say what the custom rules change. | help | minor |
+
+## Room protocol: checks before release (owner decision 2026-12-02)
+
+The compatibility approach is approved: every phone reports its capabilities (`caps`, `RULES_CAP`); with any incompatible phone the room plays the classic rules, and the lobby names who needs to update.
+
+| # | Check | Status |
+|---|---|---|
+| 66 | Host and phones agree on the effective rules: the host alone picks them (lobby, next game, next round) and they travel inside the shared game state; phones never compute their own. In shared-state rooms (President, Arschloch) the host refuses a guest state that changes or drops the rules (`acceptsGuest`, `net/shared.test.ts`). Palace and Fuck the Dealer send moves, not states, so only the host's logic runs. | done in code, tested |
+| 67 | Missing, malformed or unknown capability reports fail safe: `cleanCaps` keeps only short known-looking strings; no list, or a list without `rules-1`, counts as an older app (`protocol.test.ts`). | done in code, tested |
+| 68 | Custom rules can't start while an incompatible phone is in the room (all four lobbies), and a next game or round falls back to the classic rules (President drops the rules from the state). An older phone that joins a running custom game can't move in a shared-state room: the host sends it its own state back. | done in code; the older phone then can't take its turn in that game (fail safe, not graceful) |
+| 69 | The fallback keeps scoring consistent: a classic game carries no `rules`; President stops adding tournament points once the rules are gone; Palace and Arschloch tournaments go on counting games won/lost, which mean the same under classic rules. | done in code; needs the two-device test |
+| 70 | **Required before production release:** a full end-to-end room test on two real devices (one with the current app, one with an app from before batch 5), covering start, next game/round, a late join and a reconnect, for Fuck the Dealer, Palace, President and Arschloch. Browser-only testing is not sufficient. | **open (owner)** |

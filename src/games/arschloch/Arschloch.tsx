@@ -37,6 +37,9 @@ interface Shared {
   tour?: Tour;
 }
 
+/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
+const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
+
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanArsch(g.rules) } : g);
 /** A new game with these rules (the classic game keeps its shape: no rules in it). */
@@ -55,7 +58,7 @@ const SIP_AFTER_TURN_MS = 2100;
 
 /** Arschloch: lie about your cards; every player on their own phone. */
 export default function Arschloch() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('ar', { g: null, seats: [], slots: [] });
+  const { state, set, room, isHost, myId } = useShared<Shared>('ar', { g: null, seats: [], slots: [] }, rulesInPlay);
   const known = useApp().knows('arschloch');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;

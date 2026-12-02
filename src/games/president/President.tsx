@@ -54,6 +54,9 @@ export const RANK_ICON: Record<Rank, GlyphName> = {
 
 const group = (cards: Card[]) => (cards.length > 1 ? `${cards.length}× ${rankLabel(cards[0].value)}` : cardName(cards[0]));
 
+/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
+const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
+
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 function checked(g: Game): Game {
   if (!g.rules && !g.points && g.flipped === undefined) return g;
@@ -64,7 +67,7 @@ function checked(g: Game): Game {
 
 /** President: every player on their own phone. */
 export default function President() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('pres', { g: null, seats: [] });
+  const { state, set, room, isHost, myId } = useShared<Shared>('pres', { g: null, seats: [] }, rulesInPlay);
   const known = useApp().knows('president');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
@@ -322,7 +325,14 @@ function Table({
           me={me}
           isHost={isHost}
           // The next round: Premium and the rules checked again (without it, the classic rules from here on).
-          onNext={() => act((x) => nextRound(x.rules ? { ...x, rules: oldPhones ? CLASSIC_PRESIDENT : allowedPresident(x.rules, (id) => unlocked(id, getEntitlements())) } : x))}
+          onNext={() =>
+            act((x) => {
+              if (!x.rules) return nextRound(x);
+              // An older app in the room: the classic game from here on (no rules left in the state).
+              if (oldPhones) return nextRound((({ rules: _dropped, ...rest }) => rest)(x));
+              return nextRound({ ...x, rules: allowedPresident(x.rules, (id) => unlocked(id, getEntitlements())) });
+            })
+          }
           onNewGame={onNewGame}
         />
       ) : (
