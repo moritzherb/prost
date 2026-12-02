@@ -9,7 +9,7 @@ import { getEntitlements, onEntitlements } from './store';
  * comes back by itself when Premium does. Looks never change a game: same cards, same rules.
  */
 
-export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw';
+export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw' | 'reveal';
 
 export interface Cosmetic {
   id: string;
@@ -47,7 +47,43 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'ruby', category: 'dice', name: tx('Ruby'), requires: 'premium' },
   { id: 'jade', category: 'dice', name: tx('Jade'), requires: 'premium' },
   { id: 'midnight', category: 'dice', name: tx('Midnight'), requires: 'premium' },
+  { id: 'flip', category: 'reveal', name: tx('Flip'), requires: null },
+  { id: 'spin', category: 'reveal', name: tx('Spin'), requires: 'premium' },
+  { id: 'drop', category: 'reveal', name: tx('Drop'), requires: 'premium' },
+  { id: 'zoom', category: 'reveal', name: tx('Zoom'), requires: 'premium' },
 ];
+
+/**
+ * How a drawn card shows itself (Kings Cup, Klatschen): keyframes for the card's inner side, which
+ * starts face down (rotateY 180) and ends face up (360). `flight`: it also flies out of its place
+ * on the table first. Reduced motion skips all of them.
+ */
+export const REVEALS: Record<string, { frames: Keyframe[]; duration: number; easing: string; flight: boolean }> = {
+  // Exactly the classic Kings Cup flip.
+  flip: { frames: [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }], duration: 650, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', flight: true },
+  spin: { frames: [{ transform: 'rotateZ(-30deg) scale(0.7) rotateY(-180deg)' }, { transform: 'rotateZ(0deg) scale(1) rotateY(360deg)' }], duration: 950, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', flight: true },
+  drop: {
+    frames: [
+      { transform: 'translateY(-70vh) rotateY(180deg)' },
+      { transform: 'translateY(0) rotateY(180deg)', offset: 0.55 },
+      { transform: 'translateY(-5%) rotateY(270deg)', offset: 0.78 },
+      { transform: 'translateY(0) rotateY(360deg)' },
+    ],
+    duration: 900,
+    easing: 'ease-out',
+    flight: false,
+  },
+  zoom: {
+    frames: [
+      { transform: 'scale(0.15) rotateY(180deg)', opacity: 0 },
+      { transform: 'scale(1.12) rotateY(340deg)', opacity: 1, offset: 0.7 },
+      { transform: 'scale(1) rotateY(360deg)' },
+    ],
+    duration: 750,
+    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    flight: false,
+  },
+};
 
 type RGB = [number, number, number];
 
@@ -112,10 +148,13 @@ export const THROW_LOOKS: Record<string, { body: [string, string, string]; limb:
 /** The picked throw character's paint (pigs unless another is picked and owned). */
 export const throwLook = (owned = getEntitlements()) => THROW_LOOKS[selectedCosmetic('throw', owned)] ?? THROW_LOOKS.pig;
 
+/** The picked card reveal (the classic flip unless another is picked and owned). */
+export const revealLook = (owned = getEntitlements()) => REVEALS[selectedCosmetic('reveal', owned)] ?? REVEALS.flip;
+
 export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
 
 const KEY = 'cosmetics';
-const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig' };
+const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip' };
 
 export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
 

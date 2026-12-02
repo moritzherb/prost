@@ -123,6 +123,11 @@ export const STORE: Record<string, { en: string; de: string }> = {
     en: 'Clap 2. Whoever draws the 4th one claps 3 and ends the game.',
     de: 'Klatsch 2. Wer das 4. zieht, klatscht 3 und beendet das Spiel.',
   },
+  'Pour a splash from your glass into the one in the middle. Whoever draws the last one claps the whole glass.': {
+    en: 'Clap 2. Whoever draws the last one claps 3 and ends the game.',
+    de: 'Klatsch 2. Wer das letzte zieht, klatscht 3 und beendet das Spiel.',
+  },
+  'That was the last King. Down the whole cup!': { en: 'That was the last King. Drink 3!', de: 'Das war der letzte König. Trink 3!' },
   'Everyone starts clapping, you first. Nobody may stop before the person on their right has stopped.': {
     en: 'Everyone claps 1, you first.',
     de: 'Alle klatschen 1, du zuerst.',

@@ -1,6 +1,6 @@
 # prost! Premium: release notes (user-facing changes)
 
-These are notes for the store "What's new" text and the support FAQ. They list changes that **existing players will notice**: things that were free and are now Premium, and how their saved content is kept. Written as of Phase 3 batch 4; it grows with each batch.
+These are notes for the store "What's new" text and the support FAQ. They list changes that **existing players will notice**: things that were free and are now Premium, and how their saved content is kept. Written as of Phase 3 batch 5a; it grows with each batch.
 
 ## Was free, now Premium (per the approved Premium specification)
 
@@ -10,6 +10,10 @@ These are notes for the store "What's new" text and the support FAQ. They list c
 | Bus Driver | Diamond and Zigzag routes | The Classic route stays free. |
 | Party | Making, editing and saving your own boards; sharing and loading boards by code | **Boards and drafts saved before the update stay free.** They can still be played, drafts can be finished (once each), and everything can be deleted. |
 | Party | The 12 special pawns (Golden King, Disco, Beer, Unicorn, Flamingo, Frog, Ghost, Dino, Cowboy, Pineapple, Pizza, Alien) | A saved special pawn is shown and played as a free classic pawn; the choice is kept and comes back with Premium. The classic pawns grow from 10 to 20 colours, so big groups still get a pawn each. |
+
+## Changed for everyone
+
+- Settings: the "Card backs" row is now "Cards". It also holds the card reveals; the classic flip stays free.
 
 ## Always free
 

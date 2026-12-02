@@ -468,7 +468,7 @@ const app: Record<string, string> = {
   'Tables': 'Tische',
   'Throw characters': 'Wurffiguren',
   'Premium tables': 'Premium-Tische',
-  'Green felt, red velvet, a wooden bar top or midnight blue under the dice and pigs. Only the look changes, never the game.': 'Grüner Filz, roter Samt, ein hölzerner Bartresen oder Mitternachtsblau unter Würfeln und Schweinen. Nur das Aussehen ändert sich, nie das Spiel.',
+  'Green felt, red velvet, a wooden bar top or midnight blue under the dice, pigs and cards. Only the look changes, never the game.': 'Grüner Filz, roter Samt, ein hölzerner Bartresen oder Mitternachtsblau unter Würfeln, Schweinen und Karten. Nur das Aussehen ändert sich, nie das Spiel.',
   'Throw cows, ducks or frogs instead of pigs in Schweinerei: same shape, same odds, only the look changes.': 'Wirf in Schweinerei Kühe, Enten oder Frösche statt Schweinen: gleiche Form, gleiche Chancen, nur das Aussehen ändert sich.',
   'Bar top': 'Bartresen',
   'Cows': 'Kühe',
@@ -481,6 +481,19 @@ const app: Record<string, string> = {
   'Dice, tables & worlds': 'Würfel, Tische & Welten',
   'How the dice, the tables, the Number Flip box and the Party worlds look': 'Wie die Würfel, die Tische, der Number-Flip-Kasten und die Party-Welten aussehen',
   'Dice & table': 'Würfel & Tisch',
+  'Card reveals': 'Kartenaufdeckung',
+  'Your own rules': 'Eigene Regeln',
+  'Write your own rule for every card, from Ace to King. Save, share and load your rule sets.': 'Schreib deine eigene Regel für jede Karte, vom Ass bis zum König. Speichere, teile und lade deine Regelsets.',
+  'Your own deck': 'Eigenes Deck',
+  'Choose which cards are in the deck and how many of each: up to 52 cards, 1 to 4 Kings.': 'Wähl, welche Karten im Deck sind und wie viele von jeder: bis zu 52 Karten, 1 bis 4 Könige.',
+  'Turn cards on and off, choose how many of each, and add cards of your own. Save, share and load your decks.': 'Schalte Karten an und aus, wähl, wie viele von jeder, und füg eigene Karten hinzu. Speichere, teile und lade deine Decks.',
+  'Your own order of the values, how many misses move the deck on, what a right guess saves, points instead of sips, and house rules. Save, share and load them.': 'Deine eigene Reihenfolge der Werte, wie viele Fehler das Deck weiterwandern lassen, was ein richtiger Tipp bringt, Punkte statt Schlucke und Hausregeln. Speichere, teile und lade sie.',
+  'Reverse Dealer and Survival': 'Reverse Dealer und Survival',
+  'Reverse: misses fill the dealer’s pot to hand out. Survival: a card missed twice costs a life, last one in wins.': 'Reverse: Fehler füllen den Topf des Dealers zum Verteilen. Survival: Eine zweimal verfehlte Karte kostet ein Leben, wer zuletzt übrig ist, gewinnt.',
+  'Spin, drop or zoom: how a drawn card shows itself. Only the look changes, never the game.': 'Drehen, Fallen oder Zoomen: wie sich eine gezogene Karte zeigt. Nur das Aussehen ändert sich, nie das Spiel.',
+  'Flip': 'Umdrehen',
+  'Drop': 'Fallen',
+  'How the backs of the cards look, and how a drawn card shows itself': 'Wie die Kartenrücken aussehen und wie sich eine gezogene Karte zeigt',
 };
 
 export default app;

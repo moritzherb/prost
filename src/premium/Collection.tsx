@@ -43,6 +43,15 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
       return <span className={`cos-throw${l.spots ? ' spotted' : ''}`} style={{ '--b0': l.body[0], '--b2': l.body[2], '--limb': l.limb[1], '--spots': l.spots ?? 'transparent' } as CSSProperties} aria-hidden="true" />;
     },
   },
+  reveal: {
+    title: tx('Card reveals'),
+    feature: 'cosmetics.reveal',
+    preview: (c) => (
+      <span className={`cos-reveal cos-reveal-${c.id}`} aria-hidden="true">
+        <i />
+      </span>
+    ),
+  },
   dice: {
     title: tx('Dice'),
     feature: 'cosmetics.dice',

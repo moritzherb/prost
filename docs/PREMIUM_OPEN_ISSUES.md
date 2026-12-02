@@ -81,3 +81,15 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 46 | The end-of-game sip cap in Schweinerei (`loserSips`, at most 10) is tested, but the screen doesn't show those sips yet | Schweinerei | minor |
 | 47 | With equal values allowed, the Mäxchen hint still says "now beat {value}" | Mäxchen | minor |
 | 48 | A shared 5000 rule set of `{}` loads as the classic rules; a shared Schweinerei bonus with only `side-dot` shows the Sider pill as off | presets | minor |
+
+## Phase 3 batch 5a (Kings Cup, Klatschen, Fuck the Dealer)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 46 | Fuck the Dealer is played on two phones. The host's Premium sets the room's rules and mode; the deck phone only shows them, so a free deck phone plays a Premium host's rules. | `FuckTheDealer.tsx` | note (as intended: one Premium phone runs the game) |
+| 47 | A Fuck the Dealer game saved on the host phone and continued after the app restarts keeps the rules it started with, even if Premium has ended since. New games and Play again check Premium again. Checking a continued game would need the entitlements, which arrive after the page starts. | `FuckTheDealer.tsx` | note |
+| 48 | Kings Cup: a deck closed while invalid (under 8 or over 52 cards) plays the classic deck. The sheet says so in red, but doesn't stop you closing it. | `HouseRules.tsx` | minor |
+| 49 | Kings Cup rule sets and decks are changed in place in the sheet and saved as a new preset with New; changing a picked preset doesn't update it (Mäxchen's pattern). Klatschen decks are edited and saved in the editor (Number Flip's pattern). | Kings Cup | minor |
+| 50 | The card reveal applies to Kings Cup only. Klatschen's card has its own comic animation (it shoots off the stack); Fuck the Dealer shows its card on two phones. | cosmetics | note |
+| 51 | Fuck the Dealer: a custom value order changes higher/lower and the pad's order; the piles on the table stay 2 to Ace. | `FuckTheDealer.tsx` | note |
+| 52 | No screen test for the rules sheets (the repo has no DOM test setup); the logic is tested and the screens were checked in a browser | tests | minor |

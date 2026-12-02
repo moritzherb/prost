@@ -93,3 +93,21 @@ describe('throw characters', () => {
     expect(THROW_LOOKS.pig).toEqual({ body: ['#f8bfcb', '#f0a5b6', '#de8299'], limb: ['#f2aabb', '#d4778f'], snout: ['#f7b9c7', '#e08aa0'], outline: '#cf6684' });
   });
 });
+
+describe('card reveals', () => {
+  it('the free flip is exactly the classic Kings Cup flip, with the flight from the ring', async () => {
+    const { REVEALS, revealLook } = await import('./cosmetics');
+    expect(REVEALS.flip).toEqual({ frames: [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }], duration: 650, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', flight: true });
+    expect(revealLook(free)).toBe(REVEALS.flip);
+  });
+
+  it('a Premium reveal shows only while it is owned, and every one ends face up', async () => {
+    const { REVEALS, revealLook } = await import('./cosmetics');
+    expect(selectCosmetic('reveal', 'spin', free)).toBe(false);
+    expect(selectCosmetic('reveal', 'spin', premium)).toBe(true);
+    expect(revealLook(premium)).toBe(REVEALS.spin);
+    expect(revealLook(free)).toBe(REVEALS.flip);
+    for (const r of Object.values(REVEALS)) expect(String(r.frames.at(-1)!.transform)).toMatch(/rotateY\(360deg\)/);
+    expect(COSMETICS.filter((c) => c.category === 'reveal').map((c) => c.id)).toEqual(Object.keys(REVEALS));
+  });
+});
