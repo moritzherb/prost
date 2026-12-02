@@ -58,6 +58,11 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
     feature: 'cosmetics.ttt',
     preview: (c) => <span className={`cos-ttt cos-ttt-${c.id}`} aria-hidden="true" />,
   },
+  fantasy: {
+    title: tx('Fantasy cards'),
+    feature: 'cosmetics.fantasy',
+    preview: (c) => <span className={`cos-fantasy cos-fantasy-${c.id}`} aria-hidden="true" />,
+  },
   reveal: {
     title: tx('Card reveals'),
     feature: 'cosmetics.reveal',

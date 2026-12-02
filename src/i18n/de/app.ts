@@ -710,6 +710,23 @@ const app: Record<string, string> = {
   'Who moves first': 'Wer anfängt',
   'Wood': 'Holz',
   '{n} s a move': '{n} s pro Zug',
+  '4 or 6 players. Partners sit across (every second seat): a team scores its bids and tricks together.': '4 oder 6 Spieler. Partner sitzen sich gegenüber (jeder zweite Platz): Ein Team punktet mit seinen Ansagen und Stichen gemeinsam.',
+  'Always the same': 'Immer gleich viele',
+  'Cards each round': 'Karten pro Runde',
+  'Dark Magic': 'Dunkle Magie',
+  'Dark Magic, Elemental or Medieval cards and tables for Spellbound. Only the look changes, never the game.': 'Karten und Tische in Dunkle Magie, Elementar oder Mittelalter für Spellbound. Nur das Aussehen ändert sich, nie das Spiel.',
+  'Elemental': 'Elementar',
+  'Fantasy cards': 'Fantasy-Karten',
+  'How many rounds, and how many cards each round: one more each round, one fewer, or always the same.': 'Wie viele Runden, und wie viele Karten pro Runde: jede Runde eine mehr, eine weniger oder immer gleich viele.',
+  'Match settings': 'Match-Einstellungen',
+  'Medieval': 'Mittelalter',
+  'One fewer each round': 'Jede Runde eine weniger',
+  'One more each round': 'Jede Runde eine mehr',
+  'Rounds, and how many cards each round': 'Runden, und wie viele Karten pro Runde',
+  'Team A': 'Team A',
+  'Team B': 'Team B',
+  'Two teams': 'Zwei Teams',
+  'Two teams, partners sitting across: a team scores its bids and tricks together.': 'Zwei Teams, Partner sitzen sich gegenüber: Ein Team punktet mit seinen Ansagen und Stichen gemeinsam.',
 };
 
 export default app;

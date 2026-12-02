@@ -161,3 +161,11 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 89 | "Supported board sizes": only the 3×3 of 3×3 board is offered. The sending rule (the cell you play picks the next board) needs as many cells as boards; a 4×4 version would be a different game with its own fairness questions. Board settings are the win condition and the Blitz clock. | Mega TTT | owner may ask for more |
 | 90 | Blitz: time up plays a random legal move for the player (no forfeit). The clock runs from the first move's screen. | `MegaTicTacToe.tsx` | note |
 | 91 | Best of / tournament scores live in memory for the match: leaving the game ends the match. | Mega TTT | minor |
+
+## Phase 3 batch 6c, part 3 (Spellbound)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 92 | Spellbound's card designs recolour the existing faction cards and the table (filters, frames, table colours); they don't redraw the artwork. | cosmetics CSS | owner may ask for more |
+| 93 | Team mode: both partners show the team's points; the classic "last bid can't make them add up" rule stays per player. | Spellbound | note |
+| 94 | Spellbound is a room game: custom match settings and teams need every phone on this version (`rules-spell-1`); part of the two-device test (#70). | rooms | note |

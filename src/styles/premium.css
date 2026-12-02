@@ -1209,3 +1209,38 @@ html[data-ttt] .mt-cell.last .mt-mark {
   background: rgba(0, 0, 0, 0.06);
   font-weight: 800;
 }
+
+/* ---------- Spellbound card designs (html[data-fantasy]) ---------- */
+
+html[data-fantasy='dark'] .fz-card,
+.cos-fantasy-dark {
+  filter: saturate(0.8) brightness(0.85);
+  box-shadow: 0 0 0 2px #6b2fd6, 0 0 14px rgba(107, 47, 214, 0.55);
+}
+html[data-fantasy='dark'] .fz-table-area {
+  background: radial-gradient(ellipse at 50% 40%, #2a1747, #0e0618 75%);
+}
+html[data-fantasy='elemental'] .fz-card,
+.cos-fantasy-elemental {
+  filter: saturate(1.35);
+  box-shadow: 0 0 0 2px #2fb3d6;
+}
+html[data-fantasy='elemental'] .fz-table-area {
+  background: radial-gradient(ellipse at 50% 40%, #1d4f5c, #0b2228 75%);
+}
+html[data-fantasy='medieval'] .fz-card,
+.cos-fantasy-medieval {
+  filter: sepia(0.45);
+  box-shadow: 0 0 0 2px #8a5a2b;
+}
+html[data-fantasy='medieval'] .fz-table-area {
+  background: radial-gradient(ellipse at 50% 40%, #6b4a2b, #2e1d0f 75%);
+}
+
+.cos-fantasy {
+  display: block;
+  width: 46px;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #b8473a, #4a7a9b 50%, #5f8a6e);
+}
