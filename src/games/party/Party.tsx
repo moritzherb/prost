@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { load, save } from '../../lib/storage';
 import type { GameProps } from '../types';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import { allowedPawn, cleanSettings, type PartySettings } from './premium';
+import { allowedPawn, cleanSettings, freePawns, type PartySettings } from './premium';
 import { openPaywall } from '../../premium/paywallStore';
 import { useEntitlements } from '../../premium/store';
 import { allBoards, BOARDS, deleteBoard, finishDraft, freeToPlay, markLegacy, mayOpenDraft, deleteDraft, drafts as savedDrafts, saveBoard, saveDraft, type Board, type Draft } from './boards';
@@ -11,19 +11,6 @@ import { pawnById, PAWNS, type PawnDef } from './pawns';
 import Play from './Play';
 import Setup from './Setup';
 import { useCrewButton } from '../../lib/turn';
-
-/** Pawns as they may be played: a Premium one without Premium becomes the next free classic one. */
-function freePawns(pawns: Record<string, PawnDef>, ok: (p: PawnDef) => boolean): Record<string, PawnDef> {
-  const used = new Set(Object.values(pawns).filter(ok).map((p) => p.id));
-  return Object.fromEntries(
-    Object.entries(pawns).map(([id, p]) => {
-      if (ok(p)) return [id, p];
-      const swap = PAWNS.find((q) => ok(q) && !used.has(q.id)) ?? PAWNS[0];
-      used.add(swap.id);
-      return [id, swap];
-    }),
-  );
-}
 
 /** Everyone's pawn: the one they had last time, else the next free classic one. */
 function pawnsFor(ids: string[]): Record<string, PawnDef> {

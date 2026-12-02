@@ -406,6 +406,16 @@ const party: Record<string, string> = {
   'Pawn collection': 'Figurensammlung',
   'A 3: roll again': 'Eine 3: noch mal würfeln',
   'Rolled {a} + {b} = {n}': 'Gewürfelt {a} + {b} = {n}',
+  'Teal': 'Petrol',
+  'Brown': 'Braun',
+  'Grey': 'Grau',
+  'Navy': 'Marineblau',
+  'Cyan': 'Cyan',
+  'Magenta': 'Magenta',
+  'Olive': 'Oliv',
+  'Coral': 'Koralle',
+  'Sky blue': 'Himmelblau',
+  'Maroon': 'Weinrot',
 };
 
 export default party;

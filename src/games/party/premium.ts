@@ -1,6 +1,6 @@
 import type { FeatureId } from '../../premium/catalog';
 import type { Field } from './fields';
-import type { PawnDef } from './pawns';
+import { PAWNS, type PawnDef } from './pawns';
 
 /*
  * Party's Premium extras (master spec 6.18) besides boards of your own (boards.ts): the pawn
@@ -53,3 +53,27 @@ export function startField(fields: Field[], length: GameLength) {
 
 /** The classic pawns are everyone's; Gold, Disco and the figures are the Premium collection. */
 export const allowedPawn = (p: PawnDef, unlocked: (id: FeatureId) => boolean) => p.look === 'classic' || unlocked('party.pawns');
+
+/**
+ * Pawns as they may be played: an allowed pick stays; any other becomes the next free one still
+ * unused. When the free ones run out (a crew bigger than the classic colours), any unused pawn is
+ * given rather than a repeat: everyone can tell their pawn apart, Premium or not.
+ */
+export function freePawns(pawns: Record<string, PawnDef>, ok: (p: PawnDef) => boolean): Record<string, PawnDef> {
+  const used = new Set<string>();
+  const out: Record<string, PawnDef> = {};
+  for (const [id, p] of Object.entries(pawns)) {
+    if (ok(p) && !used.has(p.id)) {
+      out[id] = p;
+      used.add(p.id);
+    }
+  }
+  for (const id of Object.keys(pawns)) {
+    if (out[id]) continue;
+    const swap = PAWNS.find((q) => ok(q) && !used.has(q.id)) ?? PAWNS.find((q) => !used.has(q.id)) ?? PAWNS[0];
+    out[id] = swap;
+    used.add(swap.id);
+  }
+  // In the crew's own order.
+  return Object.fromEntries(Object.keys(pawns).map((id) => [id, out[id]]));
+}

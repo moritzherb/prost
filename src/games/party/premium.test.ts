@@ -21,9 +21,10 @@ describe('board packs', () => {
 });
 
 describe('pawn collection', () => {
-  it('the ten classic pawns are free; the figures, Gold and Disco are Premium', () => {
+  it('the classic pawns (20 colours) are free; the figures, Gold and Disco are Premium', () => {
     const free = PAWNS.filter((p) => allowedPawn(p, () => false));
-    expect(free.map((p) => p.look)).toEqual(Array(10).fill('classic'));
+    expect(free.map((p) => p.look)).toEqual(Array(20).fill('classic'));
+    expect(PAWNS.filter((p) => !allowedPawn(p, () => false))).toHaveLength(12);
     expect(PAWNS.every((p) => allowedPawn(p, () => true))).toBe(true);
   });
 });
@@ -68,5 +69,24 @@ describe('small die', () => {
     const { smallDie } = await import('./premium');
     expect(smallDie(() => 0)).toBe(1);
     expect(smallDie(() => 0.999)).toBe(3);
+  });
+});
+
+describe('free pawns for a big crew', () => {
+  it('everyone gets a pawn of their own: 20 classic, then any free one rather than a repeat', async () => {
+    const { freePawns } = await import('./premium');
+    const want = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`p${i}`, PAWNS.find((p) => p.id === 'unicorn')!]));
+    const out = freePawns(want, (p) => allowedPawn(p, () => false));
+    const ids = Object.values(out).map((p) => p.id);
+    expect(new Set(ids).size).toBe(25);
+    expect(Object.values(out).slice(0, 20).every((p) => p.look === 'classic')).toBe(true);
+  });
+  it('keeps a pick that is allowed, and never doubles it', async () => {
+    const { freePawns } = await import('./premium');
+    const pink = PAWNS.find((p) => p.id === 'pink')!;
+    const out = freePawns({ a: pink, b: PAWNS.find((p) => p.id === 'gold')! }, (p) => allowedPawn(p, () => false));
+    expect(out.a.id).toBe('pink');
+    expect(out.b.id).not.toBe('pink');
+    expect(out.b.look).toBe('classic');
   });
 });
