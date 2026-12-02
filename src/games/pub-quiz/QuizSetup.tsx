@@ -141,6 +141,11 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
         {row(t('Categories'), live.cats.map(names.topic).join(', '), 'cats')}
         {row(t('Question types'), live.kinds.map(names.kind).join(', '), 'kinds')}
       </div>
+      {/* Where the free quiz ends (some of this was free before: release note in docs/PREMIUM_RELEASE_NOTES.md). */}
+      {!all && <p className="fine-print">{t('Free: General knowledge, Geography, History, Sports, Film & TV and Music & stars, classic questions, Easy and Medium. The other categories, question types and the Hard and Impossible levels are Premium.')}</p>}
+      {!all && (setup.cats.some((c) => !live.cats.includes(c) && !PACK_TOPICS.includes(c)) || setup.kinds.some((k) => !live.kinds.includes(k)) || setup.levels.some((l) => !live.levels.includes(l))) && (
+        <p className="notice">{t('Your saved pick includes Premium categories, question types or levels: the free part of it is played.')}</p>
+      )}
       <Sheet open={open === 'cats'} onClose={() => setOpen(null)} title={t('Categories')} closeLabel={t('Done')}>
         <div className="pq-chips">
           {CATEGORIES.map((c, i) => chip('cats', c, names.topic(c), FREE.topics.includes(c), 'pub-quiz.all', i))}
