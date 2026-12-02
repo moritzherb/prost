@@ -19,7 +19,7 @@ export interface Profile {
  * them never counts as able to play them.
  */
 export const RULES_CAP = 'rules-1'; // Fuck the Dealer, Palace, President, Arschloch (batch 5)
-export const ROOM_CAPS = { trash: 'rules-trash-1', 'rat-screw': 'rules-ers-1', 'color-clash': 'rules-clash-1', spellbound: 'rules-spell-1' } as const;
+export const ROOM_CAPS = { trash: 'rules-trash-1', 'rat-screw': 'rules-ers-1', 'color-clash': 'rules-clash-1', spellbound: 'rules-spell-1', vierer: 'rules-vierer-1' } as const;
 export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS)];
 
 /** Capabilities a phone says it has, as the host keeps them (short known-looking strings only). */

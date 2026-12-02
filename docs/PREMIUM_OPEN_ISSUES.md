@@ -169,3 +169,10 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 92 | Spellbound's card designs recolour the existing faction cards and the table (filters, frames, table colours); they don't redraw the artwork. | cosmetics CSS | owner may ask for more |
 | 93 | Team mode: both partners show the team's points; the classic "last bid can't make them add up" rule stays per player. | Spellbound | note |
 | 94 | Spellbound is a room game: custom match settings and teams need every phone on this version (`rules-spell-1`); part of the two-device test (#70). | rooms | note |
+
+## Phase 3 batch 6d, part 1 (4er)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 95 | Hardcore and Strategic have no definition in the spec beyond their names; they are the smallest playable variants (Hardcore: no early end, last trick +20; Strategic: sitting out in the Jacks round +5). Owner may want other rules. | `vierer/logic.ts` | owner decision |
+| 96 | With a round sequence of your own the rounds are set, not called; the player left of the dealer still leads. The Jacks round ends the game only when it is last. | 4er | note |
