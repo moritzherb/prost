@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { canStop, newGame, roll, rulesOf, setAside, sideOf, type Face, type Game } from './logic';
+import { allowedRules, cleanRules, DEFAULT_RULES, teamSeats, TEAM_TARGET } from './premium';
+
+/** A fixed roll: rand values picking these faces in order. */
+const dice = (...faces: Face[]) => {
+  const all: Face[] = [9, 10, 11, 12, 13, 14];
+  const q = faces.map((f) => (all.indexOf(f) + 0.5) / 6);
+  return () => q.shift() ?? 0;
+};
+
+describe('custom rules', () => {
+  it('keeps the classic rules for everyone', () => {
+    expect(allowedRules(DEFAULT_RULES, () => false)).toEqual(DEFAULT_RULES);
+    expect(allowedRules({ target: 3000, entry: 0, penalty: 0 }, () => false)).toEqual(DEFAULT_RULES);
+  });
+  it('lets Premium set target, entry and penalty, in steps that can be scored', () => {
+    expect(cleanRules({ target: 10000, entry: 350, penalty: 0 })).toEqual({ target: 10000, entry: 350, penalty: 0 });
+    expect(cleanRules({ target: 3020, entry: 1234, penalty: -5 })).toEqual({ target: 3000, entry: 1000, penalty: 0 });
+    expect(cleanRules('junk')).toEqual(DEFAULT_RULES);
+  });
+  it('plays with them: a 3000 target is won at exactly 3000, entry 0 lets you bank anything', () => {
+    let g: Game = newGame(2, 0, { rules: { target: 3000, entry: 0, penalty: 0 } });
+    expect(rulesOf(g).target).toBe(3000);
+    expect(canStop(g, 50)).toBe(true);
+    g = { ...g, scores: [2900, 0] };
+    g = roll(g, dice(14, 9, 10, 11, 12)); // one Ace: exactly the 100 still needed
+    expect(g.end?.kind).toBe('won');
+    expect(g.scores[0]).toBe(3000);
+  });
+  it('custom penalty for a first roll without points', () => {
+    let g: Game = newGame(2, 0, { rules: { target: 5000, entry: 500, penalty: 150 } });
+    g = { ...g, scores: [1000, 0], opened: [true, false] };
+    g = roll(g, dice(9, 10, 11, 12, 9));
+    expect(g.scores[0]).toBe(850);
+  });
+});
+
+describe('team mode', () => {
+  it('seats teams in turn: 1st, 2nd, … team, then round again', () => {
+    expect(teamSeats(4, 2)).toEqual([0, 1, 0, 1]);
+    expect(teamSeats(6, 3)).toEqual([0, 1, 2, 0, 1, 2]);
+    expect(teamSeats(3, 2)).toBeNull(); // every team needs at least two players
+  });
+  it('teammates add to one score; the team target is always 5,000', () => {
+    let g: Game = newGame(4, 0, { rules: { target: 3000, entry: 500, penalty: 300 }, teams: [0, 1, 0, 1] });
+    expect(rulesOf(g).target).toBe(TEAM_TARGET);
+    expect(g.scores).toEqual([0, 0]);
+    expect(sideOf(g, 2)).toBe(0);
+    g = roll(g, dice(14, 14, 14, 9, 10)); // three Aces: 1000
+    g = setAside(g, [0, 1, 2], 'stop');
+    expect(g.scores).toEqual([1000, 0]);
+    expect(g.opened).toEqual([true, false]);
+  });
+  it('a game from before teams (no rules, no sides) plays as always', () => {
+    const old = { ...newGame(2, 0), rules: undefined, side: undefined } as unknown as Game;
+    expect(rulesOf(old)).toEqual(DEFAULT_RULES);
+    expect(sideOf(old, 1)).toBe(1);
+  });
+});

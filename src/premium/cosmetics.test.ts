@@ -70,3 +70,19 @@ describe('Party worlds', () => {
     expect(COSMETICS.filter((c) => c.category === 'party-world' && c.requires == null).map((c) => c.id)).toEqual(['board']);
   });
 });
+
+describe('dice and tables in the DOM dice games', () => {
+  it('ivory dice change nothing; a design gives every part its colour', async () => {
+    const { diceVars } = await import('./cosmetics');
+    expect(diceVars('ivory')).toEqual({});
+    const ruby = diceVars('ruby');
+    expect(Object.keys(ruby).sort()).toEqual(['--die-face', '--die-ink', '--die-ink-red', '--die-pip', '--die-pip-one', '--die-side']);
+    // On a coloured die the red faces use the pip colour too: red on ruby would not read.
+    expect(ruby['--die-ink-red']).toBe(ruby['--die-ink']);
+  });
+  it('tables: one free (each game’s own), Premium ones', () => {
+    const tables = COSMETICS.filter((c) => c.category === 'table');
+    expect(tables.filter((c) => c.requires == null).map((c) => c.id)).toEqual(['own']);
+    expect(tables.filter((c) => c.requires === 'premium').length).toBeGreaterThanOrEqual(3);
+  });
+});

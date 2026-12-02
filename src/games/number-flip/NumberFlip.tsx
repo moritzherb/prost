@@ -8,6 +8,7 @@ import { shake } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
+import Stepper from '../../components/Stepper';
 import Collection from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
@@ -353,23 +354,6 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
   );
 }
 
-/** A number setting: − and + around its value. */
-function Stepper({ label, value, min, max, step = 1, name, onChange }: { label: string; value: number; min: number; max: number; step?: number; name: (n: number) => string; onChange: (n: number) => void }) {
-  return (
-    <div className="nf-opt nf-stepper" role="group" aria-label={label}>
-      <span className="nf-opt-label">{label}</span>
-      <button type="button" className="nf-pill" aria-label={t('Less')} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>
-        −
-      </button>
-      <output className="nf-stepper-value" aria-live="polite">
-        {name(value)}
-      </output>
-      <button type="button" className="nf-pill" aria-label={t('More')} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>
-        +
-      </button>
-    </div>
-  );
-}
 
 /** One setting: its name, then its choices as pills. */
 function Choice<T extends string | number>({ label, options, value, name, onPick, off }: { label: string; options: readonly T[]; value: T; name: (v: T) => string; onPick: (v: T) => void; off?: (v: T) => boolean }) {

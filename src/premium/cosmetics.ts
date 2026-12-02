@@ -9,7 +9,7 @@ import { getEntitlements, onEntitlements } from './store';
  * comes back by itself when Premium does. Looks never change a game: same cards, same rules.
  */
 
-export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world';
+export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw';
 
 export interface Cosmetic {
   id: string;
@@ -34,6 +34,15 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'neon', category: 'party-world', name: tx('Neon night'), requires: 'premium' },
   { id: 'sunset', category: 'party-world', name: tx('Sunset'), requires: 'premium' },
   { id: 'forest', category: 'party-world', name: tx('Forest'), requires: 'premium' },
+  { id: 'own', category: 'table', name: tx('Each game’s own'), requires: null },
+  { id: 'felt', category: 'table', name: tx('Green felt'), requires: 'premium' },
+  { id: 'velvet', category: 'table', name: tx('Red velvet'), requires: 'premium' },
+  { id: 'bar', category: 'table', name: tx('Bar top'), requires: 'premium' },
+  { id: 'midnight-table', category: 'table', name: tx('Midnight'), requires: 'premium' },
+  { id: 'pig', category: 'throw', name: tx('Pigs'), requires: null },
+  { id: 'cow', category: 'throw', name: tx('Cows'), requires: 'premium' },
+  { id: 'duck', category: 'throw', name: tx('Ducks'), requires: 'premium' },
+  { id: 'frog', category: 'throw', name: tx('Frogs'), requires: 'premium' },
   { id: 'ivory', category: 'dice', name: tx('Ivory'), requires: null },
   { id: 'ruby', category: 'dice', name: tx('Ruby'), requires: 'premium' },
   { id: 'jade', category: 'dice', name: tx('Jade'), requires: 'premium' },
@@ -49,6 +58,26 @@ export const DICE_LOOKS: Record<string, { body: RGB; pip: RGB }> = {
   jade: { body: [20, 110, 82], pip: [252, 248, 240] },
   midnight: { body: [22, 30, 70], pip: [242, 204, 96] },
 };
+
+const hex = (c: RGB) => `rgb(${c.join(',')})`;
+const shadeRgb = (c: RGB, k: number): RGB => c.map((v) => Math.round(Math.min(255, Math.max(0, v * k)))) as RGB;
+
+/**
+ * A dice design as CSS custom properties, for the dice drawn in HTML/SVG (5000, Mäxchen). Ivory:
+ * none (the games' own look). On a coloured die the red faces and the 1 use the pip colour too.
+ */
+export function diceVars(id: string): Record<string, string> {
+  const d = DICE_LOOKS[id];
+  if (!d || id === 'ivory') return {};
+  return {
+    '--die-face': hex(d.body),
+    '--die-side': hex(shadeRgb(d.body, 0.82)),
+    '--die-ink': hex(d.pip),
+    '--die-ink-red': hex(d.pip),
+    '--die-pip': hex(d.pip),
+    '--die-pip-one': hex(d.pip),
+  };
+}
 
 /** The picked dice design's colours (every game with dice draws with these). */
 export const diceLook = (owned = getEntitlements()) => DICE_LOOKS[selectedCosmetic('dice', owned)] ?? DICE_LOOKS.ivory;
@@ -71,10 +100,21 @@ export const PARTY_WORLDS: Record<string, { near: string; far: string; water: st
 /** The picked Party world, or null: each board's own (the free choice, or a pick no longer owned). */
 export const partyWorld = (owned = getEntitlements()) => PARTY_WORLDS[selectedCosmetic('party-world', owned)] ?? null;
 
+/** Throw characters for Schweinerei: the same rubber figure, painted (same shape, same odds). */
+export const THROW_LOOKS: Record<string, { body: [string, string, string]; limb: [string, string]; spots?: string }> = {
+  pig: { body: ['#f8bfcb', '#f0a5b6', '#de8299'], limb: ['#f2aabb', '#d4778f'] },
+  cow: { body: ['#ffffff', '#f1f0ec', '#d9d6cf'], limb: ['#f3c1b6', '#d69b8e'], spots: '#2b2b30' },
+  duck: { body: ['#ffe680', '#ffd84a', '#efb71a'], limb: ['#ffb347', '#e8891a'] },
+  frog: { body: ['#9be28a', '#6fcf5b', '#46a83b'], limb: ['#7bd46a', '#3d8f33'] },
+};
+
+/** The picked throw character's paint (pigs unless another is picked and owned). */
+export const throwLook = (owned = getEntitlements()) => THROW_LOOKS[selectedCosmetic('throw', owned)] ?? THROW_LOOKS.pig;
+
 export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
 
 const KEY = 'cosmetics';
-const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board' };
+const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig' };
 
 export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
 
@@ -104,8 +144,15 @@ export function selectCosmetic(category: CosmeticCategory, id: string, owned = g
 export function applyCosmetics(owned = getEntitlements()) {
   if (typeof document === 'undefined') return;
   const back = selectedCosmetic('card-back', owned);
-  if (back === DEFAULT['card-back']) delete document.documentElement.dataset.cardBack;
-  else document.documentElement.dataset.cardBack = back;
+  const root = document.documentElement;
+  if (back === DEFAULT['card-back']) delete root.dataset.cardBack;
+  else root.dataset.cardBack = back;
+  // Dice in HTML/SVG games: the design's colours as custom properties (none for ivory).
+  for (const name of Object.keys(diceVars('ruby'))) root.style.removeProperty(name);
+  for (const [name, value] of Object.entries(diceVars(selectedCosmetic('dice', owned)))) root.style.setProperty(name, value);
+  const table = selectedCosmetic('table', owned);
+  if (table === DEFAULT.table) delete root.dataset.table;
+  else root.dataset.table = table;
 }
 
 /** On start: show the looks, and again whenever what's owned changes. */

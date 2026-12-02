@@ -32,7 +32,7 @@ Fix anything marked **before billing** before live purchases are switched on.
 |---|---|---|
 | 13 | Report gives no confirmation, and the reported preset stays in the list | `PresetShelf.tsx` |
 | 14 | Share has no busy state, so a double tap creates two codes; Share also shows when the backend is off | `PresetShelf.tsx` |
-| 15 | Accessibility: the preset `radiogroup` has no label and mixes in other buttons; the Custom box lock sits inside a radiogroup; the stepper buttons say only "Less" and "More" | `PresetShelf.tsx`, `NumberFlip.tsx` |
+| 15 | Accessibility: the preset `radiogroup` has no label and mixes in other buttons; the Custom box lock sits inside a radiogroup (the stepper buttons now name their setting: shared `components/Stepper.tsx`) | `PresetShelf.tsx`, `NumberFlip.tsx` |
 | 16 | The Time attack text still says 45 seconds when another limit is set | `NumberFlip.tsx` |
 | 17 | Play again on a challenge saves the challenge's box and level as the user's own setup | `NumberFlip.tsx` `start` |
 | 18 | The box built ahead uses the raw setup size, not a challenge's size, and isn't rebuilt after a new look is picked. The game is correct, just slower to start. | `NumberFlip.tsx` |
@@ -64,8 +64,16 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 34 | The 12 special pawns (Gold, Disco, the figures) were free before and are now Premium, per spec 6.18 ("free users have only the default pawns"). A saved special pawn shows as the next free classic one. | Party | note for release |
 | 35 | Victory conditions are "land on the finish exactly" (today's rule) and "reach it". A podium mode, playing on after the first finisher, was not built: it would cut through seat swaps, leaders and the prison logic. | Party | owner may ask for more |
 | 36 | Board packs use only field kinds the free boards already have (and so their store-safe wording). No new field types. | Party | note |
-| 37 | With more than 10 players and no Premium, players after the 10th all get the same pawn (only 10 classic pawns exist) | `Party.tsx` `freePawns` | minor |
+| 37 | ~~More than 10 players got repeated pawns~~ **Fixed:** 20 classic colours; past them, any unused pawn is given rather than a repeat | Party | done |
 | 38 | "A 6 rolls again" followed by a Roll-again field gives one extra roll, not two; a 6 that lands on prison shows "A 6: roll again" (it works, but reads oddly) | `Play.tsx` | minor |
 | 39 | A short game can start a pawn on a prison or mole field without triggering it (only bridges are skipped) | `party/premium.ts` `startField` | minor |
 | 40 | A Premium user editing a legacy board (or finishing a non-legacy draft based on one) keeps its legacy id, so it stays free after Premium ends. A narrow gap under owner decision 2. | `Party.tsx` | minor |
 | 41 | No screen test for the legacy `onSave` branch (the repo has no DOM test setup); `finishDraft` is tested directly | tests | minor |
+
+## Phase 3 batch 4 (5000, Mäxchen, Schweinerei)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 42 | Premium rules and teams are one-phone only. Online 5000 rooms play the classic rules (the shared game state carries `rules` and `side`, so an online version could follow). | 5000 | note |
+| 43 | Schweinerei throw characters are painted versions of the same figure (cow spots, duck and frog colours), not new models. Shape, hit areas and odds are unchanged, as the spec requires. | Schweinerei | note |
+| 44 | Tables apply to 5000, Mäxchen and Schweinerei (the games with a table surface); card games keep their own | cosmetics | note |

@@ -1,4 +1,15 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import Glyph from '../../components/Glyph';
+import Stepper from '../../components/Stepper';
+import { load, save } from '../../lib/storage';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import PresetShelf from '../../premium/PresetShelf';
+import { Locked } from '../../premium/PremiumLock';
+import { savePreset } from '../../premium/presets';
+import { useEntitlements } from '../../premium/store';
+import { allowedHouse, allowedScoring, cleanHouse, DEFAULT_HOUSE, LIMITS, loss, standing, type House, type Scoring } from './premium';
+
+const HOUSE_SPEC = { game: 'maexchen', kind: 'house', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanHouse(raw) : null) };
 import BigButton from '../../components/BigButton';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
@@ -20,7 +31,86 @@ export default function Maexchen({ players }: GameProps) {
   const known = useApp().knows('maexchen');
   const [starterId, setStarterId] = useState(() => pick(players).id);
   const [r, setR] = useState<Round | null>(null);
-  useCrewButton(r ? null : 'crew');
+  // Premium: house rules and how a game is scored (kept for next time; checked again at the start).
+  const [house, setHouse] = useState<House>(() => cleanHouse(load<unknown>('maexchen-house', DEFAULT_HOUSE)));
+  const [scoring, setScoring] = useState<unknown>(() => load<unknown>('maexchen-scoring', { kind: 'sips' }));
+  const [houseSet, setHouseSet] = useState<string | undefined>();
+  const owned = useEntitlements();
+  const may = (id: FeatureId) => unlocked(id, owned);
+  const shownScoring = allowedScoring(scoring, may);
+  const [match, setMatch] = useState<{ house: House; scoring: Scoring; tally: Record<string, number>; rounds: number; out: string[] } | null>(null);
+  const [result, setResult] = useState<string[] | null>(null);
+  useCrewButton(r || result ? null : 'crew');
+  const changeHouse = (h: House) => {
+    setHouse(h);
+    save('maexchen-house', h);
+  };
+  const changeScoring = (s: Scoring) => {
+    setScoring(s);
+    save('maexchen-scoring', s);
+  };
+  // Who still plays (lives: the ones out sit the rest out).
+  const active = match ? players.filter((p) => !match.out.includes(p.id)) : players;
+
+  const start = () => {
+    setMatch({ house: allowedHouse(house, may), scoring: allowedScoring(scoring, may), tally: {}, rounds: 0, out: [] });
+    setResult(null);
+    setR(newRound(Math.max(0, players.findIndex((p) => p.id === starterId))));
+  };
+
+  /** A round is over: count it (points, lives, tournament), then the next one or the end. */
+  const roundOver = (loserSeat: number, cost: number) => {
+    if (!match) return;
+    const loser = active[loserSeat];
+    const tally = loss(match.tally, loser.id, cost, match.scoring);
+    const rounds = match.rounds + 1;
+    const st = standing(tally, players.map((p) => p.id), match.scoring, rounds);
+    const next = { ...match, tally, rounds, out: st.out };
+    setMatch(next);
+    if (st.over) {
+      setR(null);
+      setResult(st.winners);
+      return;
+    }
+    const still = players.filter((p) => !st.out.includes(p.id));
+    // The loser starts the next round (if still in; else the next one still in).
+    const from = players.findIndex((p) => p.id === loser.id);
+    const starter = still.includes(loser) ? loser : players.slice(from + 1).concat(players.slice(0, from)).find((p) => still.includes(p))!;
+    setR(newRound(still.indexOf(starter)));
+  };
+
+  if (result && match) {
+    const unit = (n: number) => (match.scoring.kind === 'lives' ? t('{n} lives lost', { n }) : t('{n} penalty points', { n }));
+    return (
+      <div className="bd">
+        <div className="bd-head center">
+          <span className="kicker">{match.scoring.kind === 'tournament' ? t('Tournament over') : t('Game over')}</span>
+          <h2 className="bd-title big">{result.length === 1 ? t('{name} wins', { name: players.find((p) => p.id === result[0])!.name }) : t('A tie')}</h2>
+        </div>
+        <section className="panel">
+          <div className="ftd-tally">
+            {[...players]
+              .sort((a, b) => (match.tally[a.id] ?? 0) - (match.tally[b.id] ?? 0))
+              .map((p) => (
+                <div key={p.id} className="ftd-tally-row">
+                  <span className="bd-avatar xs" style={{ background: p.color }}>
+                    <Avatar name={p.name} color={p.color} photo={p.photo} />
+                  </span>
+                  <span className="ftd-tally-name">{p.name}</span>
+                  <span className="ftd-tally-num">{result.includes(p.id) ? <Glyph name="trophy" /> : unit(match.tally[p.id] ?? 0)}</span>
+                </div>
+              ))}
+          </div>
+        </section>
+        <div className="sticky-action stack">
+          <BigButton onClick={start}>{t('Play again')}</BigButton>
+          <BigButton variant="glass" onClick={() => setResult(null)}>
+            {t('Change the rules')}
+          </BigButton>
+        </div>
+      </div>
+    );
+  }
 
   if (!r) {
     return (
@@ -46,8 +136,80 @@ export default function Maexchen({ players }: GameProps) {
         <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
           {t('Random pick')}
         </button>
+
+        <section className="section">
+          <h3 className="section-title">{t('House rules')}</h3>
+          {may('maexchen.house-rules') ? (
+            <>
+              <div className="panel nf-opts no-rounds">
+                <Pills label={t('Shake once more, blind')} options={[true, false]} value={house.blindShake} names={{ true: t('Allowed'), false: t('Not allowed') }} onPick={(blindShake) => changeHouse({ ...house, blindShake })} />
+                <Pills label={t('The same value again')} options={[false, true]} value={house.equalAllowed} names={{ false: t('Has to be higher'), true: t('Allowed') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
+                <Pills label={t('A lost Mäxchen')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
+              </div>
+              <PresetShelf
+                feature="maexchen.house-rules"
+                spec={HOUSE_SPEC}
+                picked={houseSet}
+                title={t('House rules')}
+                onPick={(p) => {
+                  changeHouse(p.data);
+                  setHouseSet(p.id);
+                }}
+                onEdit={(p) => {
+                  if (p) {
+                    changeHouse(p.data);
+                    setHouseSet(p.id);
+                    return;
+                  }
+                  const id = `house-${Date.now().toString(36)}`;
+                  if (savePreset({ v: 1, id, game: 'maexchen', kind: 'house', name: t('Our house rules'), data: house, updatedAt: Date.now() })) setHouseSet(id);
+                }}
+              />
+            </>
+          ) : (
+            <Locked feature="maexchen.house-rules" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Blind shake, equal values, what a Mäxchen costs')}</span>
+            </Locked>
+          )}
+        </section>
+
+        <section className="section">
+          <h3 className="section-title">{t('Playing for')}</h3>
+          <div className="seg mx-scoring" role="radiogroup" aria-label={t('Playing for')}>
+            <button type="button" role="radio" aria-checked={shownScoring.kind === 'sips'} className={`seg-btn${shownScoring.kind === 'sips' ? ' active' : ''}`} onClick={() => changeScoring({ kind: 'sips' })}>
+              <span className="seg-main">{t('Classic')}</span>
+            </button>
+            {(['points', 'lives', 'tournament'] as const).map((kind) => {
+              const feature = kind === 'tournament' ? 'maexchen.tournament' : 'maexchen.scoring';
+              const name = { points: t('Points'), lives: t('Lives'), tournament: t('Tournament') }[kind];
+              const pickIt = () => changeScoring(kind === 'points' ? { kind, limit: 10 } : kind === 'lives' ? { kind, lives: 3 } : { kind, rounds: 10 });
+              return may(feature) ? (
+                <button key={kind} type="button" role="radio" aria-checked={shownScoring.kind === kind} className={`seg-btn${shownScoring.kind === kind ? ' active' : ''}`} onClick={pickIt}>
+                  <span className="seg-main">{name}</span>
+                </button>
+              ) : (
+                <Locked key={kind} feature={feature} locked className="seg-btn" label={name}>
+                  <span className="seg-main">{name}</span>
+                </Locked>
+              );
+            })}
+          </div>
+          {shownScoring.kind === 'points' && <Stepper label={t('Out at')} value={shownScoring.limit} min={LIMITS.points.min} max={LIMITS.points.max} name={(n) => t('{n} penalty points', { n })} onChange={(limit) => changeScoring({ kind: 'points', limit })} />}
+          {shownScoring.kind === 'lives' && <Stepper label={t('Lives')} value={shownScoring.lives} min={LIMITS.lives.min} max={LIMITS.lives.max} name={String} onChange={(lives) => changeScoring({ kind: 'lives', lives })} />}
+          {shownScoring.kind === 'tournament' && <Stepper label={t('Rounds')} value={shownScoring.rounds} min={LIMITS.rounds.min} max={LIMITS.rounds.max} name={String} onChange={(rounds) => changeScoring({ kind: 'tournament', rounds })} />}
+          <p className="nf-opt-note on">
+            {shownScoring.kind === 'sips'
+              ? t('Who loses a round drinks, as always.')
+              : shownScoring.kind === 'points'
+                ? t('A lost round is a penalty point (a Mäxchen counts as set above). Who reaches the limit ends the game: the fewest points win.')
+                : shownScoring.kind === 'lives'
+                  ? t('A lost round costs a life. Out of lives, out of the game: the last one in wins.')
+                  : t('Penalty points over a set number of rounds: the fewest win.')}
+          </p>
+        </section>
+
         <div className="sticky-action">
-          <BigButton size="xl" onClick={() => setR(newRound(Math.max(0, players.findIndex((p) => p.id === starterId))))}>
+          <BigButton size="xl" onClick={start}>
             {t('Let’s go')}
           </BigButton>
         </div>
@@ -55,7 +217,36 @@ export default function Maexchen({ players }: GameProps) {
     );
   }
 
-  return <MaexchenTable r={r} setR={setR} players={players} known={known} />;
+  return (
+    <>
+      {match && match.scoring.kind !== 'sips' && (
+        <p className="mx-tally" aria-live="polite">
+          {match.scoring.kind === 'tournament' && <span>{t('Round {n} of {of}', { n: match.rounds + 1, of: match.scoring.rounds })} · </span>}
+          {players.map((p, i) => (
+            <span key={p.id} className={match.out.includes(p.id) ? 'out' : ''}>
+              {i ? ' · ' : ''}
+              {p.name} {match.scoring.kind === 'lives' ? `♥${Math.max(0, (match.scoring as { lives: number }).lives - (match.tally[p.id] ?? 0))}` : match.tally[p.id] ?? 0}
+            </span>
+          ))}
+        </p>
+      )}
+      <MaexchenTable r={r} setR={setR} players={active} known={known} house={match?.house ?? DEFAULT_HOUSE} onRoundOver={match && match.scoring.kind !== 'sips' ? roundOver : undefined} />
+    </>
+  );
+}
+
+/** One house-rule choice: its name, then its choices as pills. */
+function Pills<T extends string | number | boolean>({ label, options, value, names, onPick }: { label: string; options: T[]; value: T; names: Record<string, string>; onPick: (v: T) => void }) {
+  return (
+    <div className="nf-opt pt-setting" role="radiogroup" aria-label={label}>
+      <span className="nf-opt-label">{label}</span>
+      {options.map((o) => (
+        <button key={String(o)} type="button" role="radio" aria-checked={value === o} className={`nf-pill${value === o ? ' on' : ''}`} onClick={() => onPick(o)}>
+          {names[String(o)]}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function MaexchenTable({
@@ -63,11 +254,16 @@ function MaexchenTable({
   setR,
   players,
   known,
+  house,
+  onRoundOver,
 }: {
   r: Round;
   setR: (r: Round) => void;
   players: GameProps['players'];
   known: boolean;
+  house: House;
+  /** Points, lives, tournament: the round is counted there (else a new round starts right here). */
+  onRoundOver?: (loserSeat: number, cost: number) => void;
 }) {
   const n = players.length;
   const [shaking, setShaking] = useState(false);
@@ -100,7 +296,7 @@ function MaexchenTable({
     sfx.roll();
     timer.current = window.setTimeout(() => {
       setShaking(false);
-      setR(shake(base));
+      setR(shake(base, Math.random, house));
       sfx.pop();
     }, SHAKE_MS);
   };
@@ -117,7 +313,7 @@ function MaexchenTable({
   };
   const lookUp = () => setLifted(false);
 
-  const allowed = allowedAfter(claim?.value ?? null);
+  const allowed = allowedAfter(claim?.value ?? null, house);
   // What is really under the cup, as far as the player knows (nothing after a blind shake).
   const realValue = r.peeked && !r.blind ? valueOf(r.dice) : null;
 
@@ -127,7 +323,7 @@ function MaexchenTable({
     setLifted(false);
     sfx.pop();
     buzz();
-    setR(announce(r, choice));
+    setR(announce(r, choice, house));
     setChoice(null);
   };
 
@@ -140,7 +336,7 @@ function MaexchenTable({
   };
 
   const doReveal = () => {
-    const out = reveal(r, n);
+    const out = reveal(r, n, house);
     setR(out);
     // The cup flies off first, then the verdict lands like a stamp.
     timer.current = window.setTimeout(() => {
@@ -164,7 +360,9 @@ function MaexchenTable({
           : lifted
             ? null
             : r.peeked
-              ? t('Announce, or shake once more blind')
+              ? house.blindShake
+                ? t('Announce, or shake once more blind')
+                : t('Announce something')
               : t('Hold the cup to look under it')
         : null;
 
@@ -274,9 +472,11 @@ function MaexchenTable({
             <BigButton onClick={() => setPicking(true)}>
               {t('Announce…')}
             </BigButton>
-            <BigButton variant="light" onClick={() => doShake()} disabled={!r.peeked || r.blind || shaking}>
-              {r.blind ? t('Shaken blind') : t('Shake once more, blind')}
-            </BigButton>
+            {house.blindShake && (
+              <BigButton variant="light" onClick={() => doShake()} disabled={!r.peeked || r.blind || shaking}>
+                {r.blind ? t('Shaken blind') : t('Shake once more, blind')}
+              </BigButton>
+            )}
           </>
         )}
         {r.phase === 'pass' && claim && (
@@ -294,8 +494,8 @@ function MaexchenTable({
         {r.phase === 'reveal' && r.verdict && (
           <>
             <span className="mx-slot" />
-            <BigButton onClick={() => setR(newRound(r.verdict!.loser))}>
-              {t('New round: {name} starts', { name: players[r.verdict.loser].name })}
+            <BigButton onClick={() => (onRoundOver ? onRoundOver(r.verdict!.loser, r.verdict!.sips) : setR(newRound(r.verdict!.loser)))}>
+              {onRoundOver ? t('Count it and go on') : t('New round: {name} starts', { name: players[r.verdict.loser].name })}
             </BigButton>
           </>
         )}

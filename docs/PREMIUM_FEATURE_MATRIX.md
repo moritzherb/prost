@@ -33,9 +33,9 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | 3 | Kings Cup | Rules editor (13 values); deck builder; reveal animations | Classic deck | – | todo |
 | 4 | Klatschen | Deck editor: toggle, frequency, custom cards (title/description/icon); save/rename/delete; share | 60-card deck | custom standing rules | todo |
 | 5 | Fuck the Dealer | Rules editor; presets save/edit/share; card order; fails before dealer change; Reverse Dealer; Survival; correct-guess rewards; custom right/wrong rules; non-alcohol scoring | Classic | – | todo |
-| 6 | 5000 | Custom Target; Custom Entry; Custom Penalties; rule sets save/edit/delete/share; Team Mode (target fixed at 5,000) | Classic | Custom Scoring | todo |
-| 7 | Mäxchen | House rules; points/lives/penalty scoring; Tournament | Classic | – | todo |
-| 8 | Schweinerei | Risk Mode; Tournament; alternative characters/environments (same physics); custom challenges; presets | Classic | – | todo |
+| 6 | 5000 | Custom Target (1,000–20,000); Custom Entry (0–1,000); Custom Penalties (0–1,000); rule sets save/rename/edit/delete/share/load; Team Mode (2+ teams, shared score, turns alternate, target fixed 5,000); dice designs; tables | Classic | Custom Scoring (stays absent) | **done** (Phase 3 batch 4): `five-thousand/premium.ts`, logic `rules`/`side` (old shared games play on); tests `premium.test.ts` |
+| 7 | Mäxchen | House rules (blind shake, equal values, Mäxchen cost 2 or 1) saved as presets; points / lives scoring; Tournament (set rounds, fewest points); dice designs; tables | Classic | – | **done** (Phase 3 batch 4): `maexchen/premium.ts`; tests `premium.test.ts` |
+| 8 | Schweinerei | Risk Mode (points only); Tournament (best of 3/5/7); throw characters (cows, ducks, frogs; same shape and odds); tables; custom challenges (own bonus throws, points to win) as presets | Classic | – | **done** (Phase 3 batch 4): `schweinerei/premium.ts`, `RulesEditor.tsx`; end-of-game sips capped at 10 at any target; tests `premium.test.ts` |
 | 9 | Speed | Hand limit/start cards; Best of 3/5; Sudden Death; Team Relay; match builder presets | Classic duel | – | todo |
 | 10 | Palace | Special-card editor (2, 3, 7, 10); Classic/Chaos/Hardcore sets; Tournament; presets | Classic | Custom Starting Setup | todo |
 | 11 | President | Exchange count/off; Classic/Chaos/Reverse; Tournament; presets | Classic | Custom Ranking System | todo |

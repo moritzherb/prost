@@ -578,3 +578,124 @@ html[data-card-back='night'],
 .pt-setting .nf-pill {
   min-width: 0;
 }
+
+/* ---------- Tables (5000, Mäxchen, Schweinerei) ----------
+ * A picked table replaces the games' own surface (html[data-table], set by cosmetics.ts), and
+ * shows on its little swatch in the gallery. Dice and pigs on it are unchanged.
+ */
+
+html[data-table='felt'] .mx-table,
+html[data-table='felt'] .fk-table,
+.cos-table-felt {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(255, 255, 255, 0.08), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #1f7a46, #155c34);
+}
+
+html[data-table='velvet'] .mx-table,
+html[data-table='velvet'] .fk-table,
+.cos-table-velvet {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, rgba(255, 200, 210, 0.12), transparent 70%),
+    linear-gradient(180deg, #8e1631, #5c0b1f);
+}
+
+html[data-table='bar'] .mx-table,
+html[data-table='bar'] .fk-table,
+.cos-table-bar {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 55%, rgba(255, 220, 160, 0.16), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 20%),
+    linear-gradient(180deg, #3e2414, #24140a);
+}
+
+html[data-table='midnight-table'] .mx-table,
+html[data-table='midnight-table'] .fk-table,
+.cos-table-midnight-table {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, rgba(140, 170, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, #1b2a5a, #0b1230);
+}
+
+.cos-table {
+  display: block;
+  width: 72px;
+  height: 46px;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 12px rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* "Each game's own": the wood of the Mäxchen table. */
+.cos-table-own {
+  background: linear-gradient(180deg, #a06c40, #7d4f2c 70%, #6c4325);
+}
+
+/* A throw character: its rubber body, a darker snout, spots for the cow. */
+.cos-throw {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 40px;
+  border-radius: 50% 46% 48% 50%;
+  background:
+    radial-gradient(circle at 28% 40%, var(--spots) 0 6px, transparent 7px),
+    radial-gradient(circle at 62% 64%, var(--spots) 0 5px, transparent 6px),
+    radial-gradient(circle at 40% 34%, var(--b0), var(--b2));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.cos-throw::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: 12px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--limb);
+}
+
+.cos-tile.premium-locked > .premium-muted > .cos-table,
+.cos-tile.premium-locked > .premium-muted > .cos-throw {
+  opacity: 1;
+  filter: none;
+}
+
+/* Mäxchen: the points or lives so far, above the table. */
+.mx-tally {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mx-tally .out {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+/* Schweinerei challenge editor: one panel per bonus throw. */
+.sw-bonus-edit {
+  display: grid;
+  gap: 8px;
+}
+
+/* A setting with long choices: its name on a line of its own, the choices below. */
+.pt-setting > .nf-opt-label {
+  flex-basis: 100%;
+}
+
+/* Mäxchen: what a game is played for, two by two. */
+.seg.mx-scoring {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* On a dark Premium table the cup's hint is light (it is dark on the games' own surface). */
+html[data-table] .fk-cup-hint {
+  color: rgba(255, 255, 255, 0.85);
+}

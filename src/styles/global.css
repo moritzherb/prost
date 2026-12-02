@@ -5050,19 +5050,19 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .mx-die-side {
-  fill: #d9d3c4;
+  fill: var(--die-side, #d9d3c4);
 }
 
 .mx-die-face {
-  fill: #fffdf7;
+  fill: var(--die-face, #fffdf7);
 }
 
 .mx-pip {
-  fill: #1d1b17;
+  fill: var(--die-pip, #1d1b17);
 }
 
 .mx-pip.one {
-  fill: #c3352b;
+  fill: var(--die-pip-one, #c3352b);
 }
 
 /* The leather cup, mouth down on the mat. Held: it lifts and tips, so you can peek. */
@@ -7051,8 +7051,8 @@ html[data-look='pop'] .sheet-dim {
   display: grid;
   place-items: center;
   border-radius: 22%;
-  background: linear-gradient(145deg, #fff 55%, #e9e6dd);
-  color: var(--card-black);
+  background: var(--die-face, linear-gradient(145deg, #fff 55%, #e9e6dd));
+  color: var(--die-ink, var(--card-black));
   box-shadow:
     inset 0 calc(-0.6 * var(--qw)) 0 rgba(0, 0, 0, 0.12),
     0 calc(0.8 * var(--qw)) calc(1.6 * var(--qw)) rgba(0, 0, 0, 0.35);
@@ -7068,7 +7068,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .fk-die.red {
-  color: var(--card-red);
+  color: var(--die-ink-red, var(--card-red));
 }
 
 .fk-die.picked {

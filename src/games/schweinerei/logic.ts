@@ -108,12 +108,29 @@ export interface Game {
   bonusNow: boolean;
   /** The last throw was a Faule Sau on the turn's first throw: no points, but throw again. */
   freeThrow?: boolean;
+  /** Premium rules (premium.ts); absent: the classic game. */
+  rules?: Rules;
 }
 
-const newBonus = (rand: () => number = Math.random) => ({ target: Math.floor(rand() * BONUSES.length), count: 0, won: false });
+/** What Premium can change: the points to win, risk mode, the game's own bonus throws. */
+export interface Rules {
+  target?: number;
+  /** Scoring throws count double; a Faule Sau also costs 10 points from the pen. */
+  risk?: boolean;
+  bonuses?: Bonus[];
+}
 
-export function newGame(players: number, starter: number, rand: () => number = Math.random): Game {
-  return { scores: Array(players).fill(0), turn: starter, turnPts: 0, last: null, ended: false, winner: null, bonus: newBonus(rand), bonusNow: false };
+const bonusesOf = (g: Pick<Game, 'rules'>) => (g.rules?.bonuses?.length ? g.rules.bonuses : BONUSES);
+/** This turn's bonus throw target. */
+export const bonusOf = (g: Game) => bonusesOf(g)[g.bonus.target] ?? bonusesOf(g)[0];
+export const targetOf = (g: Pick<Game, 'rules'>) => g.rules?.target ?? TARGET;
+/** Risk mode: what a Faule Sau costs from the pen. */
+export const RISK_COST = 10;
+
+const newBonus = (rand: () => number = Math.random, list: Bonus[] = BONUSES) => ({ target: Math.floor(rand() * list.length), count: 0, won: false });
+
+export function newGame(players: number, starter: number, rand: () => number = Math.random, rules?: Rules): Game {
+  return { ...(rules ? { rules } : {}), scores: Array(players).fill(0), turn: starter, turnPts: 0, last: null, ended: false, winner: null, bonus: newBonus(rand, bonusesOf({ rules })), bonusNow: false };
 }
 
 /** Throw the pigs. */
@@ -121,13 +138,13 @@ export function play(g: Game, t: Throw): Game {
   if (g.ended || g.winner != null) return g;
   if (t.kind === 'score') {
     // Towards the bonus: every pig in one of its poses counts.
-    const b = BONUSES[g.bonus.target];
+    const b = bonusOf(g);
     const count = g.bonus.count + t.pigs.filter((p) => b.poses.includes(p)).length;
     const bonusNow = !g.bonus.won && count >= b.count;
-    const turnPts = g.turnPts + t.points + (bonusNow ? b.points : 0);
+    const turnPts = g.turnPts + t.points * (g.rules?.risk ? 2 : 1) + (bonusNow ? b.points : 0);
     const bonus = { ...g.bonus, count, won: g.bonus.won || bonusNow };
     // Reaching 100 wins right away.
-    if (g.scores[g.turn] + turnPts >= TARGET) {
+    if (g.scores[g.turn] + turnPts >= targetOf(g)) {
       const scores = g.scores.map((s, i) => (i === g.turn ? s + turnPts : s));
       return { ...g, scores, turnPts: 0, last: t, winner: g.turn, bonus, bonusNow, freeThrow: false };
     }
@@ -136,7 +153,9 @@ export function play(g: Game, t: Throw): Game {
   if (t.kind === 'pig-out') {
     // On the turn's first throw there's nothing to lose yet: no points, throw again.
     if (!g.last) return { ...g, last: t, bonusNow: false, freeThrow: true };
-    return { ...g, turnPts: 0, last: t, ended: true, bonusNow: false, freeThrow: false };
+    // Risk mode: a Faule Sau also costs from the pen (never below 0).
+    const scores = g.rules?.risk ? g.scores.map((s, i) => (i === g.turn ? Math.max(0, s - RISK_COST) : s)) : g.scores;
+    return { ...g, scores, turnPts: 0, last: t, ended: true, bonusNow: false, freeThrow: false };
   }
   // Sauhaufen or Schweinerei: everything this player had is gone.
   const scores = g.scores.map((s, i) => (i === g.turn ? 0 : s));
@@ -147,16 +166,16 @@ export function play(g: Game, t: Throw): Game {
 export function bank(g: Game, rand: () => number = Math.random): Game {
   if (g.ended || g.winner != null || g.turnPts === 0) return g;
   const scores = g.scores.map((s, i) => (i === g.turn ? s + g.turnPts : s));
-  return { ...g, scores, turnPts: 0, last: null, turn: (g.turn + 1) % g.scores.length, bonus: newBonus(rand), bonusNow: false, freeThrow: false };
+  return { ...g, scores, turnPts: 0, last: null, turn: (g.turn + 1) % g.scores.length, bonus: newBonus(rand, bonusesOf(g)), bonusNow: false, freeThrow: false };
 }
 
 /** After a turn that went wrong: the next player. */
 export function nextPlayer(g: Game, rand: () => number = Math.random): Game {
   if (!g.ended) return g;
-  return { ...g, turnPts: 0, last: null, ended: false, turn: (g.turn + 1) % g.scores.length, bonus: newBonus(rand), bonusNow: false, freeThrow: false };
+  return { ...g, turnPts: 0, last: null, ended: false, turn: (g.turn + 1) % g.scores.length, bonus: newBonus(rand, bonusesOf(g)), bonusNow: false, freeThrow: false };
 }
 
-/** At the end: everyone else drinks a sip for every 10 points they're short (at least 1). */
-export const loserSips = (score: number) => Math.max(1, Math.ceil((TARGET - score) / 10));
+/** At the end: everyone else drinks a sip for every tenth of the target they're short (at least 1, at most 10: a higher target never means more). */
+export const loserSips = (score: number, target = TARGET) => Math.min(10, Math.max(1, Math.ceil(((target - score) * 10) / target)));
 
 export const randomStarter = (players: number) => randomInt(0, players - 1);

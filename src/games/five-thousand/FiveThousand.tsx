@@ -12,20 +12,31 @@ import type { GameProps } from '../types';
 import Finished from '../../components/Finished';
 import {
   canStop,
-  ENTRY,
   gainFor,
   newGame,
   nextTurn,
   roll,
   scoringDice,
   setAside,
-  TARGET,
   tooMuch,
+  rulesOf,
+  sideOf,
   type Face,
   type Game,
+  type Rules,
 } from './logic';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
+import Stepper from '../../components/Stepper';
+import { load, save } from '../../lib/storage';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import PresetShelf from '../../premium/PresetShelf';
+import { Locked } from '../../premium/PremiumLock';
+import { listPresets, savePreset } from '../../premium/presets';
+import { useEntitlements } from '../../premium/store';
+import { allowedRules, cleanRules, DEFAULT_RULES, LIMITS, TEAM_TARGET, teamSeats } from './premium';
+
+const RULES_SPEC = { game: 'five-thousand', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanRules(raw) : null) };
 
 /** Letters on the dice; German poker dice say B (Bube) and D (Dame). */
 const FACE_LABEL: Record<Face, string> = { 9: '9', 10: '10', 11: tx('J'), 12: tx('Q'), 13: tx('K'), 14: tx('A') };
@@ -41,6 +52,22 @@ export default function FiveThousand({ players, exit }: GameProps) {
   // Who plays this game: the crew as it started (someone added mid-way joins the next one).
   const [roster, setRoster] = useState(players);
   const [picked, setPicked] = useState<number[]>([]);
+  // Premium: the rules played to, and team mode (kept for next time; checked again at the start).
+  const [rules, setRules] = useState<Rules>(() => cleanRules(load<unknown>('five-thousand-rules', DEFAULT_RULES)));
+  const [teams, setTeams] = useState(() => load<number>('five-thousand-teams', 0));
+  const [ruleSet, setRuleSet] = useState<string | undefined>();
+  const owned = useEntitlements();
+  const may = (id: FeatureId) => unlocked(id, owned);
+  const maxTeams = Math.floor(players.length / 2);
+  const teamCount = may('five-thousand.teams') && teams >= 2 ? Math.min(teams, maxTeams) : 0;
+  const [, bump] = useState(0);
+  const changeRules = (r: Rules) => {
+    setRules(r);
+    save('five-thousand-rules', r);
+  };
+  // The picked rule set, if the numbers now differ from it: they can be saved into it.
+  const pickedSet = ruleSet ? listPresets('five-thousand', 'rules').find((p) => p.id === ruleSet) : undefined;
+  const changed = !!pickedSet && JSON.stringify(cleanRules(pickedSet.data)) !== JSON.stringify(rules);
   usePlaying(!!g);
   useCrewButton(g ? null : 'crew');
 
@@ -69,12 +96,89 @@ export default function FiveThousand({ players, exit }: GameProps) {
         <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
           {t('Random pick')}
         </button>
+
+        <section className="section">
+          <h3 className="section-title">{t('Rules')}</h3>
+          {may('five-thousand.rules') ? (
+            <>
+              <div className="panel nf-opts no-rounds">
+                <Stepper label={t('Target')} value={teamCount ? TEAM_TARGET : rules.target} min={LIMITS.target.min} max={teamCount ? TEAM_TARGET : LIMITS.target.max} step={LIMITS.target.step} name={fmt} onChange={(target) => !teamCount && changeRules({ ...rules, target })} />
+                <Stepper label={t('To get in')} value={rules.entry} min={LIMITS.entry.min} max={LIMITS.entry.max} step={LIMITS.entry.step} name={fmt} onChange={(entry) => changeRules({ ...rules, entry })} />
+                <Stepper label={t('Penalty')} value={rules.penalty} min={LIMITS.penalty.min} max={LIMITS.penalty.max} step={LIMITS.penalty.step} name={fmt} onChange={(penalty) => changeRules({ ...rules, penalty })} />
+                {teamCount > 0 && <p className="nf-opt-note on">{t('Teams always play to 5,000.')}</p>}
+              </div>
+              {changed && pickedSet && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={() => {
+                    savePreset({ ...pickedSet, data: rules });
+                    bump((n) => n + 1);
+                  }}
+                >
+                  {t('Save changes to “{name}”', { name: pickedSet.name })}
+                </button>
+              )}
+              <h3 className="section-title">{t('Your rule sets')}</h3>
+              <PresetShelf
+                feature="five-thousand.rules"
+                spec={RULES_SPEC}
+                picked={ruleSet}
+                title={t('Rule sets')}
+                onPick={(p) => {
+                  changeRules(p.data);
+                  setRuleSet(p.id);
+                }}
+                onEdit={(p) => {
+                  // A rule set is edited right here: pick it, change the numbers, save it again.
+                  if (p) {
+                    changeRules(p.data);
+                    setRuleSet(p.id);
+                  } else {
+                    const id = `rules-${Date.now().toString(36)}`;
+                    if (savePreset({ v: 1, id, game: 'five-thousand', kind: 'rules', name: t('{target} · in at {entry}', { target: fmt(rules.target), entry: fmt(rules.entry) }), data: rules, updatedAt: Date.now() })) setRuleSet(id);
+                  }
+                  bump((n) => n + 1);
+                }}
+              />
+            </>
+          ) : (
+            <Locked feature="five-thousand.rules" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Target, entry and penalty')}</span>
+            </Locked>
+          )}
+        </section>
+
+        <section className="section">
+          <h3 className="section-title">{t('Teams')}</h3>
+          {may('five-thousand.teams') ? (
+            maxTeams >= 2 ? (
+              <div className="panel nf-opts no-rounds">
+                {/* 1 stands for off: one step up is 2 teams. */}
+                <Stepper label={t('Teams')} value={teamCount || 1} min={1} max={maxTeams} step={1} name={(n) => (n < 2 ? t('Off') : String(n))} onChange={(n) => (setTeams(n < 2 ? 0 : n), save('five-thousand-teams', n < 2 ? 0 : n))} />
+                {teamCount > 0 && (
+                  <p className="nf-opt-note on">
+                    {Array.from({ length: teamCount }, (_, k) => players.filter((_, i) => i % teamCount === k).map((p) => p.name).join(' & ')).join(' · ')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="nf-opt-note on">{t('Team mode needs at least 4 players.')}</p>
+            )
+          ) : (
+            <Locked feature="five-thousand.teams" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Team mode')}</span>
+            </Locked>
+          )}
+        </section>
         <div className="sticky-action">
           <BigButton
             size="xl"
             onClick={() => {
               setRoster(players);
-              setG(newGame(players.length, Math.max(0, players.findIndex((p) => p.id === starterId))));
+              // Premium rules and teams only with Premium (checked again here, not only in the buttons).
+              const seats = teamCount ? teamSeats(players.length, teamCount) : null;
+              setG(newGame(players.length, Math.max(0, players.findIndex((p) => p.id === starterId)), { rules: allowedRules(rules, may), ...(seats ? { teams: seats } : {}) }));
             }}
           >
             {t('Let’s go')}
@@ -148,10 +252,14 @@ export function FiveThousandTable({
   }, [won]);
 
   const me = players[g.current];
+  // Who won: the player, or in team mode the whole team.
+  const winner = g.side ? players.filter((_, i) => sideOf(g, i) === sideOf(g, g.current)).map((p) => p.name).join(' & ') : me.name;
   // How the turn ended (not a win: that has the big 5000).
   const ended = g.phase === 'over' && !won ? g.end : null;
-  const score = g.scores[g.current];
-  const opened = g.opened[g.current];
+  // In team mode the score is the team's (and so is being in).
+  const score = g.scores[sideOf(g, g.current)];
+  const opened = g.opened[sideOf(g, g.current)];
+  const target = rulesOf(g).target;
   const turn = g.turn;
 
   /* ---------- Someone hit exactly 5000: the standings ---------- */
@@ -163,7 +271,7 @@ export function FiveThousandTable({
           <span className="bd-avatar xl" style={{ background: me.color }}>
             <Avatar name={me.name} color={me.color} photo={me.photo} />
           </span>
-          <h2 className="bd-title big">{t('{name} wins', { name: me.name })}</h2>
+          <h2 className="bd-title big">{t('{name} wins', { name: winner })}</h2>
         </div>
         <Standings g={g} players={players} />
         <div className="sticky-action stack">
@@ -227,7 +335,7 @@ export function FiveThousandTable({
   const over = gain != null && tooMuch(g, gain);
   const total = turn.points + (gain ?? 0);
   const left = turn.roll.length - picked.length;
-  const exact = gain != null && score + total === TARGET;
+  const exact = gain != null && score + total === target;
   const allGain = gainFor(
     g,
     turn.roll.map((_, j) => j).filter((j) => pickable(j)),
@@ -245,7 +353,7 @@ export function FiveThousandTable({
           <span className="bd-player-text">
             <span className="bd-player-name">{me.name}</span>
             <span className="bd-player-sub">
-              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(TARGET - score) }) : t('Not in yet · needs 500')}
+              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(target - score) }) : t('Not in yet · needs {n}', { n: fmt(rulesOf(g).entry) })}
             </span>
           </span>
         </div>
@@ -272,7 +380,7 @@ export function FiveThousandTable({
             ? {
                 // Below 500 and not in yet: nothing to bank, the button says how far it is.
                 text: canStop(g, total) || gain == null ? t('Bank') : t('From 500'),
-                amount: canStop(g, total) || gain == null ? fmt(total) : t('{n} to go', { n: fmt(ENTRY - total) }),
+                amount: canStop(g, total) || gain == null ? fmt(total) : t('{n} to go', { n: fmt(rulesOf(g).entry - total) }),
                 disabled: gain == null || over || !canStop(g, total),
                 onClick: () => {
                   setPicked([]);
@@ -348,7 +456,7 @@ export function FiveThousandTable({
           <div className="fk-burst" aria-live="polite">
             <span className="kicker">{t('Exactly 5000')}</span>
             <span className="fk-burst-num">5000</span>
-            <span className="fk-burst-name">{t('{name} wins', { name: me.name })}</span>
+            <span className="fk-burst-name">{t('{name} wins', { name: winner })}</span>
           </div>
           <div className="sticky-action">
             <BigButton size="xl" onClick={() => setPodium(true)}>
@@ -379,7 +487,7 @@ export function FiveThousandTable({
 /** How a turn ended, stamped onto the table (after the points have flown into the bank). */
 function TurnStamp({ g, name }: { g: Game; name: string }) {
   const end = g.end!;
-  const score = fmt(g.scores[g.current]);
+  const score = fmt(g.scores[sideOf(g, g.current)]);
   if (end.kind === 'banked') {
     return (
       <span className="fk-stamp correct">
@@ -424,16 +532,16 @@ function Scoreboard({ g, players }: { g: Game; players: GameProps['players'] }) 
   return (
     <div className="fk-board" ref={board}>
       {players.map((p, i) => (
-        <div key={p.id} ref={i === g.current ? current : undefined} className={`fk-chip${i === g.current ? ' on' : ''}${g.opened[i] ? '' : ' out'}`}>
+        <div key={p.id} ref={i === g.current ? current : undefined} className={`fk-chip${i === g.current ? ' on' : ''}${g.opened[sideOf(g, i)] ? '' : ' out'}`}>
           <span className="fk-chip-top">
             <span className="bd-avatar xs" style={{ background: p.color }}>
               <Avatar name={p.name} color={p.color} photo={p.photo} />
             </span>
-            <span className="fk-chip-score">{fmt(g.scores[i])}</span>
+            <span className="fk-chip-score">{fmt(g.scores[sideOf(g, i)])}</span>
           </span>
           <span className="fk-chip-name">{p.name}</span>
           <span className="fk-chip-bar">
-            <i style={{ transform: `scaleX(${Math.min(1, g.scores[i] / TARGET)})` }} />
+            <i style={{ transform: `scaleX(${Math.min(1, g.scores[sideOf(g, i)] / rulesOf(g).target)})` }} />
           </span>
         </div>
       ))}
@@ -446,18 +554,29 @@ function Standings({ g, players }: { g: Game; players: GameProps['players'] }) {
     <section className="panel">
       <h3 className="section-title">{t('Final scores')}</h3>
       <div className="ftd-tally">
-        {players
-          .map((p, i) => ({ p, n: g.scores[i] }))
-          .sort((a, b) => b.n - a.n)
-          .map(({ p, n }) => (
-            <div key={p.id} className="ftd-tally-row">
-              <span className="bd-avatar xs" style={{ background: p.color }}>
-                <Avatar name={p.name} color={p.color} photo={p.photo} />
-              </span>
-              <span className="ftd-tally-name">{p.name}</span>
-              <span className="ftd-tally-num">{fmt(n)}</span>
-            </div>
-          ))}
+        {g.side
+          ? // Team mode: one row per team, its players' names together.
+            g.scores
+              .map((n, team) => ({ team, n, names: players.filter((_, i) => sideOf(g, i) === team).map((p) => p.name).join(' & ') }))
+              .sort((a, b) => b.n - a.n)
+              .map(({ team, n, names }) => (
+                <div key={team} className="ftd-tally-row">
+                  <span className="ftd-tally-name">{names}</span>
+                  <span className="ftd-tally-num">{fmt(n)}</span>
+                </div>
+              ))
+          : players
+              .map((p, i) => ({ p, n: g.scores[i] }))
+              .sort((a, b) => b.n - a.n)
+              .map(({ p, n }) => (
+                <div key={p.id} className="ftd-tally-row">
+                  <span className="bd-avatar xs" style={{ background: p.color }}>
+                    <Avatar name={p.name} color={p.color} photo={p.photo} />
+                  </span>
+                  <span className="ftd-tally-name">{p.name}</span>
+                  <span className="ftd-tally-num">{fmt(n)}</span>
+                </div>
+              ))}
       </div>
     </section>
   );

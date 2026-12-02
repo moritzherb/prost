@@ -465,6 +465,19 @@ const app: Record<string, string> = {
   'Neon night, Sunset and Forest worlds for every Party board. Only the look changes, never the game.': 'Neonnacht, Sonnenuntergang und Wald als Welten für jedes Party-Brett. Nur das Aussehen ändert sich, nie das Spiel.',
   'Dice, box & worlds': 'Würfel, Kasten & Welten',
   'How the dice, the Number Flip box and the Party worlds look': 'Wie die Würfel, der Number-Flip-Kasten und die Party-Welten aussehen',
+  'Tables': 'Tische',
+  'Throw characters': 'Wurffiguren',
+  'Premium tables': 'Premium-Tische',
+  'Green felt, red velvet, a wooden bar top or midnight blue under the dice and pigs. Only the look changes, never the game.': 'Grüner Filz, roter Samt, ein hölzerner Bartresen oder Mitternachtsblau unter Würfeln und Schweinen. Nur das Aussehen ändert sich, nie das Spiel.',
+  'Throw cows, ducks or frogs instead of pigs in Schweinerei: same shape, same odds, only the look changes.': 'Wirf in Schweinerei Kühe, Enten oder Frösche statt Schweinen: gleiche Form, gleiche Chancen, nur das Aussehen ändert sich.',
+  'Bar top': 'Bartresen',
+  'Cows': 'Kühe',
+  'Ducks': 'Enten',
+  'Each game’s own': 'Der des Spiels',
+  'Frogs': 'Frösche',
+  'Green felt': 'Grüner Filz',
+  'Pigs': 'Schweine',
+  'Red velvet': 'Roter Samt',
 };
 
 export default app;

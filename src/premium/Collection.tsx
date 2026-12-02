@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import Sheet from '../components/Sheet';
 import { t, tx } from '../i18n';
 import type { FeatureId } from './catalog';
-import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
+import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, THROW_LOOKS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
 
@@ -28,6 +28,19 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
     preview: (c) => {
       const w = PARTY_WORLDS[c.id] ?? { near: '#f1ebdf', far: '#d9cdf2', water: '#5aa7e6' };
       return <span className="cos-world" style={{ '--near': w.near, '--far': w.far, '--water': w.water } as CSSProperties} aria-hidden="true" />;
+    },
+  },
+  table: {
+    title: tx('Tables'),
+    feature: 'cosmetics.table',
+    preview: (c) => <span className={`cos-table cos-table-${c.id}`} aria-hidden="true" />,
+  },
+  throw: {
+    title: tx('Throw characters'),
+    feature: 'cosmetics.throw',
+    preview: (c) => {
+      const l = THROW_LOOKS[c.id];
+      return <span className={`cos-throw${l.spots ? ' spotted' : ''}`} style={{ '--b0': l.body[0], '--b2': l.body[2], '--limb': l.limb[1], '--spots': l.spots ?? 'transparent' } as CSSProperties} aria-hidden="true" />;
     },
   },
   dice: {
