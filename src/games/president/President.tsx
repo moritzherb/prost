@@ -328,7 +328,9 @@ function Table({
           onNext={() =>
             act((x) => {
               if (!x.rules) return nextRound(x);
-              // An older app in the room: the classic game from here on (no rules left in the state).
+              // An older app in the room: a tournament ends here, with its standings (counted so far);
+              // otherwise the classic game from here on (no rules left in the state).
+              if (oldPhones && x.rules.rounds) return { ...x, rules: { ...x.rules, rounds: x.round } };
               if (oldPhones) return nextRound((({ rules: _dropped, ...rest }) => rest)(x));
               return nextRound({ ...x, rules: allowedPresident(x.rules, (id) => unlocked(id, getEntitlements())) });
             })

@@ -17,7 +17,7 @@ import { Standings, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { addGame, newTour, tourOver, type Tour } from '../../premium/tournament';
-import { outdated } from '../../net/protocol';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
 import type { Member } from '../../net/protocol';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
@@ -130,7 +130,7 @@ const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements
 
 /** A new match: Premium checked now (without it, or with an older app in the room, the classic game). */
 export function startMatch(rules: TrashRules, games: number, dealer: Who, members: Pick<Member, 'caps' | 'name'>[] = []) {
-  const r = outdated(members).length ? CLASSIC_TRASH : allowedTrash(rules, may);
+  const r = outdated(members, ROOM_CAPS.trash).length ? CLASSIC_TRASH : allowedTrash(rules, may);
   const n = may('trash.tournament') ? games : 0;
   return { g: newGame(dealer, undefined, isClassic(r) ? undefined : r), tour: n ? newTour(n, 2) : null };
 }
@@ -388,6 +388,17 @@ export function TrashTable({
         </span>
       </div>
 
+      {g.rules && (
+        <p className="pl-rules center">
+          {[
+            g.rules.mode === 'speed' ? t('Speed') : g.rules.mode === 'chaos' ? t('Chaos') : null,
+            g.rules.jack === 'keep' ? t('Jacks: wild, stays put') : g.rules.jack === 'dead' ? t('Jacks: dead cards') : null,
+            g.rules.kings === 'wild' ? t('Kings wild') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
       <Board g={g} who={bottom} player={two[bottom]} hint={mine} onSlot={(i, el) => dropOnSlot(bottom, i, el)} />
 
       {over && g.winner != null && (

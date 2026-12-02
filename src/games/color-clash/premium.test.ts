@@ -42,6 +42,7 @@ describe('Color Clash custom rules', () => {
     const tiny = { ...CLASSIC_DECK, colors: ['crimson', 'jade'] as Card['color'][], numbers: 1, zero: 0, block: 0, turnaround: 0, burden: 0, spectrum: 0, overload: 0 };
     const g = newGame(6, undefined, { ...CLASSIC_CLASH, deck: tiny as typeof CLASSIC_DECK });
     expect(g.deck.length + g.discard.length + g.hands.flat().length).toBe(108);
+    expect(g.rules?.deck).toBeNull();
   });
 
   it('Chaos: a +2 answers a +4 and the other way round', () => {

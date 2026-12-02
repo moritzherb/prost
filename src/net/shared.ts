@@ -30,18 +30,18 @@ export type SetShared<S> = (next: S | ((prev: S) => S)) => void;
  * may never change or drop the rules, and while a game has custom rules only a phone that can play
  * them may move (an older app would run the classic logic on it). Without `rulesOf`, always.
  */
-export function acceptsGuest<S>(cur: S, next: S, caps: string[] | undefined, rulesOf?: (s: S) => unknown) {
+export function acceptsGuest<S>(cur: S, next: S, caps: string[] | undefined, rulesOf?: (s: S) => unknown, cap: string = RULES_CAP) {
   if (!rulesOf) return true;
   const rules = rulesOf(cur);
   if (JSON.stringify(rulesOf(next) ?? null) !== JSON.stringify(rules ?? null)) return false;
-  return rules == null || !!caps?.includes(RULES_CAP);
+  return rules == null || !!caps?.includes(cap);
 }
 
 /**
  * `key` tells this game's messages apart (and names its saved copy on the host, so a reloaded host
  * phone carries on where it was).
  */
-export function useShared<S>(key: string, initial: S, rulesOf?: (s: S) => unknown) {
+export function useShared<S>(key: string, initial: S, rulesOf?: (s: S) => unknown, cap?: string) {
   const room = useRoom();
   const isHost = room.role === 'host';
   const myId = room.myId ?? '';
@@ -92,7 +92,7 @@ export function useShared<S>(key: string, initial: S, rulesOf?: (s: S) => unknow
       acks.current.set(fromId, data.n);
       const cur = boxRef.current;
       // A state the host can't take (rules changed, or an older app in a custom game): its real one back.
-      if (!acceptsGuest(cur.s, data.s, members.find((m) => m.id === fromId)?.caps, rulesOf)) return sendTo(fromId, stateFor(fromId));
+      if (!acceptsGuest(cur.s, data.s, members.find((m) => m.id === fromId)?.caps, rulesOf, cap)) return sendTo(fromId, stateFor(fromId));
       if (data.base === cur.v) setBox({ s: data.s, v: cur.v + 1 });
       // Made from an old state: this phone gets the real one back.
       else sendTo(fromId, stateFor(fromId));

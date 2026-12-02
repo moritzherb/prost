@@ -154,7 +154,7 @@ function settle(g: Game): Game {
 
 /** The player on turn plays the top card of their pile. */
 export function play(g: Game, seat: number): Game {
-  if (g.winner != null || g.claim != null || seat !== g.turn || !g.piles[seat].length) return g;
+  if (g.winner != null || g.claim != null || (g.lives && g.out[seat]) || seat !== g.turn || !g.piles[seat].length) return g;
   const [card, ...rest] = g.piles[seat];
   const piles = g.piles.map((p, i) => (i === seat ? rest : p));
   const middle = [...g.middle, card];
@@ -178,7 +178,7 @@ export function play(g: Game, seat: number): Game {
 
 /** The one the challenge was won for takes the pile (under their own) and leads. */
 export function take(g: Game, seat: number): Game {
-  if (g.claim !== seat) return g;
+  if (g.claim !== seat || (g.lives && g.out[seat])) return g;
   return settle(collect(g, seat, { k: 'won', by: seat, n: g.middle.length }));
 }
 
@@ -221,8 +221,17 @@ function survivalMiss(g: Game, seat: number): Game {
   const lives = g.lives!.map((n, i) => (i === seat ? Math.max(0, n - 1) : n));
   if (lives[seat] > 0) return { ...g, lives, last: { k: 'wrong', by: seat, gave: 0 } };
   const out = g.out.map((o, i) => (i === seat ? true : o));
-  const next: Game = { ...g, lives, out, middle: [...g.piles[seat], ...g.middle], piles: g.piles.map((p, i) => (i === seat ? [] : p)), last: { k: 'out', by: seat } };
-  return settle(seat === g.turn && g.claim == null ? { ...next, turn: nextWithCards(next, seat) } : next);
+  let next: Game = { ...g, lives, out, middle: [...g.piles[seat], ...g.middle], piles: g.piles.map((p, i) => (i === seat ? [] : p)), last: { k: 'out', by: seat } };
+  // The last one still in wins, and takes every card: nobody is left stuck.
+  const inGame = out.flatMap((o, i) => (o ? [] : [i]));
+  if (inGame.length <= 1) {
+    const w = inGame[0] ?? seat;
+    const all = [...next.piles.flat(), ...next.middle];
+    return { ...next, piles: next.piles.map((_, i) => (i === w ? all : [])), middle: [], tries: 0, challenger: null, claim: null, turn: w, winner: w };
+  }
+  // Out is out: their challenge is off, their claim goes to nobody (the pile stays for the next slap or face card).
+  if (next.challenger === seat || next.claim === seat) next = { ...next, challenger: null, claim: null, tries: 0 };
+  return seat === next.turn || next.claim == null ? { ...next, turn: next.turn === seat ? nextWithCards(next, seat) : next.turn } : next;
 }
 
 export const cardCount = (g: Game) => g.piles.reduce((n, p) => n + p.length, 0) + g.middle.length;

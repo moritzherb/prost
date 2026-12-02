@@ -72,8 +72,8 @@ export function TourSeg({ value, feature, unit, onPick }: { value: number; featu
 }
 
 /** Custom rules picked, but a phone in the room has an older app: the game is played classic (said here). */
-export function OldPhones({ members, custom }: { members: Pick<Member, 'caps' | 'name'>[]; custom: boolean }) {
-  const old = outdated(members);
+export function OldPhones({ members, custom, cap }: { members: Pick<Member, 'caps' | 'name'>[]; custom: boolean; cap?: string }) {
+  const old = outdated(members, cap);
   if (!custom || !old.length) return null;
   return <p className="notice">{t('{names} need the newest prost! for your own rules. Until they update, this game is played with the classic rules.', { names: old.map((m) => m.name).join(', ') })}</p>;
 }

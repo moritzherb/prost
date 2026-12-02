@@ -13,15 +13,20 @@ export interface Profile {
   caps?: string[];
 }
 
-/** Plays Premium room rules (Phase 3 batch 5): an older app would play them by the classic rules. */
-export const RULES_CAP = 'rules-1';
-export const CAPS = [RULES_CAP];
+/**
+ * Plays a game's Premium room rules: an older app would play them by the classic rules. One per
+ * set of rules: a new game's rules (or new rules for a game) get a new one, so a phone from before
+ * them never counts as able to play them.
+ */
+export const RULES_CAP = 'rules-1'; // Fuck the Dealer, Palace, President, Arschloch (batch 5)
+export const ROOM_CAPS = { trash: 'rules-trash-1', 'rat-screw': 'rules-ers-1', 'color-clash': 'rules-clash-1' } as const;
+export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS)];
 
 /** Capabilities a phone says it has, as the host keeps them (short known-looking strings only). */
 export const cleanCaps = (raw: unknown) => (Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string' && /^[a-z0-9-]{1,16}$/.test(c)).slice(0, 8) : undefined);
 
 /** Members whose app can't play Premium room rules (they'd play the classic ones). */
-export const outdated = (members: Pick<Member, 'caps' | 'name'>[]) => members.filter((m) => !m.caps?.includes(RULES_CAP));
+export const outdated = (members: Pick<Member, 'caps' | 'name'>[], cap: string = RULES_CAP) => members.filter((m) => !m.caps?.includes(cap));
 
 export interface Member extends Omit<Profile, 'clientId'> {
   /** The member's clientId. */

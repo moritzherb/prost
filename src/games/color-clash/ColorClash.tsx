@@ -39,7 +39,8 @@ import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
-import { outdated } from '../../net/protocol';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
+const CAP = ROOM_CAPS['color-clash'];
 
 interface Seat {
   id: string;
@@ -75,7 +76,7 @@ const gameWith = (players: number, rules: typeof CLASSIC_CLASH) => newGame(playe
 
 /** Color Clash: every player on their own phone, their hand at the bottom. */
 export default function ColorClash() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('clash', { g: null, seats: [] }, rulesInPlay);
+  const { state, set, room, isHost, myId } = useShared<Shared>('clash', { g: null, seats: [] }, rulesInPlay, CAP);
   const [setup, setSetup] = useStored('color-clash:setup', cleanSetup);
   const may = useMay();
   const known = useApp().knows('color-clash');
@@ -126,14 +127,14 @@ export default function ColorClash() {
           ))}
         </div>
         <RulesPanel setup={setup} onChange={setSetup} />
-        <OldPhones members={room.members} custom={!isClassic(allowedClash(setup.rules, may))} />
+        <OldPhones members={room.members} cap={CAP} custom={!isClassic(allowedClash(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
             size="xl"
             disabled={seats.length < MIN_PLAYERS}
             onClick={() => {
               // Premium is checked as the game starts: without it, or with an older app in the room, the classic game.
-              const rules = outdated(room.members).length ? CLASSIC_CLASH : allowedClash(setup.rules, may);
+              const rules = outdated(room.members, CAP).length ? CLASSIC_CLASH : allowedClash(setup.rules, may);
               const games = may('color-clash.tournament') ? setup.tour : 0;
               set({ g: gameWith(seats.length, rules), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
             }}
@@ -165,7 +166,7 @@ export default function ColorClash() {
           if (!s.g || !before || !unlocked('color-clash.tournament', owned)) return { ...s, g: null, tour: undefined };
           const next = addGame(before, s.g.hands.map((_, i) => (i === s.g!.winner ? 1 : 0)));
           if (tourOver(next)) return { ...s, g: null, tour: undefined };
-          const rules = outdated(room.members).length ? CLASSIC_CLASH : allowedClash(s.g.rules ?? CLASSIC_CLASH, (id) => unlocked(id, owned));
+          const rules = outdated(room.members, CAP).length ? CLASSIC_CLASH : allowedClash(s.g.rules ?? CLASSIC_CLASH, (id) => unlocked(id, owned));
           return { ...s, g: gameWith(s.seats.length, rules), tour: next };
         })
       }

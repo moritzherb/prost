@@ -675,6 +675,9 @@ const app: Record<string, string> = {
   '{n} cards in this order, the rest after them in a fixed order. Codes like AS, 10H, QD.': '{n} Karten in dieser Reihenfolge, der Rest danach in fester Reihenfolge. Codes wie AS, 10H, QD.',
   '{n} of {of} places still open.': '{n} von {of} Plätzen noch offen.',
   '{n} s left': 'noch {n} s',
+  'Jacks: wild, stays put': 'Buben: wild, bleiben liegen',
+  'Jacks: dead cards': 'Buben: tote Karten',
+  'Kings wild': 'Könige wild',
 };
 
 export default app;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, play, slap, slapRule, type Card, type ErsRules, type Game } from './logic';
+import { newGame, play, slap, slapRule, take, type Card, type ErsRules, type Game } from './logic';
 import { allowedErs, CLASSIC_ERS, cleanErs } from './premium';
 
 const c = (value: number, suit: Card['suit'] = 'spades'): Card => ({ value, suit });
@@ -46,5 +46,25 @@ describe('Rat Screw custom rules', () => {
     expect(allowedErs(custom, () => false)).toEqual(CLASSIC_ERS);
     expect(allowedErs(custom, (id) => id === 'rat-screw.rules')).toEqual({ ...r, mode: 'classic' });
     expect(allowedErs(custom, () => true)).toEqual(custom);
+  });
+
+  it('Survival: the last one in wins and takes every card; nobody is ever stuck', () => {
+    const rules = { ...CLASSIC_ERS, mode: 'survival' as const };
+    let g = game(rules, [[c(5)], [c(6)]], { middle: [c(2), c(4)], lives: [1, 1] });
+    g = slap(g, 0);
+    expect(g.winner).toBe(1);
+    expect(g.piles[1]).toHaveLength(4);
+    expect(g.middle).toEqual([]);
+  });
+
+  it('Survival: out is out: no turn, no claim, no taking the pile', () => {
+    const rules = { ...CLASSIC_ERS, mode: 'survival' as const };
+    // Seat 1 played a King and goes out before the answer: the challenge is off.
+    let g = game(rules, [[c(5), c(6)], [c(8)], [c(9), c(3)]], { middle: [c(13)], challenger: 1, tries: 3, turn: 2, lives: [3, 1, 3] });
+    g = slap(g, 1);
+    expect(g.out[1]).toBe(true);
+    expect(g.challenger).toBeNull();
+    expect(play(g, 1)).toBe(g);
+    expect(take({ ...g, claim: 1 }, 1)).toEqual({ ...g, claim: 1 });
   });
 });

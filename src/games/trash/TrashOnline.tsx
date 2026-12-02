@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -9,8 +9,10 @@ import type { Game, Who } from './logic';
 import { nextMatch, startMatch, TrashTable } from './Trash';
 import RulesPanel, { cleanSetup } from './RulesPanel';
 import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
-import { allowedTrash, isClassic } from './premium';
+import { allowedTrash, cleanTrash, isClassic } from './premium';
 import { cleanTour, type Tour } from '../../premium/tournament';
+import { ROOM_CAPS } from '../../net/protocol';
+const CAP = ROOM_CAPS.trash;
 import Avatar from '../../components/Avatar';
 import { useCrewButton } from '../../lib/turn';
 
@@ -24,11 +26,15 @@ interface Shared {
 
 /** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
 const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
+/** Rules from another phone or storage, checked again (a damaged one can't break the game). */
+const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanTrash(g.rules) } : g);
 
 /** Trash on two phones: the same table, each player sees their own side at the bottom. */
 export default function TrashOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('tr', { g: null, seats: [] }, rulesInPlay);
+  const { state, set, room, isHost, myId } = useShared<Shared>('tr', { g: null, seats: [] }, rulesInPlay, CAP);
   const [setup, setSetup] = useStored('trash:setup', cleanSetup);
+  // Once per new state (a fresh object every render would re-run the table's effects).
+  const game = useMemo(() => state.g && checked(state.g), [state.g]);
   const may = useMay();
   const known = useApp().knows('trash');
   // Everyone in the room: a phone that's locked for a moment still plays.
@@ -95,7 +101,7 @@ export default function TrashOnline() {
           </>
         )}
         <RulesPanel setup={setup} onChange={setSetup} />
-        <OldPhones members={room.members} custom={!isClassic(allowedTrash(setup.rules, may))} />
+        <OldPhones members={room.members} cap={CAP} custom={!isClassic(allowedTrash(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
             size="xl"
@@ -115,8 +121,8 @@ export default function TrashOnline() {
   const seat = state.seats.findIndex((s) => s.id === myId);
   return (
     <TrashTable
-      g={state.g}
-      setG={(g) => set((s) => ({ ...s, g }))}
+      g={game ?? state.g}
+      setG={(g) => set((s) => ({ ...s, g: checked(g) }))}
       two={state.seats}
       me={seat >= 0 ? (seat as Who) : null}
       known={known}

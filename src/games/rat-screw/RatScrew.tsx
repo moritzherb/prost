@@ -16,7 +16,8 @@ import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
-import { outdated } from '../../net/protocol';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
+const CAP = ROOM_CAPS['rat-screw'];
 
 interface Seat {
   id: string;
@@ -56,7 +57,7 @@ const FAN = 5;
 
 /** Egyptian Rat Screw: everyone on their own phone, their pile in front of them, one Slap button. */
 export default function RatScrew() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('ers', { g: null, seats: [] }, rulesInPlay);
+  const { state, set, room, isHost, myId } = useShared<Shared>('ers', { g: null, seats: [] }, rulesInPlay, CAP);
   const [setup, setSetup] = useStored('rat-screw:setup', cleanSetup);
   const may = useMay();
   const known = useApp().knows('rat-screw');
@@ -113,14 +114,14 @@ export default function RatScrew() {
           </button>
         </div>
         <RulesPanel setup={setup} onChange={setSetup} />
-        <OldPhones members={room.members} custom={!isClassic(allowedErs(setup.rules, may))} />
+        <OldPhones members={room.members} cap={CAP} custom={!isClassic(allowedErs(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
             size="xl"
             disabled={seats.length < MIN_PLAYERS}
             onClick={() => {
               // Premium is checked as the game starts: without it, or with an older app in the room, the classic game.
-              const rules = outdated(room.members).length ? CLASSIC_ERS : allowedErs(setup.rules, may);
+              const rules = outdated(room.members, CAP).length ? CLASSIC_ERS : allowedErs(setup.rules, may);
               const games = may('rat-screw.tournament') ? setup.tour : 0;
               set({ g: gameWith(seats.length, jokers, rules), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
             }}
@@ -151,7 +152,7 @@ export default function RatScrew() {
           if (!s.g || !before || !unlocked('rat-screw.tournament', owned)) return { ...s, g: null, tour: undefined };
           const next = addGame(before, winsOf(s.g));
           if (tourOver(next)) return { ...s, g: null, tour: undefined };
-          const rules = outdated(room.members).length ? CLASSIC_ERS : allowedErs(s.g.rules ?? CLASSIC_ERS, (id) => unlocked(id, owned));
+          const rules = outdated(room.members, CAP).length ? CLASSIC_ERS : allowedErs(s.g.rules ?? CLASSIC_ERS, (id) => unlocked(id, owned));
           return { ...s, g: gameWith(s.seats.length, s.g.jokers, rules), tour: next };
         })
       }
@@ -183,7 +184,7 @@ function Table({
 }) {
   const name = (i: number) => seats[i]?.name ?? t('Someone');
   const mine = me >= 0 ? g.piles[me] : [];
-  const myTurn = me >= 0 && g.turn === me && g.claim == null && g.winner == null && mine.length > 0;
+  const myTurn = me >= 0 && g.turn === me && g.claim == null && g.winner == null && mine.length > 0 && !(g.lives && g.out[me]);
   useYourTurn(myTurn);
   const myClaim = me >= 0 && g.claim === me;
   const out = me >= 0 && g.out[me];
@@ -350,7 +351,7 @@ function Table({
 }
 
 /** Changes with every new event, so the flash plays again for each one. */
-const flashKey = (g: Game) => `${g.last?.k}:${g.last?.by}:${g.middle.length}:${g.piles.map((p) => p.length).join(',')}`;
+const flashKey = (g: Game) => `${g.last?.k}:${g.last?.by}:${g.middle.length}:${g.piles.map((p) => p.length).join(',')}:${g.lives?.join(',') ?? ''}`;
 
 /** The flash: who slapped (or that it was wrong), or who took the pile. */
 function flashText(e: Entry, name: (i: number) => string) {

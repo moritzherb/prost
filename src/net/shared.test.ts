@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES_CAP } from './protocol';
+import { ROOM_CAPS, RULES_CAP } from './protocol';
 import { acceptsGuest } from './shared';
 
 type S = { g: { turn: number; rules?: { loser: number } } | null };
@@ -24,5 +24,11 @@ describe('host check of a guest state (shared rooms)', () => {
   });
   it('without a rules check (other games), everything as before', () => {
     expect(acceptsGuest(custom, { g: null }, undefined, undefined)).toBe(true);
+  });
+
+  it('each game checks its own capability: a phone from an earlier batch can’t move in a newer game', () => {
+    const next = { g: { turn: 1, rules: { loser: 12 } } };
+    expect(acceptsGuest(custom, next, [RULES_CAP], rulesOf, ROOM_CAPS.trash)).toBe(false);
+    expect(acceptsGuest(custom, next, [RULES_CAP, ROOM_CAPS.trash], rulesOf, ROOM_CAPS.trash)).toBe(true);
   });
 });

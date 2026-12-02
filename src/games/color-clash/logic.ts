@@ -140,8 +140,10 @@ export function newGame(players: number, deck?: Card[], rules?: ClashRules): Gam
     first = rest.pop()!;
   }
   const reverse = rules?.mode === 'reverse';
+  // A deck of your own that didn't fit: the classic deck is played, so its colours are all in play too.
+  const kept = rules?.deck && spec !== rules.deck ? { ...rules, deck: null } : rules;
   return {
-    ...(rules ? { rules } : {}),
+    ...(kept ? { rules: kept } : {}),
     deck: rest,
     discard: [first],
     hands,
