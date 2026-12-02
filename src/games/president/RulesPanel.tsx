@@ -63,10 +63,10 @@ export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup;
               spec={SPEC}
               picked={setup.id}
               title={t('Rule sets')}
-              // A rule set doesn't change the tournament picked below.
-              onPick={(p) => onChange({ rules: { ...p.data, rounds: rules.rounds }, id: p.id })}
+              // A rule set brings its tournament length (rounds) too.
+              onPick={(p) => onChange({ rules: p.data, id: p.id })}
               onEdit={(p) => {
-                if (p) return onChange({ rules: { ...p.data, rounds: rules.rounds }, id: p.id });
+                if (p) return onChange({ rules: p.data, id: p.id });
                 const id = `rules-${Date.now().toString(36)}`;
                 if (savePreset({ v: 1, id, game: 'president', kind: 'rules', name: t('Our rules'), data: rules, updatedAt: Date.now() })) onChange({ ...setup, id });
               }}

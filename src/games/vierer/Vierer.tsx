@@ -15,7 +15,7 @@ import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import { call, canMove, canPlay, JACK, KING_OF_CLUBS, newGame, play, PLAYERS, POINTS, QUEEN, ROUNDS, same, skip, teamScores, winners, type FlowKind, type Game, type RoundKind } from './logic';
 import { allowedVierer, CLASSIC_VIERER, cleanVierer, isClassic, type ViererRules } from './premium';
-import RulesPanel, { cleanSetup, KIND_NAME } from './RulesPanel';
+import RulesPanel, { cleanSetup, KIND_NAME, SET_TEXT } from './RulesPanel';
 import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
@@ -185,8 +185,11 @@ function Table({
     const queens = lt.plays.filter((p) => p.card.value === QUEEN).length;
     const king = lt.plays.some((p) => same(p.card, KING_OF_CLUBS));
     const P = g.rules?.points ?? POINTS;
-    const pts = lt.kind === 'queens' ? queens * P.queen : lt.kind === 'king' ? (king ? P.king : 0) : lt.kind === 'tricks' ? P.trick : 0;
-    const what = lt.kind === 'queens' && queens ? (queens === 1 ? t('A Queen') : t('{n} Queens', { n: queens })) : lt.kind === 'king' && king ? t('The King of clubs') : null;
+    // What the host worked out (Hardcore's last trick included); an older host doesn't say.
+    const base = lt.kind === 'queens' ? queens * P.queen : lt.kind === 'king' ? (king ? P.king : 0) : lt.kind === 'tricks' ? P.trick : 0;
+    const pts = lt.pts ?? base;
+    const card = lt.kind === 'queens' && queens ? (queens === 1 ? t('A Queen') : t('{n} Queens', { n: queens })) : lt.kind === 'king' && king ? t('The King of clubs') : null;
+    const what = pts > base ? [card, t('Last trick +{n}', { n: pts - base })].filter(Boolean).join(' · ') : card;
     setGain(pts ? { seat: lt.by, pts, what, key: g.seq } : null);
     if (what) {
       sfx.boo();
@@ -321,6 +324,7 @@ function Table({
           {status}
         </span>
       </p>
+      {g.rules && g.rules.set !== 'classic' && <p className="pl-rules center">{t(SET_TEXT[g.rules.set])}</p>}
       {coming.length > 0 && <p className="pl-rules center">{t('Still to come: {rounds}', { rounds: coming.join(' · ') })}</p>}
 
       <div className="vr-board vr-drop">

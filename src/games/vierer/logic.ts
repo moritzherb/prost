@@ -63,7 +63,8 @@ export interface Game {
   turn: number;
   trick: Play[];
   /** The trick just taken, by whom, in which round (shown a moment on every phone). */
-  lastTrick: { by: number; plays: Play[]; kind: RoundKind | null } | null;
+  /** `pts`: what it cost its taker (Hardcore's last-trick 20 included); missing from older apps. */
+  lastTrick: { by: number; plays: Play[]; kind: RoundKind | null; pts?: number } | null;
   /** The round just over and what each seat got in it (for the look back between rounds). */
   lastRound: { kind: FlowKind; points: number[] } | null;
   /** Counts the deals, so every phone deals its hand in once per deal. */
@@ -184,7 +185,7 @@ function playTrick(g: Game, seat: number, card: Card): Game {
   const gain = (g.round === 'queens' ? queens * pts.queen : g.round === 'king' ? (king ? pts.king : 0) : pts.trick) + (hard && last ? LAST_TRICK : 0);
   const roundPoints = g.roundPoints.map((p, s) => (s === by ? p + gain : p));
   const tricks = g.tricks.map((n, s) => (s === by ? n + 1 : n));
-  const after: Game = { ...g, trick: [], lastTrick: { by, plays: trick, kind: g.round }, tricks, roundPoints, queens: g.queens + queens, kingTaken: g.kingTaken || king, turn: by };
+  const after: Game = { ...g, trick: [], lastTrick: { by, plays: trick, kind: g.round, pts: gain }, tricks, roundPoints, queens: g.queens + queens, kingTaken: g.kingTaken || king, turn: by };
   // Hardcore: no early end, all 13 tricks are played.
   const done = last || (!hard && ((g.round === 'queens' && after.queens === 4) || (g.round === 'king' && after.kingTaken)));
   return done ? endRound(after) : after;

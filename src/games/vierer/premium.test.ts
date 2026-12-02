@@ -42,6 +42,14 @@ describe('4er Premium', () => {
     expect(g.scores.reduce((a, b) => a + b, 0)).toBe(50 + 20);
   });
 
+  it('hardcore: the last trick taken says what it cost, the 20 included', () => {
+    let g = newGame(0, newDeck(), rules({ set: 'hardcore', flow: ['tricks', 'king'] }));
+    g = autoplay(g, (x) => x.step === 1);
+    expect(g.lastTrick?.pts).toBe(5 + 20);
+    const first = autoplay(newGame(0, newDeck(), rules({ flow: ['tricks', 'king'] })), (x) => !!x.lastTrick);
+    expect(first.lastTrick?.pts).toBe(5);
+  });
+
   it('strategic: sitting a turn out in the Jacks round costs 5', () => {
     const g = newGame(0, newDeck(), rules({ set: 'strategic', flow: ['jacks'] }));
     const stuck = { ...g, hands: g.hands.map((h, i) => (i === g.turn ? [{ value: 2, suit: 'hearts' } as Card] : h)) };

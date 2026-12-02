@@ -4,6 +4,7 @@ import Collection from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
+import { joinTour, splitTour, withTour } from '../../premium/tournament';
 import { ModeSeg, TourSeg, useMay } from '../../premium/RulesBits';
 import { SPECIALS, type Effect } from './logic';
 import { CLASSIC_PALACE, cleanPalace, EFFECTS, type PalaceRules } from './premium';
@@ -32,6 +33,10 @@ export const rulesText = (r: PalaceRules) => [t(MODE_NAME[r.mode]), ...SPECIALS.
 /** The host's Palace rules: mode, what the special cards do, presets, tournament and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; onChange: (s: PalaceSetup) => void }) {
   const may = useMay();
+  const pick = (data: Parameters<typeof splitTour>[0], id: string) => {
+    const x = splitTour(data);
+    onChange({ ...setup, rules: x.rules as typeof setup.rules, id, tour: x.tour ?? setup.tour });
+  };
   const [looks, setLooks] = useState(false);
   const rules = setup.rules;
   const set = (r: Partial<PalaceRules>) => onChange({ ...setup, id: undefined, rules: { ...rules, ...r } });
@@ -78,14 +83,14 @@ export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; on
             <p className="nf-opt-note on">{t('Start again, Copy and Clear go on anything. Lower: the next card must be that value or lower. Nothing: a plain card.')}</p>
             <PresetShelf
               feature="palace.rules"
-              spec={SPEC}
+              spec={withTour(SPEC)}
               picked={setup.id}
               title={t('Rule sets')}
-              onPick={(p) => onChange({ ...setup, rules: p.data, id: p.id })}
+              onPick={(p) => pick(p.data, p.id)}
               onEdit={(p) => {
-                if (p) return onChange({ ...setup, rules: p.data, id: p.id });
+                if (p) return pick(p.data, p.id);
                 const id = `rules-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game: 'palace', kind: 'rules', name: t('Our rules'), data: rules, updatedAt: Date.now() })) onChange({ ...setup, id });
+                if (savePreset({ v: 1, id, game: 'palace', kind: 'rules', name: t('Our rules'), data: joinTour(rules, setup.tour), updatedAt: Date.now() })) onChange({ ...setup, id });
               }}
             />
             <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: { ...CLASSIC_PALACE, mode: rules.mode } })}>

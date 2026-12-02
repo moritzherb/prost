@@ -53,7 +53,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ErsSetup; onCha
         </p>
       </section>
 
-      <RulesBlock title={t('Slap rules')} feature="rat-screw.rules" locked={t('Slap rules on and off, combinations of your own')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
+      <RulesBlock title={t('Slap rules')} feature="rat-screw.rules" locked={t('Slap rules on and off, combinations of your own')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules, id, tour: tour ?? setup.tour })}>
         <div className="panel settings-list">
           {SLAPS.map((k) => (
             <button key={k} type="button" role="switch" aria-checked={r.slaps[k]} className={`setting-row${r.slaps[k] ? ' on' : ''}`} onClick={() => set({ slaps: { ...r.slaps, [k]: !r.slaps[k] } })}>

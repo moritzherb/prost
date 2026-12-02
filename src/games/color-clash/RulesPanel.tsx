@@ -63,7 +63,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ClashSetup; onC
         )}
       </section>
 
-      <RulesBlock title={t('Deck')} feature="color-clash.deck" locked={t('Colours and how many of each card')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
+      <RulesBlock title={t('Deck')} feature="color-clash.deck" locked={t('Colours and how many of each card')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules, id, tour: tour ?? setup.tour })}>
         <div className="panel nf-opts no-rounds">
           <div className="nf-opt wrap" role="group" aria-label={t('Colours')}>
             <span className="nf-opt-label">{t('Colours')}</span>

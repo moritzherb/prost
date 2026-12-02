@@ -34,7 +34,7 @@ describe('Spellbound Premium', () => {
     expect(falling.hands[0]).toHaveLength(5);
     const fixed = newGame(4, false, undefined, { ...CLASSIC_SPELL, rounds: 4, deal: 'fixed', fixed: 3 });
     expect(fixed.hands.every((h) => h.length === 3)).toBe(true);
-    expect(forbiddenBid({ ...fixed, bids: [0, 0, 0, null], turn: 3 })).toBe(3);
+    expect(forbiddenBid({ ...fixed, phase: 'bidding', bids: [0, 0, 0, null], turn: 3 })).toBe(3);
   });
 
   it('team mode: partners sit across, and a team scores its bids and tricks together', () => {

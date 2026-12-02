@@ -6,6 +6,7 @@ import Collection from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
+import { joinTour, splitTour, withTour } from '../../premium/tournament';
 import { ModeSeg, TourSeg, useMay } from '../../premium/RulesBits';
 import { loserValues } from './logic';
 import { CLASSIC_ARSCH, cleanArsch, LIMITS, type ArschRules } from './premium';
@@ -30,6 +31,10 @@ export const loserText = (r: ArschRules) => loserValues(r).map((v) => `${r.count
 /** The host's Asshole rules: mode, what makes the Asshole, four of a kind, presets, tournament and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onChange: (s: ArschSetup) => void }) {
   const may = useMay();
+  const pick = (data: Parameters<typeof splitTour>[0], id: string) => {
+    const x = splitTour(data);
+    onChange({ ...setup, rules: x.rules as typeof setup.rules, id, tour: x.tour ?? setup.tour });
+  };
   const [looks, setLooks] = useState(false);
   const rules = setup.rules;
   const set = (r: Partial<ArschRules>) => onChange({ ...setup, id: undefined, rules: { ...rules, ...r } });
@@ -83,14 +88,14 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
             <p className="nf-opt-note on">{t('Now: {cards} make the Asshole. With your own rules, a pile taken up costs at most 10 sips.', { cards: loserText({ ...rules, mode }) })}</p>
             <PresetShelf
               feature="arschloch.rules"
-              spec={SPEC}
+              spec={withTour(SPEC)}
               picked={setup.id}
               title={t('Rule sets')}
-              onPick={(p) => onChange({ ...setup, rules: p.data, id: p.id })}
+              onPick={(p) => pick(p.data, p.id)}
               onEdit={(p) => {
-                if (p) return onChange({ ...setup, rules: p.data, id: p.id });
+                if (p) return pick(p.data, p.id);
                 const id = `rules-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game: 'arschloch', kind: 'rules', name: t('Our rules'), data: rules, updatedAt: Date.now() })) onChange({ ...setup, id });
+                if (savePreset({ v: 1, id, game: 'arschloch', kind: 'rules', name: t('Our rules'), data: joinTour(rules, setup.tour), updatedAt: Date.now() })) onChange({ ...setup, id });
               }}
             />
             <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: { ...CLASSIC_ARSCH, mode: rules.mode } })}>

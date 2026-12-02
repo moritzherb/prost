@@ -22,6 +22,7 @@ const vierer: GameDefinition = {
     tx('After a round, whoever picked it deals; the player to their left picks next.'),
     tx('Last, the Jacks round: each suit is a line that starts with its Jack, then goes one step down or up at a time. Play a card that fits if you have one; with none, you sit out. After an Ace you play once more.'),
     tx('The first player out of cards gets −50, the second −20. Then the game is over.'),
+    tx('Premium rule sets: Hardcore plays all 13 tricks of every round, and the last trick costs 20 more points. Strategic: every pass in the Jacks round costs 5 points.'),
   ],
   online: Vierer,
 };

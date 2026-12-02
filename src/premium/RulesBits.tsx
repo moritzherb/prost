@@ -8,7 +8,7 @@ import { load, save } from '../lib/storage';
 import { unlocked, type FeatureId } from './catalog';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
-import { TOUR_GAMES } from './tournament';
+import { joinTour, splitTour, TOUR_GAMES, withTour } from './tournament';
 import { outdated } from '../net/protocol';
 import type { Member } from '../net/protocol';
 
@@ -101,13 +101,14 @@ export function Standings({ names, score, best, played, games, unit }: { names: 
  * A Premium rules section: the game's own controls and the presets of those rules (pick, make
  * from what's set now, change, share); locked for free players with what it would offer.
  */
-export function RulesBlock<T>({
+export function RulesBlock<T extends object>({
   title,
   feature,
   locked,
   spec,
   picked,
   current,
+  tour,
   onPick,
   children,
 }: {
@@ -119,10 +120,18 @@ export function RulesBlock<T>({
   picked?: string;
   /** What is set now: saved as a new preset with New. */
   current: T;
-  onPick: (data: T, id?: string) => void;
+  /** The tournament length picked now: saved in a new preset beside the rules (a picked one brings its own). */
+  tour?: number;
+  /** `tour`: the picked preset's tournament length (undefined: an older preset, keep the one picked now). */
+  onPick: (data: T, id?: string, tour?: number) => void;
   children: ReactNode;
 }) {
   const may = useMay();
+  const shelfSpec = tour == null ? spec : withTour(spec);
+  const pick = (data: T, id: string) => {
+    const x = splitTour(data);
+    onPick(x.rules, id, x.tour);
+  };
   return (
     <section className="section">
       <h3 className="section-title">{title}</h3>
@@ -131,14 +140,14 @@ export function RulesBlock<T>({
           {children}
           <PresetShelf
             feature={feature}
-            spec={spec}
+            spec={shelfSpec}
             picked={picked}
             title={t('Rule sets')}
-            onPick={(p) => onPick(p.data, p.id)}
+            onPick={(p) => pick(p.data, p.id)}
             onEdit={(p) => {
-              if (p) return onPick(p.data, p.id);
+              if (p) return pick(p.data, p.id);
               const id = `rules-${Date.now().toString(36)}`;
-              if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: current, updatedAt: Date.now() })) onPick(current, id);
+              if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: tour == null ? current : joinTour(current, tour), updatedAt: Date.now() })) onPick(current, id, tour);
             }}
           />
         </>

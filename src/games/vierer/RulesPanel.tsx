@@ -10,6 +10,12 @@ export const cleanSetup = setupCleaner(cleanVierer);
 const SPEC = { game: 'vierer', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanVierer(raw) : null) };
 /** English; render with t(). */
 export const KIND_NAME: Record<FlowKind, string> = { queens: tx('Queens'), king: tx('King of clubs'), tricks: tx('Tricks'), jacks: tx('Jacks round') };
+/** What each rule set changes, before the game (English; render with t()). */
+export const SET_TEXT = {
+  classic: tx('The classic rules: a round ends early once its Queens or the King of clubs are taken.'),
+  hardcore: tx('Hardcore: all 13 tricks are always played, and whoever takes the last trick of a round gets 20 more points.'),
+  strategic: tx('Strategic: in the Jacks round, every time you have to pass you get 5 points.'),
+};
 const KINDS: FlowKind[] = ['queens', 'king', 'tricks', 'jacks'];
 
 /** 4er's rules before a game: rule set, points, round sequence, teams, presets of all of it, tournament, looks. */
@@ -32,9 +38,10 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
           ]}
           onPick={(x) => set({ set: x })}
         />
+        <p className="nf-opt-note on">{t(SET_TEXT[may('vierer.sets') ? r.set : 'classic'])}</p>
       </section>
 
-      <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
+      <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules, id, tour: tour ?? setup.tour })}>
         <div className="panel nf-opts no-rounds">
           <Stepper label={t('Each Queen')} value={p.queen} min={0} max={50} step={5} name={String} onChange={(queen) => set({ points: { ...p, queen } })} />
           <Stepper label={t('King of clubs')} value={p.king} min={0} max={100} step={10} name={String} onChange={(king) => set({ points: { ...p, king } })} />
