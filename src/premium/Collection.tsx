@@ -53,6 +53,11 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
     feature: 'cosmetics.talk-card',
     preview: (c) => <span className={`cos-talk cos-talk-${c.id}`} aria-hidden="true" />,
   },
+  ttt: {
+    title: tx('Board designs'),
+    feature: 'cosmetics.ttt',
+    preview: (c) => <span className={`cos-ttt cos-ttt-${c.id}`} aria-hidden="true" />,
+  },
   reveal: {
     title: tx('Card reveals'),
     feature: 'cosmetics.reveal',

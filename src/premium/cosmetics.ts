@@ -9,7 +9,7 @@ import { getEntitlements, onEntitlements } from './store';
  * comes back by itself when Premium does. Looks never change a game: same cards, same rules.
  */
 
-export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw' | 'reveal' | 'wheel' | 'talk-card';
+export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw' | 'reveal' | 'wheel' | 'talk-card' | 'ttt';
 
 export interface Cosmetic {
   id: string;
@@ -55,6 +55,11 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'neon', category: 'talk-card', name: tx('Neon'), requires: 'premium' },
   { id: 'paper', category: 'talk-card', name: tx('Paper'), requires: 'premium' },
   { id: 'gold', category: 'talk-card', name: tx('Gold'), requires: 'premium' },
+  { id: 'classic', category: 'ttt', name: tx('Classic'), requires: null },
+  { id: 'neon', category: 'ttt', name: tx('Neon'), requires: 'premium' },
+  { id: 'wood', category: 'ttt', name: tx('Wood'), requires: 'premium' },
+  { id: 'minimal', category: 'ttt', name: tx('Minimal'), requires: 'premium' },
+  { id: 'dark', category: 'ttt', name: tx('Dark'), requires: 'premium' },
   { id: 'flip', category: 'reveal', name: tx('Flip'), requires: null },
   { id: 'spin', category: 'reveal', name: tx('Spin'), requires: 'premium' },
   { id: 'drop', category: 'reveal', name: tx('Drop'), requires: 'premium' },
@@ -171,7 +176,7 @@ export const wheelLook = (owned = getEntitlements()) => WHEELS[selectedCosmetic(
 export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
 
 const KEY = 'cosmetics';
-const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip', wheel: 'classic', 'talk-card': 'classic' };
+const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip', wheel: 'classic', 'talk-card': 'classic', ttt: 'classic' };
 
 export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
 
@@ -208,9 +213,9 @@ export function applyCosmetics(owned = getEntitlements()) {
   for (const name of Object.keys(diceVars('ruby'))) root.style.removeProperty(name);
   for (const [name, value] of Object.entries(diceVars(selectedCosmetic('dice', owned)))) root.style.setProperty(name, value);
   // Looks drawn in CSS (styles/premium.css reads these): the wheel and the talking games' cards.
-  for (const cat of ['wheel', 'talk-card'] as const) {
+  for (const cat of ['wheel', 'talk-card', 'ttt'] as const) {
     const pick = selectedCosmetic(cat, owned);
-    const key = cat === 'wheel' ? 'wheel' : 'talkCard';
+    const key = cat === 'talk-card' ? 'talkCard' : cat;
     if (pick === DEFAULT[cat]) delete root.dataset[key];
     else root.dataset[key] = pick;
   }

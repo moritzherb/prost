@@ -153,3 +153,11 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 86 | Time attack runs on the screen's clock: leaving the screen and coming back starts a new game anyway. | Beat the Deck | note |
 | 87 | Fixed after review (6a): Rat Screw Survival can't get stuck any more (the last player in wins and takes every card); a player who is out in Survival can't play, claim or take the pile. Each room game now has its own capability (`ROOM_CAPS`: Trash, Rat Screw, Color Clash; `rules-1` for the batch-5 games), so a phone from an earlier batch never counts as able to play a newer game's rules. A Color Clash deck too small for the table is dropped from the rules (all colours in play). Trash rooms re-check received rules. President: an older phone joining mid-tournament ends the tournament with its standings instead of dropping them. Trash shows its rules in play; Rat Screw's lost-life flash replays. | batch 6a | done |
 | 88 | Color Clash's deck presets save the whole rule set (mode, Dazwischen werfen and the deck), as "rule/deck configurations" in the spec. | Color Clash | note |
+
+## Phase 3 batch 6c, part 2 (Mega Tic Tac Toe)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 89 | "Supported board sizes": only the 3×3 of 3×3 board is offered. The sending rule (the cell you play picks the next board) needs as many cells as boards; a 4×4 version would be a different game with its own fairness questions. Board settings are the win condition and the Blitz clock. | Mega TTT | owner may ask for more |
+| 90 | Blitz: time up plays a random legal move for the player (no forfeit). The clock runs from the first move's screen. | `MegaTicTacToe.tsx` | note |
+| 91 | Best of / tournament scores live in memory for the match: leaving the game ends the match. | Mega TTT | minor |

@@ -1130,3 +1130,82 @@ html[data-table] .vt-stage {
   gap: 4px;
   padding-left: 1.4em;
 }
+
+/* ---------- Mega Tic Tac Toe board designs (html[data-ttt]) ---------- */
+
+html[data-ttt='neon'] .mt-big,
+.cos-ttt-neon {
+  background: #0b0f2a;
+  box-shadow: 0 0 0 2px #ff4fd8, 0 0 24px rgba(255, 79, 216, 0.45);
+}
+html[data-ttt='neon'] .mt-small {
+  background: #151a3d;
+}
+html[data-ttt='neon'] .mt-mark {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+html[data-ttt='wood'] .mt-big,
+.cos-ttt-wood {
+  background: repeating-linear-gradient(90deg, #a06c40 0 6px, #94603a 6px 12px);
+}
+html[data-ttt='wood'] .mt-small {
+  background: #f3e2c4;
+}
+html[data-ttt='minimal'] .mt-big,
+.cos-ttt-minimal {
+  background: #f4f4f4;
+  box-shadow: none;
+}
+html[data-ttt='minimal'] .mt-small {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #ddd;
+}
+html[data-ttt='dark'] .mt-big,
+.cos-ttt-dark {
+  background: #121212;
+}
+html[data-ttt='dark'] .mt-small {
+  background: #222;
+}
+html[data-ttt] .mt-cell.last .mt-mark {
+  animation: ttt-pop 0.35s var(--spring, ease);
+}
+@keyframes ttt-pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ttt] .mt-cell.last .mt-mark {
+    animation: none;
+  }
+}
+
+.cos-ttt {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+}
+.cos-ttt-classic {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+}
+
+/* The start-position editor: a small board of all 81 cells. */
+.ttt-editor {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ttt-editor-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+.ttt-editor-cell {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  font-weight: 800;
+}
