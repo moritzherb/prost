@@ -341,8 +341,8 @@ export default function Settings() {
           <button type="button" className="setting-row" onClick={() => setDiceOpen(true)}>
             <span className="setting-emoji" aria-hidden="true"><Glyph name="dice" /></span>
             <span className="setting-text">
-              <span className="setting-label">{t('Dice, box & worlds')}</span>
-              <span className="setting-hint">{t('How the dice, the Number Flip box and the Party worlds look')}</span>
+              <span className="setting-label">{t('Dice, tables & worlds')}</span>
+              <span className="setting-hint">{t('How the dice, the tables, the Number Flip box and the Party worlds look')}</span>
             </span>
           </button>
           <button type="button" className="setting-row" onClick={() => setFriendsOpen(true)}>
@@ -405,7 +405,7 @@ export default function Settings() {
       </section>
 
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back']} title={t('Card backs')} />
-      <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'box', 'party-world']} title={t('Dice, box & worlds')} />
+      <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
       <Sheet open={friendsOpen} onClose={() => setFriendsOpen(false)} title={t('Friends')} closeLabel={t('Done')}>
         <Friends />
       </Sheet>

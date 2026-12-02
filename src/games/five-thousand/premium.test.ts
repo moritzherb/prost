@@ -37,10 +37,20 @@ describe('custom rules', () => {
 });
 
 describe('team mode', () => {
+  it('offers only team counts that split the crew evenly', async () => {
+    const { teamCounts } = await import('./premium');
+    expect(teamCounts(4)).toEqual([2]);
+    expect(teamCounts(6)).toEqual([2, 3]);
+    expect(teamCounts(5)).toEqual([]);
+    expect(teamCounts(8)).toEqual([2, 4]);
+  });
   it('seats teams in turn: 1st, 2nd, … team, then round again', () => {
     expect(teamSeats(4, 2)).toEqual([0, 1, 0, 1]);
     expect(teamSeats(6, 3)).toEqual([0, 1, 2, 0, 1, 2]);
     expect(teamSeats(3, 2)).toBeNull(); // every team needs at least two players
+    // Uneven teams would give one team more turns: only equal teams.
+    expect(teamSeats(5, 2)).toBeNull();
+    expect(teamSeats(6, 2)).toEqual([0, 1, 0, 1, 0, 1]);
   });
   it('teammates add to one score; the team target is always 5,000', () => {
     let g: Game = newGame(4, 0, { rules: { target: 3000, entry: 500, penalty: 300 }, teams: [0, 1, 0, 1] });

@@ -30,11 +30,12 @@ import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
+import Collection from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { Locked } from '../../premium/PremiumLock';
 import { listPresets, savePreset } from '../../premium/presets';
 import { useEntitlements } from '../../premium/store';
-import { allowedRules, cleanRules, DEFAULT_RULES, LIMITS, TEAM_TARGET, teamSeats } from './premium';
+import { allowedRules, cleanRules, DEFAULT_RULES, LIMITS, TEAM_TARGET, teamCounts, teamSeats } from './premium';
 
 const RULES_SPEC = { game: 'five-thousand', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanRules(raw) : null) };
 
@@ -56,10 +57,12 @@ export default function FiveThousand({ players, exit }: GameProps) {
   const [rules, setRules] = useState<Rules>(() => cleanRules(load<unknown>('five-thousand-rules', DEFAULT_RULES)));
   const [teams, setTeams] = useState(() => load<number>('five-thousand-teams', 0));
   const [ruleSet, setRuleSet] = useState<string | undefined>();
+  const [looks, setLooks] = useState(false);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
-  const maxTeams = Math.floor(players.length / 2);
-  const teamCount = may('five-thousand.teams') && teams >= 2 ? Math.min(teams, maxTeams) : 0;
+  // Equal teams only: the counts this crew splits into evenly.
+  const counts = teamCounts(players.length);
+  const teamCount = may('five-thousand.teams') && counts.includes(teams) ? teams : 0;
   const [, bump] = useState(0);
   const changeRules = (r: Rules) => {
     setRules(r);
@@ -77,7 +80,7 @@ export default function FiveThousand({ players, exit }: GameProps) {
       <div className="bd">
         <div className="bd-head">
           <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the cup goes round to the left. First to exactly 5000 wins.')}</p>}
+          {!known && <p className="lead">{t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(teamCount ? TEAM_TARGET : allowedRules(rules, may).target) })}</p>}
         </div>
         <div className="pick-grid">
           {players.map((p) => (
@@ -96,6 +99,11 @@ export default function FiveThousand({ players, exit }: GameProps) {
         <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
           {t('Random pick')}
         </button>
+
+        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
+          {t('Dice & table')}
+        </button>
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
 
         <section className="section">
           <h3 className="section-title">{t('Rules')}</h3>
@@ -152,10 +160,15 @@ export default function FiveThousand({ players, exit }: GameProps) {
         <section className="section">
           <h3 className="section-title">{t('Teams')}</h3>
           {may('five-thousand.teams') ? (
-            maxTeams >= 2 ? (
+            counts.length ? (
               <div className="panel nf-opts no-rounds">
-                {/* 1 stands for off: one step up is 2 teams. */}
-                <Stepper label={t('Teams')} value={teamCount || 1} min={1} max={maxTeams} step={1} name={(n) => (n < 2 ? t('Off') : String(n))} onChange={(n) => (setTeams(n < 2 ? 0 : n), save('five-thousand-teams', n < 2 ? 0 : n))} />
+                <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Teams')}>
+                  {[0, ...counts].map((n) => (
+                    <button key={n} type="button" role="radio" aria-checked={teamCount === n} className={`nf-pill${teamCount === n ? ' on' : ''}`} onClick={() => (setTeams(n), save('five-thousand-teams', n))}>
+                      {n ? t('{n} teams', { n }) : t('Off')}
+                    </button>
+                  ))}
+                </div>
                 {teamCount > 0 && (
                   <p className="nf-opt-note on">
                     {Array.from({ length: teamCount }, (_, k) => players.filter((_, i) => i % teamCount === k).map((p) => p.name).join(' & ')).join(' · ')}
@@ -163,7 +176,7 @@ export default function FiveThousand({ players, exit }: GameProps) {
                 )}
               </div>
             ) : (
-              <p className="nf-opt-note on">{t('Team mode needs at least 4 players.')}</p>
+              <p className="nf-opt-note on">{t('Team mode needs equal teams of two or more: 4, 6, 8 … players.')}</p>
             )
           ) : (
             <Locked feature="five-thousand.teams" locked className="preset-locked">
@@ -267,11 +280,11 @@ export function FiveThousandTable({
     return (
       <div className="bd fk-win">
         <div className="bd-head center">
-          <span className="kicker">{t('Exactly 5000')}</span>
+          <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
           <span className="bd-avatar xl" style={{ background: me.color }}>
             <Avatar name={me.name} color={me.color} photo={me.photo} />
           </span>
-          <h2 className="bd-title big">{t('{name} wins', { name: winner })}</h2>
+          <h2 className="bd-title big">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</h2>
         </div>
         <Standings g={g} players={players} />
         <div className="sticky-action stack">
@@ -379,7 +392,7 @@ export function FiveThousandTable({
           g.phase === 'choose' && !shaking && mine
             ? {
                 // Below 500 and not in yet: nothing to bank, the button says how far it is.
-                text: canStop(g, total) || gain == null ? t('Bank') : t('From 500'),
+                text: canStop(g, total) || gain == null ? t('Bank') : t('From {n}', { n: fmt(rulesOf(g).entry) }),
                 amount: canStop(g, total) || gain == null ? fmt(total) : t('{n} to go', { n: fmt(rulesOf(g).entry - total) }),
                 disabled: gain == null || over || !canStop(g, total),
                 onClick: () => {
@@ -417,7 +430,7 @@ export function FiveThousandTable({
                   ? t('Pick your dice')
                   : t('Tap Kings, Aces or a triple to set them aside.')
                 : over
-                  ? t('That’s over 5000. Pick less.')
+                  ? t('That’s over {n}. Pick less.', { n: fmt(target) })
                   : t('+{n} points', { n: fmt(gain) })}
             </span>
             {allGain != null && !tooMuch(g, allGain) && picked.length === 0 && (
@@ -446,7 +459,7 @@ export function FiveThousandTable({
       {g.phase === 'choose' && mine && (
         <div className="sticky-action">
           <BigButton size="xl" disabled={gain == null || over || shaking} onClick={() => shake((x) => setAside(x, picked, 'roll'))}>
-            {exact ? t('Exactly 5000') : gain != null && left === 0 ? t('All 5 back in the cup') : left === 1 ? t('Roll 1 die again') : t('Roll {n} again', { n: Math.max(left, 1) })}
+            {exact ? t('Exactly {n}', { n: fmt(target) }) : gain != null && left === 0 ? t('All 5 back in the cup') : left === 1 ? t('Roll 1 die again') : t('Roll {n} again', { n: Math.max(left, 1) })}
           </BigButton>
         </div>
       )}
@@ -454,9 +467,9 @@ export function FiveThousandTable({
       {won && (
         <>
           <div className="fk-burst" aria-live="polite">
-            <span className="kicker">{t('Exactly 5000')}</span>
-            <span className="fk-burst-num">5000</span>
-            <span className="fk-burst-name">{t('{name} wins', { name: winner })}</span>
+            <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
+            <span className="fk-burst-num">{fmt(target)}</span>
+            <span className="fk-burst-name">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</span>
           </div>
           <div className="sticky-action">
             <BigButton size="xl" onClick={() => setPodium(true)}>
@@ -502,7 +515,7 @@ function TurnStamp({ g, name }: { g: Game; name: string }) {
       <span className="fk-stamp-emoji">
         <Glyph name={end.kind === 'too-much' ? 'blank' : 'bomb'} />
       </span>
-      <span className="fk-stamp-title">{end.kind === 'too-much' ? t('Over 5000') : t('Nothing')}</span>
+      <span className="fk-stamp-title">{end.kind === 'too-much' ? t('Over {n}', { n: fmt(rulesOf(g).target) }) : t('Nothing')}</span>
       <span className="fk-stamp-sub">
         {end.kind === 'too-much'
           ? t('The roll is worth {value}, you needed {need}.', { value: fmt(end.value), need: fmt(end.need) }) +

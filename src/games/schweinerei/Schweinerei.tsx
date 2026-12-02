@@ -15,6 +15,7 @@ import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import Collection from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
+import { listPresets } from '../../premium/presets';
 import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
 import { allowedRules, cleanRules, tournamentWinner } from './premium';
@@ -65,7 +66,14 @@ export default function Schweinerei({ players, exit }: GameProps) {
   useCrewButton(g ? null : 'crew');
   // Premium: risk mode, your own challenges, tournaments (kept for next time; checked again at the start).
   const [rules, setRules] = useState<Rules>(() => cleanRules(load<unknown>('schweinerei-rules', {})));
-  const [challenge, setChallenge] = useState<string | undefined>();
+  const [challenge, setChallengeId] = useState<string | undefined>(() => load<string | undefined>('schweinerei-challenge', undefined));
+  const setChallenge = (id: string | undefined) => {
+    setChallengeId(id);
+    save('schweinerei-challenge', id ?? null);
+  };
+  // A challenge's target and bonus throws count only while that challenge is picked and still saved (deleted: the classic ones).
+  const picked = challenge ? listPresets('schweinerei', 'rules').some((p) => p.id === challenge) : false;
+  const active: Rules = picked ? rules : { risk: rules.risk };
   const [editing, setEditing] = useState<{ id: string | null; name: string; rules: Rules } | null>(null);
   const [bestOf, setBestOf] = useState(() => load<number>('schweinerei-best-of', 0));
   const [looks, setLooks] = useState(false);
@@ -80,7 +88,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
   const starterIndex = Math.max(0, players.findIndex((p) => p.id === starterId));
   const begin = () => {
     // Premium rules only with Premium (checked again here, not only in the buttons).
-    const r = allowedRules(rules, may);
+    const r = allowedRules(active, may);
     setCup(tourney ? { bestOf: tourney, wins: {}, rules: r } : null);
     setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined));
   };
@@ -90,7 +98,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
       <div className="bd">
         <div className="bd-head">
           <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(rules, may).target ?? TARGET })}</p>}
+          {!known && <p className="lead">{t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET })}</p>}
         </div>
         <div className="pick-grid">
           {players.map((p) => (
@@ -133,12 +141,12 @@ export default function Schweinerei({ players, exit }: GameProps) {
           <PresetShelf
             feature="schweinerei.challenges"
             spec={RULES_SPEC}
-            picked={challenge}
+            picked={picked ? challenge : undefined}
             title={t('Custom challenges')}
             onPick={(p) => {
-              const picked = challenge === p.id ? null : p;
-              setChallenge(picked?.id);
-              changeRules(picked ? { ...p.data, risk: rules.risk } : { risk: rules.risk });
+              const chosen = challenge === p.id && picked ? null : p;
+              setChallenge(chosen?.id);
+              changeRules(chosen ? { ...p.data, risk: rules.risk } : { risk: rules.risk });
             }}
             onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, rules: p.data } : { id: null, name: '', rules })}
           />

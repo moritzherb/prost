@@ -29,8 +29,11 @@ export function cleanRules(raw: unknown): Rules {
 /** The classic rules without Premium. */
 export const allowedRules = (r: Rules, unlocked: (id: FeatureId) => boolean) => (unlocked('five-thousand.rules') ? cleanRules(r) : DEFAULT_RULES);
 
-/** Team mode: seats take turns team by team (seat i plays for team i mod n); every team needs two or more. */
+/** Team counts that split this many players into equal teams of two or more (unequal teams would give one team more turns). */
+export const teamCounts = (players: number) => Array.from({ length: Math.floor(players / 2) - 1 }, (_, i) => i + 2).filter((n) => players % n === 0);
+
+/** Team mode: seats take turns team by team (seat i plays for team i mod n); equal teams of two or more only. */
 export function teamSeats(players: number, teams: number): number[] | null {
-  if (teams < 2 || players < teams * 2) return null;
+  if (teams < 2 || players < teams * 2 || players % teams !== 0) return null;
   return Array.from({ length: players }, (_, i) => i % teams);
 }

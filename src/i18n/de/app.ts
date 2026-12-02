@@ -478,6 +478,9 @@ const app: Record<string, string> = {
   'Green felt': 'Grüner Filz',
   'Pigs': 'Schweine',
   'Red velvet': 'Roter Samt',
+  'Dice, tables & worlds': 'Würfel, Tische & Welten',
+  'How the dice, the tables, the Number Flip box and the Party worlds look': 'Wie die Würfel, die Tische, der Number-Flip-Kasten und die Party-Welten aussehen',
+  'Dice & table': 'Würfel & Tisch',
 };
 
 export default app;

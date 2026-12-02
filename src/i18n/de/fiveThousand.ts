@@ -90,6 +90,14 @@ const fiveThousand: Record<string, string> = {
   'Custom rules': 'Eigene Regeln',
   'Play to 3,000, 10,000 or any target, set the entry threshold and the penalty, and save, share and load your rule sets. What the dice are worth never changes.': 'Spiel bis 3.000, 10.000 oder jedes Ziel, leg Einstieg und Strafe fest, und speichere, teile und lade deine Regelsätze. Was die Würfel zählen, ändert sich nie.',
   'Two or more teams: teammates take turns and add to one team score, first team to exactly 5,000 wins.': 'Zwei oder mehr Teams: die Mitspieler wechseln sich ab und sammeln für einen Teamstand, das erste Team mit genau 5.000 gewinnt.',
+  'Then the cup goes round to the left. First to exactly {n} wins.': 'Dann geht der Becher nach links weiter. Wer zuerst genau {n} hat, gewinnt.',
+  'Exactly {n}': 'Genau {n}',
+  'From {n}': 'Ab {n}',
+  'That’s over {n}. Pick less.': 'Das ist über {n}. Nimm weniger.',
+  'Over {n}': 'Über {n}',
+  '{names} win': '{names} gewinnen',
+  '{n} teams': '{n} Teams',
+  'Team mode needs equal teams of two or more: 4, 6, 8 … players.': 'Der Teammodus braucht gleich große Teams ab zwei: 4, 6, 8 … Spieler.',
 };
 
 export default fiveThousand;

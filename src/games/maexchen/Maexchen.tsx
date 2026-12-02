@@ -3,6 +3,7 @@ import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
+import Collection from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { Locked } from '../../premium/PremiumLock';
 import { savePreset } from '../../premium/presets';
@@ -35,6 +36,7 @@ export default function Maexchen({ players }: GameProps) {
   const [house, setHouse] = useState<House>(() => cleanHouse(load<unknown>('maexchen-house', DEFAULT_HOUSE)));
   const [scoring, setScoring] = useState<unknown>(() => load<unknown>('maexchen-scoring', { kind: 'sips' }));
   const [houseSet, setHouseSet] = useState<string | undefined>();
+  const [looks, setLooks] = useState(false);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
   const shownScoring = allowedScoring(scoring, may);
@@ -136,6 +138,11 @@ export default function Maexchen({ players }: GameProps) {
         <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
           {t('Random pick')}
         </button>
+
+        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
+          {t('Dice & table')}
+        </button>
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
 
         <section className="section">
           <h3 className="section-title">{t('House rules')}</h3>

@@ -101,11 +101,12 @@ export const PARTY_WORLDS: Record<string, { near: string; far: string; water: st
 export const partyWorld = (owned = getEntitlements()) => PARTY_WORLDS[selectedCosmetic('party-world', owned)] ?? null;
 
 /** Throw characters for Schweinerei: the same rubber figure, painted (same shape, same odds). */
-export const THROW_LOOKS: Record<string, { body: [string, string, string]; limb: [string, string]; spots?: string }> = {
-  pig: { body: ['#f8bfcb', '#f0a5b6', '#de8299'], limb: ['#f2aabb', '#d4778f'] },
-  cow: { body: ['#ffffff', '#f1f0ec', '#d9d6cf'], limb: ['#f3c1b6', '#d69b8e'], spots: '#2b2b30' },
-  duck: { body: ['#ffe680', '#ffd84a', '#efb71a'], limb: ['#ffb347', '#e8891a'] },
-  frog: { body: ['#9be28a', '#6fcf5b', '#46a83b'], limb: ['#7bd46a', '#3d8f33'] },
+export const THROW_LOOKS: Record<string, { body: [string, string, string]; limb: [string, string]; snout: [string, string]; outline: string; spots?: string }> = {
+  // The pigs exactly as they always were.
+  pig: { body: ['#f8bfcb', '#f0a5b6', '#de8299'], limb: ['#f2aabb', '#d4778f'], snout: ['#f7b9c7', '#e08aa0'], outline: '#cf6684' },
+  cow: { body: ['#ffffff', '#f1f0ec', '#d9d6cf'], limb: ['#f3c1b6', '#d69b8e'], snout: ['#f6c9c0', '#dd9f92'], outline: '#9b958a', spots: '#2b2b30' },
+  duck: { body: ['#ffe680', '#ffd84a', '#efb71a'], limb: ['#ffb347', '#e8891a'], snout: ['#ffb347', '#e8891a'], outline: '#c88a10' },
+  frog: { body: ['#9be28a', '#6fcf5b', '#46a83b'], limb: ['#7bd46a', '#3d8f33'], snout: ['#8fdb7d', '#4fae42'], outline: '#2f7a28' },
 };
 
 /** The picked throw character's paint (pigs unless another is picked and owned). */

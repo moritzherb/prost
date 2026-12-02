@@ -23,29 +23,29 @@ function Defs({ id, look }: { id: string; look: ThrowLook }) {
   return (
     <defs>
       {/* Matt rubber: soft light from the top left, no shine, a little deeper towards the edges. */}
-      <radialGradient id={`${id}g`} cx="0.4" cy="0.34" r="0.85">
+      <radialGradient id={`${id}b`} cx="0.4" cy="0.34" r="0.85">
         <stop offset="0" stopColor={look.body[0]} />
         <stop offset="0.55" stopColor={look.body[1]} />
         <stop offset="1" stopColor={look.body[2]} />
       </radialGradient>
-      {/* The body: the rubber, with the cow's spots on it where it has them. */}
-      <pattern id={`${id}b`} patternUnits="userSpaceOnUse" width="120" height="84">
-        <rect width="120" height="84" fill={`url(#${id}g)`} />
-        {look.spots && (
+      {/* The cow's spots go on its body as a pattern over the rubber (the others use the rubber itself, as always). */}
+      {look.spots && (
+        <pattern id={`${id}p`} patternUnits="userSpaceOnUse" width="120" height="84">
+          <rect width="120" height="84" fill={`url(#${id}b)`} />
           <g fill={look.spots}>
             <ellipse cx="44" cy="34" rx="11" ry="8" />
             <ellipse cx="74" cy="52" rx="9" ry="6" />
             <ellipse cx="62" cy="24" rx="6" ry="4" />
           </g>
-        )}
-      </pattern>
+        </pattern>
+      )}
       <radialGradient id={`${id}l`} cx="0.4" cy="0.3" r="0.9">
         <stop offset="0" stopColor={look.limb[0]} />
         <stop offset="1" stopColor={look.limb[1]} />
       </radialGradient>
       <radialGradient id={`${id}s`} cx="0.4" cy="0.35" r="0.75">
-        <stop offset="0" stopColor={look.body[0]} />
-        <stop offset="1" stopColor={look.body[2]} />
+        <stop offset="0" stopColor={look.snout[0]} />
+        <stop offset="1" stopColor={look.snout[1]} />
       </radialGradient>
     </defs>
   );
@@ -133,7 +133,7 @@ function Belly({ p, s }: { p: Paint; s: string }) {
 export default function Pig({ pose, className = '' }: { pose: Pose; className?: string }) {
   const id = `pig${useId().replace(/:/g, '')}`;
   const look = throwLook();
-  const p: Paint = { body: `url(#${id}b)`, shade: look.limb[1], limb: `url(#${id}l)` };
+  const p: Paint = { body: look.spots ? `url(#${id}p)` : `url(#${id}b)`, shade: look.outline, limb: `url(#${id}l)` };
   const s = `url(#${id}s)`;
   // On the snout, or on snout and ear: the profile tipped over onto its nose.
   const tip = pose === 'snout' ? 'rotate(62 60 42)' : pose === 'jowl' ? 'rotate(124 60 42)' : undefined;

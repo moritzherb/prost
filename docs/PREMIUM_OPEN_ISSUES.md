@@ -77,3 +77,7 @@ Fix anything marked **before billing** before live purchases are switched on.
 | 42 | Premium rules and teams are one-phone only. Online 5000 rooms play the classic rules (the shared game state carries `rules` and `side`, so an online version could follow). | 5000 | note |
 | 43 | Schweinerei throw characters are painted versions of the same figure (cow spots, duck and frog colours), not new models. Shape, hit areas and odds are unchanged, as the spec requires. | Schweinerei | note |
 | 44 | Tables apply to 5000, Mäxchen and Schweinerei (the games with a table surface); card games keep their own | cosmetics | note |
+| 45 | On a table of the same colour (ruby dice on velvet, jade on felt, midnight on midnight), dice lose their outline. The pips still read. | cosmetics CSS | minor |
+| 46 | The end-of-game sip cap in Schweinerei (`loserSips`, at most 10) is tested, but the screen doesn't show those sips yet | Schweinerei | minor |
+| 47 | With equal values allowed, the Mäxchen hint still says "now beat {value}" | Mäxchen | minor |
+| 48 | A shared 5000 rule set of `{}` loads as the classic rules; a shared Schweinerei bonus with only `side-dot` shows the Sider pill as off | presets | minor |
