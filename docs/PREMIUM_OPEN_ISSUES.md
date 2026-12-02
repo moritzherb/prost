@@ -120,3 +120,13 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 68 | Custom rules can't start while an incompatible phone is in the room (all four lobbies), and a next game or round falls back to the classic rules (President drops the rules from the state). An older phone that joins a running custom game can't move in a shared-state room: the host sends it its own state back. | done in code; the older phone then can't take its turn in that game (fail safe, not graceful) |
 | 69 | The fallback keeps scoring consistent: a classic game carries no `rules`; President stops adding tournament points once the rules are gone; Palace and Arschloch tournaments go on counting games won/lost, which mean the same under classic rules. | done in code; needs the two-device test |
 | 70 | **Required before production release:** a full end-to-end room test on two real devices (one with the current app, one with an app from before batch 5), covering start, next game/round, a late join and a reconnect, for Fuck the Dealer, Palace, President and Arschloch. Browser-only testing is not sufficient. | **open (owner)** |
+
+## Phase 3 batch 6a (Trash, Egyptian Rat Screw, Color Clash)
+
+| # | Issue | Where | Severity |
+|---|---|---|---|
+| 71 | All three rooms use the room protocol: custom rules only with every phone on this version (`OldPhones`, `outdated`), rules refused from guests (`rulesInPlay`). Part of the two-device test (#70). | rooms | note |
+| 72 | Trash tournament on one phone lives in memory: leaving the game ends it. In a room it lives in the shared state. | `Trash.tsx` | minor |
+| 73 | Color Clash: a deck of your own too small for the table (7 each plus 20 to draw) plays the classic 108 cards; the lobby says so but doesn't block. Universal cards then offer only the deck's colours. | Color Clash | note |
+| 74 | Dazwischen werfen: two phones throwing in at the same moment are settled by the shared state's version check (the second is refused and gets the new state). Needs the two-device test. | Color Clash | note |
+| 75 | Rat Screw Survival: the lives show in the rules line on each phone; the table doesn't show everyone's lives yet. | `RatScrew.tsx` | minor |

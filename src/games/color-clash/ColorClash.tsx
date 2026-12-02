@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
@@ -29,7 +29,17 @@ import {
   type Color,
   type Entry,
   type Game,
+  identical,
+  jumpIn,
+  top as topOf,
 } from './logic';
+import { allowedClash, CLASSIC_CLASH, cleanClash, isClassic } from './premium';
+import RulesPanel, { cleanSetup } from './RulesPanel';
+import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
+import { outdated } from '../../net/protocol';
 
 interface Seat {
   id: string;
@@ -41,6 +51,8 @@ interface Seat {
 interface Shared {
   g: Game | null;
   seats: Seat[];
+  /** Premium: a tournament over several games (the wins before the game in play). */
+  tour?: Tour;
 }
 
 /** English; render with t(). */
@@ -54,10 +66,21 @@ const KIND_NAME: Record<Card['kind'], string> = {
   overload: tx('Overload'),
 };
 
+/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
+const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
+/** Rules from another phone or storage, checked again (a damaged one can't break the game). */
+const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanClash(g.rules) } : g);
+/** A new game with these rules (the classic game keeps its shape: no rules in it). */
+const gameWith = (players: number, rules: typeof CLASSIC_CLASH) => newGame(players, undefined, isClassic(rules) ? undefined : rules);
+
 /** Color Clash: every player on their own phone, their hand at the bottom. */
 export default function ColorClash() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('clash', { g: null, seats: [] });
+  const { state, set, room, isHost, myId } = useShared<Shared>('clash', { g: null, seats: [] }, rulesInPlay);
+  const [setup, setSetup] = useStored('color-clash:setup', cleanSetup);
+  const may = useMay();
   const known = useApp().knows('color-clash');
+  // Once per new state (a fresh object every render would re-run the table's effects).
+  const game = useMemo(() => state.g && checked(state.g), [state.g]);
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
   // Setting up: new players join the room (its code is in the crew sheet).
@@ -102,8 +125,19 @@ export default function ColorClash() {
             </Tap>
           ))}
         </div>
+        <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={room.members} custom={!isClassic(allowedClash(setup.rules, may))} />
         <div className="sticky-action">
-          <BigButton size="xl" disabled={seats.length < MIN_PLAYERS} onClick={() => set({ g: newGame(seats.length), seats })}>
+          <BigButton
+            size="xl"
+            disabled={seats.length < MIN_PLAYERS}
+            onClick={() => {
+              // Premium is checked as the game starts: without it, or with an older app in the room, the classic game.
+              const rules = outdated(room.members).length ? CLASSIC_CLASH : allowedClash(setup.rules, may);
+              const games = may('color-clash.tournament') ? setup.tour : 0;
+              set({ g: gameWith(seats.length, rules), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
+            }}
+          >
             {seats.length < MIN_PLAYERS ? t('At least 2 players') : t('Deal the cards')}
           </BigButton>
         </div>
@@ -115,13 +149,26 @@ export default function ColorClash() {
   const photoOf = (id: string) => room.members.find((m) => m.id === id)?.photo;
   return (
     <Table
-      g={state.g}
+      g={game ?? state.g}
       seats={state.seats}
       me={me}
       photoOf={photoOf}
       isHost={isHost}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(s.g) } : s))}
-      onNewGame={() => set((s) => ({ ...s, g: null }))}
+      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
+      onNewGame={() => set((s) => ({ ...s, g: null, tour: undefined }))}
+      tour={state.tour ? (cleanTour(state.tour, state.seats.length) ?? undefined) : undefined}
+      // A tournament goes on with the next game: Premium, the rules and the room checked again.
+      onNextGame={() =>
+        set((s) => {
+          const owned = getEntitlements();
+          const before = s.g && s.tour ? cleanTour(s.tour, s.seats.length) : null;
+          if (!s.g || !before || !unlocked('color-clash.tournament', owned)) return { ...s, g: null, tour: undefined };
+          const next = addGame(before, s.g.hands.map((_, i) => (i === s.g!.winner ? 1 : 0)));
+          if (tourOver(next)) return { ...s, g: null, tour: undefined };
+          const rules = outdated(room.members).length ? CLASSIC_CLASH : allowedClash(s.g.rules ?? CLASSIC_CLASH, (id) => unlocked(id, owned));
+          return { ...s, g: gameWith(s.seats.length, rules), tour: next };
+        })
+      }
     />
   );
 }
@@ -134,6 +181,8 @@ function Table({
   isHost,
   act,
   onNewGame,
+  tour: before,
+  onNextGame,
 }: {
   g: Game;
   seats: Seat[];
@@ -142,6 +191,8 @@ function Table({
   isHost: boolean;
   act: (next: (g: Game) => Game) => void;
   onNewGame: () => void;
+  tour?: Tour;
+  onNextGame: () => void;
 }) {
   const [wild, setWild] = useState<Card | null>(null);
   const [sel, setSel] = useState<number | null>(null);
@@ -157,7 +208,11 @@ function Table({
   const playing = g.winner == null;
   const myTurn = me >= 0 && g.turn === me && playing;
   useYourTurn(myTurn);
-  const canPlay = (c: Card) => myTurn && playable(g, me, c);
+  // Dazwischen werfen: the very same card as the top one may go in out of turn.
+  const canJump = (c: Card) => !!g.rules?.jumpIn && playing && me >= 0 && g.turn !== me && identical(c, topOf(g));
+  const canPlay = (c: Card) => (myTurn && playable(g, me, c)) || canJump(c);
+  /** Play it on your turn, or throw it in out of turn. */
+  const playOrJump = (x: Game, id: number, color?: Color) => (x.turn === me ? play(x, me, id, color) : jumpIn(x, me, id, color));
   const anyFits = myTurn && hand.some((c) => playable(g, me, c));
   // Nothing to play: the deck is where to go (it says so, gently, until you do).
   const mustDraw = myTurn && !g.penalty && g.drawn == null && !anyFits;
@@ -222,6 +277,8 @@ function Table({
     return () => window.clearTimeout(id);
   }, [toast]);
 
+  // The tournament with this game counted (stored once the next game is dealt).
+  const after = before && g.winner != null ? addGame(before, g.hands.map((_, i) => (i === g.winner ? 1 : 0))) : null;
   if (g.winner != null) {
     return (
       <div className="bd">
@@ -240,11 +297,18 @@ function Table({
             </span>
           ))}
         </div>
+        {after && <Standings names={seats.map((s) => s.name)} score={after.score} best="high" played={after.played} games={after.games} unit={(n) => (n === 1 ? t('1 win') : t('{n} wins', { n }))} />}
         {isHost && (
           <div className="sticky-action">
-            <BigButton size="xl" onClick={onNewGame}>
-              {t('New game')}
-            </BigButton>
+            {after && !tourOver(after) ? (
+              <BigButton size="xl" onClick={onNextGame}>
+                {t('Next game')}
+              </BigButton>
+            ) : (
+              <BigButton size="xl" onClick={onNewGame}>
+                {t('New game')}
+              </BigButton>
+            )}
           </div>
         )}
       </div>
@@ -275,7 +339,7 @@ function Table({
     }
     buzz(10);
     setSel(null);
-    act((x) => play(x, me, c.id));
+    act((x) => playOrJump(x, c.id));
     return true;
   };
   const onTap = (c: Card, el: HTMLElement) => {
@@ -386,6 +450,11 @@ function Table({
       <p className={`cc-status${myTurn ? ' mine' : ''}`} aria-live="polite">
         {status}
       </p>
+      {g.rules && (g.rules.mode !== 'classic' || g.rules.jumpIn) && (
+        <p className="pl-rules center">
+          {[...(g.rules.mode === 'chaos' ? [t('Chaos: +2 and +4 answer each other')] : g.rules.mode === 'reverse' ? [t('Reverse: the next number down goes on too')] : []), ...(g.rules.jumpIn ? [t('Dazwischen werfen')] : [])].join(' · ')}
+        </p>
+      )}
       {/* One place under it, as tall whatever it holds: a button to press, or else what to do. */}
       <div className="cc-actions">
         {!canCall && !(myTurn && g.penalty) && !(myTurn && g.drawn != null) && <p className="cc-hint">{hint}</p>}
@@ -475,7 +544,7 @@ function Table({
       {/* Which colour, for a Choose colour or an Overload. */}
       <Sheet open={!!wild} onClose={() => setWild(null)} title={t('Which colour?')} closeLabel={t('Cancel')}>
         <div className="cc-colors">
-          {COLORS.map((c) => (
+          {COLORS.filter((c) => !g.rules?.deck || g.rules.deck.colors.includes(c)).map((c) => (
             <button
               key={c}
               type="button"
@@ -486,7 +555,7 @@ function Table({
                 if (!card) return;
                 buzz(10);
                 setSel(null);
-                act((x) => play(x, me, card.id, c));
+                act((x) => playOrJump(x, card.id, c));
               }}
             >
               <Shape color={c} />

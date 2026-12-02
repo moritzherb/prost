@@ -5,8 +5,12 @@ import { t } from '../../i18n';
 import { pick } from '../../lib/random';
 import { useShared } from '../../net/shared';
 import { useApp, type Player } from '../../state/AppState';
-import { newGame, type Game, type Who } from './logic';
-import { TrashTable } from './Trash';
+import type { Game, Who } from './logic';
+import { nextMatch, startMatch, TrashTable } from './Trash';
+import RulesPanel, { cleanSetup } from './RulesPanel';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { allowedTrash, isClassic } from './premium';
+import { cleanTour, type Tour } from '../../premium/tournament';
 import Avatar from '../../components/Avatar';
 import { useCrewButton } from '../../lib/turn';
 
@@ -14,11 +18,18 @@ interface Shared {
   g: Game | null;
   /** The two who play, in seat order (seat 0, seat 1). */
   seats: Player[];
+  /** Premium: a tournament over several matches (the wins before the match in play). */
+  tour?: Tour;
 }
+
+/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
+const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 
 /** Trash on two phones: the same table, each player sees their own side at the bottom. */
 export default function TrashOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('tr', { g: null, seats: [] });
+  const { state, set, room, isHost, myId } = useShared<Shared>('tr', { g: null, seats: [] }, rulesInPlay);
+  const [setup, setSetup] = useStored('trash:setup', cleanSetup);
+  const may = useMay();
   const known = useApp().knows('trash');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
@@ -83,8 +94,17 @@ export default function TrashOnline() {
             </div>
           </>
         )}
+        <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={room.members} custom={!isClassic(allowedTrash(setup.rules, may))} />
         <div className="sticky-action">
-          <BigButton size="xl" disabled={seats.length < 2} onClick={() => set({ g: newGame(dealer), seats })}>
+          <BigButton
+            size="xl"
+            disabled={seats.length < 2}
+            onClick={() => {
+              const m = startMatch(setup.rules, setup.tour, dealer, room.members);
+              set({ g: m.g, seats, ...(m.tour ? { tour: m.tour } : {}) });
+            }}
+          >
             {people.length < 2 ? t('Waiting for players…') : seats.length < 2 ? t('Pick two players') : t('Deal the cards')}
           </BigButton>
         </div>
@@ -100,7 +120,17 @@ export default function TrashOnline() {
       two={state.seats}
       me={seat >= 0 ? (seat as Who) : null}
       known={known}
-      onAgain={isHost ? () => set((s) => ({ ...s, g: null })) : undefined}
+      onAgain={isHost ? () => set((s) => ({ ...s, g: null, tour: undefined })) : undefined}
+      tour={state.tour ? (cleanTour(state.tour, 2) ?? undefined) : undefined}
+      onNextMatch={
+        isHost
+          ? () =>
+              set((s) => {
+                const m = s.g ? nextMatch(s.g, s.tour ? cleanTour(s.tour, 2) : null, room.members) : { g: null, tour: null };
+                return { ...s, g: m.g, tour: m.tour ?? undefined };
+              })
+          : undefined
+      }
     />
   );
 }
