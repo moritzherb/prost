@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import Sheet from '../components/Sheet';
 import { t, tx } from '../i18n';
 import type { FeatureId } from './catalog';
-import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, THROW_LOOKS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
+import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, RACE_FIGURES, THROW_LOOKS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
 
@@ -67,6 +67,21 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
     title: tx('Quiz designs'),
     feature: 'cosmetics.quiz',
     preview: (c) => <span className={`cos-quiz cos-quiz-${c.id}`} aria-hidden="true" />,
+  },
+  'race-figure': {
+    title: tx('Race figures'),
+    feature: 'cosmetics.race',
+    preview: (c) => <span className="cos-race-fig" aria-hidden="true">{RACE_FIGURES[c.id] ?? 'A'}</span>,
+  },
+  'race-track': {
+    title: tx('Race tracks'),
+    feature: 'cosmetics.race',
+    preview: (c) => <span className={`cos-race-track cos-race-track-${c.id}`} aria-hidden="true" />,
+  },
+  'race-show': {
+    title: tx('Commentary & celebration'),
+    feature: 'cosmetics.race',
+    preview: (c) => <span className={`cos-race-show cos-race-show-${c.id}`} aria-hidden="true" />,
   },
   reveal: {
     title: tx('Card reveals'),

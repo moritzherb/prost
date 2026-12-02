@@ -19,17 +19,31 @@ import { shuffle } from '../../lib/random';
 export const ROW_OPTIONS = [5, 6, 7, 8];
 export const DEFAULT_ROWS = 6;
 
+/**
+ * Premium (master spec 6.13) adds: fewer side cards than rows (spread over the track), and the
+ * Mystery Race, where a side card can carry a surprise instead of the usual move:
+ * boost (its Ace moves two rows), back (its Ace goes one row down), still (nothing moves).
+ */
+export type Effect = 'boost' | 'back' | 'still';
+export const EFFECTS: Effect[] = ['boost', 'back', 'still'];
+
 export type Step =
   | { kind: 'draw'; card: Card }
-  /** A side card turned over because `by` reached its row. */
-  | { kind: 'side'; card: Card; row: number; by: Suit };
+  /** A side card turned over because `by` reached its row (with its surprise, in a Mystery Race). */
+  | { kind: 'side'; card: Card; row: number; by: Suit; effect?: Effect };
+
+export interface SideCard {
+  card: Card;
+  open: boolean;
+  effect?: Effect;
+}
 
 export interface Race {
   rows: number;
   /** How far each Ace is: 0 = start, 1…rows = the rows, rows + 1 = past the finish line. */
   pos: Record<Suit, number>;
-  /** One face-down card per row, side[0] next to row 1. */
-  side: { card: Card; open: boolean }[];
+  /** One face-down card per row, side[0] next to row 1 (null: a row without one, Premium). */
+  side: (SideCard | null)[];
   deck: Card[];
   /** Side cards waiting to be turned over, with the Ace that reached them. */
   queue: { row: number; by: Suit }[];
@@ -47,13 +61,24 @@ export interface Race {
 
 const ACE = 14;
 
-export function newRace(rows = DEFAULT_ROWS, deck: Card[] = shuffle(newDeck()), backed: Suit[] = [...SUITS]): Race {
+/** The rows that get a side card when there are `n` of them: spread evenly, the top row always one. */
+export const sideRows = (rows: number, n: number) => Array.from({ length: Math.min(n, rows) }, (_, i) => Math.round(((i + 1) * rows) / Math.min(n, rows)));
+
+export function newRace(rows = DEFAULT_ROWS, deck: Card[] = shuffle(newDeck()), backed: Suit[] = [...SUITS], opts: { sides?: number; mystery?: boolean } = {}): Race {
   const rest = deck.filter((c) => c.value !== ACE);
+  const at = sideRows(rows, opts.sides ?? rows);
+  const cards = rest.slice(0, at.length);
   return {
     rows,
     pos: { hearts: 0, diamonds: 0, spades: 0, clubs: 0 },
-    side: rest.slice(0, rows).map((card) => ({ card, open: false })),
-    deck: rest.slice(rows),
+    side: Array.from({ length: rows }, (_, i) => {
+      const k = at.indexOf(i + 1);
+      if (k < 0) return null;
+      // A Mystery Race: about every other side card hides a surprise.
+      const effect = opts.mystery && Math.random() < 0.6 ? EFFECTS[Math.floor(Math.random() * EFFECTS.length)] : undefined;
+      return { card: cards[k], open: false, ...(effect ? { effect } : {}) };
+    }),
+    deck: rest.slice(at.length),
     queue: [],
     last: null,
     winner: null,
@@ -77,7 +102,7 @@ function advance(r: Race, suit: Suit): Race {
   }
   const side = r.side[at - 1];
   const queued = r.queue.some((q) => q.row === at);
-  return { ...r, pos, queue: !side.open && !queued ? [...r.queue, { row: at, by: suit }] : r.queue };
+  return { ...r, pos, queue: side && !side.open && !queued ? [...r.queue, { row: at, by: suit }] : r.queue };
 }
 
 /** One thing happens: a waiting side card is turned over, or else the next card from the deck. */
@@ -85,10 +110,17 @@ export function step(r: Race): Race {
   if (r.winner) return r;
   const [next, ...queue] = r.queue;
   if (next) {
-    const card = r.side[next.row - 1].card;
-    const s: Step = { kind: 'side', card, row: next.row, by: next.by };
-    const opened: Race = { ...r, note: null, queue, side: r.side.map((x, i) => (i === next.row - 1 ? { ...x, open: true } : x)), last: s, log: [...r.log, s] };
-    return advance(opened, card.suit);
+    const { card, effect } = r.side[next.row - 1]!;
+    const s: Step = { kind: 'side', card, row: next.row, by: next.by, ...(effect ? { effect } : {}) };
+    const opened: Race = { ...r, note: null, queue, side: r.side.map((x, i) => (x && i === next.row - 1 ? { ...x, open: true } : x)), last: s, log: [...r.log, s] };
+    if (effect === 'still') return opened;
+    if (effect === 'back') {
+      const at = r.pos[card.suit];
+      // At the start or through already: it stays.
+      return at > 0 && at <= r.rows ? { ...opened, pos: { ...r.pos, [card.suit]: at - 1 } } : opened;
+    }
+    const moved = advance(opened, card.suit);
+    return effect === 'boost' && !moved.winner && moved.pos[card.suit] <= r.rows ? advance(moved, card.suit) : moved;
   }
   const [card, ...deck] = r.deck;
   if (!card) return r;
@@ -106,6 +138,13 @@ export const DEFAULT_STAKE = 1;
 
 /** A winning bet gives out twice its stake (a losing one drinks the stake). */
 export const winnings = (stake: number) => stake * 2;
+
+/**
+ * What a race brought a bet, in points (the same numbers as the sips): twice the stake for the
+ * winner, minus the stake else, plus the rows of the side cards its Ace turned over.
+ */
+export const racePoints = (r: Race, bet: Suit, stake: number) =>
+  (r.winner === bet ? winnings(stake) : -stake) + r.log.reduce((n, s) => n + (s.kind === 'side' && s.by === bet ? sipsForRow(s.row) : 0), 0);
 
 /** The leading Aces, for the commentary. */
 export const leaders = (r: Race) => {

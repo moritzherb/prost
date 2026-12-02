@@ -9,7 +9,7 @@ import { getEntitlements, onEntitlements } from './store';
  * comes back by itself when Premium does. Looks never change a game: same cards, same rules.
  */
 
-export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw' | 'reveal' | 'wheel' | 'talk-card' | 'ttt' | 'fantasy' | 'quiz';
+export type CosmeticCategory = 'card-back' | 'box' | 'dice' | 'party-world' | 'table' | 'throw' | 'reveal' | 'wheel' | 'talk-card' | 'ttt' | 'fantasy' | 'quiz' | 'race-figure' | 'race-track' | 'race-show';
 
 export interface Cosmetic {
   id: string;
@@ -68,6 +68,18 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'neon', category: 'quiz', name: tx('Neon'), requires: 'premium' },
   { id: 'retro', category: 'quiz', name: tx('Retro'), requires: 'premium' },
   { id: 'gold', category: 'quiz', name: tx('Gold'), requires: 'premium' },
+  { id: 'aces', category: 'race-figure', name: tx('Aces'), requires: null },
+  { id: 'horses', category: 'race-figure', name: tx('Horses'), requires: 'premium' },
+  { id: 'cars', category: 'race-figure', name: tx('Race cars'), requires: 'premium' },
+  { id: 'dogs', category: 'race-figure', name: tx('Dogs'), requires: 'premium' },
+  { id: 'classic', category: 'race-track', name: tx('Classic'), requires: null },
+  { id: 'turf', category: 'race-track', name: tx('Turf'), requires: 'premium' },
+  { id: 'circuit', category: 'race-track', name: tx('Circuit'), requires: 'premium' },
+  { id: 'park', category: 'race-track', name: tx('Dog park'), requires: 'premium' },
+  { id: 'classic', category: 'race-show', name: tx('Classic'), requires: null },
+  { id: 'sportscaster', category: 'race-show', name: tx('Sportscaster'), requires: 'premium' },
+  { id: 'posh', category: 'race-show', name: tx('Posh'), requires: 'premium' },
+  { id: 'arcade', category: 'race-show', name: tx('Arcade'), requires: 'premium' },
   { id: 'flip', category: 'reveal', name: tx('Flip'), requires: null },
   { id: 'spin', category: 'reveal', name: tx('Spin'), requires: 'premium' },
   { id: 'drop', category: 'reveal', name: tx('Drop'), requires: 'premium' },
@@ -181,10 +193,13 @@ export const WHEELS: Record<string, { sound: 'tick' | 'pop'; slow: number }> = {
 };
 export const wheelLook = (owned = getEntitlements()) => WHEELS[selectedCosmetic('wheel', owned)] ?? WHEELS.classic;
 
+/** Horse Race: what runs in the lanes instead of the Aces (each still in its suit). */
+export const RACE_FIGURES: Record<string, string> = { horses: '🐎', cars: '🏎️', dogs: '🐕' };
+
 export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
 
 const KEY = 'cosmetics';
-const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip', wheel: 'classic', 'talk-card': 'classic', ttt: 'classic', fantasy: 'classic', quiz: 'classic' };
+const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip', wheel: 'classic', 'talk-card': 'classic', ttt: 'classic', fantasy: 'classic', quiz: 'classic', 'race-figure': 'aces', 'race-track': 'classic', 'race-show': 'classic' };
 
 export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
 
@@ -221,9 +236,9 @@ export function applyCosmetics(owned = getEntitlements()) {
   for (const name of Object.keys(diceVars('ruby'))) root.style.removeProperty(name);
   for (const [name, value] of Object.entries(diceVars(selectedCosmetic('dice', owned)))) root.style.setProperty(name, value);
   // Looks drawn in CSS (styles/premium.css reads these): the wheel and the talking games' cards.
-  for (const cat of ['wheel', 'talk-card', 'ttt', 'fantasy', 'quiz'] as const) {
+  for (const cat of ['wheel', 'talk-card', 'ttt', 'fantasy', 'quiz', 'race-track', 'race-show'] as const) {
     const pick = selectedCosmetic(cat, owned);
-    const key = cat === 'talk-card' ? 'talkCard' : cat;
+    const key = cat.replace(/-(\w)/g, (_, x: string) => x.toUpperCase());
     if (pick === DEFAULT[cat]) delete root.dataset[key];
     else root.dataset[key] = pick;
   }

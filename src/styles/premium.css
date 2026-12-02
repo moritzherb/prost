@@ -1291,3 +1291,143 @@ html[data-quiz] .pq-buzzer:not(:disabled):active .pq-buzzer-cap {
   background: #fff;
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
 }
+
+/* ---------- Horse Race (Premium) ----------
+ * Rows without a side card (fewer side cards), a turned mystery card, the commentator's line,
+ * and the looks: figures in the lanes, tracks (html[data-race-track]) and shows
+ * (html[data-race-show]: how the figures move, and the finish).
+ */
+.hs-side.none {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.hs-side.mystery .pcard-front {
+  box-shadow: inset 0 0 0 1px #dcdfe4, 0 0 0 2px #b18cff, 0 0 12px rgba(177, 140, 255, 0.8);
+}
+.hs-call {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+.hs-finish .hs-call {
+  font-size: 1rem;
+}
+.hs-fig {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--cw) * 0.14);
+  background: #fff;
+  color: #1a1a1a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.hs-fig.red {
+  color: #c8102e;
+}
+.hs-fig-body {
+  font-size: calc(var(--cw) * 0.72);
+  line-height: 1;
+}
+.hs-fig svg {
+  position: absolute;
+  right: 6%;
+  bottom: 5%;
+  width: 34%;
+  height: auto;
+}
+
+html[data-race-track='turf'] .hs-track,
+.cos-race-track-turf {
+  background:
+    linear-gradient(to right, transparent var(--side, 0), rgba(255, 255, 255, 0.05) var(--side, 0)),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 12%, transparent 12% 25%),
+    linear-gradient(180deg, #4f9a3a, #2f6f24);
+}
+html[data-race-track='circuit'] .hs-track,
+.cos-race-track-circuit {
+  background:
+    linear-gradient(to right, transparent var(--side, 0), rgba(255, 255, 255, 0.04) var(--side, 0)),
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgba(255, 255, 255, 0.5) calc(25% - 2px) 25%),
+    linear-gradient(180deg, #3a3d44, #24262b);
+}
+html[data-race-track='park'] .hs-track,
+.cos-race-track-park {
+  background:
+    linear-gradient(to right, transparent var(--side, 0), rgba(255, 255, 255, 0.06) var(--side, 0)),
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.08) 0 8%, transparent 9%),
+    linear-gradient(180deg, #c9a06a, #9b7441);
+}
+
+html[data-race-show='sportscaster'] .hs-ace {
+  transition: transform 0.4s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+html[data-race-show='posh'] .hs-ace {
+  transition: transform 0.9s cubic-bezier(0.45, 0, 0.25, 1);
+}
+html[data-race-show='arcade'] .hs-ace {
+  transition: transform 0.25s steps(4, end);
+}
+html[data-race-show='sportscaster'] .hs-finish-card {
+  animation: race-shake 0.6s ease-in-out 2;
+}
+html[data-race-show='posh'] .hs-finish-card {
+  animation: race-bow 1.4s ease-in-out both;
+}
+html[data-race-show='arcade'] .hs-finish-card {
+  animation: race-blink 0.3s steps(2, end) 5;
+}
+@keyframes race-shake {
+  25% { transform: rotate(-8deg) scale(1.08); }
+  75% { transform: rotate(8deg) scale(1.08); }
+}
+@keyframes race-bow {
+  from { transform: translateY(-24px); opacity: 0; }
+  60% { transform: translateY(4px); opacity: 1; }
+}
+@keyframes race-blink {
+  50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-race-show] .hs-finish-card {
+    animation: none;
+  }
+}
+
+.cos-race-fig {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 54px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a1a1a;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.cos-race-track,
+.cos-race-show {
+  display: block;
+  width: 54px;
+  height: 40px;
+  border-radius: 8px;
+}
+.cos-race-track-classic {
+  background: radial-gradient(ellipse at 50% 30%, #2a7a4f, #17553a 75%);
+}
+.cos-race-show-classic {
+  background: linear-gradient(135deg, #2a7a4f, #17553a);
+}
+.cos-race-show-sportscaster {
+  background: linear-gradient(135deg, #ff5a36, #ffb627);
+}
+.cos-race-show-posh {
+  background: linear-gradient(135deg, #3b2a6e, #c9a96e);
+}
+.cos-race-show-arcade {
+  background: repeating-linear-gradient(90deg, #12e0ff 0 6px, #ff2fd0 6px 12px);
+}

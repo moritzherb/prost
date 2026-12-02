@@ -12,7 +12,13 @@ import { buzz, celebrate, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
-import { DEFAULT_ROWS, DEFAULT_STAKE, newRace, ROW_OPTIONS, sipsForRow, STAKE_MAX, STAKE_MIN, step, winnings, type Race } from './logic';
+import { DEFAULT_STAKE, leaders, newRace, racePoints, sipsForRow, STAKE_MIN, step, winnings, type Effect, type Race } from './logic';
+import { allowedRace, CLASSIC_RACE, type RaceRules } from './premium';
+import RulesPanel, { cleanSetup, modeText } from './RulesPanel';
+import { Standings, useMay, useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { RACE_FIGURES, selectedCosmetic } from '../../premium/cosmetics';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { useBox } from '../../lib/useBox';
@@ -21,24 +27,50 @@ const SUIT_NAME: Record<Suit, string> = { hearts: tx('Hearts'), diamonds: tx('Di
 const RED = (s: Suit) => s === 'hearts' || s === 'diamonds';
 const AUTO_MS = 1300;
 const sips = (n: number) => (n === 1 ? t('1 sip') : t('{n} sips', { n }));
+const points = (n: number) => (Math.abs(n) === 1 ? t('{n} point', { n }) : t('{n} points', { n }));
+/** English; render with t(). */
+const EFFECT_TEXT: Record<Effect, string> = { boost: tx('{suit} jumps two rows'), back: tx('{suit} falls back a row'), still: tx('Nothing moves.') };
+
+/** What a commentator says (Premium looks), or nothing for the classic one. English; render with t(). */
+const CALLS: Record<string, Record<'side' | 'through' | 'lead' | 'win', string>> = {
+  sportscaster: { side: tx('And a twist on the rail!'), through: tx('Gone! Nobody backed that one!'), lead: tx('{suit} takes the lead!'), win: tx('What a finish!') },
+  posh: { side: tx('I say, a card from the rail.'), through: tx('Unbacked, and off it trots.'), lead: tx('{suit} edges ahead. Quite splendid.'), win: tx('A most distinguished victory.') },
+  arcade: { side: tx('BONUS CARD!'), through: tx('OUT OF BOUNDS!'), lead: tx('{suit} PULLS AHEAD!'), win: tx('NEW HIGH SCORE!') },
+};
+
+/** A Championship: how many races, how many are done, and everyone's total so far. */
+interface Cup {
+  rules: RaceRules;
+  done: number;
+  totals: Record<string, number>;
+}
 
 export default function HorseRace({ players, exit }: GameProps) {
   const known = useApp().knows('horse-race');
   const [bets, setBets] = useState<Record<string, Suit>>({});
+  const [race, setRace] = useState<Race | null>(null);
   // The sips everyone stakes on their horse.
   const [stakes, setStakes] = useState<Record<string, number>>({});
-  const stake = (p: Player) => stakes[p.id] ?? DEFAULT_STAKE;
+  // The race picked (Premium checked whenever it's shown and when it starts); a Championship keeps its own.
+  const [setup, setSetup] = useStored('horse-race:setup', cleanSetup);
+  const may = useMay();
+  const [cup, setCup] = useState<Cup | null>(null);
+  const [inPlay, setInPlay] = useState<RaceRules>(CLASSIC_RACE);
+  const next = cup?.rules ?? allowedRace(setup.rules, may);
+  const rules = race ? inPlay : next;
+  const maxStake = rules.maxStake;
+  const stake = (p: Player) => Math.min(stakes[p.id] ?? DEFAULT_STAKE, maxStake);
+  const forPoints = rules.betting === 'points';
+  const unit = forPoints ? points : sips;
   const changeStake = (p: Player, by: number) => {
-    const n = Math.min(STAKE_MAX, Math.max(STAKE_MIN, stake(p) + by));
+    const n = Math.min(maxStake, Math.max(STAKE_MIN, stake(p) + by));
     if (n === stake(p)) return;
     sfx.tick();
     buzz(6);
     setStakes({ ...stakes, [p.id]: n });
   };
-  const [rows, setRows] = useState(DEFAULT_ROWS);
   // A narrow list of bets puts the suits on a line of their own.
   const [betsBox, betsSize] = useBox<HTMLDivElement>();
-  const [race, setRace] = useState<Race | null>(null);
   usePlaying(!!race);
   useCrewButton(race ? null : 'crew');
   const [auto, setAuto] = useState(false);
@@ -64,6 +96,9 @@ export default function HorseRace({ players, exit }: GameProps) {
   }, [winner]);
 
   const backers = (suit: Suit) => players.filter((p) => bets[p.id] === suit);
+  // The commentator picked in the looks (none for the classic one).
+  const calls = CALLS[selectedCosmetic('race-show')];
+  const call = (what: 'side' | 'through' | 'lead' | 'win', suit: Suit) => (calls ? t(calls[what], { suit: t(SUIT_NAME[suit]) }) : null);
 
   /* ---------- Bets ---------- */
   if (!race) {
@@ -71,9 +106,14 @@ export default function HorseRace({ players, exit }: GameProps) {
     return (
       <div className="bd">
         <div className="bd-head">
+          {cup && <span className="kicker">{t('Championship: race {n} of {m}', { n: cup.done + 1, m: cup.rules.races })}</span>}
           <h2 className="bd-title">{t('Place your bets')}</h2>
           {!known && (
-            <p className="lead">{t('Everyone picks a suit and stakes sips on it. If its Ace wins, you give out double. If not, you drink your stake.')}</p>
+            <p className="lead">
+              {forPoints
+                ? t('Everyone picks a suit and stakes points on it. If its Ace wins, you get double. If not, you lose your stake.')
+                : t('Everyone picks a suit and stakes sips on it. If its Ace wins, you give out double. If not, you drink your stake.')}
+            </p>
           )}
         </div>
 
@@ -88,11 +128,11 @@ export default function HorseRace({ players, exit }: GameProps) {
                 <button type="button" className="hs-stake-btn" aria-label={t('Fewer sips')} disabled={stake(p) <= STAKE_MIN} onClick={() => changeStake(p, -1)}>
                   −
                 </button>
-                <span className="hs-stake-num" aria-live="polite" aria-label={sips(stake(p))}>
+                <span className="hs-stake-num" aria-live="polite" aria-label={unit(stake(p))}>
                   {stake(p)}
-                  <RowIcon name="cheers" />
+                  {forPoints ? <Glyph name="star" /> : <RowIcon name="cheers" />}
                 </span>
-                <button type="button" className="hs-stake-btn" aria-label={t('More sips')} disabled={stake(p) >= STAKE_MAX} onClick={() => changeStake(p, 1)}>
+                <button type="button" className="hs-stake-btn" aria-label={t('More sips')} disabled={stake(p) >= maxStake} onClick={() => changeStake(p, 1)}>
                   +
                 </button>
               </span>
@@ -125,25 +165,24 @@ export default function HorseRace({ players, exit }: GameProps) {
           {t('Random for the rest')}
         </button>
 
-        <section className="section">
-          <h3 className="section-title">{t('Track length')}</h3>
-          <div className="seg">
-            {ROW_OPTIONS.map((n) => (
-              <button key={n} type="button" className={`seg-btn${rows === n ? ' active' : ''}`} onClick={() => setRows(n)}>
-                <span className="seg-main">{n}</span>
-                <span className="seg-sub">{t('rows')}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+        {/* A Championship keeps its settings until its last race. */}
+        {cup ? <p className="nf-opt-note on">{modeText(cup.rules)}</p> : <RulesPanel setup={setup} onChange={setSetup} />}
 
         <div className="sticky-action">
-          <BigButton size="xl" disabled={!allIn} onClick={() => setRace(newRace(rows, undefined, SUITS.filter((s) => players.some((p) => bets[p.id] === s))))}>
+          <BigButton size="xl" disabled={!allIn} onClick={start}>
             {allIn ? t('And they’re off') : t('Everyone needs a horse')}
           </BigButton>
         </div>
       </div>
     );
+  }
+
+  /** The race starts: Premium checked now (a Championship plays on with what it started with). */
+  function start() {
+    const r = cup?.rules ?? allowedRace(setup.rules, (id) => unlocked(id, getEntitlements()));
+    if (!cup && r.mode === 'championship') setCup({ rules: r, done: 0, totals: {} });
+    setInPlay(r);
+    setRace(newRace(r.rows, undefined, SUITS.filter((s) => players.some((p) => bets[p.id] === s)), { sides: r.sides, mystery: r.mode === 'mystery' }));
   }
 
   function go() {
@@ -164,7 +203,11 @@ export default function HorseRace({ players, exit }: GameProps) {
     const win = race.winner;
     const winners = backers(win);
     const losers = players.filter((p) => bets[p.id] !== win);
-    const tally = (title: string, list: Player[], n: (p: Player) => number) => (
+    // Points: what each bet brought (rows given out included); in a Championship, added to the totals.
+    const got = (p: Player) => racePoints(race, bets[p.id], stake(p));
+    const totals = cup ? Object.fromEntries(players.map((p) => [p.id, (cup.totals[p.id] ?? 0) + got(p)])) : null;
+    const cupOver = !!cup && cup.done + 1 >= cup.rules.races;
+    const tally = (title: string, list: Player[], n: (p: Player) => number, signed = false) => (
       <section className="panel">
         <h3 className="section-title">{title}</h3>
         <div className="ftd-tally">
@@ -180,7 +223,7 @@ export default function HorseRace({ players, exit }: GameProps) {
                 <span className={`hs-tally-suit${RED(bets[p.id]) ? ' red' : ''}`}>
                   <SuitIcon suit={bets[p.id]} />
                 </span>
-                <span className="ftd-tally-num">{sips(n)}</span>
+                <span className="ftd-tally-num">{signed ? `${n > 0 ? '+' : ''}${points(n)}` : sips(n)}</span>
               </div>
             ))}
         </div>
@@ -196,16 +239,46 @@ export default function HorseRace({ players, exit }: GameProps) {
           </span>
           <h2 className="bd-title big">{t('{suit} wins', { suit: t(SUIT_NAME[win]) })}</h2>
           <p className="lead">
-            {winners.length
-              ? t('{names} bet right and give out double.', { names: winners.map((p) => p.name).join(' & ') })
-              : t('Nobody bet on it. Everyone drinks')}
+            {forPoints
+              ? winners.length
+                ? t('{names} bet right and get double.', { names: winners.map((p) => p.name).join(' & ') })
+                : t('Nobody bet on it. Everyone loses their stake.')
+              : winners.length
+                ? t('{names} bet right and give out double.', { names: winners.map((p) => p.name).join(' & ') })
+                : t('Nobody bet on it. Everyone drinks')}
           </p>
+          {call('win', win) && <p className="hs-call">{call('win', win)}</p>}
         </div>
-        {winners.length > 0 && tally(t('Give out'), winners, (p) => winnings(stake(p)))}
-        {losers.length > 0 && tally(t('Drink up'), losers, stake)}
-        {!known && <p className="fine-print">{t('Winners give out twice their stake, everyone else drinks theirs.')}</p>}
+        {forPoints ? (
+          tally(t('Points'), players, got, true)
+        ) : (
+          <>
+            {winners.length > 0 && tally(t('Give out'), winners, (p) => winnings(stake(p)))}
+            {losers.length > 0 && tally(t('Drink up'), losers, stake)}
+            {!known && <p className="fine-print">{t('Winners give out twice their stake, everyone else drinks theirs.')}</p>}
+          </>
+        )}
+        {cup && totals && <Standings names={players.map((p) => p.name)} score={players.map((p) => totals[p.id])} best="high" played={cup.done + 1} games={cup.rules.races} unit={(n) => points(n)} />}
         <div className="sticky-action stack">
-          <BigButton onClick={() => setRace(null)}>{t('Race again')}</BigButton>
+          {cup && !cupOver ? (
+            <BigButton
+              onClick={() => {
+                setCup({ ...cup, done: cup.done + 1, totals: totals! });
+                setRace(null);
+              }}
+            >
+              {t('Next race')}
+            </BigButton>
+          ) : (
+            <BigButton
+              onClick={() => {
+                setCup(null);
+                setRace(null);
+              }}
+            >
+              {t('Race again')}
+            </BigButton>
+          )}
           <BigButton variant="glass" onClick={exit}>
             {t('Back to games')}
           </BigButton>
@@ -218,6 +291,17 @@ export default function HorseRace({ players, exit }: GameProps) {
   const s = race.last;
   const sideBackers = s?.kind === 'side' ? backers(s.by) : [];
   const suitName = s ? t(SUIT_NAME[s.card.suit]) : '';
+  const effect = s?.kind === 'side' ? s.effect : undefined;
+  const top = leaders(race);
+  const commentary = !s
+    ? null
+    : race.note === 'through'
+      ? call('through', s.card.suit)
+      : s.kind === 'side'
+        ? call('side', s.card.suit)
+        : top.length === 1 && top[0] === s.card.suit && race.pos[s.card.suit] > 1
+          ? call('lead', s.card.suit)
+          : null;
 
   return (
     <div className="hs fill" style={{ '--rows': race.rows } as CSSProperties}>
@@ -234,7 +318,9 @@ export default function HorseRace({ players, exit }: GameProps) {
             <span className="hs-now-text">
               <span className="hs-now-title">
                 {s.kind === 'side'
-                  ? t('Row {row}: side card', { row: s.row })
+                  ? effect
+                    ? t('Row {row}: mystery card', { row: s.row })
+                    : t('Row {row}: side card', { row: s.row })
                   : race.note === 'through'
                     ? t('{suit} is through', { suit: suitName })
                     : race.note === 'done'
@@ -242,10 +328,13 @@ export default function HorseRace({ players, exit }: GameProps) {
                       : t('{suit} moves up', { suit: suitName })}
               </span>
               <span className="hs-now-sub">
+                {effect && <>{t(EFFECT_TEXT[effect], { suit: suitName })} </>}
                 {s.kind === 'side' && sideBackers.length
-                  ? sipsForRow(s.row) === 1
-                    ? t('{names} give out {n} sip', { names: sideBackers.map((p) => p.name).join(' & '), n: 1 })
-                    : t('{names} give out {n} sips', { names: sideBackers.map((p) => p.name).join(' & '), n: sipsForRow(s.row) })
+                  ? forPoints
+                    ? t('{names} get {points}', { names: sideBackers.map((p) => p.name).join(' & '), points: points(sipsForRow(s.row)) })
+                    : sipsForRow(s.row) === 1
+                      ? t('{names} give out {n} sip', { names: sideBackers.map((p) => p.name).join(' & '), n: 1 })
+                      : t('{names} give out {n} sips', { names: sideBackers.map((p) => p.name).join(' & '), n: sipsForRow(s.row) })
                   : race.note === 'through'
                     ? s.kind === 'side'
                       ? t('{suit} is through. Nobody bet on it, so the race goes on.', { suit: suitName })
@@ -255,11 +344,14 @@ export default function HorseRace({ players, exit }: GameProps) {
                         ? t('{suit} is through already', { suit: suitName })
                         : t('Nothing moves.')
                       : s.kind === 'side'
-                        ? t('{suit} moves up', { suit: suitName })
+                        ? effect
+                          ? null
+                          : t('{suit} moves up', { suit: suitName })
                         : !known && race.log.length < 3
                           ? t('The first Ace into a row turns its side card over.')
                           : null}
               </span>
+              {commentary && <span className="hs-call">{commentary}</span>}
             </span>
           </>
         ) : (
@@ -287,6 +379,8 @@ export default function HorseRace({ players, exit }: GameProps) {
 /** The track: side cards on the left, one lane per Ace, the finish line on top. */
 function Track({ race, backers }: { race: Race; backers: (s: Suit) => Player[] }) {
   const rowsTopDown = Array.from({ length: race.rows }, (_, i) => race.rows - i);
+  // Premium looks: horses, cars or dogs in the lanes instead of the Aces (each still in its suit).
+  const figure = RACE_FIGURES[selectedCosmetic('race-figure')];
   return (
     <div className="hs-track">
       <div className="hs-finish-line" aria-hidden />
@@ -295,9 +389,13 @@ function Track({ race, backers }: { race: Race; backers: (s: Suit) => Player[] }
         return (
           <div key={row} className="hs-row" style={{ gridRow: race.rows - row + 2 }}>
             <span className="hs-row-num">{row}</span>
-            <span className={`hs-side${side.open ? ' open' : ''}`}>
-              {side.open ? <CardFace card={side.card} /> : <span className="pcard-face pcard-back" />}
-            </span>
+            {side ? (
+              <span className={`hs-side${side.open ? ' open' : ''}${side.open && side.effect ? ' mystery' : ''}`}>
+                {side.open ? <CardFace card={side.card} /> : <span className="pcard-face pcard-back" />}
+              </span>
+            ) : (
+              <span className="hs-side none" aria-hidden />
+            )}
           </div>
         );
       })}
@@ -319,7 +417,16 @@ function Track({ race, backers }: { race: Race; backers: (s: Suit) => Player[] }
           }
           aria-label={t('{suit}: row {n}', { suit: t(SUIT_NAME[s]), n: race.pos[s] })}
         >
-          <CardFace card={{ value: 14, suit: s }} />
+          {figure ? (
+            <span className={`hs-fig${RED(s) ? ' red' : ''}`}>
+              <span className="hs-fig-body" aria-hidden>
+                {figure}
+              </span>
+              <SuitIcon suit={s} />
+            </span>
+          ) : (
+            <CardFace card={{ value: 14, suit: s }} />
+          )}
         </span>
       ))}
       <div className="hs-backers" style={{ gridRow: race.rows + 2 }}>

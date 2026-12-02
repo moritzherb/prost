@@ -15,7 +15,7 @@ describe('Horse race', () => {
     const r = newRace(6, newDeck());
     expect(r.side).toHaveLength(6);
     expect(r.deck).toHaveLength(52 - 4 - 6);
-    expect([...r.side.map((s) => s.card), ...r.deck].some((x) => x.value === 14)).toBe(false);
+    expect([...r.side.map((s) => s!.card), ...r.deck].some((x) => x.value === 14)).toBe(false);
     expect(Object.values(r.pos)).toEqual([0, 0, 0, 0]);
   });
 
@@ -31,7 +31,7 @@ describe('Horse race', () => {
     expect(r.queue).toEqual([{ row: 1, by: 'hearts' }]);
     r = step(r); // the side card (spades) is turned over, spades moves up
     expect(r.last).toEqual({ kind: 'side', card: c('spades'), row: 1, by: 'hearts' });
-    expect(r.side[0].open).toBe(true);
+    expect(r.side[0]!.open).toBe(true);
     expect(r.pos.spades).toBe(1);
     // Spades reached row 1 too, but that card is already open: nothing new waits.
     expect(r.queue).toEqual([]);
