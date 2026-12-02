@@ -21,7 +21,14 @@ const named = (v: VerdictLook) => typedCard(v.label);
 
 export default function Treatment(props: GameProps) {
   const may = useMay();
-  const [setup, setSetup] = useStored<PrincessSetup>('princess-treatment:setup', cleanPrincess);
+  const [setup, setStored] = useStored<PrincessSetup>('princess-treatment:setup', cleanPrincess);
+  // A preset sets the verdicts and then the deck in one go: each builds on the one before.
+  const latest = useRef(setup);
+  latest.current = setup;
+  const setSetup = (s: PrincessSetup) => {
+    latest.current = s;
+    setStored(s);
+  };
   // The verdicts of the game in play: fixed when it starts (Premium checked then).
   const verdicts = useRef<Verdicts | null>(null);
   const v = () => verdicts.current;
@@ -124,7 +131,16 @@ export default function Treatment(props: GameProps) {
               </Locked>
             )}
           </section>
-          <DeckPanel game="princess-treatment" packs={PACKS} deck={setup.deck} presetId={setup.id} features={DECK_FEATURES} onChange={(deck, id) => setSetup({ ...setup, deck, id })} />
+          <DeckPanel
+            game="princess-treatment"
+            packs={PACKS}
+            deck={setup.deck}
+            presetId={setup.id}
+            features={DECK_FEATURES}
+            onChange={(deck, id) => setSetup({ ...latest.current, deck, id })}
+            // Cards and verdicts are saved and shared together.
+            extra={{ value: setup.verdicts, clean: (raw) => cleanPrincess({ verdicts: raw }).verdicts, apply: (v) => setSetup({ ...latest.current, verdicts: v as Verdicts | null }) }}
+          />
           <LooksButton categories={['talk-card', 'table']} />
         </>
       }
@@ -137,15 +153,17 @@ const COLORS = ['#e5484d', '#30a46c', '#f5a524', '#3e63dd', '#8e4ec6', '#d6409f'
 /** The pair of verdicts: off (the classic heads), or two of your own, each with a label, a colour and an icon. */
 function VerdictEditor({ value, onChange }: { value: Verdicts | null; onChange: (v: Verdicts | null) => void }) {
   const [draft, setDraft] = useState<Verdicts>(() => value ?? example());
+  // Only a complete pair is played: while a label is blank, the last complete one stays in play.
+  const valid = (v: Verdicts) => !!v.left.label.trim() && !!v.right.label.trim();
   const set = (side: 'left' | 'right', x: Partial<VerdictLook>) => {
     const next = { ...draft, [side]: { ...draft[side], ...x } };
     setDraft(next);
-    if (value) onChange(next);
+    if (value && valid(next)) onChange(next);
   };
   return (
     <>
       <div className="settings-list">
-        <button type="button" role="switch" aria-checked={!!value} className={`setting-row${value ? ' on' : ''}`} onClick={() => onChange(value ? null : draft)}>
+        <button type="button" role="switch" aria-checked={!!value} disabled={!value && !valid(draft)} className={`setting-row${value ? ' on' : ''}`} onClick={() => onChange(value ? null : draft)}>
           <span className="setting-text">
             <span className="setting-label">{t('Play with these verdicts')}</span>
             <span className="setting-hint">{t('Off: Bare Minimum or Treatment, as always.')}</span>

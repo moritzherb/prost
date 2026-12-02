@@ -1,17 +1,18 @@
 import { tx } from '../../i18n';
 import { CLASSIC, type Pack } from '../../premium/deck';
+import { FATES } from './fates';
 
 /** The game's packs: the classic cards (free) and the Premium packs (master spec 6.15–6.17). */
 export const PACKS: Pack[] = [
   // The classic fates are the wheel's own (fates.ts): this pack stands for them.
-  { id: CLASSIC, name: tx('Classic'), cards: [], free: true },
+  { id: CLASSIC, name: tx('Classic'), cards: [], free: true, count: FATES.length },
   {
     id: 'party',
     name: tx('Party'),
     cards: [
       tx('Start a group dance. Everyone joins for 10 seconds.'),
       tx('Pick the next song. No complaints allowed.'),
-      tx('Give a toast to the person on your left.'),
+      tx('Give a short speech about the person on your left.'),
       tx('Do your best party trick.'),
       tx('Swap seats with anyone you like.'),
       tx('Start a chant. Everyone has to join in.'),

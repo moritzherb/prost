@@ -41,5 +41,7 @@ export function wheelPool(w: WhoSetup, premium: boolean): Slice[] {
   const cards: Slice[] = poolOf(w.deck, PACKS, true).map((c) => ({ kind: 'card', ...c }));
   if (sips) return [...(classicOn ? fates : []), ...cards].length ? [...(classicOn ? fates : []), ...cards] : fates;
   if (cards.length) return cards;
-  return PACKS.filter((p) => !p.free).flatMap((p) => p.cards.map((text) => ({ kind: 'card' as const, text, custom: false })));
+  // Nothing alcohol-free picked: the Premium packs not turned off (all of them if every one is).
+  const open = PACKS.filter((p) => !p.free && !w.deck.off.includes(p.id));
+  return (open.length ? open : PACKS.filter((p) => !p.free)).flatMap((p) => p.cards.map((text) => ({ kind: 'card' as const, text, custom: false })));
 }

@@ -16,6 +16,8 @@ export interface Pack {
   cards: readonly string[];
   /** The classic pack: free for everyone. */
   free?: boolean;
+  /** How many cards it stands for, when they aren't listed here (Who Drinks?'s classic fates). */
+  count?: number;
 }
 
 export interface CustomCard {
@@ -29,7 +31,7 @@ export interface Deck {
   /** Packs in play (by id). */
   packs: string[];
   custom: CustomCard[];
-  /** Categories turned off: pack ids, or categories of your own. */
+  /** Categories turned off: pack ids, or `cat:` and a category of your own ('cat:' alone: none). */
   off: string[];
 }
 
@@ -52,7 +54,7 @@ export function cleanDeck(raw: unknown, packs: readonly Pack[]): Deck {
     .filter((c): c is CustomCard => !!c)
     .filter((c, i, all) => all.findIndex((y) => y.id === c.id) === i)
     .slice(0, LIMITS.custom);
-  const off = (Array.isArray(r.off) ? r.off : []).filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, LIMITS.cat)).slice(0, 64);
+  const off = (Array.isArray(r.off) ? r.off : []).filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, LIMITS.cat + 4)).slice(0, 64);
   return { packs: ids.length ? ids : [CLASSIC], custom, off };
 }
 
@@ -70,7 +72,7 @@ export function poolOf(deck: Deck, packs: readonly Pack[], premium: boolean): Po
   const free = packs.filter((p) => p.free).flatMap((p) => p.cards.map((text) => ({ text, custom: false })));
   if (!premium) return free;
   const built = packs.filter((p) => deck.packs.includes(p.id) && !deck.off.includes(p.id)).flatMap((p) => p.cards.map((text) => ({ text, custom: false })));
-  const own = deck.custom.filter((c) => !c.cat || !deck.off.includes(c.cat)).map((c) => ({ text: c.text, custom: true }));
+  const own = deck.custom.filter((c) => !deck.off.includes(catKey(c.cat))).map((c) => ({ text: c.text, custom: true }));
   const pool = [...built, ...own];
   return pool.length ? pool : free;
 }
@@ -80,5 +82,11 @@ export function allowedDeck(deck: Deck, may: { packs: boolean; cards: boolean; f
   return { packs: may.packs ? deck.packs : [CLASSIC], custom: may.cards ? deck.custom : [], off: may.filters ? deck.off : [] };
 }
 
-/** The categories of your own cards (for the filter). */
-export const customCats = (deck: Deck) => [...new Set(deck.custom.map((c) => c.cat).filter(Boolean))];
+/** A category of your own as the filter keeps it (apart from the packs' ids). */
+export const catKey = (cat: string) => `cat:${cat}`;
+
+/** The categories of your own cards (for the filter; '' for cards without one). */
+export const customCats = (deck: Deck) => [...new Set(deck.custom.map((c) => c.cat))];
+
+/** Only the free pack in play, your own cards kept but filtered out. */
+export const classicOnly = (deck: Deck): Deck => ({ packs: [CLASSIC], custom: deck.custom, off: customCats(deck).map(catKey) });

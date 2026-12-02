@@ -152,14 +152,14 @@ export function RulesBlock<T>({
 }
 
 /** The card and table looks of a card game (card backs and tables, from the shared collection). */
-export function LooksButton({ categories = ['card-back', 'table'] }: { categories?: CosmeticCategory[] }) {
+export function LooksButton({ categories = ['card-back', 'table'], title }: { categories?: CosmeticCategory[]; title?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="text-btn nf-looks" onClick={() => setOpen(true)}>
-        {t('Cards & table')}
+        {title ?? t('Cards & table')}
       </button>
-      <Collection open={open} onClose={() => setOpen(false)} categories={categories} title={t('Cards & table')} />
+      <Collection open={open} onClose={() => setOpen(false)} categories={categories} title={title ?? t('Cards & table')} />
     </>
   );
 }

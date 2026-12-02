@@ -113,7 +113,9 @@ export default function CardGame<C>(props: CardGameProps<C>) {
 
   /** Who a card is about: the mode picked, or one of the others at random for a mixed one. */
   const whoFor = (id: string) => (modes?.find((m) => m.id === id)?.mixed ? pick(modes.filter((m) => !m.mixed)).id : id);
-  const deal = (modeId: string): State<C> => {
+  const deal = (wanted: string): State<C> => {
+    // A mode that's gone (one of your own deleted, or Premium ended): the default one.
+    const modeId = modes && !modes.some((m) => m.id === wanted) ? modes[modes.length - 1].id : wanted;
     const deck = shuffle(props.draw ? props.draw() : cards.map((text) => ({ text })));
     return { deck, drawn: 1, mode: modeId, round: { ...deck[0], who: whoFor(modeId), reader: 0 }, chosen: null, picks: [], over: false };
   };

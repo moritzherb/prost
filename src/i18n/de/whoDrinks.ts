@@ -39,7 +39,7 @@ const whoDrinks: Record<string, string> = {
   'Tap a name to count a sip for the ones the wheel can’t know (handed out, lost a little game).': 'Tipp auf einen Namen, um Schlucke zu zählen, die das Rad nicht kennt (verteilt, ein kleines Spiel verloren).',
   'Start a group dance. Everyone joins for 10 seconds.': 'Starte einen Gruppentanz. Alle machen 10 Sekunden mit.',
   'Pick the next song. No complaints allowed.': 'Such das nächste Lied aus. Beschweren verboten.',
-  'Give a toast to the person on your left.': 'Halte eine Rede auf die Person links von dir.',
+  'Give a short speech about the person on your left.': 'Halte eine kurze Rede über die Person links von dir.',
   'Do your best party trick.': 'Zeig deinen besten Partytrick.',
   'Swap seats with anyone you like.': 'Tausch den Platz mit wem du willst.',
   'Start a chant. Everyone has to join in.': 'Stimm einen Fangesang an. Alle müssen mitmachen.',

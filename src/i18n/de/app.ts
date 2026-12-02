@@ -618,6 +618,9 @@ const app: Record<string, string> = {
   'Your own wording, like “They’re a 10, but…”, under names of your own.': 'Eigene Formulierungen wie „Sie ist eine 10, aber …“, unter eigenen Namen.',
   'Your wording, like “They’re a 10, but…”': 'Deine Formulierung, z. B. „Sie ist eine 10, aber …“',
   '{a} or {b}?': '{a} oder {b}?',
+  'Category': 'Kategorie',
+  'No category': 'Ohne Kategorie',
+  'Who’s next?': 'Wer ist dran?',
 };
 
 export default app;

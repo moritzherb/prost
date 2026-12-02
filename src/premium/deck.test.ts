@@ -14,7 +14,7 @@ describe('card decks (packs, filters, cards of your own)', () => {
   });
 
   it('packs, your own cards and their categories; a category can be turned off', () => {
-    const d = cleanDeck({ packs: ['party', CLASSIC, 'nope'], custom: [{ id: 'x1', text: ' Dance! ', cat: 'Moves' }, { id: 'x2', text: 'Sing', cat: '' }], off: ['Moves'] }, packs)!;
+    const d = cleanDeck({ packs: ['party', CLASSIC, 'nope'], custom: [{ id: 'x1', text: ' Dance! ', cat: 'Moves' }, { id: 'x2', text: 'Sing', cat: '' }], off: ['cat:Moves'] }, packs)!;
     expect(d.packs).toEqual([CLASSIC, 'party']);
     expect(d.custom).toEqual([{ id: 'x1', text: 'Dance!', cat: 'Moves' }, { id: 'x2', text: 'Sing', cat: '' }]);
     expect(poolOf(d, packs, true).map((c) => c.text)).toEqual(['a', 'b', 'p1', 'p2', 'p3', 'Sing']);
@@ -36,8 +36,15 @@ describe('card decks (packs, filters, cards of your own)', () => {
   });
 
   it('each part only with its feature', () => {
-    const d = { packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Mine', cat: 'Me' }], off: ['Me'] };
+    const d = { packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Mine', cat: 'Me' }], off: ['cat:Me'] };
     expect(allowedDeck(d, { packs: false, cards: true, filters: false })).toEqual({ packs: [CLASSIC], custom: d.custom, off: [] });
-    expect(allowedDeck(d, { packs: true, cards: false, filters: true })).toEqual({ packs: d.packs, custom: [], off: ['Me'] });
+    expect(allowedDeck(d, { packs: true, cards: false, filters: true })).toEqual({ packs: d.packs, custom: [], off: ['cat:Me'] });
+  });
+
+  it('a category of your own named like a pack is its own filter; classic only keeps your cards out', async () => {
+    const { classicOnly } = await import('./deck');
+    const d = cleanDeck({ packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Mine', cat: 'party' }], off: ['cat:party'] }, packs);
+    expect(poolOf(d, packs, true).map((c) => c.text)).toEqual(['a', 'b', 'p1', 'p2', 'p3']);
+    expect(poolOf(classicOnly(d), packs, true).map((c) => c.text)).toEqual(['a', 'b']);
   });
 });

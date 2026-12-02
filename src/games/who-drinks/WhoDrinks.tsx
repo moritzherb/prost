@@ -97,7 +97,7 @@ export default function WhoDrinks({ players }: GameProps) {
           <span className="who-drinks-hint-emoji">
             <Glyph name={spinning ? 'shuffle' : 'eye'} />
           </span>
-          {spinning ? t('Rolling…') : t('Who drinks?')}
+          {spinning ? t('Rolling…') : setup.scoring !== 'sips' && may('who-drinks.scoring') ? t('Who’s next?') : t('Who drinks?')}
         </div>
       )}
 
@@ -149,7 +149,7 @@ export default function WhoDrinks({ players }: GameProps) {
           </p>
         </section>
         <DeckPanel game="who-drinks" packs={PACKS} deck={setup.deck} presetId={setup.id} features={DECK_FEATURES} onChange={(deck, id) => setSetup({ ...setup, deck, id })} />
-        <LooksButton categories={['wheel']} />
+        <LooksButton categories={['wheel']} title={t('Wheels')} />
       </Sheet>
 
       <div className="sticky-action">
