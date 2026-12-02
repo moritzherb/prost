@@ -593,6 +593,7 @@ html[data-table='felt'] .ar-table,
 html[data-table='felt'] .vt-stage,
 html[data-table='felt'] .sol-felt,
 html[data-table='felt'] .kc-ring::before,
+html[data-table='felt'] .sp > *,
 .cos-table-felt {
   background:
     radial-gradient(ellipse 70% 55% at 50% 45%, rgba(255, 255, 255, 0.08), transparent 70%),
@@ -609,6 +610,7 @@ html[data-table='velvet'] .ar-table,
 html[data-table='velvet'] .vt-stage,
 html[data-table='velvet'] .sol-felt,
 html[data-table='velvet'] .kc-ring::before,
+html[data-table='velvet'] .sp > *,
 .cos-table-velvet {
   background:
     radial-gradient(ellipse 70% 55% at 50% 40%, rgba(255, 200, 210, 0.12), transparent 70%),
@@ -624,6 +626,7 @@ html[data-table='bar'] .ar-table,
 html[data-table='bar'] .vt-stage,
 html[data-table='bar'] .sol-felt,
 html[data-table='bar'] .kc-ring::before,
+html[data-table='bar'] .sp > *,
 .cos-table-bar {
   background:
     radial-gradient(ellipse 60% 45% at 50% 55%, rgba(255, 220, 160, 0.16), transparent 70%),
@@ -640,6 +643,7 @@ html[data-table='midnight-table'] .ar-table,
 html[data-table='midnight-table'] .vt-stage,
 html[data-table='midnight-table'] .sol-felt,
 html[data-table='midnight-table'] .kc-ring::before,
+html[data-table='midnight-table'] .sp > *,
 .cos-table-midnight-table {
   background:
     radial-gradient(ellipse 70% 55% at 50% 40%, rgba(140, 170, 255, 0.12), transparent 70%),

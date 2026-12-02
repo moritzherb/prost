@@ -54,6 +54,8 @@ export const FEATURES = {
   'arschloch.rules': local('arschloch', tx('Custom rules'), tx('Which four (or three) cards make the Asshole, and what four of a kind hand out. Save, share and load your rules.')),
   'arschloch.modes': local('arschloch', tx('Double Trouble and No Mercy'), tx('Double Trouble: two values make the Asshole. No Mercy: every card has to be said higher than the one before.')),
   'arschloch.tournament': local('arschloch', tx('Tournament'), tx('3, 5 or 7 games: who is the Asshole the fewest times wins.')),
+  'speed.rules': local('speed', tx('Custom rules'), tx('A hand limit of 3 to 7 and 10 to 20 cards each to start with. Save and share the whole match.')),
+  'speed.modes': local('speed', tx('Best of, Sudden Death, Team Relay'), tx('Best of 3 or 5; Sudden Death: one short game with 10 cards each; Team Relay: two teams take turns, a duel each.')),
   'trash.rules': local('trash', tx('Custom rules'), tx('Jacks wild, wild but fixed, or dead; Kings wild too. Save, share and load your rules.')),
   'trash.modes': local('trash', tx('Speed and Chaos Trash'), tx('Speed: a round won costs two slots. Chaos: a Queen you throw away turns one of the other side’s cards back down.')),
   'trash.setup': local('trash', tx('Starting setup'), tx('Start with 4 to 10 slots each instead of 10.')),
