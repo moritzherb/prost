@@ -117,6 +117,7 @@ const klatschen: Record<string, string> = {
   '{n} of {total} clap glasses drawn': '{n} von {total} Klatschgläsern gezogen',
   'Pour a splash from your glass into the one in the middle. Whoever draws the last one claps the whole glass.': 'Kipp einen Schluck aus deinem Glas in das in der Mitte. Wer das letzte zieht, klatscht das ganze Glas.',
   'The last clap glass': 'Das letzte Klatschglas',
+  'A card of your own needs a title and what to do, or it isn’t saved.': 'Eine eigene Karte braucht einen Titel und was zu tun ist, sonst wird sie nicht gespeichert.',
 };
 
 export default klatschen;

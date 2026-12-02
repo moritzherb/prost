@@ -32,8 +32,8 @@ export interface FtdRules {
 
 export const CLASSIC_FTD: FtdRules = { order: VALUES, misses: MISSES_TO_PASS, first: FIRST_TRY_SIPS, second: SECOND_TRY_SIPS, mode: 'classic', scoring: 'sips', onRight: '', onWrong: '' };
 export const SURVIVAL_LIVES = 3;
-/** Reverse: the most the dealer's pot holds (misses in a row could fill it without end, 2.12). */
-export const REVERSE_POT_MAX = 10;
+/** With custom rules, the most the dealer's pot holds (a long run could fill it without end, 2.12). */
+export const POT_MAX = 10;
 export const rulesOf = (g: Pick<Game, 'rules'>) => g.rules ?? CLASSIC_FTD;
 /** Where a value stands in the order played. */
 const rankIn = (g: Pick<Game, 'rules'>, v: number) => rulesOf(g).order.indexOf(v);
@@ -137,7 +137,7 @@ export function guess(g: Game, value: number): Game {
     piles: g.piles.map((p, i) => (i === card.value - 2 ? [...p, card] : p)),
     result: { card, outcome, sips },
     misses: counts ? g.misses + 1 : 0,
-    saved: r.mode === 'reverse' ? Math.min(REVERSE_POT_MAX, g.saved + sips) : g.saved + sips,
+    saved: g.rules ? Math.min(POT_MAX, g.saved + sips) : g.saved + sips,
     ...(g.lives && outcome === 'miss' ? { lives: g.lives.map((n, i) => (i === g.guesser ? Math.max(0, n - 1) : n)) } : {}),
   };
 }

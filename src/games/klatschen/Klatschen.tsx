@@ -14,6 +14,7 @@ import { unlocked, type FeatureId } from '../../premium/catalog';
 import Collection from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
+import { listPresets } from '../../premium/presets';
 import { useEntitlements } from '../../premium/store';
 import DeckEditor, { ORIGINAL, typed } from './DeckEditor';
 import { allowedDeck, cardsFor, cleanDeckConfig, deckOf, type DeckConfig } from './premium';
@@ -40,7 +41,9 @@ interface State {
 }
 
 type Card = TaskCard & { custom?: boolean };
-const DECK_SPEC = { game: 'klatschen', kind: 'deck', data: cleanDeckConfig };
+/** A friend's text that the store app can't show is replaced on loading (so the editor never shows it either). */
+const safeDeck = (d: DeckConfig | null) => d && { ...d, custom: d.custom.map((c) => ({ ...c, title: typed(c.title), text: typed(c.text) })) };
+const DECK_SPEC = { game: 'klatschen', kind: 'deck', data: (raw: unknown) => safeDeck(cleanDeckConfig(raw)) };
 const PICK_KEY = 'klatschen-deck';
 
 const fresh = (cfg: DeckConfig | null): State => ({
@@ -74,8 +77,10 @@ export default function Klatschen({ players, exit }: GameProps) {
   };
   const [editing, setEditing] = useState<{ id: string | null; name: string; deck: DeckConfig } | null>(null);
   const [looks, setLooks] = useState(false);
+  // The pick plays only while it is still saved and Premium; otherwise the original deck (shown picked).
+  const live = pick && may('klatschen.deck') && listPresets('klatschen', 'deck').some((p) => p.id === pick.id) ? pick : null;
   // Checked against Premium each time a game starts (Let's go and Play again).
-  const start = () => setS(fresh(pick ? allowedDeck(pick.deck, may) : null));
+  const start = () => setS(fresh(live ? allowedDeck(live.deck, may) : null));
   usePlaying(!!s);
   useCrewButton(s ? null : 'crew');
 
@@ -107,8 +112,8 @@ export default function Klatschen({ players, exit }: GameProps) {
         <section className="section">
           <h3 className="section-title">{t('Deck')}</h3>
           <div className="preset-list" role="radiogroup" aria-label={t('Deck')}>
-            <div className={`preset-row${!pick ? ' on' : ''}`}>
-              <button type="button" role="radio" aria-checked={!pick} className="preset-pick" onClick={() => choose(null)}>
+            <div className={`preset-row${!live ? ' on' : ''}`}>
+              <button type="button" role="radio" aria-checked={!live} className="preset-pick" onClick={() => choose(null)}>
                 {t('The original 60 cards')}
               </button>
             </div>
@@ -117,10 +122,10 @@ export default function Klatschen({ players, exit }: GameProps) {
             <PresetShelf
               feature="klatschen.deck"
               spec={DECK_SPEC}
-              picked={pick?.id}
+              picked={live?.id}
               title={t('Your own decks')}
               onPick={(p) => choose({ id: p.id, deck: p.data })}
-              onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, deck: p.data } : { id: null, name: t('Our deck'), deck: pick?.deck ?? ORIGINAL })}
+              onEdit={(p) => setEditing(p ? { id: p.id, name: typed(p.name), deck: p.data } : { id: null, name: t('Our deck'), deck: live?.deck ?? ORIGINAL })}
             />
           ) : (
             <Locked feature="klatschen.deck" locked className="preset-locked">

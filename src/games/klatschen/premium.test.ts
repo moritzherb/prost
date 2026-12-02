@@ -25,4 +25,10 @@ describe('Klatschen custom decks', () => {
     expect(cfg.custom[0].title).toHaveLength(30);
     expect(deckOf(cleanDeckConfig({ counts: Object.fromEntries(CARDS.map((c) => [c.id, 8])) })).length).toBeLessThanOrEqual(60);
   });
+
+  it('cards of your own with the same id keep only the first', () => {
+    const card = { id: 'a', title: 'One', text: 'First.', icon: ICONS[0], count: 1 };
+    const cfg = cleanDeckConfig({ counts: { slap: 0 }, custom: [card, { ...card, title: 'Two' }] })!;
+    expect(cfg.custom.map((c) => c.title)).toEqual(['One']);
+  });
 });

@@ -25,9 +25,10 @@ export default function DeckEditor({ initial, onDone }: { initial: { id: string 
   const [name, setName] = useState(initial.name);
   const [d, setD] = useState<DeckConfig>(initial.deck);
   const [full, setFull] = useState(false);
-  const n = total(d);
-  // Cards of your own need a title and a text to count (an empty one is dropped on saving).
+  // Cards of your own need a title and a text to count (an unfinished one is dropped on saving).
   const clean = cleanDeckConfig(d);
+  const n = clean ? total(clean) : total(d);
+  const unfinished = d.custom.filter((c) => !c.title.trim() || !c.text.trim()).length;
   const valid = !!name.trim() && clean != null;
   const setCustom = (i: number, c: Partial<CustomCard>) => setD({ ...d, custom: d.custom.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
@@ -104,6 +105,7 @@ export default function DeckEditor({ initial, onDone }: { initial: { id: string 
         <p className={`nf-opt-note on${clean ? '' : ' bad'}`} role={clean ? undefined : 'alert'}>
           {clean ? t('{n} cards in the deck.', { n }) : t('A deck has {min} to {max} cards ({n} now).', { min: LIMITS.min, max: LIMITS.max, n })}
         </p>
+        {unfinished > 0 && <p className="nf-opt-note on bad">{t('A card of your own needs a title and what to do, or it isn’t saved.')}</p>}
       </div>
     </Sheet>
   );

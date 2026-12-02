@@ -19,7 +19,9 @@ export const typed = (text: string) => userText(text, t('House rule'), storeSafe
 export const amount = (n: number, scoring: FtdRules['scoring']) =>
   scoring === 'points' ? (n === 1 ? t('1 point') : t('{n} points', { n })) : n === 1 ? t('1 sip') : t('{n} sips', { n });
 
-const SPEC = { game: 'fuck-the-dealer', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanFtd(raw) : null) };
+/** A friend's house rules that the store app can't show are replaced on loading. */
+const safe = (r: FtdRules): FtdRules => ({ ...r, onRight: r.onRight && typed(r.onRight), onWrong: r.onWrong && typed(r.onWrong) });
+const SPEC = { game: 'fuck-the-dealer', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? safe(cleanFtd(raw)) : null) };
 const ACE_LOW = [14, ...VALUES.slice(0, -1)];
 const same = (a: number[], b: number[]) => a.every((v, i) => v === b[i]);
 
@@ -33,11 +35,11 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
   const may = (id: FeatureId) => unlocked(id, owned);
   const set = (part: Partial<FtdRules>) => onChange({ ...rules, ...part });
   const mode = may('fuck-the-dealer.modes') ? rules.mode : 'classic';
-  // Moves a value one place lower in the order (the first one goes to the top).
+  // Moves a value one place lower in the order (the lowest one goes to the top; the rest stay).
   const lower = (i: number) => {
     const order = [...rules.order];
-    const j = i === 0 ? order.length - 1 : i - 1;
-    [order[i], order[j]] = [order[j], order[i]];
+    if (i === 0) order.push(order.shift()!);
+    else [order[i], order[i - 1]] = [order[i - 1], order[i]];
     set({ order });
   };
 

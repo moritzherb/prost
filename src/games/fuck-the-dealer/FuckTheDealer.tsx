@@ -61,6 +61,9 @@ const stamp = (g: Game) => [g.deck.length, g.firstGuess ?? '-', g.result ? 'r' :
 type Msg = { g: 'ftd'; type: 'state'; session: Session | null } | { g: 'ftd'; type: 'act'; act: Act } | { g: 'ftd'; type: 'sync' };
 const isMsg = (d: unknown): d is Msg => typeof d === 'object' && d !== null && (d as Msg).g === 'ftd';
 
+/** A saved or received game with its rules checked again (the caps hold whatever the storage or a phone says). */
+const checked = (s: Session | null): Session | null => (s?.game.rules ? { ...s, game: { ...s.game, rules: cleanFtd(s.game.rules) } } : s);
+
 function apply(s: Session, act: Act): Session {
   if (act.at && act.at !== stamp(s.game)) return s;
   const g = act.t === 'guess' ? guess(s.game, act.value) : act.t === 'next' ? next(s.game, s.seats.length) : takeOver(s.game);
@@ -73,7 +76,7 @@ function useFtd() {
   const isHost = room.role === 'host';
   const myId = room.myId ?? '';
   const { onGame, sendTo, sendToHost, members, code } = room;
-  const [hostSession, setHostSession] = useState<Session | null>(() => savedFor<Session>(STORE_KEY, 'session', isHost, code));
+  const [hostSession, setHostSession] = useState<Session | null>(() => checked(savedFor<Session>(STORE_KEY, 'session', isHost, code)));
   const [guestSession, setGuestSession] = useState<Session | null>(null);
   // Already read above when the room code is known; otherwise once it is.
   const restored = useRef(isHost && !!code);
@@ -82,7 +85,7 @@ function useFtd() {
     if (!isHost || !code || restored.current) return;
     restored.current = true;
     const saved = load<{ code: string; session: Session } | null>(STORE_KEY, null);
-    if (saved?.code === code) setHostSession(saved.session);
+    if (saved?.code === code) setHostSession(checked(saved.session));
   }, [isHost, code]);
 
   useEffect(() => {
@@ -125,7 +128,7 @@ function useFtd() {
   useEffect(() => {
     if (isHost) return;
     return onGame((data) => {
-      if (isMsg(data) && data.type === 'state') take(data.session);
+      if (isMsg(data) && data.type === 'state') take(checked(data.session));
     });
   }, [isHost, onGame, take]);
   const ask = useCallback(() => sendToHost({ g: 'ftd', type: 'sync' } satisfies Msg), [sendToHost]);
@@ -475,7 +478,8 @@ function Tally({ session }: { session: Session }) {
       <div className="ftd-tally">
         {session.seats
           .map((p, i) => ({ p, n: session.game.drank[i] }))
-          .sort((a, b) => b.n - a.n)
+          // Points: the fewest win, so they come first; sips: the most drunk first, as always.
+          .sort((a, b) => (r.scoring === 'points' ? a.n - b.n : b.n - a.n))
           .map(({ p, n }) => (
             <div key={p.id} className="ftd-tally-row">
               <span className="bd-avatar xs" style={{ background: p.color }}>
@@ -537,6 +541,8 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
   const dir = g.firstGuess != null && g.deck.length ? direction(g.firstGuess, g.deck[0].value, rulesOf(g).order) : null;
   const card = r ? r.card : g.deck[0];
   const lastOfThree = movesOn(g);
+  // The deck is empty, or Survival has one player (or none) left: the next tap ends the game.
+  const ending = !g.deck.length || (!!g.lives && g.lives.filter((n) => n > 0).length <= 1);
 
   return (
     <div className="ftd ftd-deckphone fill">
@@ -600,8 +606,8 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
         <>
           <Verdict g={g} result={r} dealer={dealer.name} guesser={guesser.name} lastOfThree={lastOfThree} />
           <div className="ftd-deckphone-next">
-            <BigButton size="xl" variant={lastOfThree || !g.deck.length ? 'primary' : 'light'} onClick={() => act({ t: 'next', at: stamp(g) })}>
-              {!g.deck.length ? (
+            <BigButton size="xl" variant={lastOfThree || ending ? 'primary' : 'light'} onClick={() => act({ t: 'next', at: stamp(g) })}>
+              {ending ? (
                 t('Finish game')
               ) : lastOfThree ? (
                 t('Pass the deck →')

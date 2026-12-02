@@ -24,7 +24,9 @@ export interface KcSetup {
 }
 
 const isObject = (raw: unknown) => !!raw && typeof raw === 'object' && !Array.isArray(raw);
-const RULES_SPEC = { game: 'kings-cup', kind: 'rules', data: (raw: unknown) => (isObject(raw) ? cleanRules(raw) : null) };
+/** Rules as this app may show and edit them: a friend's text that the store app can't show is replaced on loading. */
+const safeRules = (r: CustomRules): CustomRules => Object.fromEntries(Object.entries(r).map(([v, x]) => [v, { title: typed(x.title), text: typed(x.text) }]));
+const RULES_SPEC = { game: 'kings-cup', kind: 'rules', data: (raw: unknown) => (isObject(raw) ? safeRules(cleanRules(raw)) : null) };
 const DECK_SPEC = { game: 'kings-cup', kind: 'deck', data: cleanDeck };
 const newId = (kind: string) => `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 

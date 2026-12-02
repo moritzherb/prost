@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newDeck, type Card } from '../../lib/cards';
-import { guess, newGame, next, possible, REVERSE_POT_MAX, type Game } from './logic';
+import { guess, newGame, next, possible, POT_MAX, type Game } from './logic';
 import { allowedFtd, CLASSIC_FTD, cleanFtd, lives } from './premium';
 
 const deckOf = (...values: number[]): Card[] => values.map((value) => newDeck().find((c) => c.value === value)!);
@@ -37,8 +37,15 @@ describe('Fuck the Dealer rules', () => {
       g = guess(g, 3);
       g = next(g, 3);
     }
-    expect(REVERSE_POT_MAX).toBe(10);
-    expect(g.handover?.sips).toBe(REVERSE_POT_MAX);
+    expect(POT_MAX).toBe(10);
+    expect(g.handover?.sips).toBe(POT_MAX);
+  });
+
+  it('with custom rules, the dealer never saves up more than the cap (2.12)', () => {
+    const rules = { ...CLASSIC_FTD, misses: 6 };
+    let g = newGame(3, 0, deckOf(...Array<number>(12).fill(5)), rules);
+    for (let k = 0; k < 12 && !g.over; k++) g = next(guess(g, 5), 3);
+    expect(g.handover?.sips).toBe(POT_MAX);
   });
 
   it('reverse dealer: misses fill the pot the dealer hands out; right guesses move the deck', () => {

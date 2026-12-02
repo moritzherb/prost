@@ -93,11 +93,15 @@ export default function KingsCup({ players, exit }: GameProps) {
   const [s, setS] = useState<State>(() => fresh(config()));
   const [rulesOpen, setRulesOpen] = useState(false);
   const started = s.taken.some(Boolean) || s.over;
+  // A new deal only when what may be played changes (not on opening: the ring would jump).
+  const configKey = JSON.stringify(config());
+  const dealt = useRef(configKey);
   useEffect(() => {
-    if (!started) setS(fresh(config()));
-    // Only what was picked, or Premium, changing: the game itself never restarts.
+    if (started || configKey === dealt.current) return;
+    dealt.current = configKey;
+    setS(fresh(config()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [owned, setup]);
+  }, [configKey]);
   const [ruleDraft, setRuleDraft] = useState('');
   // The sheet open over the table: everything in play, picking a mate (8) or writing a rule (Jack).
   const [sheet, setSheet] = useState<'effects' | 'mate' | 'rule' | null>(null);
@@ -227,7 +231,14 @@ export default function KingsCup({ players, exit }: GameProps) {
         </div>
         {effects}
         <div className="sticky-action stack">
-          <BigButton onClick={() => setS(fresh(config()))}>{t('Play again')}</BigButton>
+          <BigButton
+            onClick={() => {
+              dealt.current = configKey;
+              setS(fresh(config()));
+            }}
+          >
+            {t('Play again')}
+          </BigButton>
           <BigButton variant="glass" onClick={exit}>
             {t('Back to games')}
           </BigButton>

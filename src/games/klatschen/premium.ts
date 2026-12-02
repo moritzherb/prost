@@ -46,6 +46,8 @@ export function cleanDeckConfig(raw: unknown): DeckConfig | null {
       return { id, title, text: body, icon: c.icon, count: clamp(c.count, 0, LIMITS.perCard, 1) };
     })
     .filter((c): c is CustomCard => !!c)
+    // One card per id (a shared code could carry two).
+    .filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
     .slice(0, LIMITS.custom);
   const total = Object.values(counts).reduce((s, n) => s + n, 0) + custom.reduce((s, c) => s + c.count, 0);
   if (total < LIMITS.min || total > LIMITS.max) return null;
