@@ -494,6 +494,19 @@ const app: Record<string, string> = {
   'Flip': 'Umdrehen',
   'Drop': 'Fallen',
   'How the backs of the cards look, and how a drawn card shows itself': 'Wie die Kartenrücken aussehen und wie sich eine gezogene Karte zeigt',
+  'Special cards': 'Sonderkarten',
+  'Choose what the 2, 3, 7 and 10 do: start again, copy, lower, clear the pile, or nothing. Save, share and load your rules.': 'Wähl, was die 2, 3, 7 und 10 tun: neu anfangen, kopieren, tiefer, den Stapel abräumen oder nichts. Speichere, teile und lade deine Regeln.',
+  'Chaos and Hardcore': 'Chaos und Hardcore',
+  'Chaos: an 8 skips the next player, a Jack turns the direction round. Hardcore: no risking it from the stock, and four of a kind don’t clear the pile.': 'Chaos: Eine 8 lässt den Nächsten aussetzen, ein Bube dreht die Richtung um. Hardcore: Kein Risiko vom Stapel, und vier Gleiche räumen den Stapel nicht ab.',
+  '3, 5 or 7 games: who wins the most games wins the tournament.': '3, 5 oder 7 Spiele: Wer die meisten Spiele gewinnt, gewinnt das Turnier.',
+  'How many cards the Asshole hands over, or no exchange at all. Save, share and load your rules.': 'Wie viele Karten das Arschloch abgibt, oder gar kein Tausch. Speichere, teile und lade deine Regeln.',
+  'Chaos and Reverse': 'Chaos und Reverse',
+  'Chaos: four of a kind starts a revolution, low beats high until the round ends. Reverse: low beats high from the start.': 'Chaos: Vier Gleiche starten eine Revolution, niedrig schlägt hoch bis zum Rundenende. Reverse: Niedrig schlägt hoch von Anfang an.',
+  '3, 5 or 7 rounds: the better your place each round, the more points. Most points wins.': '3, 5 oder 7 Runden: Je besser dein Platz in jeder Runde, desto mehr Punkte. Die meisten Punkte gewinnen.',
+  'Which four (or three) cards make the Asshole, and what four of a kind hand out. Save, share and load your rules.': 'Welche vier (oder drei) Karten das Arschloch machen und was vier Gleiche verteilen. Speichere, teile und lade deine Regeln.',
+  'Double Trouble and No Mercy': 'Double Trouble und No Mercy',
+  'Double Trouble: two values make the Asshole. No Mercy: every card has to be said higher than the one before.': 'Double Trouble: Zwei Werte machen das Arschloch. No Mercy: Jede Karte muss höher angesagt werden als die davor.',
+  '3, 5 or 7 games: who is the Asshole the fewest times wins.': '3, 5 oder 7 Spiele: Wer am seltensten das Arschloch ist, gewinnt.',
 };
 
 export default app;

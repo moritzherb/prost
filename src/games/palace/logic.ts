@@ -31,7 +31,20 @@ export const MAX_PLAYERS = 5;
 export const HAND = 3;
 export const TABLE = 3;
 
-export type Need = { kind: 'any' } | { kind: 'min'; v: number } | { kind: 'max7' };
+export type Need = { kind: 'any' } | { kind: 'min'; v: number } | { kind: 'max7' } | { kind: 'max'; v: number };
+
+/** What a special card does (Premium may move or switch off the classic ones, premium.ts). */
+export type Effect = 'reset' | 'copy' | 'lower' | 'burn' | 'none';
+export const SPECIALS = [2, 3, 7, 10] as const;
+export interface PalaceRules {
+  effects: Record<(typeof SPECIALS)[number], Effect>;
+  /** Chaos: an 8 skips the next player, a Jack turns the direction round. Hardcore: no risking it, four of a kind are only cards. */
+  mode: 'classic' | 'chaos' | 'hardcore';
+}
+export const CLASSIC_PALACE: PalaceRules = { effects: { 2: 'reset', 3: 'copy', 7: 'lower', 10: 'burn' }, mode: 'classic' };
+const effectOf = (value: number, rules: PalaceRules = CLASSIC_PALACE): Effect => rules.effects[value as (typeof SPECIALS)[number]] ?? 'none';
+/** Effects that go on anything. */
+const WILD: Effect[] = ['reset', 'copy', 'burn'];
 export type Zone = 'hand' | 'up' | 'down';
 
 export interface Side {
@@ -68,10 +81,14 @@ export interface Game {
   winner: number | null;
   /** How often each position came up right after taking the pile (see positionKey). */
   seen?: Record<string, number>;
+  /** The rules played (absent: the classic ones). */
+  rules?: PalaceRules;
+  /** Chaos: -1 once a Jack has turned the direction round. */
+  dir?: 1 | -1;
 }
 
 export const same = (a: Card, b: Card) => a.value === b.value && a.suit === b.suit;
-const next = (g: Game, i: number) => (i + 1) % g.sides.length;
+const next = (g: Game, i: number) => (i + (g.dir ?? 1) + g.sides.length) % g.sides.length;
 
 /** Deal: three face-down cards each, then six hand cards each, one at a time, starting left of the dealer. */
 export function deal(players: number, dealer: number, deck: Card[] = shuffle(newDeck())): Game {
@@ -97,10 +114,11 @@ export function deal(players: number, dealer: number, deck: Card[] = shuffle(new
 }
 
 /** May this many cards of this value go on the pile? */
-export function fits(need: Need, value: number, count = 1) {
-  if (count >= 4 || value === 2 || value === 3 || value === 10) return true;
+export function fits(need: Need, value: number, count = 1, rules: PalaceRules = CLASSIC_PALACE) {
+  if ((count >= 4 && rules.mode !== 'hardcore') || WILD.includes(effectOf(value, rules))) return true;
   if (need.kind === 'any') return true;
   if (need.kind === 'max7') return value <= 7;
+  if (need.kind === 'max') return value <= need.v;
   return value >= need.v;
 }
 
@@ -121,8 +139,8 @@ export function choosable(s: Side): Card[] {
 }
 
 /** Can this card be part of a legal play from these cards (alone, or as four of a kind)? */
-export function playable(need: Need, card: Card, from: Card[]) {
-  return fits(need, card.value, from.filter((c) => c.value === card.value).length);
+export function playable(need: Need, card: Card, from: Card[], rules?: PalaceRules) {
+  return fits(need, card.value, from.filter((c) => c.value === card.value).length, rules);
 }
 
 /** Has the player any legal play? Face-down cards always "can" be played: blind. */
@@ -130,7 +148,7 @@ export function canPlay(g: Game, who: number) {
   const s = g.sides[who];
   if (zone(s) === 'down') return true;
   const from = choosable(s);
-  return from.some((c) => playable(g.need, c, from));
+  return from.some((c) => playable(g.need, c, from, g.rules));
 }
 
 export const cardsLeft = (s: Side) => s.hand.length + s.up.filter(Boolean).length + s.down.filter(Boolean).length;
@@ -161,7 +179,7 @@ export function apply(g: Game, who: number, a: Act): Game {
     if (new Set(a.cards.map((c) => c.suit)).size !== a.cards.length) return g;
     const from = choosable(s);
     if (!a.cards.every((c) => from.some((f) => same(f, c)))) return g;
-    if (!fits(g.need, value, a.cards.length)) return g;
+    if (!fits(g.need, value, a.cards.length, g.rules)) return g;
     const side: Side =
       z === 'hand'
         ? { ...s, hand: s.hand.filter((h) => !a.cards.some((c) => same(c, h))) }
@@ -174,7 +192,7 @@ export function apply(g: Game, who: number, a: Act): Game {
     if (z !== 'down' || !card) return g;
     const side: Side = { ...s, down: s.down.map((d, i) => (i === a.i ? null : d)) };
     const after = { ...g, sides: g.sides.map((x, i) => (i === who ? side : x)) };
-    return fits(g.need, card.value) ? lay(after, who, [card], 'down') : takePile(after, who, card, 'blind');
+    return fits(g.need, card.value, 1, g.rules) ? lay(after, who, [card], 'down') : takePile(after, who, card, 'blind');
   }
 
   if (a.t === 'take') {
@@ -184,10 +202,10 @@ export function apply(g: Game, who: number, a: Act): Game {
 
   if (a.t === 'risk') {
     // Allowed any time from the hand while the stock lasts: you may keep your good cards.
-    if (z !== 'hand' || !g.stock.length) return g;
+    if (z !== 'hand' || !g.stock.length || g.rules?.mode === 'hardcore') return g;
     const [card, ...stock] = g.stock;
     const after = { ...g, stock };
-    return fits(g.need, card.value) ? lay(after, who, [card], 'risk') : takePile(after, who, card, 'risk');
+    return fits(g.need, card.value, 1, g.rules) ? lay(after, who, [card], 'risk') : takePile(after, who, card, 'risk');
   }
 
   return g;
@@ -196,9 +214,10 @@ export function apply(g: Game, who: number, a: Act): Game {
 /** Cards go on the pile (already taken from the player); specials, drawing up and the next turn. */
 function lay(g: Game, who: number, cards: Card[], from: Zone | 'risk'): Game {
   const value = cards[0].value;
+  const effect = effectOf(value, g.rules);
   // Four of the same value on top of the pile, really the same: a 3 in between breaks the row.
   const row = [...g.pile, ...cards].slice(-4);
-  const burn = value === 10 || (row.length === 4 && row.every((c) => c.value === value));
+  const burn = effect === 'burn' || (g.rules?.mode !== 'hardcore' && row.length === 4 && row.every((c) => c.value === value));
   let { need, top } = g;
   let again = false;
   let pile = [...g.pile];
@@ -211,19 +230,19 @@ function lay(g: Game, who: number, cards: Card[], from: Zone | 'risk'): Game {
     again = true;
   } else {
     pile = [...pile, ...cards];
-    if (value === 2) {
+    if (effect === 'reset') {
       need = { kind: 'min', v: 2 };
-      top = 2;
+      top = value;
       again = true;
-    } else if (value === 3) {
+    } else if (effect === 'copy') {
       // A 3 copies the card it lies on: what was needed is still needed, and a 2 below means again.
-      again = top === 2;
-    } else if (value === 7) {
-      need = { kind: 'max7' };
-      top = 7;
+      again = top != null && effectOf(top, g.rules) === 'reset';
+    } else if (effect === 'lower') {
+      need = value === 7 ? { kind: 'max7' } : { kind: 'max', v: value };
+      top = value;
     } else {
       // Played under a 7: after that, it's 7 or higher again.
-      need = { kind: 'min', v: need.kind === 'max7' ? 7 : value };
+      need = { kind: 'min', v: need.kind === 'max7' ? 7 : need.kind === 'max' ? need.v : value };
       top = value;
     }
   }
@@ -242,8 +261,13 @@ function lay(g: Game, who: number, cards: Card[], from: Zone | 'risk'): Game {
   const sides = g.sides.map((x, i) => (i === who ? side : x));
   const log = [...g.log, { k: 'play' as const, by: who, cards, from, burn, again }].slice(-12);
   const done = cardsLeft(side) === 0;
+  // Chaos: an 8 skips the next player, a Jack turns the direction round (not on a cleared pile or a go-again).
+  const chaos = g.rules?.mode === 'chaos' && !burn && !again;
+  const dir = chaos && value === 11 ? ((g.dir ?? 1) === 1 ? -1 : 1) : g.dir;
+  const turned = { ...g, ...(dir ? { dir } : {}) };
+  const after = next(turned, who);
   return {
-    ...g,
+    ...turned,
     sides,
     stock,
     pile,
@@ -254,7 +278,7 @@ function lay(g: Game, who: number, cards: Card[], from: Zone | 'risk'): Game {
     log,
     phase: done ? 'over' : 'play',
     winner: done ? who : null,
-    turn: done || again ? who : next(g, who),
+    turn: done || again ? who : chaos && value === 8 ? next(turned, after) : after,
   };
 }
 

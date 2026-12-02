@@ -40,6 +40,10 @@ export const STORE: Record<string, { en: string; de: string }> = {
     en: 'Sips are counted in the games that know who drinks (President and Beggar, so far).',
     de: 'Schlucke zählen in den Spielen, die wissen, wer trinkt (bisher Präsident und Bettler).',
   },
+  'How many cards the Asshole hands over, or no exchange at all. Save, share and load your rules.': { en: 'How many cards the Beggar hands over, or no exchange at all. Save, share and load your rules.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch. Speichere, teile und lade deine Regeln.' },
+  'Which four (or three) cards make the Asshole, and what four of a kind hand out. Save, share and load your rules.': { en: 'Which four (or three) cards make the Beggar, and what four of a kind hand out. Save, share and load your rules.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen. Speichere, teile und lade deine Regeln.' },
+  'Double Trouble: two values make the Asshole. No Mercy: every card has to be said higher than the one before.': { en: 'Double Trouble: two values make the Beggar. No Mercy: every card has to be said higher than the one before.', de: 'Double Trouble: Zwei Werte machen den Bettler. No Mercy: Jede Karte muss höher angesagt werden als die davor.' },
+  '3, 5 or 7 games: who is the Asshole the fewest times wins.': { en: '3, 5 or 7 games: who is the Beggar the fewest times wins.', de: '3, 5 oder 7 Spiele: Wer am seltensten der Bettler ist, gewinnt.' },
   'All four Jacks. Empty your glass': { en: 'All four Jacks. Drink 3!', de: 'Alle vier Buben. Trink 3!' },
   'Whoever ends up with all four Jacks is the Asshole. The game is over.': {
     en: 'Whoever ends up with all four Jacks is the Beggar. The game is over.',

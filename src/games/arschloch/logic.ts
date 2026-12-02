@@ -24,6 +24,25 @@ export const ACE = 14;
 export const JACK = 11;
 /** Sips handed out for four of a kind laid down. */
 export const QUAD_SIPS = 2;
+/** With custom rules, the most sips a pile taken up costs (a pile can grow long, 2.12). */
+export const PILE_SIPS_MAX = 10;
+
+/** How a game is played (Premium may change it, premium.ts). */
+export interface ArschRules {
+  /** The value that makes the Arschloch, and how many of it. */
+  loser: number;
+  count: number;
+  /** Sips handed out for four of a kind laid down. */
+  quadSips: number;
+  /** Double Trouble: the value above the loser makes the Arschloch too. No Mercy: every card is said higher. */
+  mode: 'classic' | 'double' | 'nomercy';
+}
+export const CLASSIC_ARSCH: ArschRules = { loser: 11, count: 4, quadSips: QUAD_SIPS, mode: 'classic' };
+
+/** The values that make the Arschloch under these rules. */
+export function loserValues(r: ArschRules = CLASSIC_ARSCH) {
+  return r.mode === 'double' ? [r.loser, r.loser === 14 ? 13 : r.loser + 1] : [r.loser];
+}
 
 export interface Placed {
   card: Card;
@@ -63,6 +82,8 @@ export interface Game {
   seq: number;
   /** By seat. */
   sips: { drunk: number; given: number }[];
+  /** The rules played (absent: the classic ones). */
+  rules?: ArschRules;
 }
 
 export const same = (a: Card, b: Card) => a.value === b.value && a.suit === b.suit;
@@ -96,7 +117,11 @@ export function newGame(players: number, first = 0, deck: Card[] = shuffle(short
 }
 
 /** The lowest value that may be said now. */
-export const lowestClaim = (g: Game) => g.pile.at(-1)?.claim ?? LOWEST;
+export const lowestClaim = (g: Game) => {
+  const top = g.pile.at(-1)?.claim;
+  // No Mercy: always higher than the card before.
+  return top == null ? LOWEST : g.rules?.mode === 'nomercy' ? top + 1 : top;
+};
 
 const ringLeft = (g: Game) => g.ring.some(Boolean);
 
@@ -104,8 +129,10 @@ const ringLeft = (g: Game) => g.ring.some(Boolean);
 export function options(g: Game, who: number) {
   const up = g.phase === 'play' && g.turn === who;
   const call = up && g.canCall && g.pile.length > 0;
-  const play = up && g.hands[who].length > 0;
-  const draw = up && !play && ringLeft(g);
+  // Something can still be said (in No Mercy, nothing goes above an Ace).
+  const say = lowestClaim(g) <= ACE;
+  const play = up && say && g.hands[who].length > 0;
+  const draw = up && say && g.hands[who].length === 0 && ringLeft(g);
   return { call, draw, play, /** Nothing else left: turning over is a must. */ mustCall: call && !play && !draw };
 }
 
@@ -150,14 +177,16 @@ export function play(g: Game, who: number, card: Card, claim: number): Game {
 function sortOut(g: Game, who: number): Game {
   const hand = g.hands[who];
   const count = (v: number) => hand.filter((c) => c.value === v).length;
-  if (count(JACK) >= 4) return { ...g, phase: 'over', loser: who, ...logged(g, { k: 'lose', by: who }) };
-  const quads = [...new Set(hand.map((c) => c.value))].filter((v) => count(v) >= 4);
+  const r = g.rules ?? CLASSIC_ARSCH;
+  const losers = loserValues(r);
+  if (losers.some((v) => count(v) >= r.count)) return { ...g, phase: 'over', loser: who, ...logged(g, { k: 'lose', by: who }) };
+  const quads = [...new Set(hand.map((c) => c.value))].filter((v) => count(v) >= 4 && !losers.includes(v));
   if (!quads.length) return g;
   return {
     ...g,
     hands: g.hands.map((h, s) => (s === who ? h.filter((c) => !quads.includes(c.value)) : h)),
     burned: [...g.burned, ...quads.map((value) => ({ by: who, value }))],
-    sips: g.sips.map((x, s) => (s === who ? { ...x, given: x.given + QUAD_SIPS * quads.length } : x)),
+    sips: g.sips.map((x, s) => (s === who ? { ...x, given: x.given + r.quadSips * quads.length } : x)),
     ...logged(g, ...quads.map((value) => ({ k: 'quad' as const, by: who, value }))),
   };
 }
@@ -174,7 +203,7 @@ export function call(g: Game, who: number): Game {
     hands: g.hands.map((h, s) => (s === taker ? sortHand([...h, ...cards]) : h)),
     pile: [],
     canCall: false,
-    sips: g.sips.map((x, s) => (s === taker ? { ...x, drunk: x.drunk + cards.length } : x)),
+    sips: g.sips.map((x, s) => (s === taker ? { ...x, drunk: x.drunk + (g.rules ? Math.min(PILE_SIPS_MAX, cards.length) : cards.length) } : x)),
     ...logged(g, { k: 'call', by: who, of: top.by, card: top.card, claim: top.claim, lied, taker, cards: cards.length }),
   };
   next = sortOut(next, taker);
