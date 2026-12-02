@@ -102,9 +102,13 @@ export function play(g: Game, board: number, cell: number): Game {
     lines[board] = won;
   } else if (cells[board].every((c) => c != null)) boards[board] = 'draw';
   const r = g.rules;
-  // Ultimate Challenge: a drawn board counts for both; three draws alone win nothing.
-  const found = lineOf(boards, mark, !!r?.ultimate);
-  const line = found && found.some((i) => boards[i] === mark) && r?.win !== 'most' ? found : null;
+  // Ultimate Challenge: a drawn board counts for both; three draws alone win nothing. A board that
+  // just became a draw can complete the other side's line too.
+  const lineFor = (m: Mark) => LINES.find((l) => l.every((i) => boards[i] === m || (!!r?.ultimate && boards[i] === 'draw')) && l.some((i) => boards[i] === m)) ?? null;
+  const theirs = r?.ultimate && boards[board] === 'draw' ? lineFor(other(mark)) : null;
+  const mine = lineFor(mark);
+  const found = r?.win === 'most' ? null : mine ? ([mark, mine] as const) : theirs ? ([other(mark), theirs] as const) : null;
+  const line = found ? [...found[1]] : null;
   const done = boards.every((o) => o != null);
   const atEnd = r?.win === 'most' || r?.win === 'line-most' ? most(boards) : 'draw';
   return {
@@ -115,7 +119,7 @@ export function play(g: Game, board: number, cell: number): Game {
     // Sent to the board in the place just played; decided already: anywhere.
     next: boards[cell] == null ? cell : null,
     turn: other(mark),
-    winner: line ? mark : done ? atEnd : null,
+    winner: found ? found[0] : done ? atEnd : null,
     line,
     last: { board, cell },
     moves: g.moves + 1,

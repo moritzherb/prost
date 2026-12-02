@@ -163,7 +163,7 @@ export default function SoloSheet<R>({
             <p className={`nf-opt-note on${parsed && parsed.length >= 8 ? '' : ' bad'}`}>
               {parsed ? t('{n} cards in this order, the rest after them in a fixed order. Codes like AS, 10H, QD.', { n: parsed.length }) : t('Codes like AS, 10H, QD, each card once.')}
             </p>
-            <button type="button" className="text-btn" onClick={() => setEditing({ ...editing, c: { rules, cards: shuffle(allCards(rules)).map(cardCode).join(' ') } })}>
+            <button type="button" className="text-btn" onClick={() => setEditing({ ...editing, c: { ...editing.c, cards: shuffle(allCards(editing.c.rules)).map(cardCode).join(' ') } })}>
               {t('Shuffle the cards')}
             </button>
             <p className="nf-opt-note on">{t('The challenge keeps the settings set now.')}</p>

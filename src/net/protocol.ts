@@ -23,7 +23,7 @@ export const ROOM_CAPS = { trash: 'rules-trash-1', 'rat-screw': 'rules-ers-1', '
 export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS)];
 
 /** Capabilities a phone says it has, as the host keeps them (short known-looking strings only). */
-export const cleanCaps = (raw: unknown) => (Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string' && /^[a-z0-9-]{1,16}$/.test(c)).slice(0, 8) : undefined);
+export const cleanCaps = (raw: unknown) => (Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string' && /^[a-z0-9-]{1,32}$/.test(c)).slice(0, 64) : undefined);
 
 /** Members whose app can't play Premium room rules (they'd play the classic ones). */
 export const outdated = (members: Pick<Member, 'caps' | 'name'>[], cap: string = RULES_CAP) => members.filter((m) => !m.caps?.includes(cap));

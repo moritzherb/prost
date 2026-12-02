@@ -43,4 +43,10 @@ describe('Beat the Deck Premium', () => {
     expect(allowedBtd(r, (id) => id === 'beat-the-deck.difficulty')).toEqual({ ...r, mode: 'classic' });
     expect(allowedBtd(r, () => true)).toEqual(r);
   });
+
+  it('hard: with one place left, it may be picked again (no frozen game)', () => {
+    const g = newGame(deckOf([c(7), c(2), c(3), c(4), c(5)], [c(9), c(10)]), { ...CLASSIC_BTD, places: 5, level: 'hard' });
+    const one = { ...guess(g, 0, 'higher'), places: guess(g, 0, 'higher').places.map((p, i) => (i === 0 ? p : { ...p, dead: true })) };
+    expect(guess(one, 0, 'higher')).not.toBe(one);
+  });
 });

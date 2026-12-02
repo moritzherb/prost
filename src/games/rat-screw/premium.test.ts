@@ -67,4 +67,16 @@ describe('Rat Screw custom rules', () => {
     expect(play(g, 1)).toBe(g);
     expect(take({ ...g, claim: 1 }, 1)).toEqual({ ...g, claim: 1 });
   });
+
+  it('Survival: after someone goes out, the turn is with someone who can play, or the pile is awarded', () => {
+    const rules = { ...CLASSIC_ERS, mode: 'survival' as const };
+    // (a) Seat 0 challenged, seat 1 ran out answering; seat 0 goes out: the turn moves to a seat with cards.
+    let g = game(rules, [[c(5)], [], [c(9)], [c(8)]], { middle: [c(13), c(2)], challenger: 0, claim: 0, turn: 1, lives: [1, 3, 3, 3] });
+    g = slap(g, 0);
+    expect(g.piles[g.turn].length).toBeGreaterThan(0);
+    // (b) The one answering a challenge goes out with every card: nobody else has cards, the challenger gets the pile.
+    let h = game(rules, [[], [c(4), c(6)], [], []], { middle: [c(12)], challenger: 0, tries: 2, turn: 1, lives: [3, 1, 3, 3] });
+    h = slap(h, 1);
+    expect(h.claim).toBe(0);
+  });
 });

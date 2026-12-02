@@ -44,9 +44,14 @@ export default function BeatTheDeck({ exit }: GameProps) {
   const [how, setHow] = useState<SoloStart<BtdRules>>({ kind: 'free' });
   const [sheet, setSheet] = useState(false);
   const mayNow = useMay();
+  // Counts the games, so the Time attack clock starts once per game (not per guess).
+  const [gameNo, setGameNo] = useState(0);
   const again = (next = how) => {
-    setHow(next);
+    // Without Premium, a daily or challenge start is a free game: said so on the screen too.
+    const ok = next.kind === 'free' || may(next.kind === 'challenge' ? 'beat-the-deck.challenges' : 'beat-the-deck.daily');
+    setHow(ok ? next : { kind: 'free' });
     setG(start(next, setup));
+    setGameNo((n) => n + 1);
     setPick(null);
   };
   // Time attack: the whole deck within the limit, or the deck wins.
@@ -58,7 +63,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
     return () => window.clearInterval(id);
     // A new game starts the clock again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.places]);
+  }, [gameNo, g.rules?.mode]);
   useEffect(() => {
     if (left === 0 && !over(g)) setG({ ...g, failed: true });
   }, [left, g]);
@@ -68,7 +73,8 @@ export default function BeatTheDeck({ exit }: GameProps) {
   // then lies face down (.down, the turn's second half). Worked out in the render, so the very
   // first frame already shows it face up; TURN_MS matches the CSS.
   const [turned, setTurned] = useState<Game | null>(null);
-  const showing = g.last && !g.last.right && turned !== g ? g.last.place : null;
+  // Only a place that really dies turns over (a Survival life keeps it up).
+  const showing = g.last && !g.last.right && g.places[g.last.place].dead && turned !== g ? g.last.place : null;
   useEffect(() => {
     if (!g.last || g.last.right) return;
     const id = window.setTimeout(() => setTurned(g), over(g) ? TURN_LAST_MS : TURN_MS);

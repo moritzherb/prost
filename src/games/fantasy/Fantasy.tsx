@@ -30,7 +30,7 @@ interface SpellSetup {
 const cleanSetup = (raw: unknown): SpellSetup => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SpellSetup>;
   // Kept for up to 6 players: checked again for the table at the start.
-  return { rules: { ...cleanSpell(r.rules, 3), teams: (r.rules as SpellRules | undefined)?.teams === true, rounds: typeof r.rules?.rounds === 'number' ? r.rules.rounds : 0 }, tour: TOUR_GAMES.includes(r.tour as number) ? (r.tour as number) : 0 };
+  return { rules: { ...cleanSpell(r.rules, 3), teams: (r.rules as SpellRules | undefined)?.teams === true, rounds: typeof r.rules?.rounds === 'number' && Number.isInteger(r.rules.rounds) ? Math.min(20, Math.max(0, r.rules.rounds)) : 0 }, tour: TOUR_GAMES.includes(r.tour as number) ? (r.tour as number) : 0 };
 };
 /** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
 const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
@@ -118,6 +118,8 @@ export default function Fantasy() {
             </Tap>
           ))}
         </div>
+        {/* With match settings, the rounds are set there (Quick would be a second, clashing choice). */}
+        {!may('spellbound.match') && (
         <div className="settings-list">
           <button type="button" role="switch" aria-checked={quick} className={`setting-row${quick ? ' on' : ''}`} onClick={() => setQuick(!quick)}>
             <span className="setting-text">
@@ -129,6 +131,7 @@ export default function Fantasy() {
             </span>
           </button>
         </div>
+        )}
         <section className="section">
           <h3 className="section-title">{t('Match settings')}</h3>
           {may('spellbound.match') ? (
@@ -188,7 +191,7 @@ export default function Fantasy() {
             disabled={seats.length < MIN_PLAYERS}
             onClick={() => {
               const games = may('spellbound.tournament') ? setup.tour : 0;
-              set({ g: matchWith(seats.length, quick, setup.rules, room.members), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
+              set({ g: matchWith(seats.length, quick && !may('spellbound.match'), setup.rules, room.members), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
             }}
           >
             {seats.length < MIN_PLAYERS ? t('At least 3 players') : t('Deal the cards')}

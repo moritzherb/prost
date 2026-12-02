@@ -56,4 +56,17 @@ describe('Mega Tic Tac Toe Premium', () => {
     expect(allowedTtt(r, (id) => id === 'mega-ttt.board')).toEqual({ ...CLASSIC_TTT, win: 'most' });
     expect(allowedTtt(r, () => true)).toEqual(r);
   });
+
+  it('Ultimate: a real line counts even when three drawn boards come first; a draw can complete the other side’s line', () => {
+    const rules = { ...CLASSIC_TTT, ultimate: true };
+    const g = boards(['draw', 'draw', 'draw', 'X', 'X', null, null, null, null], rules);
+    const h = play({ ...g, cells: g.cells.map((b, i) => (i === 5 ? ['X', 'X', null, null, null, null, null, null, null] : b)), turn: 'X', next: 5 }, 5, 2);
+    expect(h.winner).toBe('X');
+    // X fills board 2 without a winner (a draw): O already has 0 and 1, so the draw completes O's row.
+    const k = boards(['O', 'O', null, null, null, null, null, null, null], rules);
+    const full = ['X', 'O', 'X', 'X', 'O', 'O', 'O', 'X', null] as (Mark | null)[];
+    const m = play({ ...k, cells: k.cells.map((b, i) => (i === 2 ? full : b)), turn: 'X', next: 2 }, 2, 8);
+    expect(m.boards[2]).toBe('draw');
+    expect(m.winner).toBe('O');
+  });
 });

@@ -753,6 +753,8 @@ const app: Record<string, string> = {
   'Which rounds, in which order, how often': 'Welche Runden, in welcher Reihenfolge, wie oft',
   'Which rounds, in which order, how often: each one dealt fresh, every point adding up.': 'Welche Runden, in welcher Reihenfolge, wie oft: jede neu gegeben, alle Punkte zählen zusammen.',
   'Your own round sequence': 'Eigene Rundenfolge',
+  'The match is a draw': 'Das Match endet unentschieden',
+  '{name} wins the match': '{name} gewinnt das Match',
 };
 
 export default app;

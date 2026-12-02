@@ -46,7 +46,9 @@ export default function Accordion({ exit }: GameProps) {
   const [past, setPast] = useState<Game[]>([]);
   const [moves, setMoves] = useState<string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [touched, setTouched] = useState(false);
   const step = (next: Game, text: string) => {
+    setTouched(true);
     if (undoOn) {
       setPast((p) => [...p, g]);
       setMoves((m) => [...m, text]);
@@ -54,7 +56,10 @@ export default function Accordion({ exit }: GameProps) {
     setG(next);
   };
   const again = (next = how) => {
-    setHow(next);
+    // Without Premium, a daily or challenge start is a free game: said so on the screen too.
+    const ok = next.kind === 'free' || may(next.kind === 'challenge' ? 'accordion.challenges' : 'accordion.daily');
+    setHow(ok ? next : { kind: 'free' });
+    setTouched(false);
     setG(start(next, setup));
     setUndoOn(may('accordion.undo'));
     setPast([]);
@@ -152,7 +157,7 @@ export default function Accordion({ exit }: GameProps) {
         </p>
       )}
       <div className="preset-actions acc-tools">
-        {g.piles.length <= (g.rules?.start ?? 1) && !past.length && (
+        {!touched && (
           <button type="button" className="text-btn" onClick={() => setSheet(true)}>
             {t('Modes & challenges')}
           </button>

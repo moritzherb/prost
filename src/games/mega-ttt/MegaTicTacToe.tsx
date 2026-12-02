@@ -120,13 +120,14 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     const blitz = g.rules?.blitz ?? 0;
-    if (!blitz || g.winner) return setLeft(null);
+    // No clock while a sheet or the start-over question is open.
+    if (!blitz || g.winner || sheet || asking) return setLeft(null);
     setLeft(blitz);
     const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
     return () => window.clearInterval(id);
     // A new move starts the clock again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.moves, g.winner, g.rules?.blitz]);
+  }, [g.moves, g.winner, g.rules?.blitz, sheet, asking, score.played]);
   useEffect(() => {
     if (left !== 0 || g.winner) return;
     const m = randomMove(g);
@@ -250,6 +251,15 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
         <p key={info} className={`mt-info${note && !g.winner ? ' note' : ''}`} aria-live="polite">
           {info}
         </p>
+        {g.winner && matchOver && score.match !== 'single' && (
+          <p className="mt-info">
+            {(() => {
+              const top = Math.max(...pair.map((p) => score.wins[p.id] ?? 0));
+              const best = pair.filter((p) => (score.wins[p.id] ?? 0) === top);
+              return best.length === 1 ? t('{name} wins the match', { name: best[0].name }) : t('The match is a draw');
+            })()}
+          </p>
+        )}
         {(scoreText || left != null) && (
           <p className="pl-rules center">
             {[scoreText, left != null ? t('{n} s left', { n: Math.max(0, left) }) : null].filter(Boolean).join(' · ')}

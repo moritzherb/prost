@@ -231,7 +231,14 @@ function survivalMiss(g: Game, seat: number): Game {
   }
   // Out is out: their challenge is off, their claim goes to nobody (the pile stays for the next slap or face card).
   if (next.challenger === seat || next.claim === seat) next = { ...next, challenger: null, claim: null, tries: 0 };
-  return seat === next.turn || next.claim == null ? { ...next, turn: next.turn === seat ? nextWithCards(next, seat) : next.turn } : next;
+  // Nobody still in holds a card: the pile goes to the challenger (or the next one in), so the game goes on.
+  if (inGame.every((i) => !next.piles[i].length) && next.claim == null) {
+    const to = next.challenger != null && !out[next.challenger] ? next.challenger : inGame[0];
+    return { ...next, claim: to, tries: 0, turn: to };
+  }
+  // The turn is with someone who can play.
+  if (next.claim == null && (out[next.turn] || !next.piles[next.turn].length)) next = { ...next, turn: nextWithCards(next, next.turn) };
+  return next;
 }
 
 export const cardCount = (g: Game) => g.piles.reduce((n, p) => n + p.length, 0) + g.middle.length;
