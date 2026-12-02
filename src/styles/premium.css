@@ -1244,3 +1244,46 @@ html[data-fantasy='medieval'] .fz-table-area {
   border-radius: 7px;
   background: linear-gradient(160deg, #b8473a, #4a7a9b 50%, #5f8a6e);
 }
+
+/* ---------- Pub Quiz designs (html[data-quiz]): the quizmaster's card and the buzzers ---------- */
+
+html[data-quiz='neon'] .pq-card,
+.cos-quiz-neon {
+  background: #120a2a;
+  color: #fff;
+  box-shadow: 0 0 0 2px #ff4fd8, 0 0 22px rgba(255, 79, 216, 0.45);
+}
+html[data-quiz='neon'] .pq-buzzer-cap {
+  box-shadow: 0 0 24px var(--chip, #ff4fd8);
+}
+html[data-quiz='retro'] .pq-card,
+.cos-quiz-retro {
+  background: #f5e6c8;
+  color: #3a2a12;
+  font-family: Georgia, serif;
+}
+html[data-quiz='retro'] .pq-buzzer-cap {
+  filter: sepia(0.5);
+}
+html[data-quiz='gold'] .pq-card,
+.cos-quiz-gold {
+  background: linear-gradient(160deg, #f8e3a1, #d9a93c);
+  color: #3a2a00;
+}
+html[data-quiz='gold'] .pq-buzzer {
+  box-shadow: 0 0 0 4px #d9a93c;
+}
+html[data-quiz] .pq-buzzer:not(:disabled):active .pq-buzzer-cap {
+  transform: scale(0.94);
+}
+
+.cos-quiz {
+  display: block;
+  width: 54px;
+  height: 40px;
+  border-radius: 8px;
+}
+.cos-quiz-classic {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+}
