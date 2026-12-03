@@ -703,7 +703,7 @@ const app: Record<string, string> = {
   'Neon, wood, minimal or dark boards with their own marks. Only the look changes, never the game.': 'Neon-, Holz-, minimalistische oder dunkle Bretter mit eigenen Zeichen. Nur das Aussehen ändert sich, nie das Spiel.',
   'New start position': 'Neue Startstellung',
   'Our position': 'Unsere Stellung',
-  'Rules & board': 'Regeln & Brett',
+  'Board & rules': 'Brett & Regeln',
   'Set marks on the board before the game: save the position, share it, play it.': 'Setz vor dem Spiel Zeichen aufs Brett: Stellung speichern, teilen, spielen.',
   'Start from an empty board': 'Mit leerem Brett starten',
   'Start positions': 'Startstellungen',

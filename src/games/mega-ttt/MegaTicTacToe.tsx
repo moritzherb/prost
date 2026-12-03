@@ -278,7 +278,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
         )}
         {g.moves === (setup.position && may('mega-ttt.challenges') ? fromPosition(setup.position.p.cells, setup.position.p.turn).moves : 0) && !g.winner && (
           <button type="button" className="text-btn nf-looks" onClick={() => setSheet(true)}>
-            {t('Rules & board')}
+            {t('Board & rules')}
           </button>
         )}
       </div>
