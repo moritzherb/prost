@@ -1,6 +1,7 @@
 import PlayingCard, { CardFace } from '../../components/PlayingCard';
 import SuitIcon from '../../components/Suit';
-import type { Suit } from '../../lib/cards';
+import { t } from '../../i18n';
+import { SUIT_NAME, type Suit } from '../../lib/cards';
 import { RACE_FIGURES } from '../../premium/cosmetics';
 
 const RED = (s: Suit) => s === 'hearts' || s === 'diamonds';
@@ -23,7 +24,7 @@ export function Racer({ suit, look }: { suit: Suit; look: string }) {
 export function Winner({ suit, look }: { suit: Suit; look: string }) {
   if (!RACE_FIGURES[look]) return <PlayingCard card={{ value: 14, suit }} size="xl" />;
   return (
-    <span className="hs-finish-fig">
+    <span className="hs-finish-fig" role="img" aria-label={t(SUIT_NAME[suit])}>
       <Racer suit={suit} look={look} />
     </span>
   );

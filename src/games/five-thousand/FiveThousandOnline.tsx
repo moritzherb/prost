@@ -7,7 +7,7 @@ import { useApp, type Player } from '../../state/AppState';
 import { FiveThousandTable } from './FiveThousand';
 import { type Game } from './logic';
 import { checkedGame, roomGame, roomRulesOf } from './premium';
-import { useFkSetup } from './Setup';
+import { fmt, useFkSetup } from './Setup';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 import { OldPhones } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
@@ -38,7 +38,7 @@ export default function FiveThousandOnline() {
   // Premium: the same setup as on one phone (the host's; checked again at the deal).
   const setup = useFkSetup(people);
   // Rules and teams from the host checked again (damaged teams: back to the lobby).
-  const g = useMemo(() => state.g && checkedGame(state.g), [state.g]);
+  const g = useMemo(() => state.g && checkedGame(state.g, state.seats.length), [state.g, state.seats.length]);
   const [starterId, setStarterId] = useState<string | null>(null);
   useCrewButton((!state.g || state.seats.length < 2) && isHost ? 'room' : null);
   const old = outdated(people, CAP).length > 0;
@@ -63,7 +63,7 @@ export default function FiveThousandOnline() {
       <div className="bd">
         <div className="bd-head">
           <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Everyone rolls on their own phone, the others watch. First to exactly {n} wins.', { n: old ? 5000 : setup.target })}</p>}
+          {!known && <p className="lead">{t('Everyone rolls on their own phone, the others watch. First to exactly {n} wins.', { n: fmt(old ? 5000 : setup.target) })}</p>}
         </div>
         <div className="pick-grid">
           {seats.map((p) => (

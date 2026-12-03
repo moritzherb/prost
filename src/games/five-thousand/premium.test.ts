@@ -102,6 +102,16 @@ describe('team mode', () => {
       const classic = newGame(2, 0);
       expect(checkedGame(classic)).toBe(classic);
     });
+    it('a game that doesn’t fit the room’s seats fails safe (the seat list changed, or a turn past the last seat)', () => {
+      const t = newGame(4, 0, { teams: [0, 1, 0, 1] });
+      expect(checkedGame(t, 4)).toEqual(t);
+      expect(checkedGame(t, 3)).toBeNull();
+      expect(checkedGame({ ...t, current: 4 }, 4)).toBeNull();
+      const classic = newGame(3, 0);
+      expect(checkedGame(classic, 3)).toBe(classic);
+      expect(checkedGame(classic, 2)).toBeNull();
+      expect(checkedGame({ ...classic, current: -1 }, 3)).toBeNull();
+    });
     it('a guest move can never change the rules, and a phone without the capability can’t play a custom game', () => {
       const custom = { g: newGame(2, 0, { rules: { target: 3000, entry: 500, penalty: 300 } }) };
       const next = { g: roll(custom.g, dice(13, 9, 9, 10, 10)) };

@@ -12,7 +12,7 @@ import type { Rules } from './logic';
 import { allowedRules, cleanRules, DEFAULT_RULES, LIMITS, TEAM_TARGET, teamCounts } from './premium';
 
 const RULES_SPEC = { game: 'five-thousand', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanRules(raw) : null) };
-const fmt = (n: number) => n.toLocaleString(getLang() === 'de' ? 'de-DE' : 'en-US');
+export const fmt = (n: number) => n.toLocaleString(getLang() === 'de' ? 'de-DE' : 'en-US');
 
 /**
  * 5000's Premium setup, the same on one phone and in a room: the rules played to (with rule sets),

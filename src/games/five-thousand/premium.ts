@@ -52,8 +52,12 @@ export function roomGame(players: number, starter: number, setup: { rules: Rules
   return newGame(players, starter, { rules, ...(seats ? { teams: seats } : {}) });
 }
 
-/** A game from another phone (or storage), its rules and teams checked again; null when the teams are damaged. */
-export function checkedGame(g: Game): Game | null {
+/**
+ * A game from another phone (or storage), its rules and teams checked again; null when the teams are
+ * damaged, or (given the room's seat count) the game doesn't fit the seats.
+ */
+export function checkedGame(g: Game, players?: number): Game | null {
+  if (players != null && ((g.side?.length ?? g.scores.length) !== players || !Number.isInteger(g.current) || g.current < 0 || g.current >= players)) return null;
   if (!g.rules && !g.side) return g;
   if (g.side) {
     const teams = g.scores.length;

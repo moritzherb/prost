@@ -12,6 +12,7 @@ describe('race figures', () => {
 
   it('the result shows the same figure as the race: horse, car or dog (an Ace for the classic look)', () => {
     expect(renderToStaticMarkup(<Winner suit="clubs" look="horses" />)).toContain('🐎');
+    expect(renderToStaticMarkup(<Winner suit="clubs" look="horses" />)).toContain('aria-label="Clubs"');
     expect(renderToStaticMarkup(<Winner suit="clubs" look="cars" />)).toContain('🏎️');
     const dog = renderToStaticMarkup(<Winner suit="diamonds" look="dogs" />);
     expect(dog).toContain('🐕');

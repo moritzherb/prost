@@ -147,8 +147,8 @@ export function FiveThousandTable({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const won = g.end?.kind === 'won';
-  // Confetti, except on the phones of the ones who lost.
-  const lost = won && !local && seat != null && seat !== g.current;
+  // Confetti, except on the phones of the ones who lost (a winner's teammates won too).
+  const lost = won && !local && seat != null && sideOf(g, seat) !== sideOf(g, g.current);
   useEffect(() => {
     if (!won) return;
     if (lost) sfx.boo();
