@@ -466,6 +466,9 @@ function TesterPremiumRow() {
         <span className="setting-label">{t('Test: Premium for me')}</span>
         <span className="setting-hint">{t('Only in this browser, for trying Premium. Will be removed.')}</span>
       </span>
+      <span className="switch">
+        <span className="switch-knob" />
+      </span>
     </button>
   );
 }
