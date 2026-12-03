@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useCrewButton, usePlaying } from '../../lib/turn';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
@@ -19,6 +19,7 @@ import { Standings, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { selectedCosmetic } from '../../premium/cosmetics';
+import { newCoats } from './RaceFigures';
 import { Racer, Winner } from './Racer';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
@@ -386,6 +387,8 @@ function Track({ race, backers }: { race: Race; backers: (s: Suit) => Player[] }
   const rowsTopDown = Array.from({ length: race.rows }, (_, i) => race.rows - i);
   // Premium looks: horses, cars or dogs in the lanes instead of the Aces (each still in its suit).
   const look = selectedCosmetic('race-figure');
+  // A new coat for every racer each race.
+  useMemo(newCoats, []);
   return (
     <div className="hs-track">
       <div className="hs-finish-line" aria-hidden />

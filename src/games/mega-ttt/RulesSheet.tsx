@@ -40,7 +40,6 @@ export default function RulesSheet({
   );
   return (
     <Sheet open={open} onClose={onClose} title={t('Board & rules')} closeLabel={t('Done')}>
-      <LooksButton categories={['ttt']} title={t('Board designs')} />
       <section className="section">
         <h3 className="section-title">{t('Modes')}</h3>
         {may('mega-ttt.modes') ? (
@@ -107,6 +106,8 @@ export default function RulesSheet({
           onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, p: p.data } : { id: null, name: t('Our position'), p: { cells: newGame().cells, turn: 'X' } })}
         />
       </section>
+
+      <LooksButton categories={['ttt']} title={t('Board designs')} />
 
       {editing && (
         <Sheet

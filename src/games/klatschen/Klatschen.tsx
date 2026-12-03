@@ -104,9 +104,6 @@ export default function Klatschen({ players, exit }: GameProps) {
         </div>
         {!known && <p className="fine-print">{t('Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps the glass in the middle, and the game is over.')}</p>}
 
-        <LooksRow categories={['table']} title={t('Table')} onClick={() => setLooks(true)} />
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['table']} title={t('Table')} />
-
         <section className="section">
           <h3 className="section-title">{t('Deck')}</h3>
           <div className="preset-list" role="radiogroup" aria-label={t('Deck')}>
@@ -131,6 +128,9 @@ export default function Klatschen({ players, exit }: GameProps) {
             </Locked>
           )}
         </section>
+
+        <LooksRow categories={['table']} title={t('Table')} onClick={() => setLooks(true)} />
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['table']} title={t('Table')} />
         {editing && (
           <DeckEditor
             initial={editing}

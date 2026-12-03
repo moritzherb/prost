@@ -149,7 +149,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
 
         {!daily && (
         <>
-        <section className="section">
+        <section className="section no-fold">
           <h3 className="section-title">{t('Which road?')}</h3>
           <div className="seg three">
             {MODES.map((m) => {
@@ -174,7 +174,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
           {!known && <p className="lead">{t(current.explain)}</p>}
         </section>
 
-        <section className="section">
+        <section className="section no-fold">
           <h3 className="section-title">{t('How long?')}</h3>
           <div className="seg three" role="radiogroup" aria-label={t('How long?')}>
             {(['short', 'classic', 'long'] as const).map((l) =>
@@ -192,7 +192,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
           {!known && <p className="lead">{t(LENGTH_INFO[drive.length].text)}</p>}
         </section>
 
-        <section className="section">
+        <section className="section no-fold">
           <h3 className="section-title">{t('Your rides')}</h3>
           <PresetShelf
             feature="bus-driver.custom-ride"

@@ -268,24 +268,28 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
           </p>
         )}
         {scoreText && <p className="mt-score">{scoreText}</p>}
-        {left != null && g.rules?.blitz ? (
-          <button type="button" className={`mt-clock${left <= 3 ? ' low' : ''}${paused ? ' paused' : ''}`} onClick={() => setPaused((p) => !p)} aria-pressed={paused} role="timer" aria-label={t('{n} s left', { n: Math.max(0, left) })}>
-            <svg viewBox="0 0 44 44" aria-hidden="true">
-              <circle className="mt-clock-track" cx="22" cy="22" r="19" />
-              <circle key={`${g.moves}-${score.played}`} className="mt-clock-ring" cx="22" cy="22" r="19" pathLength="100" style={{ animationDuration: `${g.rules.blitz}s`, animationPlayState: running ? 'running' : 'paused' }} />
-            </svg>
-            <span className="mt-clock-n">{Math.max(0, left)}</span>
-          </button>
-        ) : null}
         {g.winner && (
           <BigButton size="xl" onClick={() => restart(g.winner === 'X', matchOver)}>
             {matchOver ? t('Play again') : t('Next game')}
           </BigButton>
         )}
-        {g.moves === (setup.position && may('mega-ttt.challenges') ? fromPosition(setup.position.p.cells, setup.position.p.turn).moves : 0) && !g.winner && (
-          <button type="button" className="text-btn nf-looks" onClick={() => setSheet(true)}>
-            {t('Board & rules')}
-          </button>
+        {/* One place for the clock and the settings button: the board never moves when one replaces the other. */}
+        {!g.winner && (
+          <div className={`mt-slot${blitz ? ' blitz' : ''}`}>
+            {left != null && g.rules?.blitz ? (
+              <button type="button" className={`mt-clock${left <= 3 ? ' low' : ''}${paused ? ' paused' : ''}${g.moves > first ? '' : ' idle'}`} onClick={() => g.moves > first && setPaused((p) => !p)} aria-pressed={paused} role="timer" aria-label={t('{n} s left', { n: Math.max(0, left) })}>
+                <svg viewBox="0 0 44 44" aria-hidden="true">
+                  <circle className="mt-clock-track" cx="22" cy="22" r="19" />
+                  <circle key={`${g.moves}-${score.played}`} className="mt-clock-ring" cx="22" cy="22" r="19" pathLength="100" style={{ animationDuration: `${g.rules.blitz}s`, animationPlayState: running ? 'running' : 'paused' }} />
+                </svg>
+                <span className="mt-clock-n">{paused ? <span className="mt-pause" aria-hidden="true" /> : Math.max(0, left)}</span>
+              </button>
+            ) : null}
+            {/* Kept (just not seen) once play has begun, so its room stays. */}
+            <button type="button" className="text-btn nf-looks" onClick={() => setSheet(true)} style={g.moves > first ? { visibility: 'hidden' } : undefined} tabIndex={g.moves > first ? -1 : undefined} aria-hidden={g.moves > first || undefined}>
+              {t('Board & rules')}
+            </button>
+          </div>
         )}
       </div>
       <RulesSheet

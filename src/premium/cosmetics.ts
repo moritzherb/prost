@@ -72,6 +72,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'horses', category: 'race-figure', name: tx('Horses'), requires: 'premium' },
   { id: 'cars', category: 'race-figure', name: tx('Race cars'), requires: 'premium' },
   { id: 'dogs', category: 'race-figure', name: tx('Dogs'), requires: 'premium' },
+  { id: 'cats', category: 'race-figure', name: tx('Cats'), requires: 'premium' },
   { id: 'classic', category: 'race-track', name: tx('Classic'), requires: null },
   { id: 'turf', category: 'race-track', name: tx('Turf'), requires: 'premium' },
   { id: 'circuit', category: 'race-track', name: tx('Circuit'), requires: 'premium' },
@@ -194,7 +195,7 @@ export const WHEELS: Record<string, { sound: 'tick' | 'pop'; slow: number }> = {
 export const wheelLook = (owned = getEntitlements()) => WHEELS[selectedCosmetic('wheel', owned)] ?? WHEELS.classic;
 
 /** Horse Race: what runs in the lanes instead of the Aces (each still in its suit). */
-export const RACE_FIGURES: Record<string, string> = { horses: '🐎', cars: '🏎️', dogs: '🐕' };
+export const RACE_FIGURES: Record<string, string> = { horses: '🐎', cars: '🏎️', dogs: '🐕', cats: '🐈' };
 
 export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmetic('box', owned)] ?? BOX_WOODS.walnut;
 

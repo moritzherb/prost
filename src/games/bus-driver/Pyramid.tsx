@@ -95,7 +95,7 @@ export default function Pyramid({ seats, deck, onDone }: Props) {
           )}
         </div>
 
-        <section className="section">
+        <section className="section no-fold">
           <h3 className="section-title">{t('Pyramid size')}</h3>
           <div className="seg">
             {PYRAMID_SIZES.map((n) => (
@@ -107,7 +107,7 @@ export default function Pyramid({ seats, deck, onDone }: Props) {
           </div>
         </section>
 
-        <section className="section">
+        <section className="section no-fold">
           <h3 className="section-title">{t('Sips per row')}</h3>
           <div className={`seg ${SIP_MODES.length === 3 ? 'three' : 'two'}`}>
             {SIP_MODES.map((m) => (

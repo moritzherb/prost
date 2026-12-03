@@ -1637,7 +1637,7 @@ li {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 1500; /* over everything a game draws */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1690,7 +1690,8 @@ html[data-look='pop'] .sheet-dim {
 /* A centred popup: it opens with a soft pop and closes the same way. */
 /* Both keep their end state: the popup must not snap back for a frame before it is taken away. */
 .sheet.slide-up {
-  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  /* Fills only before it starts: held after the end, its transform kept a sheet opened inside it (Cards & table) inside its box. */
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
 }
 
 .sheet.slide-down {
@@ -17803,7 +17804,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
 .mt-mark circle {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: mt-draw 0.24s var(--ease-out) both;
+  /* Fills only before it starts: held after the end, iPhones kept the mark on a blurry layer of its own. */
+  animation: mt-draw 0.24s var(--ease-out) backwards;
 }
 
 .mt-mark path + path {
@@ -18034,6 +18036,18 @@ html[data-look] .play-screen > .top-bar .round-btn {
   gap: 6px;
   /* Two lines of info, always; Play again joins them once the game is won. */
   min-height: 2.7em;
+}
+
+.mt-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Room for the clock from the start, so it arriving moves nothing. */
+.mt-slot.blitz {
+  min-height: 76px;
 }
 
 .mt-foot .big-btn {
@@ -20465,8 +20479,11 @@ html.kb-open .screen {
   color: inherit;
   cursor: pointer;
 }
-.mt-clock.paused {
+.mt-clock.paused .mt-clock-ring {
   opacity: 0.55;
+}
+.mt-clock.idle {
+  cursor: default;
 }
 .mt-clock svg {
   width: 100%;
@@ -20488,6 +20505,13 @@ html.kb-open .screen {
 }
 .mt-clock.low .mt-clock-ring {
   stroke: var(--danger, #e5484d);
+}
+.mt-pause {
+  display: block;
+  width: 16px;
+  height: 20px;
+  background: linear-gradient(90deg, currentColor 0 36%, transparent 36% 64%, currentColor 64% 100%);
+  border-radius: 2px;
 }
 .mt-clock-n {
   position: absolute;
