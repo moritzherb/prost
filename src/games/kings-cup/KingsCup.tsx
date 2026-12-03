@@ -107,6 +107,8 @@ export default function KingsCup({ players, exit }: GameProps) {
   const [sheet, setSheet] = useState<'effects' | 'mate' | 'rule' | null>(null);
   // Mate or rule just set: its pill shrinks from the big ask down to the others' size.
   const [justSet, setJustSet] = useState<'mate' | 'rule' | null>(null);
+  // The drawn card has turned face up: what it asks for (a mate, a rule) shows only from then on.
+  const [landed, setLanded] = useState(false);
   const drawing = useRef(false);
   const timer = useRef<number>(undefined);
   // Where the tapped card lay, so the big card can fly out from there.
@@ -205,7 +207,7 @@ export default function KingsCup({ players, exit }: GameProps) {
   const [mateA, mateB] = s.mate ? [byId(s.mate[0]), byId(s.mate[1])] : [];
   const mates = mateA && mateB ? ([mateA, mateB] as const) : null;
   // The 8 and the Jack ask the drawer for a mate or a rule (both optional).
-  const asking = s.current?.value === 8 ? 'mate' : s.current?.value === 11 ? 'rule' : null;
+  const asking = !landed ? null : s.current?.value === 8 ? 'mate' : s.current?.value === 11 ? 'rule' : null;
   const effectLines = <EffectLines questionMaster={questionMaster} mates={mates} rule={s.rule} />;
   const effects = (questionMaster || mates || s.rule) && (
     <section className="panel kc-effects">
@@ -273,7 +275,7 @@ export default function KingsCup({ players, exit }: GameProps) {
               <span className="kc-chip-text">{t('Rules & deck')}</span>
             </button>
           )}
-          {questionMaster && (
+          {questionMaster && (landed || s.current?.value !== 12) && (
             <button type="button" className={`kc-chip${s.current?.value === 12 ? ' settle' : ''}`} aria-label={t('{name} is Question Master', { name: questionMaster.name })} onClick={() => setSheet('effects')}>
               <span aria-hidden="true">
                 <Glyph name="question" />
@@ -348,7 +350,7 @@ export default function KingsCup({ players, exit }: GameProps) {
           </div>
           <KingCrown kings={s.kings} total={s.kingsTotal} crowning={!!lastKing} />
           {!s.current && !known && <span className="kc-ring-hint">{t('Pick any card')}</span>}
-          {s.current && rule && <Reveal key={s.cards.length - left} card={s.current} rule={rule} finale={!!lastKing} from={from.current} />}
+          {s.current && rule && <Reveal key={s.cards.length - left} card={s.current} rule={rule} finale={!!lastKing} from={from.current} onLanded={setLanded} />}
         </div>
       </div>
 
@@ -436,7 +438,7 @@ export default function KingsCup({ players, exit }: GameProps) {
  * The drawn card: flies out of the circle into the middle, grows big and flips face up.
  * Tap it to turn it over and read the rule on the back; tap again for the card.
  */
-function Reveal({ card, rule, finale, from }: { card: Card; rule: CardRule & { custom?: boolean }; finale: boolean; from: Slot | null }) {
+function Reveal({ card, rule, finale, from, onLanded }: { card: Card; rule: CardRule & { custom?: boolean }; finale: boolean; from: Slot | null; onLanded: (landed: boolean) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLSpanElement>(null);
   // Half turns: odd = card face, even = the rule. Starts face up; the first flip is animated below.
@@ -444,6 +446,10 @@ function Reveal({ card, rule, finale, from }: { card: Card; rule: CardRule & { c
   // Until the card has landed, its back is the card back (not the rule) and it can't be tapped.
   const [landed, setLanded] = useState(false);
   const known = useApp().knows('kings-cup');
+  useEffect(() => {
+    onLanded(landed);
+    return () => onLanded(false);
+  }, [landed, onLanded]);
   useLayoutEffect(() => {
     const el = ref.current;
     const face = inner.current;

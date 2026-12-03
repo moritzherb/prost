@@ -809,13 +809,16 @@ html[data-table] .fk-cup-hint {
 .cos-reveal {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 72px;
-  perspective: 300px;
+  width: 100%;
+  min-width: 88px;
+  height: 112px;
+  perspective: 420px;
+  overflow: hidden;
 }
 
+/* Big enough to see the motion: the card in the tile plays the same animation the game does, on a loop. */
 .cos-reveal > i {
-  width: 38px;
+  width: 58px;
   aspect-ratio: 5 / 7;
   border-radius: 5px;
   background: #fff;
