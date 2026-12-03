@@ -63,9 +63,6 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
       title={t('Rules & deck')}
       closeLabel={t('Done')}
     >
-      <LooksRow categories={['card-back', 'reveal', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
-      <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'reveal', 'table']} title={t('Cards & table')} />
-
       <section className="section">
         <h3 className="section-title">{t('Rules')}</h3>
         {may('kings-cup.rules') ? (
@@ -161,6 +158,9 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
           </Locked>
         )}
       </section>
+
+      <LooksRow categories={['card-back', 'reveal', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
+      <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'reveal', 'table']} title={t('Cards & table')} />
     </Sheet>
   );
 }

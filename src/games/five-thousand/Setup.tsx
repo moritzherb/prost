@@ -105,9 +105,6 @@ export function useFkSetup(players: { name: string }[]) {
           )}
         </section>
 
-        <LooksRow categories={['dice', 'table']} title={t('Dice & table')} onClick={() => setLooks(true)} />
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
-
         {may('five-thousand.rules') && (
           <section className="section">
             <h3 className="section-title">{t('Your rule sets')}</h3>
@@ -134,6 +131,9 @@ export function useFkSetup(players: { name: string }[]) {
             />
           </section>
         )}
+
+        <LooksRow categories={['dice', 'table']} title={t('Dice & table')} onClick={() => setLooks(true)} />
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
     </>
   );
   return { view, rules, teams: teamCount, sides, cycleTeam, target, custom };
