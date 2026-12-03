@@ -19,6 +19,9 @@ export function useCardDrag({
   const ref = useRef<HTMLSpanElement>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
+  // Dropped on a place that took it: the move is drawn there now, so the dragged card is gone at once
+  // (left lying at the finger for a few frames, it showed twice next to the card put down).
+  const [placed, setPlaced] = useState(false);
   const sign = rotated ? -1 : 1;
   const handlers = {
     onPointerDown: (e: ReactPointerEvent<HTMLSpanElement>) => {
@@ -48,12 +51,13 @@ export function useCardDrag({
       }
       // Whatever lies under the finger, below the card itself.
       const under = document.elementsFromPoint(e.clientX, e.clientY).find((el) => !ref.current?.contains(el)) ?? null;
-      if (!onDrop(under)) setDrag(null); // slides back
+      if (onDrop(under)) setPlaced(true);
+      else setDrag(null); // slides back
     },
     onPointerCancel: () => {
       start.current = null;
       setDrag(null);
     },
   };
-  return { ref, drag, handlers };
+  return { ref, drag, placed, handlers };
 }

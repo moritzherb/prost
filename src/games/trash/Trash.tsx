@@ -549,7 +549,7 @@ function HeldCard({
   onAutoToss?: () => void;
 }) {
   const autoTimer = useRef<number | undefined>(undefined);
-  const { ref, drag, handlers } = useCardDrag({ rotated, onDrop, onStart: () => window.clearTimeout(autoTimer.current) });
+  const { ref, drag, placed, handlers } = useCardDrag({ rotated, onDrop, onStart: () => window.clearTimeout(autoTimer.current) });
   const sign = rotated ? -1 : 1;
 
   // Glide in from where the card came from, already showing its face. Not in the middle turned
@@ -596,7 +596,7 @@ function HeldCard({
     <span
       ref={ref}
       className={`tr-hand-card${useless ? ' useless' : ''}${drag ? ' dragging' : ''}${fly ? ' gliding' : ''}`}
-      style={dragStyle(drag)}
+      style={placed ? { visibility: 'hidden' } : dragStyle(drag)}
       {...(locked ? {} : handlers)}
     >
       <CardFace card={card} />
@@ -662,9 +662,9 @@ function DragCard({
   onDrop: (target: Element | null) => boolean;
   onTap: (el: HTMLElement) => void;
 }) {
-  const { ref, drag, handlers } = useCardDrag({ rotated, onDrop, onTap });
+  const { ref, drag, placed, handlers } = useCardDrag({ rotated, onDrop, onTap });
   return (
-    <span ref={ref} className={`${className}${drag ? ' dragging' : ''}`} style={dragStyle(drag)} {...handlers}>
+    <span ref={ref} className={`${className}${drag ? ' dragging' : ''}`} style={placed ? { visibility: 'hidden' } : dragStyle(drag)} {...handlers}>
       <CardFace card={card} />
     </span>
   );

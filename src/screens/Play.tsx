@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
 import { BarContext, CrewButtonContext, EndedContext, PlayingContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
 import { navigate, paths } from '../lib/router';
+import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
 import { useApp } from '../state/AppState';
 
@@ -36,6 +37,8 @@ export default function Play({ game }: { game: GameDefinition }) {
   const setBar = useCallback((id: 'options' | 'undo', b: BarButton | null) => setBarState((s) => ({ ...s, [id]: b ?? undefined })), []);
   const setResetFn = useCallback((run: (() => void) | null) => setReset(run ? { run } : null), []);
   useWakeLock();
+  // Quitting forgets the rules and modes picked: the next game starts classic.
+  useEffect(() => forgetSetups, []);
 
   const Game = game.component;
   const playable =
