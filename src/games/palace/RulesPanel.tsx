@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t, tx } from '../../i18n';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
@@ -106,9 +106,7 @@ export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; on
 
       <section className="section">
         <TourSeg value={may('palace.tournament') ? setup.tour : 0} feature="palace.tournament" unit="games" onPick={(tour) => onChange({ ...setup, tour })} />
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Cards & table')}
-        </button>
+        <LooksRow categories={['card-back', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'table']} title={t('Cards & table')} />
       </section>
     </>

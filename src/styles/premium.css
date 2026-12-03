@@ -791,8 +791,13 @@ html[data-table] .fk-cup-hint {
 }
 
 .kc-rule-text {
-  resize: vertical;
-  font: inherit;
+  resize: none;
+  font: 600 1rem/1.3 var(--font-body);
+  /* A taller field: the text sits inside it with the same room on every side. */
+  height: auto;
+  min-height: 46px;
+  padding: 12px 14px;
+  box-sizing: border-box;
 }
 
 .nf-opt-note.bad {
@@ -1439,4 +1444,67 @@ html[data-race-show='arcade'] .hs-finish-card {
 }
 .cos-race-show-arcade {
   background: repeating-linear-gradient(90deg, #12e0ff 0 6px, #ff2fd0 6px 12px);
+}
+
+/* ---------- The looks row of a setup: says what is picked, opens the choices ---------- */
+
+.looks-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.looks-title {
+  font-weight: 800;
+}
+
+.looks-chevron {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  width: 9px;
+  height: 9px;
+  border-right: 2.5px solid var(--muted);
+  border-top: 2.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.looks-picks {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.looks-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.looks-preview {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.looks-preview > * {
+  transform: scale(0.55);
+  transform-origin: center;
 }

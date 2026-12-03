@@ -13,7 +13,7 @@ import Pig from './Pigs';
 import { bank, bonusOf, newGame, nextPlayer, play, TARGET, targetOf, throwPigs, type Bonus, type Game, type Pose, type Rules, type Throw } from './logic';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
 import { Locked } from '../../premium/PremiumLock';
@@ -151,9 +151,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
           />
         </section>
 
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Pigs & table')}
-        </button>
+        <LooksRow categories={['throw', 'table']} title={t('Pigs & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['throw', 'table']} title={t('Pigs & table')} />
         {editing && (
           <RulesEditor

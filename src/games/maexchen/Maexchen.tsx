@@ -3,7 +3,7 @@ import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { Locked } from '../../premium/PremiumLock';
 import { savePreset } from '../../premium/presets';
@@ -139,9 +139,7 @@ export default function Maexchen({ players }: GameProps) {
           {t('Random pick')}
         </button>
 
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Dice & table')}
-        </button>
+        <LooksRow categories={['dice', 'table']} title={t('Dice & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
 
         <section className="section">

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canStop, newGame, roll, rulesOf, setAside, sideOf, type Face, type Game } from './logic';
 import { acceptsGuest } from '../../net/shared';
 import { ROOM_CAPS } from '../../net/protocol';
-import { allowedRules, checkedGame, cleanRules, DEFAULT_RULES, roomGame, roomRulesOf, teamSeats, TEAM_TARGET } from './premium';
+import { allowedRules, checkedGame, cleanRules, DEFAULT_RULES, roomGame, roomRulesOf, teamSeats } from './premium';
 
 /** A fixed roll: rand values picking these faces in order. */
 const dice = (...faces: Face[]) => {
@@ -54,9 +54,9 @@ describe('team mode', () => {
     expect(teamSeats(5, 2)).toBeNull();
     expect(teamSeats(6, 2)).toEqual([0, 1, 0, 1, 0, 1]);
   });
-  it('teammates add to one score; the team target is always 5,000', () => {
+  it('teammates add to one score; the team plays to the target picked', () => {
     let g: Game = newGame(4, 0, { rules: { target: 3000, entry: 500, penalty: 300 }, teams: [0, 1, 0, 1] });
-    expect(rulesOf(g).target).toBe(TEAM_TARGET);
+    expect(rulesOf(g).target).toBe(3000);
     expect(g.scores).toEqual([0, 0]);
     expect(sideOf(g, 2)).toBe(0);
     g = roll(g, dice(14, 14, 14, 9, 10)); // three Aces: 1000
@@ -83,7 +83,7 @@ describe('team mode', () => {
       expect(roomGame(4, 0, { rules: r, teams: 0 }, all, false).rules).toEqual(r);
       const t = roomGame(4, 0, { rules: r, teams: 2 }, all, false);
       expect(t.side).toEqual([0, 1, 0, 1]);
-      expect(rulesOf(t).target).toBe(TEAM_TARGET);
+      expect(rulesOf(t).target).toBe(r.target);
       // Without Premium (it ran out before the deal): the classic game.
       expect('rules' in roomGame(4, 0, { rules: r, teams: 2 }, () => false, false)).toBe(false);
       // Uneven teams: no teams.
@@ -98,7 +98,7 @@ describe('team mode', () => {
       const t = newGame(4, 0, { teams: [0, 1, 0, 1] });
       expect(checkedGame(t)).toEqual(t);
       expect(checkedGame({ ...t, side: [0, 0, 0, 1] })).toBeNull();
-      expect(checkedGame({ ...t, rules: { ...rulesOf(t), target: 3000 } })?.rules?.target).toBe(TEAM_TARGET);
+      expect(checkedGame({ ...t, rules: { ...rulesOf(t), target: 3000 } })?.rules?.target).toBe(3000);
       const classic = newGame(2, 0);
       expect(checkedGame(classic)).toBe(classic);
     });

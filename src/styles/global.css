@@ -20330,3 +20330,71 @@ html.table-phone .game-bar .top-bar-side.right {
     animation-iteration-count: 1 !important;
   }
 }
+
+/*
+ * A text field has the focus (lib/keyboard.ts): the page is only as tall as what the keyboard
+ * leaves, can't be panned or dragged about, and scrolls inside that height if it must.
+ */
+html.kb-open {
+  overflow: hidden;
+  height: var(--kb-h);
+}
+
+html.kb-open body {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--kb-h);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+html.kb-open .screen {
+  min-height: var(--kb-h);
+}
+
+/*
+ * Setup groups that fold (lib/fold.ts): the title is the button, a chevron shows which way it goes,
+ * and what is under it is only there while it is open.
+ */
+.section.fold > .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 1.25rem;
+  padding: 4px 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.section.fold > .section-title::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.section.fold:not(.folded) > .section-title::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.section.fold.folded > :not(.section-title) {
+  display: none;
+}
+
+/* Option rows never cut off: the name on top, the choices below, as wide as there is room. */
+.nf-opt.wrap {
+  flex-wrap: wrap;
+}
+
+.nf-opt.wrap > .nf-opt-label {
+  flex: 1 0 100%;
+  margin-right: 0;
+}

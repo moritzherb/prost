@@ -122,7 +122,7 @@ export function newGame(players: number, starter: number, opts: { rules?: Rules;
   const sides = opts.teams ? Math.max(...opts.teams) + 1 : players;
   const rules = opts.rules ?? DEFAULT_RULES;
   return {
-    ...(opts.rules || opts.teams ? { rules: opts.teams ? { ...rules, target: TEAM_TARGET } : rules } : {}),
+    ...(opts.rules || opts.teams ? { rules } : {}),
     ...(opts.teams ? { side: [...opts.teams] } : {}),
     scores: Array<number>(sides).fill(0),
     opened: Array<boolean>(sides).fill(false),

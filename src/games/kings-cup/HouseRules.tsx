@@ -7,7 +7,7 @@ import { userText } from '../../i18n/store';
 import { rankLabel } from '../../lib/cards';
 import { storeSafe } from '../../lib/native';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
@@ -64,9 +64,7 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
       title={t('Rules & deck')}
       closeLabel={t('Done')}
     >
-      <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-        {t('Cards & table')}
-      </button>
+      <LooksRow categories={['card-back', 'reveal', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
       <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'reveal', 'table']} title={t('Cards & table')} />
 
       <section className="section">

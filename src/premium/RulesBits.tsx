@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import Collection from './Collection';
+import Collection, { LooksRow } from './Collection';
 import PresetShelf from './PresetShelf';
 import { savePreset, type PresetSpec } from './presets';
 import type { CosmeticCategory } from './cosmetics';
@@ -170,9 +170,7 @@ export function LooksButton({ categories = ['card-back', 'table'], title }: { ca
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="text-btn nf-looks" onClick={() => setOpen(true)}>
-        {title ?? t('Cards & table')}
-      </button>
+      <LooksRow categories={categories} title={title ?? t('Cards & table')} onClick={() => setOpen(true)} />
       <Collection open={open} onClose={() => setOpen(false)} categories={categories} title={title ?? t('Cards & table')} />
     </>
   );

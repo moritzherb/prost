@@ -149,3 +149,29 @@ export default function Collection({ open, onClose, categories, title }: { open:
     </Sheet>
   );
 }
+
+/**
+ * The row in a setup that opens the looks: it names what is picked now (each look with its little
+ * preview), so nobody has to open it to know how the table or the dice look.
+ */
+export function LooksRow({ categories, title, onClick }: { categories: CosmeticCategory[]; title: string; onClick: () => void }) {
+  const owned = useEntitlements();
+  return (
+    <button type="button" className="looks-row" onClick={onClick} aria-label={t('Change: {title}', { title })}>
+      <span className="looks-title">{title}</span>
+      <span className="looks-picks">
+        {categories.map((cat) => {
+          const c = COSMETICS.find((x) => x.category === cat && x.id === selectedCosmetic(cat, owned));
+          if (!c) return null;
+          return (
+            <span key={cat} className="looks-pick">
+              <span className="looks-preview" aria-hidden="true">{SECTIONS[cat].preview(c)}</span>
+              <span className="looks-name">{t(c.name)}</span>
+            </span>
+          );
+        })}
+      </span>
+      <span className="looks-chevron" aria-hidden="true" />
+    </button>
+  );
+}

@@ -65,7 +65,7 @@ export function checkedGame(g: Game, players?: number): Game | null {
     if (!seats || JSON.stringify(seats) !== JSON.stringify(g.side)) return null;
   }
   const rules = cleanRules(g.rules);
-  return { ...g, rules: g.side ? { ...rules, target: TEAM_TARGET } : rules };
+  return { ...g, rules };
 }
 
 /** What a room's guests may never change: the rules and the teams (null: the classic game). */

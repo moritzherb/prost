@@ -11,7 +11,7 @@ import type { GameProps } from '../types';
 import { GLASS_ID, STANDING_RULES, type TaskCard } from './cards';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
@@ -104,9 +104,7 @@ export default function Klatschen({ players, exit }: GameProps) {
         </div>
         {!known && <p className="fine-print">{t('Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps the glass in the middle, and the game is over.')}</p>}
 
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Table')}
-        </button>
+        <LooksRow categories={['table']} title={t('Table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['table']} title={t('Table')} />
 
         <section className="section">
