@@ -82,6 +82,7 @@ const pubQuiz: Record<string, string> = {
   'Nobody knows? The quizmaster moves on. The most points at the end win.': 'Keiner weiß es? Der Quizmaster macht weiter. Die meisten Punkte am Ende gewinnen.',
   'Free: General knowledge, Geography, History, Sports, Film & TV and Music & stars, classic questions, Easy and Medium. The other categories, question types and the Hard and Impossible levels are Premium.': 'Kostenlos: Allgemeinwissen, Geografie, Geschichte, Sport, Film & TV und Musik & Stars, klassische Fragen, Leicht und Mittel. Die anderen Kategorien, Fragetypen und die Stufen Schwer und Unmöglich sind Premium.',
   'Your saved pick includes Premium categories, question types or levels: the free part of it is played.': 'Deine gespeicherte Auswahl enthält Premium-Kategorien, -Fragetypen oder -Stufen: Gespielt wird der kostenlose Teil davon.',
+  'Seconds per question': 'Sekunden pro Frage',
 };
 
 export default pubQuiz;

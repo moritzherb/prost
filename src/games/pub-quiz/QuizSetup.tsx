@@ -198,7 +198,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
             <Stepper label={t('Questions')} value={setup.count} min={5} max={50} step={5} name={String} onChange={(n) => set({ count: n })} />
             <Stepper label={t('Points for a right answer')} value={r.points} min={1} max={3} name={String} onChange={(points) => setRules({ points })} />
             <Stepper label={t('Taken off for a wrong one')} value={r.penalty} min={0} max={2} name={String} onChange={(penalty) => setRules({ penalty })} />
-            <Stepper label={t('Seconds per question (Speed)')} value={r.seconds} min={10} max={60} step={5} name={String} onChange={(seconds) => setRules({ seconds })} />
+            {r.mode === 'speed' && <Stepper label={t('Seconds per question')} value={r.seconds} min={10} max={60} step={5} name={String} onChange={(seconds) => setRules({ seconds })} />}
           </div>
         ) : (
           <Locked feature="pub-quiz.settings" locked className="preset-locked">

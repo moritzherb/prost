@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import Sheet from '../components/Sheet';
 import { t, tx } from '../i18n';
 import type { FeatureId } from './catalog';
-import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, RACE_FIGURES, THROW_LOOKS, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
+import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, RACE_FIGURES, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
+import Pig from '../games/schweinerei/Pigs';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
 
@@ -38,10 +39,7 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
   throw: {
     title: tx('Throw characters'),
     feature: 'cosmetics.throw',
-    preview: (c) => {
-      const l = THROW_LOOKS[c.id];
-      return <span className={`cos-throw${l.spots ? ' spotted' : ''}`} style={{ '--b0': l.body[0], '--b2': l.body[2], '--limb': l.limb[1], '--spots': l.spots ?? 'transparent' } as CSSProperties} aria-hidden="true" />;
-    },
+    preview: (c) => <Pig pose="side-dot" lookId={c.id} className="cos-throw-svg" />,
   },
   wheel: {
     title: tx('Wheels'),

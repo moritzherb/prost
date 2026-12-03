@@ -148,7 +148,7 @@ export default function Maexchen({ players }: GameProps) {
             <>
               <div className="panel nf-opts no-rounds">
                 <Pills label={t('Shake once more, blind')} options={[true, false]} value={house.blindShake} names={{ true: t('Allowed'), false: t('Not allowed') }} onPick={(blindShake) => changeHouse({ ...house, blindShake })} />
-                <Pills label={t('The same value again')} options={[false, true]} value={house.equalAllowed} names={{ false: t('Has to be higher'), true: t('Allowed') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
+                <Pills label={t('The same value again')} options={[true, false]} value={house.equalAllowed} names={{ true: t('Allowed'), false: t('Has to be higher') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
                 <Pills label={t('A lost Mäxchen')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
               </div>
               <PresetShelf

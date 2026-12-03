@@ -1558,3 +1558,10 @@ html[data-table] .play-screen.tabled :is(.mx-table, .fk-table, .kl-table, .pl-fe
 html[data-table] .play-screen.tabled .kc-ring::before {
   display: none;
 }
+
+/* A throw character in the gallery: the figure itself, as it lies on the table. */
+.cos-throw-svg {
+  display: block;
+  width: 64px;
+  height: 46px;
+}

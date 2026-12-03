@@ -90,7 +90,7 @@ describe('dice and tables in the DOM dice games', () => {
 describe('throw characters', () => {
   it('the free pigs keep exactly their classic colours', async () => {
     const { THROW_LOOKS } = await import('./cosmetics');
-    expect(THROW_LOOKS.pig).toEqual({ body: ['#f8bfcb', '#f0a5b6', '#de8299'], limb: ['#f2aabb', '#d4778f'], snout: ['#f7b9c7', '#e08aa0'], outline: '#cf6684' });
+    expect(THROW_LOOKS.pig).toEqual({ kind: 'pig', body: ['#f8bfcb', '#f0a5b6', '#de8299'], limb: ['#f2aabb', '#d4778f'], snout: ['#f7b9c7', '#e08aa0'], outline: '#cf6684' });
   });
 });
 
