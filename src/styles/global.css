@@ -16892,9 +16892,18 @@ html[data-look] .play-screen > .top-bar .round-btn {
   padding: 10px 14px 12px;
 }
 
-/* The tournament's Rounds row isn't there: its room is kept under the panel. */
+/* Tournaments are gone: no room is kept under the panel for their Rounds row any more. */
 .nf-opts.no-rounds {
-  margin-bottom: calc(var(--nf-row) + var(--nf-gap));
+  margin-bottom: 0;
+}
+
+/* A group's explanation stands right under its title, above the options it explains. */
+.section > .section-title {
+  order: -2;
+}
+.section > .nf-opt-note {
+  order: -1;
+  margin: 0;
 }
 
 .nf-opt {
