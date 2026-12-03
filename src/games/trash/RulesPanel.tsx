@@ -7,7 +7,7 @@ import { CLASSIC_TRASH, cleanTrash, START, type TrashRules } from './premium';
 export type TrashSetup = Setup<TrashRules>;
 export const cleanSetup = setupCleaner(cleanTrash);
 const SPEC = { game: 'trash', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanTrash(raw) : null) };
-const JACK_NAME = { wild: tx('Wild'), keep: tx('Wild, stays put'), dead: tx('Dead card') };
+const JACK_NAME = { dead: tx('Dead card'), wild: tx('Wild'), keep: tx('Wild') };
 
 /** Trash's rules before a match: mode, Jack and King rules, starting slots, presets, tournament and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onChange: (s: TrashSetup) => void }) {
@@ -38,7 +38,7 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
         <div className="panel nf-opts no-rounds">
           <div className="nf-opt wrap" role="radiogroup" aria-label={t('Jacks')}>
             <span className="nf-opt-label">{t('Jacks')}</span>
-            {(['wild', 'keep', 'dead'] as const).map((j) => (
+            {(['dead', 'wild'] as const).map((j) => (
               <button key={j} type="button" role="radio" aria-checked={r.jack === j} className={`nf-pill${r.jack === j ? ' on' : ''}`} onClick={() => set({ jack: j })}>
                 {t(JACK_NAME[j])}
               </button>

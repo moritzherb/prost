@@ -84,7 +84,7 @@ const squareFor = (setup: Setup, players: number) => !!setup.square && players =
 
 /** The 4 players mode sits with the modes in the setup, but is a box rather than a rule set: it plays classic. */
 type Pick = Mode | 'four';
-const PICKS: Pick[] = [...MODES, 'four'];
+const PICKS: Pick[] = [...MODES.filter((m) => m !== 'tournament'), 'four'];
 
 const MODE_INFO: Record<Pick, { name: string; text: string; icon: GlyphName }> = {
   four: { name: tx('4 players'), text: tx('One square box, a row of flaps on each side. It turns to whoever is up. Lowest score wins the round.'), icon: 'group' },

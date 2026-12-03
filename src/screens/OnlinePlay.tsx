@@ -27,7 +27,7 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
   // Whether the game is past its setup screen (a game that doesn't say: always).
-  const [playing, setPlaying] = useState<boolean | null>(null);
+  const [, setPlaying] = useState<boolean | null>(null);
   useWakeLock();
   // Everyone in the room: a game played to its end counts for them on this phone too.
   const crew = useMemo(
@@ -63,7 +63,7 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
 
   return (
     <main className={`screen play-screen${isClean(game, settings.clean) ? ' clean' : ''}`}>
-      <GameBar game={game} turn={turn} playing={playing ?? true} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
+      <GameBar game={game} turn={turn} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
 
       {room.status === 'reconnecting' && <p className="notice">{t('Connection lost. Reconnecting…')}</p>}
 

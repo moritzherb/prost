@@ -2,13 +2,13 @@ import type { CSSProperties } from 'react';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import type { TurnPlayer } from '../lib/turn';
-import { useApp } from '../state/AppState';
 import Avatar from './Avatar';
-import { CleanIcon, HelpIcon, PeopleIcon, ResetIcon, UncleanIcon } from './Icons';
+import { HelpIcon, PeopleIcon, ResetIcon } from './Icons';
 import TopBar, { RoundButton } from './TopBar';
 
 /** Whether a game shows with a clean table: always, never, or as the players' switch says. */
-export const isClean = (game: GameDefinition, setting: boolean | undefined) => (game.table ? game.table === 'clean' : !!setting);
+/** Only a game that is clean by its own nature (the old "Clean table" button is gone for good). */
+export const isClean = (game: GameDefinition, _setting?: boolean | undefined) => game.table === 'clean';
 
 /**
  * The bar over every game: quit on the left, the game's name, the rules and the clean-table switch.
@@ -20,7 +20,6 @@ export const isClean = (game: GameDefinition, setting: boolean | undefined) => (
 export default function GameBar({
   game,
   turn,
-  playing,
   ended = false,
   onReset,
   onExit,
@@ -29,7 +28,6 @@ export default function GameBar({
 }: {
   game: GameDefinition;
   turn: TurnPlayer | null;
-  playing: boolean;
   /** The end screen: neither the rules nor the clean-table switch. */
   ended?: boolean;
   /** Start over (a game that has it), left of the rules. */
@@ -39,9 +37,7 @@ export default function GameBar({
   /** The crew, to add someone mid-game (one-phone games; a room has its own). */
   onCrew?: () => void;
 }) {
-  const { settings, updateSettings } = useApp();
-  const clean = isClean(game, settings.clean);
-  const switchable = !game.table && playing;
+  const clean = isClean(game);
   const rules = (
     <RoundButton label={t('Rules')} onClick={onRules}>
       <HelpIcon />
@@ -57,11 +53,7 @@ export default function GameBar({
       <ResetIcon />
     </RoundButton>
   );
-  const toggle = (
-    <RoundButton label={clean ? t('Show everything') : t('Clean table')} onClick={() => updateSettings({ clean: !clean })}>
-      {clean ? <UncleanIcon /> : <CleanIcon />}
-    </RoundButton>
-  );
+
   return (
     <TopBar
       className="game-bar"
@@ -84,12 +76,11 @@ export default function GameBar({
           <>
             {crew}
             {reset}
-            {switchable ? toggle : rules}
+            {rules}
           </>
         ) : (
           <>
             {crew}
-            {switchable && toggle}
             {reset}
             {rules}
           </>

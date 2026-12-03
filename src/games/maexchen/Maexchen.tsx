@@ -186,10 +186,10 @@ export default function Maexchen({ players }: GameProps) {
             <button type="button" role="radio" aria-checked={shownScoring.kind === 'sips'} className={`seg-btn${shownScoring.kind === 'sips' ? ' active' : ''}`} onClick={() => changeScoring({ kind: 'sips' })}>
               <span className="seg-main">{t('Classic')}</span>
             </button>
-            {(['points', 'lives', 'tournament'] as const).map((kind) => {
-              const feature = kind === 'tournament' ? 'maexchen.tournament' : 'maexchen.scoring';
-              const name = { points: t('Points'), lives: t('Lives'), tournament: t('Tournament') }[kind];
-              const pickIt = () => changeScoring(kind === 'points' ? { kind, limit: 10 } : kind === 'lives' ? { kind, lives: 3 } : { kind, rounds: 10 });
+            {(['points', 'lives'] as const).map((kind) => {
+              const feature = 'maexchen.scoring';
+              const name = { points: t('Points'), lives: t('Lives') }[kind];
+              const pickIt = () => changeScoring(kind === 'points' ? { kind, limit: 10 } : { kind, lives: 3 });
               return may(feature) ? (
                 <button key={kind} type="button" role="radio" aria-checked={shownScoring.kind === kind} className={`seg-btn${shownScoring.kind === kind ? ' active' : ''}`} onClick={pickIt}>
                   <span className="seg-main">{name}</span>

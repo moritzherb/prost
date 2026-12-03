@@ -31,7 +31,7 @@ export function allowedTtt(raw: unknown, unlocked: (id: FeatureId) => boolean): 
     win: unlocked('mega-ttt.board') ? r.win : 'line',
     ultimate: modes && r.ultimate,
     blitz: modes ? r.blitz : 0,
-    match: r.match === 'single' ? 'single' : tour ? (unlocked('mega-ttt.tournament') ? r.match : 'single') : modes ? r.match : 'single',
+    match: r.match === 'single' ? 'single' : tour ? 'single' : modes ? r.match : 'single',
   };
 }
 

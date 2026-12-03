@@ -24,7 +24,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
   // Whether the game is past its setup screen (a game that doesn't say: always).
-  const [playing, setPlaying] = useState<boolean | null>(null);
+  const [, setPlaying] = useState<boolean | null>(null);
   // Whether it shows its end screen (no rules and no clean-table switch in the bar then).
   const [ended, setEnded] = useState(false);
   // A game's "start over" (see useResetButton).
@@ -47,7 +47,7 @@ export default function Play({ game }: { game: GameDefinition }) {
 
   return (
     <main className={`screen play-screen${isClean(game, settings.clean) ? ' clean' : ''}${ended ? ' ended' : ''}`}>
-      <GameBar game={game} turn={turn} playing={playing ?? true} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
+      <GameBar game={game} turn={turn} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
 
       <CrewContext.Provider value={players}>
         <TurnContext.Provider value={setTurn}>

@@ -8283,6 +8283,9 @@ html[data-look='pop'] .sheet-dim {
 
 .tr-board.flipped {
   transform: rotate(180deg);
+  /* Under the middle, always: a card dragged up to this board must not slip behind it (iPhones). */
+  position: relative;
+  z-index: 0;
 }
 
 .tr-board.active {
@@ -8454,6 +8457,8 @@ html[data-look='pop'] .sheet-dim {
   --mw: clamp(46px, 7.5dvh, 74px);
   position: relative;
   z-index: 5; /* a dragged card goes over both boards */
+  /* Its own layer above the turned board's: WebKit drew the turned board over a card dragged onto it. */
+  transform: translateZ(0);
   flex: none;
   /* Always this tall, whatever the line beside the cards says: it used to grow and shrink with
      its text (75 to 135px), and both boards changed size with it on every turn. */
