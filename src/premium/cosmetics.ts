@@ -83,7 +83,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'flip', category: 'reveal', name: tx('Flip'), requires: null },
   { id: 'spin', category: 'reveal', name: tx('Spin'), requires: 'premium' },
   { id: 'drop', category: 'reveal', name: tx('Drop'), requires: 'premium' },
-  { id: 'zoom', category: 'reveal', name: tx('Zoom'), requires: 'premium' },
+  { id: 'zoom', category: 'reveal', name: tx('Pop'), requires: 'premium' },
 ];
 
 /**

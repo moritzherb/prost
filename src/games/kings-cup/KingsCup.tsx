@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
 import NextName from '../../components/NextName';
 import DeckCount from '../../components/DeckCount';
@@ -150,6 +150,8 @@ export default function KingsCup({ players, exit }: GameProps) {
   const myMate = s.mate?.[0] === player.id ? s.mate[1] : undefined;
   const left = s.taken.filter((t) => !t).length;
 
+  // The slots below never re-render for anything but a card being taken (a landing card re-renders the screen).
+  const drawRef = useRef<(i: number) => void>(() => {});
   const draw = (i: number) => {
     if (s.current || drawing.current || s.over || s.taken[i]) return;
     drawing.current = true;
@@ -175,6 +177,8 @@ export default function KingsCup({ players, exit }: GameProps) {
       }
     }, 650);
   };
+
+  drawRef.current = draw;
 
   const next = () => {
     drawing.current = false;
@@ -329,25 +333,7 @@ export default function KingsCup({ players, exit }: GameProps) {
           )}
         </div>
         <div className={`kc-ring${s.current ? ' revealing' : ''}`} ref={ringRef}>
-          <div className="kc-slots">
-            {s.slots.map((slot, i) =>
-              s.taken[i] ? null : (
-                <button
-                  key={i}
-                  type="button"
-                  className="kc-slot"
-                  style={{ left: `${slot.x}%`, top: `${slot.y}%`, '--rot': `${slot.rot}deg` } as CSSProperties}
-                  disabled={!!s.current}
-                  aria-label={t('Face-down card')}
-                  onClick={() => {
-                    sfx.pop();
-                    buzz(12);
-                    draw(i);
-                  }}
-                />
-              ),
-            )}
-          </div>
+          <Slots slots={s.slots} taken={s.taken} disabled={!!s.current} onPick={(i) => drawRef.current(i)} />
           <KingCrown kings={s.kings} total={s.kingsTotal} crowning={!!lastKing} />
           {!s.current && !known && <span className="kc-ring-hint">{t('Pick any card')}</span>}
           {s.current && rule && <Reveal key={s.cards.length - left} card={s.current} rule={rule} finale={!!lastKing} from={from.current} onLanded={setLanded} />}
@@ -434,6 +420,31 @@ export default function KingsCup({ players, exit }: GameProps) {
   );
 }
 
+/** The face-down cards of the circle (memoised: they only change when one is taken or the picking is locked). */
+const Slots = memo(function Slots({ slots, taken, disabled, onPick }: { slots: Slot[]; taken: boolean[]; disabled: boolean; onPick: (i: number) => void }) {
+  return (
+    <div className="kc-slots">
+      {slots.map((slot, i) =>
+        taken[i] ? null : (
+          <button
+            key={i}
+            type="button"
+            className="kc-slot"
+            style={{ left: `${slot.x}%`, top: `${slot.y}%`, '--rot': `${slot.rot}deg` } as CSSProperties}
+            disabled={disabled}
+            aria-label={t('Face-down card')}
+            onClick={() => {
+              sfx.pop();
+              buzz(12);
+              onPick(i);
+            }}
+          />
+        ),
+      )}
+    </div>
+  );
+});
+
 /**
  * The drawn card: flies out of the circle into the middle, grows big and flips face up.
  * Tap it to turn it over and read the rule on the back; tap again for the card.
@@ -498,17 +509,16 @@ function Reveal({ card, rule, finale, from, onLanded }: { card: Card; rule: Card
       >
         <span ref={inner} className="kc-big-inner" style={{ transform: `rotateY(${180 * (turns + 1)}deg)` }}>
           <CardFace card={card} />
-          {landed ? (
-            <span className={`pcard-face kc-rule-face${finale ? ' finale' : ''}`}>
-              <span className="kc-rule-face-emoji">
-                <Glyph name={rule.icon} />
-              </span>
-              <span className="kc-rule-face-title">{title}</span>
-              <span className="kc-rule-face-text">{text}</span>
+          {/* Both backs stay in place the whole time: nothing is built when the card lands, so the
+              flip never stalls at its end. The rule only shows once it has landed. */}
+          <span className={`pcard-face kc-rule-face${finale ? ' finale' : ''}`} style={landed ? undefined : { visibility: 'hidden' }}>
+            <span className="kc-rule-face-emoji">
+              <Glyph name={rule.icon} />
             </span>
-          ) : (
-            <span className="pcard-face pcard-back" />
-          )}
+            <span className="kc-rule-face-title">{title}</span>
+            <span className="kc-rule-face-text">{text}</span>
+          </span>
+          <span className="pcard-face pcard-back" style={landed ? { visibility: 'hidden' } : undefined} />
         </span>
       </button>
       {!known && landed && <span className="kc-big-hint">{showsRule ? t('Tap for the card') : t('Tap for the rule')}</span>}

@@ -1688,12 +1688,13 @@ html[data-look='pop'] .sheet-dim {
 }
 
 /* A centred popup: it opens with a soft pop and closes the same way. */
+/* Both keep their end state: the popup must not snap back for a frame before it is taken away. */
 .sheet.slide-up {
-  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 
 .sheet.slide-down {
-  animation: sheet-down 0.18s;
+  animation: sheet-down 0.18s ease-in forwards;
 }
 
 @keyframes sheet-up {
@@ -4346,6 +4347,8 @@ html[data-look='pop'] .sheet-dim {
   position: absolute;
   inset: 0;
   transition: opacity 0.35s var(--ease-out);
+  /* One layer of its own: dimming it never repaints the 51 shadowed cards under the flying one. */
+  will-change: opacity;
 }
 
 .kc-ring.revealing .kc-slots {
@@ -4503,6 +4506,8 @@ html[data-look='pop'] .sheet-dim {
   margin: calc(-42 * var(--qw)) 0 0 calc(-30 * var(--qw));
   z-index: 3;
   will-change: transform;
+  /* Painted once, then only moved by the compositor while it flies and turns. */
+  contain: layout style;
 }
 
 .kc-big {
@@ -4515,6 +4520,8 @@ html[data-look='pop'] .sheet-dim {
 /* Shadows on the faces themselves: a filter here would be repainted on every animation frame. */
 .kc-big .pcard-face {
   box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.55);
+  /* Each face is a layer of its own: the turn rotates finished pictures instead of repainting. */
+  will-change: transform;
 }
 
 .kc-big .pcard-front {

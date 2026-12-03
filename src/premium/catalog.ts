@@ -107,7 +107,7 @@ export const FEATURES = {
   'pub-quiz.presets': local('pub-quiz', tx('Saved quizzes'), tx('Save your categories, types, levels, settings and questions as a quiz; share it with a code.')),
   'cosmetics.race': { ...local('collection', tx('Race looks'), tx('Horses, race cars or dogs in the lanes; turf, circuit or dog-park tracks; commentators with their own moves and finish. Only the look changes, never the game.')), preview: true },
   'cosmetics.quiz': { ...local('collection', tx('Quiz designs'), tx('Neon, retro or gold for the quizmaster and the buzzers. Only the look changes, never the game.')), preview: true },
-  'cosmetics.reveal': { ...local('collection', tx('Card reveals'), tx('Spin, drop or zoom: how a drawn card shows itself. Only the look changes, never the game.')), preview: true },
+  'cosmetics.reveal': { ...local('collection', tx('Card reveals'), tx('Spin, drop or pop: how a drawn card shows itself. Only the look changes, never the game.')), preview: true },
   'party.boards': local('party', tx('Your own boards'), tx('Make boards of your own in the editor, change and save them, and play them. Boards you saved before stay free to play.')),
   'party.board-packs': local('party', tx('Board packs'), tx('More boards to play: the Beach bar and the Ski hut, each with its own world.')),
   'party.pawns': local('party', tx('Pawn collection'), tx('Gold, Disco and all the figures, from the Unicorn to the Alien, as pawns.')),
