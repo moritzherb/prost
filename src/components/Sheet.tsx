@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../i18n';
 import { useTopTint } from '../lib/useTopTint';
 import BigButton from './BigButton';
@@ -221,7 +222,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   if (!open && !shown) return null;
   const leaving = !open;
   const view = last.current;
-  return (
+  // Outside the screen it is asked from: nothing in the game (a card in flight, a pile) can lie over it.
+  return createPortal(
     <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : onClose}>
       <div className="sheet-dim" ref={dimmer} />
       <div
@@ -246,6 +248,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
           </BigButton>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
