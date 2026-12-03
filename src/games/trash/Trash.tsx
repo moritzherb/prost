@@ -309,7 +309,6 @@ export function TrashTable({
                 key={`${g.discard.length}${g.turn}`}
                 className="tr-discard-card"
                 card={g.discard[g.discard.length - 1]}
-                rotated={rotated}
                 onTap={(el) => tapDiscard(el)}
                 onDrop={dragDiscard}
               />
@@ -517,7 +516,7 @@ function HeldCard({
   onAutoToss?: () => void;
 }) {
   const autoTimer = useRef<number | undefined>(undefined);
-  const { ref, drag, placed, handlers } = useCardDrag({ rotated, onDrop, onStart: () => window.clearTimeout(autoTimer.current) });
+  const { ref, drag, placed, handlers } = useCardDrag({ rotated: false, onDrop, onStart: () => window.clearTimeout(autoTimer.current) });
   const sign = rotated ? -1 : 1;
 
   // Glide in from where the card came from, already showing its face. Not in the middle turned
@@ -620,17 +619,15 @@ const dragStyle = (drag: { dx: number; dy: number } | null) =>
 function DragCard({
   card,
   className,
-  rotated,
   onDrop,
   onTap,
 }: {
   card: Card;
   className: string;
-  rotated: boolean;
   onDrop: (target: Element | null) => boolean;
   onTap: (el: HTMLElement) => void;
 }) {
-  const { ref, drag, placed, handlers } = useCardDrag({ rotated, onDrop, onTap });
+  const { ref, drag, placed, handlers } = useCardDrag({ rotated: false, onDrop, onTap });
   return (
     <span ref={ref} className={`${className}${drag ? ' dragging' : ''}`} style={placed ? { visibility: 'hidden' } : dragStyle(drag)} {...handlers}>
       <CardFace card={card} />
