@@ -232,6 +232,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
         )}
       </section>
       <section className="section">
+        <h3 className="section-title">{t('Saved quizzes')}</h3>
         <PresetShelf
           feature="pub-quiz.presets"
           spec={SPEC}

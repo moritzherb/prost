@@ -2,6 +2,8 @@
 
 **Status: NOT RUN.** Nothing in this plan has been tested by hand. The automated tests (Vitest, PGlite, Deno) passing does not count as a pass for any row here. Only mark a row **Pass** after you did it yourself on the device and in the state it names.
 
+> **Changed after this plan was written (skip these rows):** tournaments are removed from every game (all "Tournament" and best-of-3/5/7 rows); the "Clean table" button is gone; 5000 teams can set their own target; Who Drinks has no points scoring screen; Tic Tac Toe never keeps its mode (blitz, best of) for the next game; options (Beat the Deck, Accordion, Who Drinks) and Undo (Accordion) live in the bar next to the X.
+
 - **Owner and tester:** the product owner.
 - **Written:** 2026-12-03, on branch `claude/busy-mccarthy-am20vd`.
 

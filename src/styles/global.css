@@ -20459,3 +20459,18 @@ html.kb-open .screen {
     animation-timing-function: steps(1, end);
   }
 }
+
+/* Setup screens stay compact so they fit a phone without scrolling: tighter gaps, thinner rows. */
+.play-screen:has(.sticky-action) {
+  gap: 8px;
+}
+.play-screen .section.fold {
+  margin: 0;
+}
+.section.fold > .section-title {
+  font-size: 1.1rem;
+  padding: 0;
+}
+.hs-bet-row {
+  padding-block: 4px;
+}
