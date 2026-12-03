@@ -16651,8 +16651,9 @@ button.profile-avatar:not(:disabled):active {
   padding-bottom: 6px;
 }
 html[data-table] .play-screen.tabled > .top-bar {
-  background: var(--table-bg) fixed no-repeat;
-  background-size: cover;
+  /* The table's top colour, not a copy of its gradient: iPhones ignore `fixed` and drew the gradient's
+     own glow inside the bar, a lighter patch around the title. */
+  background: var(--table-top);
 }
 
 html[data-look] .play-screen > .top-bar .round-btn {
