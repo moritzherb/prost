@@ -11,7 +11,8 @@ This file is the roadmap and the progress log. Each phase gets its own task-leve
 | 0 | Audit, plan, feature matrix | done | see git log: `docs: premium audit, plan and feature matrix` |
 | 1 | Entitlements, feature catalog, lock UI, paywall, bridge, ads gate, dev simulator; pilot gate on Number Flip | done (real purchases blocked on provider choice) | see git log: `feat(premium): entitlement foundation, lock UI, paywall` |
 | 2 | RevenueCat provider, server entitlements + webhook, presets + sharing, cosmetic inventory (card backs) | done in code; remote migration, secrets, deploy and store setup are owner steps | see git log: `feat(premium): RevenueCat, server entitlements, presets, cosmetics` |
-| 3 | Per-game Premium features (27 games) | not started | |
+| 3 | Per-game Premium features (27 games) | done in code (batches 1–7; batch 8: 5000 rooms, Horse Race finish and labels, Pub Quiz first-release boundaries) | see git log: `Batch …` commits |
+| – | Release readiness (batch 8) | audit and real-device room test plan written; **release blocked** on the room test, migrations, function deploy and billing (owner) | `docs/PREMIUM_RELEASE_READINESS.md`, `docs/PREMIUM_ROOM_TEST_PLAN.md` |
 | 4 | Hub (5 areas), friends, groups, feed, Game Nights, Host Mode, Cloud Sync | not started | |
 | 5 | Achievements, Season Pass, XP ledger, store items | not started | |
 | 6 | iOS WidgetKit, Android widgets and shortcuts, deep links | not started | |

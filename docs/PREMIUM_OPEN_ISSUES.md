@@ -61,7 +61,7 @@ Fix anything marked **before billing** before live purchases are switched on.
 
 | # | Issue | Where | Severity |
 |---|---|---|---|
-| 34 | The 12 special pawns (Gold, Disco, the figures) were free before and are now Premium, per spec 6.18 ("free users have only the default pawns"). A saved special pawn shows as the next free classic one. | Party | note for release |
+| 34 | The 12 special pawns (Gold, Disco, the figures) are Premium from the first release, per spec 6.18 ("free users have only the default pawns"). A saved special pawn shows as the next free classic one. | Party | note for release |
 | 35 | Victory conditions are "land on the finish exactly" (today's rule) and "reach it". A podium mode, playing on after the first finisher, was not built: it would cut through seat swaps, leaders and the prison logic. | Party | owner may ask for more |
 | 36 | Board packs use only field kinds the free boards already have (and so their store-safe wording). No new field types. | Party | note |
 | 37 | ~~More than 10 players got repeated pawns~~ **Fixed:** 20 classic colours; past them, any unused pawn is given rather than a repeat | Party | done |
@@ -74,7 +74,7 @@ Fix anything marked **before billing** before live purchases are switched on.
 
 | # | Issue | Where | Severity |
 |---|---|---|---|
-| 42 | Premium rules and teams are one-phone only. Online 5000 rooms play the classic rules (the shared game state carries `rules` and `side`, so an online version could follow). | 5000 | note |
+| 42 | ~~One-phone only~~ **Fixed (batch 8):** online 5000 rooms carry the host's Premium rules and teams (`roomGame`, `checkedGame`, capability `rules-5000-1`); an older phone in the room plays the classic game. Part of the two-device test (#70). | 5000 | done |
 | 43 | Schweinerei throw characters are painted versions of the same figure (cow spots, duck and frog colours), not new models. Shape, hit areas and odds are unchanged, as the spec requires. | Schweinerei | note |
 | 44 | Tables apply to 5000, Mäxchen and Schweinerei (the games with a table surface); card games keep their own | cosmetics | note |
 | 45 | On a table of the same colour (ruby dice on velvet, jade on felt, midnight on midnight), dice lose their outline. The pips still read. | cosmetics CSS | minor |
@@ -119,7 +119,7 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 67 | Missing, malformed or unknown capability reports fail safe: `cleanCaps` keeps only short known-looking strings; no list, or a list without the game's own capability (`rules-1`, or `ROOM_CAPS` for batch 6 games), counts as an older app (`protocol.test.ts`, `shared.test.ts`). | done in code, tested |
 | 68 | Custom rules can't start while an incompatible phone is in the room (all four lobbies), and a next game or round falls back to the classic rules (President drops the rules from the state). An older phone that joins a running custom game can't move in a shared-state room: the host sends it its own state back. | done in code; the older phone then can't take its turn in that game (fail safe, not graceful) |
 | 69 | The fallback keeps scoring consistent: a classic game carries no `rules`; President stops adding tournament points once the rules are gone; Palace and Arschloch tournaments go on counting games won/lost, which mean the same under classic rules. | done in code; needs the two-device test |
-| 70 | **Required before production release:** a full end-to-end room test on two real devices (one with the current app, one with an app from before batch 5), covering start, next game/round, a late join and a reconnect, for Fuck the Dealer, Palace, President and Arschloch. Browser-only testing is not sufficient. | **open (owner)** |
+| 70 | **Required before production release:** a full end-to-end room test on real devices for every room game: free and Premium phones in one room, custom rules and modes, an older app and the classic fallback, leave and rejoin, the host leaving, reconnects, turn order, scores and completion. The checklist is `PREMIUM_ROOM_TEST_PLAN.md`. Browser-only testing is not sufficient. **Not run yet.** | **open (owner), release blocker** |
 
 ## Phase 3 batch 6a (Trash, Egyptian Rat Screw, Color Clash)
 
@@ -183,7 +183,7 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 
 | # | Issue | Where | Severity |
 |---|---|---|---|
-| 99 | **Release note:** the categories outside the free subset (Science, Food & drink, Gaming, Art & fashion, Mythology, Reality TV, Decades), the special question types (True or false, Estimate, What came first, Two truths and a lie, Odd one out, Wordplay & logic, Badly explained, Connections) and the Hard and Impossible levels were free and are now Premium (owner decision 2026-12-01). A saved pick that includes them plays the free part. | Pub Quiz | note for release |
+| 99 | **Release note:** the categories outside the free subset (Science, Food & drink, Gaming, Art & fashion, Mythology, Reality TV, Decades), the special question types (True or false, Estimate, What came first, Two truths and a lie, Odd one out, Wordplay & logic, Badly explained, Connections) and the Hard and Impossible levels are Premium from the first release (owner decision 2026-12-01; the app has not been released, so nobody loses anything). A saved pick that includes them plays the free part once Premium ends. | Pub Quiz | note for release |
 | 100 | Quiz packs: two new packs (Couples, Party & Pop Culture, 8 questions each, German and English). The spec's other themes (Movies & Series, Sports, Music, Geography & History) are free categories by the owner's decision; Gaming is an existing Premium category. More pack content is content work. | `pub-quiz/packs.ts` | content |
 | 101 | Questions of your own are in one language (as typed) and travel inside the quiz to the buzzer phones; they go through the store-safe check when shown and when loaded from a code. | Pub Quiz | note |
 | 102 | Wager: the stake is chosen with the buzz (three buzz buttons: 1, 2, 3), not before the question; points only. The solo quiz stakes 1. Survival lives show on the buzzer phones, not in the solo quiz. | Pub Quiz | minor |
@@ -195,7 +195,7 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 
 | # | Issue | Where | Status |
 |---|---|---|---|
-| 106 | Pub Quiz: content that was free moves to Premium (release notes, section "Pub Quiz"). No grandfathering: there is no saved per-player content to keep, and the architecture has no time-limited grant. Whether long-time players keep the moved content for a while is a product decision. | Pub Quiz | **owner decision** |
+| 106 | Pub Quiz: whether players keep content that is Premium in this release. **Closed:** Not applicable — the app has not been released yet; no existing users require grandfathering. | Pub Quiz | closed |
 | 107 | #95 closed: Hardcore (all 13 tricks, last trick +20) and Strategic (each pass in the Jacks round +5) approved by the owner (2026-12-02); explained before the start, in play and in the game's rules; the trick bubble shows the +20. | 4er | done |
 | 108 | #105 closed: rules presets save the tournament length beside the rules (4er, Trash, Color Clash, Rat Screw, Palace, Arschloch); a preset from before keeps the length picked now; an older app ignores the extra key. President's preset brings its rounds, Trash's its starting slots. Audited: Mega TTT (presets are start positions), Number Flip and Schweinerei (challenges), Mäxchen (house rules) have presets of one part by design (matrix), not the match setup. | presets | done |
 | 109 | #89 closed: the approved matrix row says "board settings"; implemented are the win condition (row / most boards / row else most) and the Blitz clock (5/10/20 s). The game supports one board size (3×3 of 3×3): the sending rule needs as many cells as boards. No new board size was added (no approved variant). | Mega TTT | done |
@@ -203,4 +203,14 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 111 | Horse Race: "points/virtual chips" is one currency (points), never drinks. A Championship, and a track past the free 8 rows (a side card gives out its row number), is always played for points (Premium never means more drinking); the highest stake can only be lowered from the classic 10. Mystery effects are this app's definition (boost two rows, back one row, stop), about 60% of side cards carry one. Race looks change the lanes, the track, the movement and the finish line text, not the result card (an Ace). | Horse Race | note |
 | 112 | Speed and Horse Race are part of the two-device room test (#70) where they are room games (Speed: two phones, `rules-speed-1`). Horse Race is one phone. | rooms | note |
 | 113 | Fixed after review (batch 7): a track past 8 rows plays for points; a Championship stops when Premium ends (checked before each race); President's next round after Premium ended carries no rules key; older President/Trash presets keep the tournament rounds / starting slots picked now (only presets saved with a length bring theirs); Speed ends a relay or best-of when a player of the next duel left the room, and Rematch deals the host's current setup. | batch 7 | done |
-| 114 | Open (minor): Horse Race's result card is an Ace whatever the race look; Speed Team Relay teams can't be rearranged (pick order sets them); 5000's Premium rules are one-phone only (the room game plays classic). | batch 7 | minor |
+| 114 | **Closed in batch 8:** Horse Race's finish screen shows the picked figure (horse, car or dog; `Racer.tsx`, `Racer.test.tsx`); 5000's Premium rules and teams work in rooms (`rules-5000-1`, see #42); Speed Team Relay teams follow the pick order (owner decision for v1, 2026-12-03). | batch 7 | closed |
+
+## Batch 8 (release readiness)
+
+The app has not been released: there are no existing users, and the Premium boundaries apply from the first release (owner, 2026-12-03). The release audit is `PREMIUM_RELEASE_READINESS.md`; the room test checklist is `PREMIUM_ROOM_TEST_PLAN.md`.
+
+| # | Issue | Where | Status |
+|---|---|---|---|
+| 115 | Horse Race: the mode names are "Championship" and "Mystery Race" (owner, 2026-12-03), one choice per row on a phone (`ModeSeg stack`); the Mystery Race line says the effects never add drinking. Horse Race bets points only, never chips; a Championship and a track over 8 rows always use points (owner, 2026-12-03). | Horse Race | done |
+| 116 | 5000 rooms: Premium is checked when the host deals (`roomGame` with `getEntitlements()`); every phone re-checks the shared game (`checkedGame`: rules cleaned, teams must match the seats, team target 5,000). The lobby's controls show locked without Premium, so Premium never shows as active while the classic game is played. | 5000 | done; part of #70 |
+| 117 | Pub Quiz: the free categories are General knowledge, Geography, History, Sports and Music & Movies (in the app: Film & TV and Music & stars), classic open questions, Easy and Medium. The other categories, the special question types and Hard/Impossible are Premium from the first release. The setup says so; no grandfathering code. | Pub Quiz | done |
