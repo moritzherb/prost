@@ -6,9 +6,9 @@ import { useCrewButton, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import SoloEnd from '../solo/SoloEnd';
 import type { GameProps } from '../types';
-import { buzz, judge, newQuiz, skip, type Quiz } from './logic';
-import { Board, COUNTS, End, LEVELS, LevelDots, QuestionText, TOPIC_NAME, useQuestionPick, VerdictFlash } from './PubQuiz';
-import { QUESTIONS, type Level } from './questions';
+import { buzz, judge, questionAt, skip, type Quiz } from './logic';
+import { Board, COUNTS, End, LevelDots, ModeLine, QuestionText, SETUP_NAMES, textOf, topicOf, VerdictFlash } from './PubQuiz';
+import { useQuizSetup } from './QuizSetup';
 
 /** How long a verdict shows (.pq-verdict in global.css): the buttons stay locked until it is gone. */
 const VERDICT_MS = 1700;
@@ -19,9 +19,8 @@ const VERDICT_MS = 1700;
  */
 export default function PubQuizSolo({ players, exit }: GameProps) {
   const known = useApp().knows('pub-quiz');
-  const [levels, setLevels] = useState<Level[]>([1, 2]);
-  const [count, setCount] = useState(20);
-  const { view: pickView, keep } = useQuestionPick();
+  const quiz = useQuizSetup(SETUP_NAMES);
+  const { count, setCount } = quiz;
   const [q, setQ] = useState<Quiz | null>(null);
   const [shown, setShown] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -32,8 +31,9 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
   }, [locked]);
   const group = players.length > 1;
   useCrewButton(q ? null : 'crew');
-  // Whose question it is, with a crew.
-  const on = q && group ? q.sides[q.at % q.sides.length] : null;
+  // Whose question it is, with a crew (sides that are out are skipped).
+  const live = q ? q.sides.filter((s) => !q.out?.includes(s.id)) : [];
+  const on = q && group && live.length ? live[q.at % live.length] : null;
   useTurnBubble(on && q?.phase !== 'over' ? players.find((p) => p.id === on.id) : null);
   const over = q?.phase === 'over';
   const score = q?.scores.me ?? 0;
@@ -43,15 +43,14 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
   }, [over, won, group]);
 
   const start = () => {
-    const pool = QUESTIONS.filter((x) => levels.includes(x.level) && keep(x)).length;
     const sides = group ? players.map((p) => ({ id: p.id, name: p.name, color: p.color, members: [p.id] })) : [{ id: 'me', name: t('You'), color: 'var(--accent)', members: ['me'] }];
-    setQ(newQuiz(sides, levels, Math.min(count, pool), QUESTIONS, keep));
+    // Premium checked as the quiz starts.
+    setQ(quiz.start(sides));
     setShown(false);
     setLocked(false);
   };
 
   if (!q) {
-    const toggle = (l: Level) => setLevels((x) => (x.includes(l) ? (x.length > 1 ? x.filter((y) => y !== l) : x) : [...x, l].sort()));
     return (
       <div className="bd">
         <div className="bd-head">
@@ -59,15 +58,9 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
           <h2 className="bd-title big">{t('Pub Quiz')}</h2>
           {!known && <p className="lead">{t('Think of the answer, then look, and say honestly if you knew it.')}</p>}
         </div>
-        {pickView}
+        {quiz.pickView}
         <h3 className="section-title">{t('How hard?')}</h3>
-        <div className="pq-chips">
-          {LEVELS.map((l) => (
-            <button key={l.id} type="button" className={`chip${levels.includes(l.id) ? ' active' : ''}`} aria-pressed={levels.includes(l.id)} onClick={() => toggle(l.id)}>
-              {t(l.label)}
-            </button>
-          ))}
-        </div>
+        {quiz.levelsView}
         <div className="seg three">
           {COUNTS.map((n) => (
             <button key={n} type="button" className={`seg-btn${count === n ? ' active' : ''}`} onClick={() => setCount(n)}>
@@ -75,8 +68,9 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
             </button>
           ))}
         </div>
+        {quiz.premiumView}
         <div className="sticky-action">
-          <BigButton size="xl" onClick={start}>
+          <BigButton size="xl" disabled={!quiz.available} onClick={start}>
             {t('Start the quiz')}
           </BigButton>
         </div>
@@ -91,14 +85,14 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
         game="pub-quiz"
         won={won}
         kicker={t('Quiz over')}
-        title={t('{n} of {m} right', { n: score, m: q.deck.length })}
+        title={q.rules ? t('{n} points', { n: score }) : t('{n} of {m} right', { n: score, m: q.deck.length })}
         onAgain={() => setQ(null)}
         exit={exit}
       />
     );
 
   const lang = getLang();
-  const item = QUESTIONS[q.deck[q.at]];
+  const item = questionAt(q, q.at);
   const next = (knew: boolean) => {
     setQ((x) => {
       if (!x) return x;
@@ -113,17 +107,18 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
     <div className="pq fill">
       <VerdictFlash q={q} />
       <Board q={q} mine={on?.id} />
+      <ModeLine q={q} onTimeUp={() => next(false)} />
       <div className="pq-card" key={q.at}>
         <div className="pq-meta">
           <span>
-            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {t(TOPIC_NAME[item.topic])}
+            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {topicOf(item)}
           </span>
           <LevelDots level={item.level} />
         </div>
-        <QuestionText text={item.q[lang]} topic={item.topic} />
+        <QuestionText text={textOf(item, lang)} topic={item.topic} />
         {/* There from the start, unseen: the card doesn't grow when it shows. */}
         <p className="pq-answer" style={shown ? undefined : { visibility: 'hidden' }} aria-hidden={!shown}>
-          <span>{t('Answer')}</span> {item.a[lang]}
+          <span>{t('Answer')}</span> {textOf(item, lang, 'a')}
         </p>
       </div>
       <div className="pq-judge">

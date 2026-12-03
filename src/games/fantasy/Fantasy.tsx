@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
@@ -12,7 +12,43 @@ import { mix, parseColor, tintTop } from '../../lib/themeColor';
 import { flyCopy, flyIn, reducedMotion, seatArc } from '../../lib/cardFly';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
-import { bid, chooseTrump, FACTIONS, forbiddenBid, legal, MAX_PLAYERS, maxRounds, MIN_PLAYERS, newGame, nextRound, playCard, QUICK_ROUNDS, takeTrick, type Card, type Faction, type Game } from './logic';
+import { bid, chooseTrump, FACTIONS, forbiddenBid, handSize, legal, MAX_PLAYERS, maxRounds, MIN_PLAYERS, newGame, nextRound, playCard, QUICK_ROUNDS, sizeFor, takeTrick, type Card, type Faction, type Game } from './logic';
+import { allowedSpell, CLASSIC_SPELL, cleanSpell, isClassic, type SpellRules } from './premium';
+import Stepper from '../../components/Stepper';
+import { Locked } from '../../premium/PremiumLock';
+import { LooksButton, OldPhones, Standings, TourSeg, useMay, useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { addGame, cleanTour, newTour, TOUR_GAMES, tourOver, type Tour } from '../../premium/tournament';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
+
+const CAP = ROOM_CAPS.spellbound;
+interface SpellSetup {
+  rules: SpellRules;
+  tour: number;
+}
+const cleanSetup = (raw: unknown): SpellSetup => {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SpellSetup>;
+  // Kept for up to 6 players: checked again for the table at the start.
+  return { rules: { ...cleanSpell(r.rules, 3), teams: (r.rules as SpellRules | undefined)?.teams === true, rounds: typeof r.rules?.rounds === 'number' && Number.isInteger(r.rules.rounds) ? Math.min(20, Math.max(0, r.rules.rounds)) : 0 }, tour: TOUR_GAMES.includes(r.tour as number) ? (r.tour as number) : 0 };
+};
+/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
+const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
+/** Rules from another phone or storage, checked again (a damaged one can't break the game). */
+const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanSpell(g.rules, g.players) } : g);
+/** Tournament: a match won (the best score; a tie, every one of them). */
+const matchWins = (g: Game) => {
+  const top = Math.max(...g.scores);
+  return g.scores.map((x) => (x === top ? 1 : 0));
+};
+
+/** A new match: Premium and the room checked now (without it, or with an older app, the classic match). */
+function matchWith(players: number, quick: boolean, rules: SpellRules, members: { caps?: string[]; name: string }[]) {
+  const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
+  const live = outdated(members, CAP).length ? null : allowedSpell(rules, players, may);
+  // The free quick match stays as it was; match settings replace it.
+  return newGame(players, quick, undefined, live && !isClassic(live, players) ? live : undefined);
+}
 
 interface Seat {
   id: string;
@@ -22,6 +58,8 @@ interface Seat {
 }
 
 interface Shared {
+  /** Premium: a tournament over several matches (the wins before the match in play). */
+  tour?: Tour;
   g: Game | null;
   seats: Seat[];
 }
@@ -33,8 +71,12 @@ const FACTION_COLOR: Record<Faction, string> = { fire: '#b8473a', water: '#4a7a9
 
 /** Spellbound: say how many tricks you'll take, then take exactly that many. Every player on their own phone. */
 export default function Fantasy() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('spell', { g: null, seats: [] });
+  const { state, set, room, isHost, myId } = useShared<Shared>('spell', { g: null, seats: [] }, rulesInPlay, CAP);
+  const [setup, setSetup] = useStored('spellbound:setup', cleanSetup);
+  const may = useMay();
   const known = useApp().knows('spellbound');
+  // Once per new state (a fresh object every render would re-run the table's effects).
+  const game = useMemo(() => state.g && checked(state.g), [state.g]);
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
   // Setting up: new players join the room (its code is in the crew sheet).
@@ -76,6 +118,8 @@ export default function Fantasy() {
             </Tap>
           ))}
         </div>
+        {/* With match settings, the rounds are set there (Quick would be a second, clashing choice). */}
+        {!may('spellbound.match') && (
         <div className="settings-list">
           <button type="button" role="switch" aria-checked={quick} className={`setting-row${quick ? ' on' : ''}`} onClick={() => setQuick(!quick)}>
             <span className="setting-text">
@@ -87,8 +131,69 @@ export default function Fantasy() {
             </span>
           </button>
         </div>
+        )}
+        <section className="section">
+          <h3 className="section-title">{t('Match settings')}</h3>
+          {may('spellbound.match') ? (
+            <div className="panel nf-opts no-rounds">
+              <Stepper
+                label={t('Rounds')}
+                value={Math.min(setup.rules.rounds || full || 10, full || 20)}
+                min={1}
+                max={full || 20}
+                name={String}
+                onChange={(rounds) => setSetup({ ...setup, rules: { ...setup.rules, rounds } })}
+              />
+              <div className="nf-opt wrap" role="radiogroup" aria-label={t('Cards each round')}>
+                <span className="nf-opt-label">{t('Cards each round')}</span>
+                {(['rising', 'falling', 'fixed'] as const).map((d) => (
+                  <button key={d} type="button" role="radio" aria-checked={setup.rules.deal === d} className={`nf-pill sm${setup.rules.deal === d ? ' on' : ''}`} onClick={() => setSetup({ ...setup, rules: { ...setup.rules, deal: d } })}>
+                    {d === 'rising' ? t('One more each round') : d === 'falling' ? t('One fewer each round') : t('Always the same')}
+                  </button>
+                ))}
+              </div>
+              {setup.rules.deal === 'fixed' && <Stepper label={t('Cards')} value={setup.rules.fixed} min={1} max={full || 10} name={String} onChange={(fixed) => setSetup({ ...setup, rules: { ...setup.rules, fixed } })} />}
+            </div>
+          ) : (
+            <Locked feature="spellbound.match" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Rounds, and how many cards each round')}</span>
+            </Locked>
+          )}
+        </section>
+        <section className="section">
+          <h3 className="section-title">{t('Team mode')}</h3>
+          {may('spellbound.teams') ? (
+            <div className="settings-list">
+              <button type="button" role="switch" aria-checked={setup.rules.teams} disabled={seats.length !== 4 && seats.length !== 6} className={`setting-row${setup.rules.teams ? ' on' : ''}`} onClick={() => setSetup({ ...setup, rules: { ...setup.rules, teams: !setup.rules.teams } })}>
+                <span className="setting-text">
+                  <span className="setting-label">{t('Two teams')}</span>
+                  <span className="setting-hint">{t('4 or 6 players. Partners sit across (every second seat): a team scores its bids and tricks together.')}</span>
+                </span>
+                <span className="switch">
+                  <span className="switch-knob" />
+                </span>
+              </button>
+            </div>
+          ) : (
+            <Locked feature="spellbound.teams" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Two teams')}</span>
+            </Locked>
+          )}
+        </section>
+        <section className="section">
+          <TourSeg value={may('spellbound.tournament') ? setup.tour : 0} feature="spellbound.tournament" unit="games" onPick={(tour) => setSetup({ ...setup, tour })} />
+          <LooksButton categories={['fantasy', 'table']} />
+        </section>
+        <OldPhones members={room.members} cap={CAP} custom={may('spellbound.match') || (may('spellbound.teams') && setup.rules.teams)} />
         <div className="sticky-action">
-          <BigButton size="xl" disabled={seats.length < MIN_PLAYERS} onClick={() => set({ g: newGame(seats.length, quick), seats })}>
+          <BigButton
+            size="xl"
+            disabled={seats.length < MIN_PLAYERS}
+            onClick={() => {
+              const games = may('spellbound.tournament') ? setup.tour : 0;
+              set({ g: matchWith(seats.length, quick && !may('spellbound.match'), setup.rules, room.members), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
+            }}
+          >
             {seats.length < MIN_PLAYERS ? t('At least 3 players') : t('Deal the cards')}
           </BigButton>
         </div>
@@ -100,13 +205,24 @@ export default function Fantasy() {
   const photoOf = (id: string) => room.members.find((m) => m.id === id)?.photo;
   return (
     <Table
-      g={state.g}
+      g={game ?? state.g}
       seats={state.seats}
       me={me}
       photoOf={photoOf}
       isHost={isHost}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(s.g) } : s))}
-      onNewGame={() => set((s) => ({ ...s, g: null }))}
+      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
+      onNewGame={() => set((s) => ({ ...s, g: null, tour: undefined }))}
+      tour={state.tour ? (cleanTour(state.tour, state.seats.length) ?? undefined) : undefined}
+      // A tournament goes on with the next match: Premium, the rules and the room checked again.
+      onNextMatch={() =>
+        set((s) => {
+          const before = s.g && s.tour ? cleanTour(s.tour, s.seats.length) : null;
+          if (!s.g || !before || !unlocked('spellbound.tournament', getEntitlements())) return { ...s, g: null, tour: undefined };
+          const next = addGame(before, matchWins(s.g));
+          if (tourOver(next)) return { ...s, g: null, tour: undefined };
+          return { ...s, g: matchWith(s.seats.length, !s.g.rules && s.g.rounds < maxRounds(s.seats.length), s.g.rules ?? CLASSIC_SPELL, room.members), tour: next };
+        })
+      }
     />
   );
 }
@@ -119,6 +235,8 @@ function Table({
   isHost,
   act,
   onNewGame,
+  tour: before,
+  onNextMatch,
 }: {
   g: Game;
   seats: Seat[];
@@ -127,7 +245,11 @@ function Table({
   isHost: boolean;
   act: (next: (g: Game) => Game) => void;
   onNewGame: () => void;
+  tour?: Tour;
+  onNextMatch: () => void;
 }) {
+  // Team mode: partners every second seat.
+  const teamOf = (i: number) => (g.rules?.teams ? (i % 2 === 0 ? t('Team A') : t('Team B')) : null);
   const name = (i: number) => seats[i]?.name ?? t('Someone');
   const [sorted, toggleSort] = useSortedHand();
   const hand = me >= 0 ? g.hands[me] : [];
@@ -143,7 +265,7 @@ function Table({
   const fresh = (g.phase === 'bidding' || g.phase === 'trump') && !g.trick.length && !g.lastTrick && g.bids.every((b) => b == null);
   const [dealt, setDealt] = useState(() => (fresh ? -1 : g.dealId));
   const dealing = fresh && dealt !== g.dealId;
-  const perSeat = Math.min(g.round, 4);
+  const perSeat = Math.min(handSize(g), 4);
   const dealTime = Math.min(1300, g.players * perSeat * 90);
   const started = useRef(-1);
   useLayoutEffect(() => {
@@ -255,6 +377,8 @@ function Table({
     t('No trump')
   );
 
+  // The tournament with this match counted (stored once the next match is dealt).
+  const after = before && g.phase === 'over' ? addGame(before, matchWins(g)) : null;
   if (g.phase === 'summary' || g.phase === 'over') {
     const order = seats.map((s, i) => ({ s, i })).sort((a, b) => (g.phase === 'over' ? g.scores[b.i] - g.scores[a.i] : 0));
     return (
@@ -262,7 +386,7 @@ function Table({
         {g.phase === 'over' && <EndMark />}
         <div className="bd-head center">
           <span className="kicker">{t('Round {n} of {m}', { n: g.round, m: g.rounds })}</span>
-          <h2 className="bd-title big">{g.phase === 'over' ? t('{name} wins', { name: name(order[0].i) }) : t('Round over')}</h2>
+          <h2 className="bd-title big">{g.phase === 'over' ? (g.rules?.teams ? t('{name} wins', { name: teamOf(order[0].i)! }) : t('{name} wins', { name: name(order[0].i) })) : t('Round over')}</h2>
         </div>
         <div className="fz-results">
           {order.map(({ s, i }) => (
@@ -270,17 +394,21 @@ function Table({
               <span className="bd-avatar xs" style={{ background: s.color }}>
                 <Avatar name={s.name} color={s.color} photo={photoOf(s.id)} />
               </span>
-              <span className="fz-name">{s.name}</span>
+              <span className="fz-name">
+                {s.name}
+                {teamOf(i) && <small className="deck-cat"> · {teamOf(i)}</small>}
+              </span>
               <span className="fz-bid">{t('{won} of {bid}', { won: g.won[i], bid: g.bids[i] ?? 0 })}</span>
               <span className={`fz-gain${g.gained[i] >= 0 ? ' up' : ' down'}`}>{g.gained[i] > 0 ? `+${g.gained[i]}` : g.gained[i]}</span>
               <span className="fz-total">{g.scores[i]}</span>
             </div>
           ))}
         </div>
+        {after && <Standings names={seats.map((x) => x.name)} score={after.score} best="high" played={after.played} games={after.games} unit={(n) => (n === 1 ? t('1 win') : t('{n} wins', { n }))} />}
         {isHost && (
           <div className="sticky-action">
-            <BigButton size="xl" onClick={g.phase === 'over' ? onNewGame : () => act((x) => nextRound(x))}>
-              {g.phase === 'over' ? t('New game') : t('Next round: {n} cards', { n: g.round + 1 })}
+            <BigButton size="xl" onClick={g.phase === 'over' ? (after && !tourOver(after) ? onNextMatch : onNewGame) : () => act((x) => nextRound(x))}>
+              {g.phase === 'over' ? (after && !tourOver(after) ? t('Next match') : t('New game')) : t('Next round: {n} cards', { n: g.rules ? sizeFor(g.rules, g.round + 1, g.rounds) : g.round + 1 })}
             </BigButton>
           </div>
         )}
@@ -433,7 +561,7 @@ function Table({
           ))
         ) : !dealing && g.phase === 'bidding' && mine ? (
           <div className="fz-bids">
-            {Array.from({ length: g.round + 1 }, (_, n) => (
+            {Array.from({ length: handSize(g) + 1 }, (_, n) => (
               <button
                 key={n}
                 type="button"

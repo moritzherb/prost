@@ -51,15 +51,20 @@ export const current = (g: Game) => g.order[g.turn];
 /**
  * Forward by a roll, as the fields the pawn steps on one by one. A bridge stops it (it has to be
  * crossed first). Only the exact number gets it into the finish: past it, the pawn walks the rest
- * back.
+ * back (`bounce`; a Premium setting lets reaching or passing it do).
  */
-export function walk(fields: Field[], from: number, steps: number): number[] {
+export function walk(fields: Field[], from: number, steps: number, bounce = true): number[] {
   const last = fields.length - 1;
   const out: number[] = [];
   let pos = from;
   let dir = 1;
   for (let i = 0; i < steps; i++) {
-    if (pos === last) dir = -1;
+    if (pos === last) {
+      if (!bounce) break;
+      dir = -1;
+    }
+    // Walking back from the finish never goes past the start (a long roll on a small board).
+    if (dir === -1 && pos === 0) break;
     pos += dir;
     out.push(pos);
     if (dir === 1 && fields[pos].kind === 'bridge') break;

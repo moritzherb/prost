@@ -8,7 +8,8 @@ import { buzz, cheer, sfx } from '../../lib/fx';
 import { useTurnBubble } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
-import { allowedSlots, answerBoard, BOARD_QUESTIONS, BOARD_ROWS, startBoard, type BoardMode, type BoardState, type BoardStep } from './board';
+import { MAX_RIDE_SIPS, type RideLength } from './premium';
+import { allowedSlots, answerBoard, startBoard, type BoardMode, type BoardState, type BoardStep } from './board';
 import type { Guess } from './logic';
 import type { RideStats } from './RideFinish';
 import { fitCards, useBox } from '../../lib/useBox';
@@ -17,16 +18,16 @@ import Avatar from '../../components/Avatar';
 const TITLES = { color: tx('Red or black?'), 'higher-lower': tx('Higher or lower?') } as const;
 
 /** Bus ride on a Diamond (1-2-3-2-1) or Zigzag (1-2-1-2-1) board, driven bottom to top. */
-export default function BoardRide({ driver, mode, onFinish }: { driver: Player; mode: BoardMode; onFinish: (stats: RideStats) => void }) {
+export default function BoardRide({ driver, mode, length = 'classic', onFinish }: { driver: Player; mode: BoardMode; length?: RideLength; onFinish: (stats: RideStats) => void }) {
   useTurnBubble(driver);
   const known = useApp().knows('bus-driver');
-  const [board, setBoard] = useState<BoardState>(() => startBoard(mode));
+  const [board, setBoard] = useState<BoardState>(() => startBoard(mode, undefined, length));
   const [pick, setPick] = useState<number | null>(null);
   const [step, setStep] = useState<BoardStep | null>(null);
   const answered = useRef(false);
 
-  const rows = BOARD_ROWS[mode];
-  const questions = BOARD_QUESTIONS[mode];
+  const rows = board.rows;
+  const questions = board.questions;
   // While a result is shown, draw the board as it was with that card turned.
   const view = step ? step.shown : { cards: board.cards, up: board.up, path: board.path };
   const row = step ? step.shown.path.length - 1 : board.path.length;
@@ -146,7 +147,7 @@ export default function BoardRide({ driver, mode, onFinish }: { driver: Player; 
                 );
               })}
             </div>
-            <span className="board-row-sips">×{r + 1}</span>
+            <span className="board-row-sips">×{Math.min(MAX_RIDE_SIPS, r + 1)}</span>
           </div>
         ))}
       </Board>

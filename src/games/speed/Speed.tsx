@@ -13,7 +13,13 @@ import { useRoom } from '../../net/RoomProvider';
 import { useChanged, useQueuedSend, useResync } from '../../net/sync';
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
-import { draw, HAND_MAX, markReady, newGame, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type Who } from './logic';
+import { CLASSIC_SPEED, draw, limitOf, markReady, newGame, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type SpeedRules, type Who } from './logic';
+import { addDuel, allowedSpeed, cleanSeries, cleanSpeed, duelSeats, isClassic, newSeries, seriesWinner, type Series } from './premium';
+import RulesPanel, { cleanSetup, modeText } from './RulesPanel';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
@@ -35,6 +41,29 @@ interface Match {
   count: number;
   /** Per player, the number of their latest move the host has taken in (so a phone can tell its own move is in). */
   acks?: Record<string, number>;
+  /** Premium: a match over several games (best of 3/5, Team Relay): the wins before this game. */
+  series?: Series;
+  /** Team Relay: the two teams; `seats` are the duel in play. */
+  teams?: [Seat[], Seat[]];
+}
+
+const CAP = ROOM_CAPS.speed;
+
+/**
+ * The game for the room: Premium checked now (Speed's rules for every phone with this version;
+ * with an older app in the room, the classic duel).
+ */
+function dealWith(rules: SpeedRules, members: { caps?: string[]; name: string }[]) {
+  const r = outdated(members, CAP).length ? CLASSIC_SPEED : rules;
+  return { game: newGame(undefined, r), rules: r };
+}
+
+/** A match as a host sent it: the rules and the series checked again (it can carry anything). */
+function checked(m: Match | null): Match | null {
+  if (!m) return m;
+  const { rules, ...game } = m.game;
+  const series = cleanSeries(m.series);
+  return { ...m, game: rules ? { ...game, rules: cleanSpeed(rules) } : game, series: series ?? undefined };
 }
 
 type Act = { t: 'ready' } | { t: 'draw' } | { t: 'back' } | { t: 'sort' } | { t: 'play'; card: Card };
@@ -166,7 +195,7 @@ function useSpeed() {
       if (!isMsg(data) || data.type !== 'state') return;
       // Still without this phone's latest move: keep showing it, for up to 2 s.
       const behind = data.match && (data.match.acks?.[myId] ?? 0) < moves.current.n && Date.now() - moves.current.at < 2000;
-      if (!behind) take(data.match);
+      if (!behind) take(checked(data.match));
     });
   }, [isHost, onGame, take, myId]);
   const ask = useCallback(() => sendToHost({ g: 'sp', type: 'sync' } satisfies Msg), [sendToHost]);
@@ -193,6 +222,8 @@ export default function Speed() {
   // Setting up: new players join the room (its code is in the crew sheet).
   useCrewButton(!match && isHost ? 'room' : null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [setup, setSetup] = useStored('speed:setup', cleanSetup);
+  const may = useMay();
   // Tapping away at cards that don't fit (hoping one will the moment it can): three misses in
   // quick succession and your hand locks for a moment.
   const misses = useRef<number[]>([]);
@@ -239,9 +270,20 @@ export default function Speed() {
       );
     }
     // Two play; whoever else is in the room watches the table. Default: the first two phones.
-    const chosen = (picked.length ? picked : people.slice(0, 2).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
-    const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-2));
+    // Team Relay: everyone picked plays, in two teams (picked 1st, 3rd… and 2nd, 4th…).
+    const rules = allowedSpeed(setup.rules, may);
+    const relay = rules.mode === 'relay' && !outdated(people, CAP).length;
+    const chosen = (picked.length ? picked : people.slice(0, relay ? people.length : 2).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : relay ? [...chosen, id] : [...chosen, id].slice(-2));
     const seats = chosen.map((id) => people.find((m) => m.id === id)!).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
+    const teams: [Seat[], Seat[]] = [seats.filter((_, i) => i % 2 === 0), seats.filter((_, i) => i % 2 === 1)];
+    const deal = () => {
+      // Premium checked again as the cards are dealt.
+      const { game, rules: r } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), people);
+      const series = newSeries(r) ?? undefined;
+      if (r.mode === 'relay' && teams[1].length) return setHostMatch({ game, seats: duelSeats(teams, 0), count: 0, series, teams });
+      setHostMatch({ game, seats: [seats[0], seats[1]], count: 0, series });
+    };
     return (
       <div className="bd">
         <div className="bd-head">
@@ -263,13 +305,16 @@ export default function Speed() {
             </Tap>
           ))}
         </div>
-        {!known && people.length > 2 && <p className="fine-print">{t('Everyone else watches the table.')}</p>}
+        {relay && seats.length >= 2 && (
+          <p className="nf-opt-note on">
+            {t('Team 1: {a} · Team 2: {b}', { a: teams[0].map((x) => x.name).join(', '), b: teams[1].map((x) => x.name).join(', ') })}
+          </p>
+        )}
+        {!known && !relay && people.length > 2 && <p className="fine-print">{t('Everyone else watches the table.')}</p>}
+        <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={people} cap={CAP} custom={!isClassic(rules)} />
         <div className="sticky-action">
-          <BigButton
-            size="xl"
-            disabled={seats.length < 2}
-            onClick={() => setHostMatch({ game: newGame(), seats: [seats[0], seats[1]], count: 0 })}
-          >
+          <BigButton size="xl" disabled={seats.length < 2} onClick={deal}>
             {people.length < 2 ? t('Waiting for players…') : seats.length < 2 ? t('Pick two players') : t('Deal the cards')}
           </BigButton>
         </div>
@@ -300,7 +345,7 @@ export default function Speed() {
     if (lockedUntil > Date.now()) return;
     const side = g.sides[mine];
     const card = side.hand[i];
-    if (overDrawn(side)) {
+    if (overDrawn(g, mine)) {
       // Only the last extra card can go back first, so the pile ends up in order.
       if (i === side.hand.length - 1) {
         sfx.tick();
@@ -325,19 +370,53 @@ export default function Speed() {
   // Over: a plain end screen, as in the other games (not a box over the table).
   if (g.phase === 'over') {
     const won = g.winner === me;
+    // A match over several games: this game counted. Seat 0 is always team 1 in a relay.
+    const after = match.series && g.winner != null ? addDuel(match.series, g.winner) : null;
+    const champ = after ? seriesWinner(after) : null;
+    const sideName = (i: 0 | 1) => (match.teams ? t('Team {n}', { n: i + 1 }) : match.seats[i].name);
+    // The next game of the match: Premium and the room checked again (else the match ends here).
+    const inRoom = (x: Seat) => room.members.some((m) => m.id === x.id);
+    const nextGame = () => {
+      if (!after || champ != null) return;
+      const rules = allowedSpeed(g.rules ?? CLASSIC_SPEED, (id) => unlocked(id, getEntitlements()));
+      const seats = match.teams ? duelSeats(match.teams, after.duel) : match.seats;
+      // Premium gone, an older app in the room, or a player of this duel left: the match ends here.
+      if (!newSeries(rules) || outdated(room.members, CAP).length || !seats.every(inRoom)) return setHostMatch(null);
+      setHostMatch({ game: newGame(undefined, rules), seats, count: 0, series: after, teams: match.teams });
+    };
+    // The same players again (a match starts over) with the host's setup, the rules checked again.
+    const rematch = () => {
+      const { game, rules } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), room.members);
+      const series = newSeries(rules) ?? undefined;
+      const teams = rules.mode === 'relay' && match.teams?.every((team) => team.every(inRoom)) ? match.teams : undefined;
+      const seats = teams ? duelSeats(teams, 0) : match.seats;
+      if (!seats.every(inRoom)) return setHostMatch(null);
+      setHostMatch({ game, seats, count: 0, series, teams });
+    };
     return (
       <div className="bd">
-        <Finished game="speed" end />
+        <Finished game="speed" end={!after || champ != null} />
         <div className="bd-head center">
-          <span className="kicker">{t('Game over')}</span>
+          <span className="kicker">{after ? t('Game {n}', { n: after.duel }) : t('Game over')}</span>
           <h2 className="bd-title big">{won ? t('You win') : t('{name} wins', { name: match.seats[g.winner ?? 0].name })}</h2>
+          {after && (
+            <p className="lead">
+              {champ != null ? t('{name} wins the match', { name: sideName(champ) }) : `${sideName(0)} ${after.wins[0]} : ${after.wins[1]} ${sideName(1)}`}
+            </p>
+          )}
         </div>
         <div className="sticky-action stack">
           {isHost ? (
             <>
-              <BigButton size="xl" onClick={() => setHostMatch({ game: newGame(), seats: match.seats, count: 0 })}>
-                {t('Rematch')}
-              </BigButton>
+              {after && champ == null ? (
+                <BigButton size="xl" onClick={nextGame}>
+                  {t('Next game')}
+                </BigButton>
+              ) : (
+                <BigButton size="xl" onClick={rematch}>
+                  {t('Rematch')}
+                </BigButton>
+              )}
               <BigButton variant="glass" onClick={() => setHostMatch(null)}>
                 {t('Pick other players')}
               </BigButton>
@@ -363,8 +442,14 @@ export default function Speed() {
 
       <Middle g={g} count={g.phase === 'count' ? match.count : null}>
         {/* Ready? Over the table, not under your cards: nothing moves once the game starts. */}
+        {!playing && g.phase === 'ready' && g.rules && (
+          <div className="sp-ready">
+            <p className="sp-ready-hint">{matchLine(match)}</p>
+          </div>
+        )}
         {playing && g.phase === 'ready' && (
           <div className="sp-ready">
+            {g.rules && <p className="sp-ready-hint">{matchLine(match)}</p>}
             {!known && <p className="sp-ready-hint">{t('Tap a card to put it on a middle pile that’s one higher or lower. Ace goes on King or 2.')}</p>}
             {g.ready[mine] ? (
               <BigButton variant="glass" disabled>
@@ -395,6 +480,14 @@ export default function Speed() {
   );
 }
 
+/** Before a Premium game: how the match is played, and the score so far. */
+function matchLine(m: Match) {
+  const rules = m.game.rules ?? CLASSIC_SPEED;
+  const limit = rules.hand === CLASSIC_SPEED.hand ? '' : ` ${t('Hand limit {n}.', { n: rules.hand })}`;
+  const score = m.series ? ` ${t('Score {a} : {b}.', { a: m.series.wins[0], b: m.series.wins[1] })}` : '';
+  return `${modeText(rules)}${limit}${score}`;
+}
+
 /** The other player: how many cards they have left, their hand face down. */
 function Opponent({ g, who, seat }: { g: Game; who: Who; seat: Seat }) {
   const photoOf = usePhotoOf();
@@ -410,7 +503,7 @@ function Opponent({ g, who, seat }: { g: Game; who: Who; seat: Seat }) {
       </span>
       <span className="sp-opp-hand" aria-hidden>
         {side.hand.map((_, i) => (
-          <i key={i} className={i >= HAND_MAX ? 'extra' : ''} />
+          <i key={i} className={i >= limitOf(g) ? 'extra' : ''} />
         ))}
       </span>
       <span className="sp-opp-left" aria-label={left === 1 ? t('1 card left') : t('{n} cards left', { n: left })}>
@@ -441,19 +534,20 @@ function MyHalf({
 }) {
   const side = g.sides[who];
   const left = side.hand.length + side.pile.length;
-  const extra = side.hand.length - HAND_MAX;
+  const max = limitOf(g);
+  const extra = side.hand.length - max;
   return (
     <section className="sp-mine">
       {extra > 0 && <p className="sp-warn">{extra === 1 ? t('Too many cards. Put 1 back.') : t('Too many cards. Put {n} back.', { n: extra })}</p>}
 
-      <div className={`sp-hand${side.hand.length > HAND_MAX ? ' crowded' : ''}${locked ? ' locked' : ''}`}>
+      <div className={`sp-hand${side.hand.length > max ? ' crowded' : ''}${locked ? ' locked' : ''}`}>
         {locked && (
           <span className="sp-locked" role="status">
             {t('Too fast. Wait a moment')}
           </span>
         )}
         {side.hand.map((c, i) => {
-          const isExtra = i >= HAND_MAX;
+          const isExtra = i >= max;
           return (
             <button
               key={`${c.value}${c.suit}`}
@@ -475,7 +569,7 @@ function MyHalf({
         </button>
         <span className="sp-info-text">
           <span className="sp-left">{left === 1 ? t('1 card left') : t('{n} cards left', { n: left })}</span>
-          {!known && g.phase !== 'over' && <span className="sp-info-hint">{t('Tap your pile to draw. Never more than 5 in your hand.')}</span>}
+          {!known && g.phase !== 'over' && <span className="sp-info-hint">{max === 5 ? t('Tap your pile to draw. Never more than 5 in your hand.') : t('Tap your pile to draw. Never more than {n} in your hand.', { n: max })}</span>}
         </span>
         {g.phase !== 'over' && side.hand.length > 1 && (
           <SortButton

@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { translate } from '.';
 import de from './de';
-import { STORE } from './store';
+import { BANNED, STORE } from './store';
 
 /*
  * What the store app must never say (i18n/store.ts explains why). Every text in the app, in both
  * languages, run through the store wording: none of it may be left. A new card or rule that says
  * "down it" or "shot" fails here until store.ts has its store version.
  */
-const BANNED = {
-  en: /\bshots?\b|^ex!?$|\bdown (it|in one|the whole|your drink|a shot|\{n\} shots)|\bin one(!|\.|$)|empty your glass|finish your drink|drinks? up\b|whole (glass|cup)|waterfall|mystery shot|f\*ck|fuck|asshole|pants down|snus|tschick|cigar|tobacco|smack|\bbum\b|pour (some|a splash)|king’s cup|tipsy ×2/i,
-  de: /shot|(^|\s)ex(!|\s|$)|geext|auf ex|glas leer|leer trinken|austrink|trink aus|wasserfall|arschloch|hose runter|snus|tschick|zigarett|klaps|hintern|popo|runter damit|kipp(st)? einen schluck|ganze(n|s)? (glas|becher)|king’s cup|f\*ck|beschwipst ×2/i,
-};
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 
@@ -38,5 +34,15 @@ describe('store app wording', () => {
     expect(translate('en', 'Ex!', undefined, false)).toBe('Ex!');
     expect(translate('de', 'Asshole', undefined, false)).toBe('Arschloch');
     expect(translate('de', 'Asshole', undefined, true)).toBe('Bettler');
+  });
+});
+
+describe('what people type, in the store app', () => {
+  it('shows a neutral name instead of banned wording', async () => {
+    const { userText } = await import('./store');
+    expect(userText('Shot race', 'A challenge', true)).toBe('A challenge');
+    expect(userText('Auf Ex!', 'A challenge', true)).toBe('A challenge');
+    expect(userText('Lucky sevens', 'A challenge', true)).toBe('Lucky sevens');
+    expect(userText('Shot race', 'A challenge', false)).toBe('Shot race');
   });
 });

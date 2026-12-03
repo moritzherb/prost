@@ -26,6 +26,32 @@ export const HAND = 7;
 /** What a Burden and an Overload put on the next player. */
 export const PENALTY = { burden: 2, overload: 4 } as const;
 
+/** A deck of the group's own: which colours, and how many of each existing card type (no new cards). */
+export interface DeckSpec {
+  colors: Color[];
+  /** Per colour: 0s, copies of each of 1–9, Blocks, Turnarounds, Burdens. */
+  zero: number;
+  numbers: number;
+  block: number;
+  turnaround: number;
+  burden: number;
+  /** In the whole deck: Choose colour and Overload cards. */
+  spectrum: number;
+  overload: number;
+}
+export const CLASSIC_DECK: DeckSpec = { colors: COLORS, zero: 1, numbers: 2, block: 2, turnaround: 2, burden: 2, spectrum: 4, overload: 4 };
+
+/** How a game is played (Premium may change it, premium.ts). */
+export interface ClashRules {
+  /** Chaos: +2 and +4 answer each other. Reverse: play starts the other way, and the next number down goes on in any colour. */
+  mode: 'classic' | 'chaos' | 'reverse';
+  /** Dazwischen werfen: the very same card may be thrown in out of turn. */
+  jumpIn: boolean;
+  /** null: the classic 108 cards. */
+  deck: DeckSpec | null;
+}
+export const CLASSIC_CLASH: ClashRules = { mode: 'classic', jumpIn: false, deck: null };
+
 export type Entry =
   | { k: 'play'; by: number; card: Card }
   /** Drew `n` cards from the deck: one by choice, or a penalty taken. */
@@ -57,23 +83,31 @@ export interface Game {
   events: Entry[];
   /** Counts moves, so every phone animates each one once. */
   seq: number;
+  /** The rules played (absent: the classic ones). */
+  rules?: ClashRules;
 }
 
 /** The 108 cards: per colour one 0, two of 1–9, two of each action; four Choose colour, four Overload. */
-export function newDeck(): Card[] {
+export const newDeck = (): Card[] => deckFrom(CLASSIC_DECK);
+
+/** The cards of a deck spec (only the existing card types; every card its own id). */
+export function deckFrom(spec: DeckSpec): Card[] {
   const d: Card[] = [];
   let id = 0;
-  for (const color of COLORS) {
-    d.push({ id: id++, color, kind: 'number', value: 0 });
-    for (let n = 1; n <= 9; n++) for (let k = 0; k < 2; k++) d.push({ id: id++, color, kind: 'number', value: n });
-    for (const kind of ['block', 'turnaround', 'burden'] as const) for (let k = 0; k < 2; k++) d.push({ id: id++, color, kind });
+  for (const color of spec.colors) {
+    for (let k = 0; k < spec.zero; k++) d.push({ id: id++, color, kind: 'number', value: 0 });
+    for (let n = 1; n <= 9; n++) for (let k = 0; k < spec.numbers; k++) d.push({ id: id++, color, kind: 'number', value: n });
+    for (const kind of ['block', 'turnaround', 'burden'] as const) for (let k = 0; k < spec[kind]; k++) d.push({ id: id++, color, kind });
   }
-  for (let k = 0; k < 4; k++) {
-    d.push({ id: id++, color: null, kind: 'spectrum' });
-    d.push({ id: id++, color: null, kind: 'overload' });
+  for (let k = 0; k < Math.max(spec.spectrum, spec.overload); k++) {
+    if (k < spec.spectrum) d.push({ id: id++, color: null, kind: 'spectrum' });
+    if (k < spec.overload) d.push({ id: id++, color: null, kind: 'overload' });
   }
   return d;
 }
+
+/** Enough cards for this table (seven each, a pile to start, plenty to draw)? */
+export const deckFits = (spec: DeckSpec, players: number) => deckFrom(spec).length >= players * HAND + 20;
 
 const step = (g: Pick<Game, 'dir' | 'hands'>, from: number, by = 1) => (((from + g.dir * by) % g.hands.length) + g.hands.length) % g.hands.length;
 
@@ -94,8 +128,10 @@ function drawFor(g: Game, seat: number, n: number): Game {
 }
 
 /** Seven each; the first card turned up starts the pile: always a number (anything else goes back in). */
-export function newGame(players: number, deck: Card[] = shuffle(newDeck())): Game {
-  let rest = [...deck];
+export function newGame(players: number, deck?: Card[], rules?: ClashRules): Game {
+  // A deck of your own too small for this table: the classic one.
+  const spec = rules?.deck && deckFits(rules.deck, players) ? rules.deck : CLASSIC_DECK;
+  let rest = [...(deck ?? shuffle(deckFrom(spec)))];
   const hands: Card[][] = Array.from({ length: players }, () => []);
   for (let k = 0; k < HAND; k++) for (const h of hands) h.push(rest.pop()!);
   let first = rest.pop()!;
@@ -103,12 +139,17 @@ export function newGame(players: number, deck: Card[] = shuffle(newDeck())): Gam
     rest = shuffle([first, ...rest]);
     first = rest.pop()!;
   }
+  const reverse = rules?.mode === 'reverse';
+  // A deck of your own that didn't fit: the classic deck is played, so its colours are all in play too.
+  const kept = rules?.deck && spec !== rules.deck ? { ...rules, deck: null } : rules;
   return {
+    ...(kept ? { rules: kept } : {}),
     deck: rest,
     discard: [first],
     hands,
-    turn: 1 % players,
-    dir: 1,
+    // Reverse: the other way round from the start.
+    turn: reverse ? (players - 1) % players : 1 % players,
+    dir: reverse ? -1 : 1,
     color: first.color!,
     drawn: null,
     lastCard: null,
@@ -124,14 +165,27 @@ export const top = (g: Game) => g.discard[g.discard.length - 1];
 /** Whether a seat may play this card now (on their turn). */
 export function playable(g: Game, seat: number, card: Card): boolean {
   if (g.winner != null || seat !== g.turn) return false;
-  // A penalty on you: only another of the same passes it on.
-  if (g.penalty) return card.kind === g.penalty.kind;
+  // A penalty on you: only another of the same passes it on (in Chaos, either kind).
+  if (g.penalty) return card.kind === g.penalty.kind || (g.rules?.mode === 'chaos' && (card.kind === 'burden' || card.kind === 'overload'));
   if (g.drawn != null && card.id !== g.drawn) return false;
   const t = top(g);
   if (card.kind === 'spectrum' || card.kind === 'overload') return true;
   if (card.color === g.color) return true;
-  if (card.kind === 'number') return t.kind === 'number' && t.value === card.value;
+  if (card.kind === 'number') return t.kind === 'number' && (t.value === card.value || (g.rules?.mode === 'reverse' && card.value === t.value! - 1));
   return card.kind === t.kind;
+}
+
+/** The very same card as the top one (same colour and kind, and number; a universal card: the same kind). */
+export const identical = (a: Card, b: Card) => a.kind === b.kind && a.color === b.color && a.value === b.value;
+
+/**
+ * Dazwischen werfen: anyone may throw in the very same card as the top one, out of turn. They take
+ * over: the card works as usual, and play goes on from them (skipping whoever was up).
+ */
+export function jumpIn(g: Game, seat: number, cardId: number, chosen?: Color): Game {
+  const card = g.hands[seat]?.find((c) => c.id === cardId);
+  if (!g.rules?.jumpIn || g.winner != null || !card || !identical(card, top(g))) return g;
+  return play({ ...g, turn: seat, drawn: null }, seat, cardId, chosen);
 }
 
 /** Someone moves: whoever went down to one card before and didn't say so draws 2 now. */
@@ -149,6 +203,8 @@ const say = (g: Game, e: Entry): Game => ({ ...g, events: [...g.events, e] });
 export function play(g0: Game, seat: number, cardId: number, chosen?: Color): Game {
   const card = g0.hands[seat]?.find((c) => c.id === cardId);
   if (!card || !playable(g0, seat, card) || (!card.color && !chosen)) return g0;
+  // A universal card's colour: one that's in the deck.
+  if (!card.color && g0.rules?.deck && !g0.rules.deck.colors.includes(chosen!)) return g0;
   let g = moveOn(g0, seat);
   const hand = g.hands[seat].filter((c) => c.id !== cardId);
   g = say({ ...g, hands: g.hands.map((h, i) => (i === seat ? hand : h)), discard: [...g.discard, card], color: card.color ?? chosen!, drawn: null }, { k: 'play', by: seat, card });

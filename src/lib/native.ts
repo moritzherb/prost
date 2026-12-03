@@ -1,3 +1,5 @@
+import { applyNative } from '../premium/store';
+
 /*
  * The store app (mobile/, React Native) shows this same web app in a WebView. Before the page loads
  * it sets window.__PROST_NATIVE__; from then on the two talk in small JSON messages. The page asks
@@ -38,12 +40,52 @@ export type ToNative =
   /** Ask for a rating in the App Store or Google Play. */
   | { type: 'review' }
   /** Change the app's icon on the home screen (null: the first one). */
-  | { type: 'icon'; name: string | null };
+  | { type: 'icon'; name: string | null }
+  /** Premium: the store's products (answered with `products`). */
+  | { type: 'products' }
+  /** Buy one of them (answered with `purchase`, then `entitlements` when it changed). */
+  | { type: 'buy'; product: string }
+  /** Restore Purchases (answered with `purchase` 'restored' or 'error', then `entitlements`). */
+  | { type: 'restore' }
+  /** Open the store's subscription management. */
+  | { type: 'manage' }
+  /** Who buys: this phone's backend user id, so purchases reach the server under it. */
+  | { type: 'identity'; userId: string };
+
+/** A product as the store describes it: its price and period are the store's, never ours. */
+export interface StoreProduct {
+  id: string;
+  title: string;
+  /** Localized by the store, e.g. "4,99 €". */
+  price: string;
+  /** ISO 8601 for subscriptions ("P1M"), absent for one-time purchases. */
+  period?: string;
+}
+
+const isProduct = (x: unknown): x is StoreProduct => {
+  const p = x as StoreProduct | null;
+  return !!p && typeof p === 'object' && [p.id, p.title, p.price].every((v) => typeof v === 'string') && (p.period === undefined || typeof p.period === 'string');
+};
+
+/** The `products` message's items, checked: a list of well-formed products, else null (none). */
+export const productsFrom = (items: unknown): StoreProduct[] | null => (Array.isArray(items) ? items.filter(isProduct) : null);
+
+export type PurchaseResult = 'ok' | 'cancelled' | 'pending' | 'error' | 'restored';
 
 export type FromNative =
   | { type: 'back' }
   | { type: 'ads'; privacyOptions: boolean }
-  | { type: 'icon'; supported: boolean; current: string | null };
+  | { type: 'icon'; supported: boolean; current: string | null }
+  /** Everything this user owns now (the whole list; replaces the last one). */
+  | { type: 'entitlements'; active: string[] }
+  /** null: the store has nothing configured (or can't be reached). */
+  | { type: 'products'; items: StoreProduct[] | null }
+  // owned: after a restore, how many entitlements the store reported (absent: it couldn't tell).
+  | { type: 'purchase'; product: string | null; result: PurchaseResult; owned?: number }
+  /** The store app now buys as the user sent with `identity`. */
+  | { type: 'identified' }
+  /** Whether "Manage subscription" has somewhere to go (a store page for this user's subscription). */
+  | { type: 'manage'; available: boolean };
 
 declare global {
   interface Window {
@@ -102,12 +144,21 @@ export function goBack(home: boolean) {
 }
 
 /** The app's icon on the home screen (store app): whether it can change, and which one shows. */
+/** The store's products, as last heard (undefined: not asked yet, null: none configured). */
+export let storeProducts: StoreProduct[] | null | undefined;
+
 export let appIcon: { supported: boolean; current: string | null } = { supported: false, current: null };
+
+/** "Manage subscription" has somewhere to go (as last heard from the store app). */
+export let canManage = false;
 
 if (isNative) {
   window.__prostNative = (msg) => {
     if (msg.type === 'ads') privacyOptions = msg.privacyOptions;
     if (msg.type === 'icon') appIcon = { supported: msg.supported, current: msg.current };
+    if (msg.type === 'entitlements') applyNative(msg);
+    if (msg.type === 'products') storeProducts = productsFrom(msg.items);
+    if (msg.type === 'manage') canManage = msg.available === true;
     if (msg.type === 'back') {
       const hash = window.location.hash.replace(/^#/, '');
       goBack(hash === '' || hash === '/');

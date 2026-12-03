@@ -1,6 +1,7 @@
 import { cardColor, newDeck, type Card } from '../../lib/cards';
 import { shuffle } from '../../lib/random';
 import type { Outcome } from './logic';
+import { boardLayout, MAX_RIDE_SIPS, type RideLength } from './premium';
 
 /*
  * Bus ride on a board of face-down cards, driven from the bottom row to the top.
@@ -32,6 +33,9 @@ export type BoardGuess = { q: 'color'; color: 'red' | 'black' } | { q: 'higher-l
 
 export interface BoardState {
   mode: BoardMode;
+  /** Cards per row, bottom first, and each row's question (by the ride's length, premium.ts). */
+  rows: number[];
+  questions: BoardQuestion[];
   /** cards[row][slot]: the card currently lying there (row 0 = bottom). */
   cards: Card[][];
   /** Turned face up in the current attempt. */
@@ -47,24 +51,25 @@ export interface BoardState {
 
 const key = (c: Card) => `${c.value}${c.suit}`;
 
-export function startBoard(mode: BoardMode, deck: Card[] = shuffle(newDeck())): BoardState {
+export function startBoard(mode: BoardMode, deck: Card[] = shuffle(newDeck()), length: RideLength = 'classic'): BoardState {
   const rest = [...deck];
-  const cards = BOARD_ROWS[mode].map((n) => rest.splice(0, n));
-  return { mode, cards, up: cards.map((r) => r.map(() => false)), path: [], deck: rest, attempt: 1, drunk: 0, drawn: 0, done: false };
+  const { rows, questions } = boardLayout(mode, length);
+  const cards = rows.map((n) => rest.splice(0, n));
+  return { mode, rows, questions, cards, up: cards.map((r) => r.map(() => false)), path: [], deck: rest, attempt: 1, drunk: 0, drawn: 0, done: false };
 }
 
 /** Slots the driver may pick in the next row. */
 export function allowedSlots(s: BoardState): number[] {
   const row = s.path.length;
-  if (row >= BOARD_ROWS[s.mode].length) return [];
-  const size = BOARD_ROWS[s.mode][row];
+  if (row >= s.rows.length) return [];
+  const size = s.rows[row];
   if (size === 1) return [0];
-  if (s.mode === 'zigzag') return [0, 1];
-  // Diamond: follow the road, only the cards touching the one picked below.
-  if (row === 1) return [0, 1];
-  if (row === 2) return [s.path[1], s.path[1] + 1]; // 3-row: the two above the pick
-  if (row === 3) return [s.path[2] - 1, s.path[2]].filter((i) => i === 0 || i === 1); // 2-row above the 3-row
-  return [0];
+  if (s.mode === 'zigzag') return Array.from({ length: size }, (_, i) => i);
+  // Diamond: follow the road, only the cards touching the one picked below: a wider row has the
+  // two above the pick, a narrower one the two (or one, at an edge) it lies between.
+  const below = s.path[row - 1];
+  const touching = size > s.rows[row - 1] ? [below, below + 1] : [below - 1, below];
+  return touching.filter((i) => i >= 0 && i < size);
 }
 
 export interface BoardStep {
@@ -80,7 +85,7 @@ export interface BoardStep {
 export function answerBoard(s: BoardState, slot: number, guess: BoardGuess, freshDeck: () => Card[] = () => shuffle(newDeck())): BoardStep | null {
   if (s.done || !allowedSlots(s).includes(slot)) return null;
   const row = s.path.length;
-  if (BOARD_QUESTIONS[s.mode][row] !== guess.q) return null;
+  if (s.questions[row] !== guess.q) return null;
   const card = s.cards[row][slot];
 
   let outcome: Outcome;
@@ -90,7 +95,8 @@ export function answerBoard(s: BoardState, slot: number, guess: BoardGuess, fres
     if (card.value === prev.value) outcome = 'same';
     else outcome = (guess.dir === 'higher') === card.value > prev.value ? 'correct' : 'wrong';
   }
-  const sips = outcome === 'same' ? (row + 1) * 2 : row + 1;
+  // The row number in sips (same value: double), never more than today's longest ride costs.
+  const sips = Math.min(MAX_RIDE_SIPS, row + 1) * (outcome === 'same' ? 2 : 1);
 
   const up = s.up.map((r) => [...r]);
   up[row][slot] = true;
@@ -98,7 +104,7 @@ export function answerBoard(s: BoardState, slot: number, guess: BoardGuess, fres
   const shown = { cards: s.cards, up, path };
 
   if (outcome === 'correct') {
-    const done = path.length === BOARD_ROWS[s.mode].length;
+    const done = path.length === s.rows.length;
     return { state: { ...s, up, path, drawn: s.drawn + 1, done }, card, outcome, sips: 0, shown, reshuffled: false };
   }
 

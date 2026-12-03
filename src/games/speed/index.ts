@@ -22,6 +22,7 @@ const speed: GameDefinition = {
     tx('Both play at the same time: a card goes on a middle pile if it’s one higher or lower. Ace goes on King or 2, 2 on Ace or 3.'),
     tx('If neither of you can play, two new cards are turned over on 3-2-1. Once the side stacks run out, every card in the middle is shuffled into two new stacks and you play on.'),
     tx('The first to get rid of all their cards wins.'),
+    tx('Premium: a hand limit of 3 to 7, 10 to 20 cards each, Best of 3 or 5, Sudden Death (one game, 10 cards each) and Team Relay (two teams take turns, a duel each). Every phone needs the newest prost!; otherwise the classic duel is played.'),
   ],
   online: Speed,
 };

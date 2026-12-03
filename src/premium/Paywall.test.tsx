@@ -1,0 +1,118 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { StoreProduct } from '../lib/native';
+import { PaywallBody, purchaseState, type PaywallProps } from './Paywall';
+import { LockBadge, Locked } from './PremiumLock';
+
+const noop = () => {};
+const base: PaywallProps = { products: null, state: 'idle', native: true, onBuy: noop, onRestore: noop, onManage: noop };
+const html = (p: Partial<PaywallProps>) => renderToStaticMarkup(<PaywallBody {...base} {...p} />);
+const sub: StoreProduct = { id: 'premium_monthly', title: 'prost! Premium', price: '4,99 €', period: 'P1M' };
+
+describe('paywall', () => {
+  it('says nothing is for sale yet when the store has no products, and shows no price', () => {
+    const out = html({ products: null });
+    expect(out).toContain('Not available yet');
+    expect(out).not.toMatch(/[€$£]/);
+    expect(out).toContain('Restore purchases');
+  });
+
+  it('explains the feature it was opened from', () => {
+    const out = html({ feature: 'number-flip.survival' });
+    expect(out).toContain('Survival');
+    expect(out).toContain('3 lives each.');
+  });
+
+  it('shows the store’s own price and period', () => {
+    const out = html({ products: [sub] });
+    expect(out).toContain('4,99 €');
+    expect(out).toContain('per month');
+  });
+
+  it('offers no purchase in a browser', () => {
+    const out = html({ native: false, products: [sub] });
+    expect(out).toContain('Premium is bought in the prost! app');
+    expect(out).not.toContain('4,99 €');
+    expect(out).not.toContain('Restore purchases');
+  });
+
+  it('reports each purchase state', () => {
+    expect(html({ state: 'restored' })).toContain('Purchases restored');
+    expect(html({ state: 'pending' })).toContain('waiting for the store');
+    expect(html({ state: 'cancelled' })).toContain('Purchase cancelled');
+    expect(html({ state: 'error' })).toContain('didn’t go through');
+    expect(html({ state: 'ok' })).toContain('Premium is on');
+  });
+
+  it('a failed restore says what happened and what to do next, not the purchase failure', () => {
+    expect(purchaseState('error', 'restore', 0)).toBe('restore-error');
+    expect(purchaseState('error', 'buy', 0)).toBe('error');
+    const out = html({ state: 'restore-error' });
+    expect(out).toContain('Restoring didn’t work');
+    expect(out).toContain('signed in to the App Store or Google Play account you bought with');
+    expect(out).not.toContain('purchase didn’t go through');
+  });
+
+  it('a restore that finds nothing says so, and how to find a purchase made with another account', () => {
+    expect(purchaseState('restored', 'restore', 0)).toBe('restored-none');
+    expect(purchaseState('restored', 'restore', 1)).toBe('restored');
+    // The store app couldn't read what is owned: don't claim nothing was found.
+    expect(purchaseState('restored', 'restore', undefined)).toBe('restored');
+    expect(html({ state: 'restored-none' })).toContain('No purchases found for this store account');
+  });
+
+  it('shows Manage subscription only when there is somewhere to manage it', () => {
+    expect(html({ products: [sub] })).not.toContain('Manage subscription');
+    expect(html({ products: [sub], manage: true })).toContain('Manage subscription');
+    expect(html({ native: false, manage: true })).not.toContain('Manage subscription');
+  });
+});
+
+describe('lock', () => {
+  it('labels the badge for screen readers', () => {
+    expect(renderToStaticMarkup(<LockBadge />)).toContain('Premium');
+  });
+
+  it('wraps a locked control: muted, labelled, still a button', () => {
+    const out = renderToStaticMarkup(
+      <Locked feature="number-flip.daily" locked>
+        <span>Daily</span>
+      </Locked>,
+    );
+    expect(out).toContain('premium-locked');
+    expect(out).toContain('aria-label="Daily challenge. Premium feature, locked. Tap to learn more."');
+    expect(out).toMatch(/^<button/);
+  });
+
+  it('names the item itself when several share one feature', () => {
+    const out = renderToStaticMarkup(
+      <Locked feature="cosmetics.card-backs" locked label="Neon">
+        <span>Neon</span>
+      </Locked>,
+    );
+    expect(out).toContain('aria-label="Neon. Premium feature, locked. Tap to learn more."');
+  });
+
+  it('leaves an unlocked control alone', () => {
+    const out = renderToStaticMarkup(
+      <Locked feature="number-flip.daily" locked={false}>
+        <span>Daily</span>
+      </Locked>,
+    );
+    expect(out).toBe('<span>Daily</span>');
+  });
+});
+
+describe('locked choice in a radiogroup', () => {
+  it('counts as one of the choices for screen readers, never the checked one', () => {
+    const out = renderToStaticMarkup(
+      <Locked feature="number-flip.daily" locked radio label="Daily">
+        Daily
+      </Locked>,
+    );
+    expect(out).toContain('role="radio"');
+    expect(out).toContain('aria-checked="false"');
+    expect(out).toContain('aria-label="Daily. Premium feature, locked. Tap to learn more."');
+    expect(renderToStaticMarkup(<Locked feature="number-flip.daily" locked>x</Locked>)).not.toContain('role=');
+  });
+});

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Alert from '../../components/Alert';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
@@ -7,7 +7,20 @@ import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
-import { canPlay, newGame, play, playable, type Game, type Mark } from './logic';
+import { canPlay, fromPosition, newGame, play, playable, randomMove, type Game, type Mark } from './logic';
+import { allowedTtt, cleanPosition, cleanTtt, isClassic, matchGames, type Position, type TttRules } from './premium';
+import RulesSheet from './RulesSheet';
+import { useMay, useStored } from '../../premium/RulesBits';
+
+interface TttSetup {
+  rules: TttRules;
+  position: { id: string; p: Position } | null;
+}
+const cleanSetup = (raw: unknown): TttSetup => {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<{ rules: unknown; position: { id?: unknown; p?: unknown } | null }>;
+  const p = cleanPosition(r.position?.p);
+  return { rules: cleanTtt(r.rules), position: p && typeof r.position?.id === 'string' ? { id: r.position.id, p } : null };
+};
 import { useCrewButton, useResetButton } from '../../lib/turn';
 
 /** Where each small board lies, said the way players say it. */
@@ -71,7 +84,20 @@ function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, 
 }
 
 function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void }) {
-  const [g, setG] = useState<Game>(() => newGame());
+  const may = useMay();
+  const [setup, setSetup] = useStored<TttSetup>('mega-ttt:setup', cleanSetup);
+  const [sheet, setSheet] = useState(false);
+  /** A new game: Premium checked now (rules, and a start position of your own). */
+  const fresh = (s: TttSetup = setup): Game => {
+    const rules = allowedTtt(s.rules, may);
+    const r = isClassic(rules) ? undefined : rules;
+    const pos = s.position && may('mega-ttt.challenges') ? s.position.p : null;
+    return pos ? fromPosition(pos.cells, pos.turn, r) : { ...newGame(), ...(r ? { rules: r } : {}) };
+  };
+  const [g, setG] = useState<Game>(() => fresh());
+  // Best of / tournament: wins by player id (fixed with the match's first game).
+  const [score, setScore] = useState<{ wins: Record<string, number>; played: number; match: TttRules['match'] }>(() => ({ wins: {}, played: 0, match: g.rules?.match ?? 'single' }));
+  const counted = useRef<Game | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   // "We know the games": no telling where to play, only what happened.
@@ -81,7 +107,33 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
 
   useEffect(() => {
     if (g.winner && g.winner !== 'draw') celebrate();
+    if (!g.winner || counted.current === g) return;
+    counted.current = g;
+    setScore((sc) => ({ ...sc, played: sc.played + 1, wins: g.winner === 'draw' ? sc.wins : { ...sc.wins, [who(g.winner as Mark).id]: (sc.wins[who(g.winner as Mark).id] ?? 0) + 1 } }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.winner]);
+  const games = matchGames(score.match);
+  const need = Math.ceil(games / 2);
+  const best = score.match.startsWith('best');
+  const matchOver = score.match === 'single' || score.played >= games || (best && Object.values(score.wins).some((n) => n >= need));
+  // Blitz: seconds left for this move; time up, a legal move is made for the player.
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const blitz = g.rules?.blitz ?? 0;
+    // No clock while a sheet or the start-over question is open.
+    if (!blitz || g.winner || sheet || asking) return setLeft(null);
+    setLeft(blitz);
+    const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
+    return () => window.clearInterval(id);
+    // A new move starts the clock again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.moves, g.winner, g.rules?.blitz, sheet, asking, score.played]);
+  useEffect(() => {
+    if (left !== 0 || g.winner) return;
+    const m = randomMove(g);
+    if (m) tap(m.board, m.cell);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left]);
 
   const tap = (board: number, cell: number) => {
     if (!canPlay(g, board, cell)) {
@@ -104,11 +156,17 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
   // Start over, in the bar (only once a mark is down; a game that is won has its own Play again).
   useResetButton(g.winner ? null : () => g.moves > 0 && setAsking(true));
 
-  const restart = (swap: boolean) => {
+  const restart = (swap: boolean, newMatch = true) => {
     setNote(null);
-    setG(newGame());
+    const next = fresh();
+    setG(next);
+    if (newMatch) setScore({ wins: {}, played: 0, match: next.rules?.match ?? 'single' });
     if (swap) onSwap();
   };
+  const scoreText =
+    score.match !== 'single'
+      ? `${best ? t('Best of {n}', { n: games }) : t('Tournament: {n} of {of}', { n: score.played, of: games })} · ${pair.map((p) => `${p.name} ${score.wins[p.id] ?? 0}`).join(' – ')}`
+      : null;
 
   const info = g.winner
     ? g.winner === 'draw'
@@ -193,12 +251,43 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
         <p key={info} className={`mt-info${note && !g.winner ? ' note' : ''}`} aria-live="polite">
           {info}
         </p>
+        {g.winner && matchOver && score.match !== 'single' && (
+          <p className="mt-info">
+            {(() => {
+              const top = Math.max(...pair.map((p) => score.wins[p.id] ?? 0));
+              const best = pair.filter((p) => (score.wins[p.id] ?? 0) === top);
+              return best.length === 1 ? t('{name} wins the match', { name: best[0].name }) : t('The match is a draw');
+            })()}
+          </p>
+        )}
+        {(scoreText || left != null) && (
+          <p className="pl-rules center">
+            {[scoreText, left != null ? t('{n} s left', { n: Math.max(0, left) }) : null].filter(Boolean).join(' · ')}
+          </p>
+        )}
         {g.winner && (
-          <BigButton size="xl" onClick={() => restart(g.winner === 'X')}>
-            {t('Play again')}
+          <BigButton size="xl" onClick={() => restart(g.winner === 'X', matchOver)}>
+            {matchOver ? t('Play again') : t('Next game')}
           </BigButton>
         )}
+        {g.moves === (setup.position && may('mega-ttt.challenges') ? fromPosition(setup.position.p.cells, setup.position.p.turn).moves : 0) && !g.winner && (
+          <button type="button" className="text-btn nf-looks" onClick={() => setSheet(true)}>
+            {t('Rules & board')}
+          </button>
+        )}
       </div>
+      <RulesSheet
+        open={sheet}
+        onClose={() => {
+          setSheet(false);
+          // The settings apply from the game that starts now.
+          restart(false);
+        }}
+        rules={setup.rules}
+        onRules={(rules) => setSetup({ ...setup, rules })}
+        position={setup.position}
+        onPosition={(position) => setSetup({ ...setup, position })}
+      />
       {asking && (
         <Alert
           title={t('Start over?')}
@@ -217,8 +306,14 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
 
 const boardsText = (n: number) => (n === 1 ? t('1 board') : t('{n} boards', { n }));
 
-/** X: two strokes; O: a ring. Drawn as they appear. */
+/** X: two strokes; O: a ring. Drawn as they appear. The Minimal board design: a square and a dot. */
 function MarkIcon({ mark }: { mark: Mark }) {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.ttt === 'minimal')
+    return (
+      <svg className={`mt-mark ${mark === 'X' ? 'x' : 'o'}`} viewBox="0 0 24 24" aria-hidden>
+        {mark === 'X' ? <rect x="6" y="6" width="12" height="12" rx="2" pathLength={1} /> : <circle cx="12" cy="12" r="4" pathLength={1} />}
+      </svg>
+    );
   return mark === 'X' ? (
     <svg className="mt-mark x" viewBox="0 0 24 24" aria-hidden>
       <path d="M6 6 L18 18" pathLength={1} />

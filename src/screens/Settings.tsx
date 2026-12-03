@@ -4,6 +4,9 @@ import Friends from '../components/Friends';
 import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
+import Glyph from '../components/Glyph';
+import Collection from '../premium/Collection';
+import { openPaywall } from '../premium/paywallStore';
 import { ChevronIcon, PlusIcon, RowIcon, type RowGlyph } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { getLang, LANGS, t, tx } from '../i18n';
@@ -231,6 +234,8 @@ export default function Settings() {
   const adChoices = useAdChoices();
   const [lookOpen, setLookOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  const [backsOpen, setBacksOpen] = useState(false);
+  const [diceOpen, setDiceOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
   const icons = useAppIcon();
@@ -319,6 +324,27 @@ export default function Settings() {
       {/* prost! itself: friends, a rating, its icon (the last two only in the store app). */}
       <section className="section">
         <div className="settings-list">
+          <button type="button" className="setting-row" onClick={() => openPaywall()}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('prost! Premium')}</span>
+              <span className="setting-hint">{t('No ads, Premium modes, restore purchases')}</span>
+            </span>
+          </button>
+          <button type="button" className="setting-row" onClick={() => setBacksOpen(true)}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="cards" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Cards')}</span>
+              <span className="setting-hint">{t('How the backs of the cards look, and how a drawn card shows itself')}</span>
+            </span>
+          </button>
+          <button type="button" className="setting-row" onClick={() => setDiceOpen(true)}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="dice" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Dice, tables & worlds')}</span>
+              <span className="setting-hint">{t('How the dice, the tables, the Number Flip box and the Party worlds look')}</span>
+            </span>
+          </button>
           <button type="button" className="setting-row" onClick={() => setFriendsOpen(true)}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">
@@ -378,6 +404,8 @@ export default function Settings() {
         </div>
       </section>
 
+      <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
+      <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
       <Sheet open={friendsOpen} onClose={() => setFriendsOpen(false)} title={t('Friends')} closeLabel={t('Done')}>
         <Friends />
       </Sheet>

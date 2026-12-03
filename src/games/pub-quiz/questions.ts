@@ -14,6 +14,7 @@ import { MORE_7 } from './more7';
 import { MORE_8 } from './more8';
 import { MORE_9 } from './more9';
 import { MORE_10 } from './more10';
+import { PACK_ROWS } from './packs';
 
 export type Topic =
   | 'general'
@@ -36,7 +37,9 @@ export type Topic =
   | 'words'
   | 'plot'
   | 'connect'
-  | 'decades';
+  | 'decades'
+  | 'couples'
+  | 'party';
 export type Level = 1 | 2 | 3 | 4;
 export type Row = [Topic, Level, string, string, string, string];
 
@@ -45,6 +48,9 @@ export interface Question {
   level: Level;
   q: { de: string; en: string };
   a: { de: string; en: string };
+  /** A question of your own (shown as typed, store-safe), with its category as typed. */
+  own?: boolean;
+  cat?: string;
 }
 
 export const QUESTIONS: Question[] = ([] as Row[])
@@ -356,5 +362,7 @@ export const QUESTIONS: Question[] = ([] as Row[])
     MORE_8,
     MORE_9,
     MORE_10,
+    // Premium packs, always last (older questions keep their numbers).
+    PACK_ROWS,
   )
   .map(([topic, level, deQ, deA, enQ, enA]) => ({ topic, level, q: { de: deQ, en: enQ }, a: { de: deA, en: enA } }));

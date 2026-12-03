@@ -13,10 +13,27 @@ import { shuffle } from '../../lib/random';
  *   Once the side stacks are used up, every card in the middle is shuffled into two new side stacks
  *   and play goes on.
  * - The first to get rid of every card wins.
+ * Premium rules (below) change the hand limit and the cards each starts with.
  */
 
 export const HAND_MAX = 5;
 export const PILE = 20;
+
+/**
+ * Premium (master spec 6.9): the hand limit, the cards each player starts with, and the match
+ * (classic duel, Sudden Death, Team Relay; best of 1/3/5). The classic game carries no `rules`.
+ */
+export interface SpeedRules {
+  /** Hand limit, 3–7 (classic 5). */
+  hand: number;
+  /** Cards each player starts with (hand and pile), 10–20 (classic 20). */
+  pile: number;
+  mode: 'classic' | 'sudden' | 'relay';
+  best: 1 | 3 | 5;
+}
+export const CLASSIC_SPEED: SpeedRules = { hand: HAND_MAX, pile: PILE, mode: 'classic', best: 1 };
+/** Sudden Death: one short game, this many cards each. */
+export const SUDDEN_PILE = 10;
 
 export interface Side {
   /** Face-down, top card first. */
@@ -35,19 +52,25 @@ export interface Game {
   phase: 'ready' | 'count' | 'play' | 'over';
   ready: [boolean, boolean];
   winner: 0 | 1 | null;
+  /** Premium only: the hand limit and starting cards this game is dealt with. */
+  rules?: SpeedRules;
 }
 
 export type Who = 0 | 1;
 
-export function newGame(deck: Card[] = shuffle(newDeck())): Game {
-  const pile0 = deck.slice(0, PILE);
-  const pile1 = deck.slice(PILE, PILE * 2);
-  const rest = deck.slice(PILE * 2);
-  // Everyone picks up their first five right away.
+export function newGame(deck: Card[] = shuffle(newDeck()), rules?: SpeedRules): Game {
+  const custom = rules && JSON.stringify(rules) !== JSON.stringify(CLASSIC_SPEED) ? rules : undefined;
+  const n = custom?.mode === 'sudden' ? SUDDEN_PILE : (custom?.pile ?? PILE);
+  const max = custom?.hand ?? HAND_MAX;
+  const pile0 = deck.slice(0, n);
+  const pile1 = deck.slice(n, n * 2);
+  const rest = deck.slice(n * 2);
+  // Everyone picks up a full hand right away.
   return {
+    ...(custom ? { rules: custom } : {}),
     sides: [
-      { pile: pile0.slice(HAND_MAX), hand: pile0.slice(0, HAND_MAX) },
-      { pile: pile1.slice(HAND_MAX), hand: pile1.slice(0, HAND_MAX) },
+      { pile: pile0.slice(max), hand: pile0.slice(0, max) },
+      { pile: pile1.slice(max), hand: pile1.slice(0, max) },
     ],
     stacks: [rest.slice(0, rest.length / 2), rest.slice(rest.length / 2)],
     middle: [[], []],
@@ -66,8 +89,11 @@ export function fits(card: Card, onto: Card | undefined) {
 
 const tops = (g: Game) => [g.middle[0].at(-1), g.middle[1].at(-1)] as const;
 
-/** Drew more than 5: has to put cards back before playing on. */
-export const overDrawn = (s: Side) => s.hand.length > HAND_MAX;
+/** The hand limit of this game (5 in the classic one). */
+export const limitOf = (g: Game) => g.rules?.hand ?? HAND_MAX;
+
+/** Drew more than the limit: has to put cards back before playing on. */
+export const overDrawn = (g: Game, who: Who) => g.sides[who].hand.length > limitOf(g);
 
 /** Which middle pile this card can go on (the left one if both), or null. */
 export function targetFor(g: Game, card: Card): 0 | 1 | null {
@@ -93,7 +119,7 @@ export function draw(g: Game, who: Who): Game {
 /** Sort your hand from low to high (2 … Ace). Not while you hold too many: they go back in order first. */
 export function sortHand(g: Game, who: Who): Game {
   const s = g.sides[who];
-  if (overDrawn(s)) return g;
+  if (overDrawn(g, who)) return g;
   const hand = [...s.hand].sort((a, b) => a.value - b.value || a.suit.localeCompare(b.suit));
   if (hand.every((c, i) => c === s.hand[i])) return g;
   return { ...g, sides: setSide(g, who, { ...s, hand }) };
@@ -102,7 +128,7 @@ export function sortHand(g: Game, who: Who): Game {
 /** Put the last drawn extra card back on top of your pile. */
 export function putBack(g: Game, who: Who): Game {
   const s = g.sides[who];
-  if (!overDrawn(s)) return g;
+  if (!overDrawn(g, who)) return g;
   return { ...g, sides: setSide(g, who, { pile: [s.hand[s.hand.length - 1], ...s.pile], hand: s.hand.slice(0, -1) }) };
 }
 
@@ -110,7 +136,7 @@ export function putBack(g: Game, who: Who): Game {
 export function play(g: Game, who: Who, index: number, onto?: 0 | 1): Game {
   const s = g.sides[who];
   const card = s.hand[index];
-  if (g.phase !== 'play' || !card || overDrawn(s)) return g;
+  if (g.phase !== 'play' || !card || overDrawn(g, who)) return g;
   const target = onto ?? targetFor(g, card);
   if (target == null || !fits(card, g.middle[target].at(-1))) return g;
   const side = { pile: s.pile, hand: s.hand.filter((_, i) => i !== index) };
@@ -122,9 +148,9 @@ export function play(g: Game, who: Who, index: number, onto?: 0 | 1): Game {
 /** Can this player do nothing useful: nothing fits, and drawing more isn't allowed or possible? */
 export function blocked(g: Game, who: Who) {
   const s = g.sides[who];
-  if (overDrawn(s)) return false;
+  if (overDrawn(g, who)) return false;
   if (s.hand.some((c) => targetFor(g, c) != null)) return false;
-  return s.hand.length >= HAND_MAX || !s.pile.length;
+  return s.hand.length >= limitOf(g) || !s.pile.length;
 }
 
 /** Both players stuck: time to turn over two new middle cards. */

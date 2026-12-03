@@ -11,6 +11,18 @@
  */
 import { randomInt } from '../../lib/random';
 
+/** House rules (Premium may change them, premium.ts); the classic ones by default. */
+export interface House {
+  /** Once you've looked you may shake one more time, blind. */
+  blindShake: boolean;
+  /** The same value as the one before may be announced again. */
+  equalAllowed: boolean;
+  /** What a lost Mäxchen costs: 2 as always, or 1 (never more). */
+  maexchenCost: 1 | 2;
+}
+
+export const CLASSIC_HOUSE: House = { blindShake: true, equalAllowed: false, maexchenCost: 2 };
+
 export type Dice = [number, number];
 
 /** Every value, from lowest to highest. */
@@ -31,7 +43,8 @@ export const beats = (a: Value, b: Value) => rank(a) > rank(b);
 export const isDouble = (v: Value) => v % 11 === 0;
 
 /** The values you may announce after this one (everything above it). */
-export const allowedAfter = (prev: Value | null): Value[] => (prev == null ? [...VALUES] : VALUES.filter((v) => beats(v, prev)));
+export const allowedAfter = (prev: Value | null, house: House = CLASSIC_HOUSE): Value[] =>
+  prev == null ? [...VALUES] : VALUES.filter((v) => beats(v, prev) || (house.equalAllowed && v === prev && v !== MAEXCHEN));
 
 export const rollDice = (rand: () => number = Math.random): Dice => [1 + Math.floor(rand() * 6), 1 + Math.floor(rand() * 6)];
 
@@ -62,9 +75,9 @@ export function newRound(starter: number): Round {
 }
 
 /** Shake the cup (at the start of a turn, or once more blind after looking). */
-export function shake(r: Round, rand: () => number = Math.random): Round {
+export function shake(r: Round, rand: () => number = Math.random, house: House = CLASSIC_HOUSE): Round {
   if (r.phase === 'shake') return { ...r, dice: rollDice(rand), phase: 'look', peeked: false, blind: false };
-  if (r.phase === 'look' && r.peeked && !r.blind) return { ...r, dice: rollDice(rand), blind: true };
+  if (r.phase === 'look' && r.peeked && !r.blind && house.blindShake) return { ...r, dice: rollDice(rand), blind: true };
   return r;
 }
 
@@ -73,8 +86,9 @@ export function peek(r: Round): Round {
 }
 
 /** Announce a value (higher than the last one) and pass the cup on. */
-export function announce(r: Round, value: Value): Round {
-  if (r.phase !== 'look' || (r.claim && !beats(value, r.claim.value))) return r;
+export function announce(r: Round, value: Value, house: House = CLASSIC_HOUSE): Round {
+  const high = (v: Value, last: Value) => beats(v, last) || (house.equalAllowed && v === last && v !== MAEXCHEN);
+  if (r.phase !== 'look' || (r.claim && !high(value, r.claim.value))) return r;
   return { ...r, claim: { by: r.turn, value, blind: r.blind }, phase: 'pass' };
 }
 
@@ -87,11 +101,11 @@ export function believe(r: Round, players: number): Round {
 }
 
 /** The next player lifts the cup. */
-export function reveal(r: Round, players: number): Round {
+export function reveal(r: Round, players: number, house: House = CLASSIC_HOUSE): Round {
   if (r.phase !== 'pass' || !r.claim) return r;
   const lifter = (r.turn + 1) % players;
   const truth = !beats(r.claim.value, valueOf(r.dice));
-  const sips = r.claim.value === MAEXCHEN ? 2 : 1;
+  const sips = r.claim.value === MAEXCHEN ? house.maexchenCost : 1;
   return { ...r, turn: lifter, phase: 'reveal', verdict: { truth, loser: truth ? lifter : r.claim.by, sips } };
 }
 

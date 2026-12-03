@@ -26,7 +26,7 @@ function db() {
 }
 
 export class CloudError extends Error {
-  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'failed') {
+  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'premium' | 'failed') {
     super(kind);
   }
 }
@@ -40,9 +40,29 @@ async function signedIn() {
   return sb;
 }
 
-function fail(error: { code?: string; message?: string }): never {
-  if (navigator.onLine === false || /fetch|network/i.test(error.message ?? '')) throw new CloudError('offline');
+/** This phone's backend user id (signing in if needed); null when the backend is off or unreachable. */
+export async function cloudUserId(): Promise<string | null> {
+  if (!cloudOn) return null;
+  try {
+    const { data } = await (await signedIn()).auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ask the server to re-read this user's purchases from RevenueCat (Edge Function sync-entitlements). */
+export async function syncEntitlements() {
+  const { error } = await (await signedIn()).functions.invoke('sync-entitlements', { method: 'POST' });
+  if (error) throw new CloudError('failed');
+}
+
+/** A server error as one of the kinds the screens explain. */
+export function cloudFail(error: { code?: string; message?: string }): never {
+  if (globalThis.navigator?.onLine === false || /fetch|network/i.test(error.message ?? '')) throw new CloudError('offline');
   if (error.code === '23514' || error.code === '54000') throw new CloudError('too-big');
+  // The server's own Premium check (share_content): the phone's view of Premium doesn't count there.
+  if (error.code === '42501') throw new CloudError('premium');
   throw new CloudError('failed');
 }
 
@@ -68,17 +88,59 @@ export const groupCode = (code: string) => code.match(/.{1,4}/g)?.join('-') ?? c
 export async function shareBoard(name: string, stored: object): Promise<string> {
   const sb = await signedIn();
   const { data, error } = await sb.rpc('share_board', { p_name: name, p_board: stored });
-  if (error) fail(error);
+  if (error) cloudFail(error);
   return String(data);
 }
 
 /** A shared board by its code (as stored; check it with fromStored before playing it). */
 export async function fetchBoard(code: string): Promise<{ name: string; board: unknown }> {
-  const { data, error } = await db().rpc('get_board', { p_code: cleanCode(code) });
-  if (error) fail(error);
+  // Premium only, checked by the server (20261202000000_party_premium.sql): signed in first.
+  const { data, error } = await (await signedIn()).rpc('get_board', { p_code: cleanCode(code) });
+  if (error) cloudFail(error);
   const row = Array.isArray(data) ? data[0] : null;
   if (!row) throw new CloudError('not-found');
   return { name: String(row.name ?? ''), board: row.board };
+}
+
+/* ---------- Shared content (presets; see premium/presets.ts) ---------- */
+
+/** Share a preset (Premium, checked by the server): returns its 6-letter code. */
+export async function shareContent(p: { game: string; kind: string; v: number; name: string; data: object }): Promise<string> {
+  const sb = await signedIn();
+  const { data, error } = await sb.rpc('share_content', { p_game: p.game, p_kind: p.kind, p_version: p.v, p_name: p.name, p_data: p.data });
+  if (error) cloudFail(error);
+  return String(data);
+}
+
+/** A shared row as a preset envelope; its id comes from the code, so loading the same code again updates one copy. */
+export const sharedPreset = (code: string, row: { game: unknown; kind: unknown; version: unknown; name: unknown; data: unknown }) => ({
+  v: Number(row.version),
+  id: `shared-${cleanCode(code)}`,
+  game: String(row.game),
+  kind: String(row.kind),
+  name: String(row.name ?? ''),
+  data: row.data,
+  updatedAt: Date.now(),
+});
+
+/** A shared preset by its code: check it with importPreset before using it. */
+export async function fetchContent(code: string) {
+  const { data, error } = await db().rpc('get_content', { p_code: cleanCode(code) });
+  if (error) cloudFail(error);
+  const row = Array.isArray(data) ? data[0] : null;
+  if (!row) throw new CloudError('not-found');
+  return sharedPreset(code, row);
+}
+
+export async function unshareContent(code: string) {
+  const { error } = await (await signedIn()).rpc('unshare_content', { p_code: cleanCode(code) });
+  if (error) cloudFail(error);
+}
+
+/** Report shared content (offensive, spam…) for a person to look at. */
+export async function reportContent(code: string, reason: string) {
+  const { error } = await (await signedIn()).rpc('report_content', { p_code: cleanCode(code), p_reason: reason.slice(0, 200) });
+  if (error) cloudFail(error);
 }
 
 /* ---------- Backups ---------- */
@@ -111,14 +173,14 @@ export function applyBackup(data: unknown, storage: Storage = localStorage) {
 export async function backUp(): Promise<string> {
   const sb = await signedIn();
   const { data, error } = await sb.rpc('save_backup', { p_data: collectBackup() });
-  if (error) fail(error);
+  if (error) cloudFail(error);
   return String(data);
 }
 
 /** Bring a backup onto this phone, then start the app again with it. */
 export async function restore(code: string) {
   const { data, error } = await db().rpc('load_backup', { p_code: cleanCode(code) });
-  if (error) fail(error);
+  if (error) cloudFail(error);
   if (data == null) throw new CloudError('not-found');
   applyBackup(data);
   restart();
@@ -128,7 +190,7 @@ export async function restore(code: string) {
 export async function deleteMyData() {
   const sb = await signedIn();
   const { error } = await sb.rpc('delete_my_data');
-  if (error) fail(error);
+  if (error) cloudFail(error);
 }
 
 /** Start the app again (in the store app the app reloads its own copy; a plain reload would fetch the website). */

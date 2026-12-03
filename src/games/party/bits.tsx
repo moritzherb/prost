@@ -1,3 +1,4 @@
+import { diceLook } from '../../premium/cosmetics';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Avatar from '../../components/Avatar';
 import { t } from '../../i18n';
@@ -170,7 +171,7 @@ export function BigDie({ value, flip }: { value: number | null; flip: number }) 
       if (!ctx) return;
       const k = spinLeft(t);
       ctx.setTransform(res / DIE_BOX, 0, 0, res / DIE_BOX, 0, 0);
-      drawDie(ctx, DIE_BOX, rx + ax * k, ry + ay * k, az * k);
+      drawDie(ctx, DIE_BOX, rx + ax * k, ry + ay * k, az * k, diceLook());
     };
     const start = performance.now();
     let frame = 0;

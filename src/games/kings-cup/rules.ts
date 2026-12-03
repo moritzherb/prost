@@ -34,6 +34,13 @@ export const LAST_KING_RULE: CardRule = {
   text: tx('That was the 4th King. Down the whole cup!'),
 };
 
+/** The last King of a deck with fewer than 4 (a Premium deck). */
+export const LAST_OF_FEWER_KINGS: CardRule = {
+  icon: 'trophy',
+  title: tx('Drink the King’s Cup!'),
+  text: tx('That was the last King. Down the whole cup!'),
+};
+
 export const KING = 13;
 
 export function isKing(card: Card) {

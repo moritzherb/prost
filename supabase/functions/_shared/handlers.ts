@@ -1,0 +1,125 @@
+/*
+ * The two Edge Functions' request handling, apart from Deno.serve and the real clients so it can be
+ * tested (supabase/functions/_shared/handlers.test.ts, in the app's vitest). index.ts in each
+ * function passes the real environment and clients.
+ */
+import { authorized, syncUser, userIdsOf, type Db } from './revenuecat.ts';
+
+/** A webhook body larger than this is refused (RevenueCat events are a few KB). */
+export const MAX_BODY_BYTES = 64 * 1024;
+/** At most this many users are synced for one event (each costs a RevenueCat API call). */
+export const MAX_USERS_PER_EVENT = 10;
+/** Told to a rate-limited caller (the window in claim_entitlement_sync, migration 20261203000000). */
+export const RETRY_AFTER_S = 600;
+
+type Sync = typeof syncUser;
+
+export interface WebhookDeps {
+  /** REVENUECAT_WEBHOOK_AUTH: the exact Authorization value set up in RevenueCat. */
+  webhookAuth: string;
+  /** REVENUECAT_SECRET_API_KEY. */
+  revenueCatKey: string;
+  db: () => Db;
+  sync?: Sync;
+}
+
+/** Read a body up to `max` bytes; null when it is larger. */
+async function boundedText(req: Request, max: number): Promise<string | null> {
+  const declared = Number(req.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > max) return null;
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/**
+ * RevenueCat's webhook: only with the shared Authorization value; the event only says whom to
+ * re-read, what they own always comes from RevenueCat's REST API. Any failed sync answers 500, so
+ * RevenueCat sends the event again.
+ */
+export async function handleWebhook(req: Request, deps: WebhookDeps): Promise<Response> {
+  if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
+  if (!authorized(req.headers.get('Authorization'), deps.webhookAuth)) return new Response('unauthorized', { status: 401 });
+  if (!deps.revenueCatKey) return new Response('not configured', { status: 500 });
+  const text = await boundedText(req, MAX_BODY_BYTES);
+  if (text == null) return new Response('too large', { status: 413 });
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return new Response('bad request', { status: 400 });
+  }
+  const users = userIdsOf(body).slice(0, MAX_USERS_PER_EVENT);
+  if (!users.length) return new Response('nothing to sync');
+  const db = deps.db();
+  const sync = deps.sync ?? syncUser;
+  // Every user gets their sync even if one fails; then the whole event is retried.
+  const results = await Promise.allSettled(users.map((user) => sync(db, user, deps.revenueCatKey)));
+  return results.every((r) => r.status === 'fulfilled') ? new Response('ok') : new Response('sync failed', { status: 500 });
+}
+
+export interface SyncDb extends Db {
+  auth: { getUser(jwt: string): PromiseLike<{ data: { user: { id: string } | null } | null; error: unknown }> };
+}
+
+export interface SyncDeps {
+  revenueCatKey: string;
+  db: () => SyncDb;
+  sync?: Sync;
+}
+
+// The app calls from its own origin (the website, or the store app's page under it).
+export const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const reply = (body: string | null, status = 200, extra: Record<string, string> = {}) => new Response(body, { status, headers: { ...CORS, ...extra } });
+
+/** A bearer token shaped like a JWT (three base64url parts), else null. */
+export const bearer = (header: string | null) => /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(header ?? '')?.[1] ?? null;
+
+/**
+ * "Re-read my purchases": only for the signed-in caller, whose id comes from the verified token
+ * (never from the request, which is not read at all). Each user may ask a few times per window
+ * (claim_entitlement_sync, counted in the database, so no other phone, retry or changed request
+ * gets around it); a limiter that can't be asked refuses (503) rather than letting calls through.
+ */
+export async function handleSync(req: Request, deps: SyncDeps): Promise<Response> {
+  if (req.method === 'OPTIONS') return reply(null, 204);
+  if (req.method !== 'POST') return reply('method not allowed', 405);
+  const jwt = bearer(req.headers.get('Authorization'));
+  if (!jwt) return reply('unauthorized', 401);
+  if (!deps.revenueCatKey) return reply('not configured', 500);
+  const db = deps.db();
+  const { data, error } = await db.auth.getUser(jwt);
+  const user = data?.user?.id;
+  if (error || !user) return reply('unauthorized', 401);
+  const claim = await db.rpc('claim_entitlement_sync', { p_user: user });
+  if (claim.error) return reply('try again later', 503, { 'Retry-After': '60' });
+  if (claim.data !== true) return reply('too many requests', 429, { 'Retry-After': String(RETRY_AFTER_S) });
+  try {
+    await (deps.sync ?? syncUser)(db, user, deps.revenueCatKey);
+    return reply('ok');
+  } catch {
+    return reply('sync failed', 500);
+  }
+}

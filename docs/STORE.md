@@ -197,6 +197,7 @@ In App Store Connect:
   werden *zum Tracking* genutzt, sofern der Nutzer zustimmt. Prüfe das mit
   [Googles Anleitung](https://developers.google.com/admob/ios/privacy/data-disclosure). Die App selbst sammelt nichts
   weiter. Supabase speichert Backup-Inhalte nur, wenn der Nutzer das will.
+- **Premium / Käufe (RevenueCat):** zusätzlich „Käufe → Kaufverlauf“ und „Kennungen → Nutzer-ID“ (App-Funktionalität, kein Tracking) angeben. Vorbereitung und offene Punkte: `docs/PREMIUM_STORE_PRIVACY.md`.
 - **Hinweise für die Prüfung** (App Review Information → Notes), z. B.:
   > prost! is a party game collection for adults (18+, age check on first start). Every sip can be water or a soft
   > drink – the app says so in Settings → "Play nice". No tobacco content in the app. Ads only appear between games,
@@ -219,6 +220,7 @@ In der Play Console:
   und zu Werbezwecken mit Google geteilt. Die Übertragung ist verschlüsselt, und Nutzer können Löschung beantragen
   (Einstellungen → „Meine Daten auf dem Server löschen“). Siehe
   [Googles Angaben zum SDK](https://developers.google.com/admob/android/privacy/play-data-disclosure).
+- **Premium / Käufe (RevenueCat):** zusätzlich „Finanzinformationen → Kaufverlauf“ und „Nutzer-IDs“ (App-Funktionalität, nicht geteilt) angeben. Vorbereitung: `docs/PREMIUM_STORE_PRIVACY.md`.
 - **Geschlossener Test** mit 12+ Testern über 14 Tage (siehe oben), danach Produktion beantragen.
 
 ## 10. Richtlinien-Check

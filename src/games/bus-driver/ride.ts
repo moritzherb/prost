@@ -1,6 +1,7 @@
 import { newDeck, type Card } from '../../lib/cards';
 import { shuffle } from '../../lib/random';
 import { judge, type Guess, type Result } from './logic';
+import { MAX_RIDE_SIPS, type OnWrong } from './premium';
 
 /**
  * Part 3: the bus ride. The driver answers the part 1 questions in a row on fresh cards.
@@ -38,17 +39,22 @@ export function answerRide(
   guess: Guess,
   questionCount: number,
   freshDeck: () => Card[] = () => shuffle(newDeck()),
+  /** A miss: back to the first question (the classic rule), or the same question again (a custom ride). */
+  onWrong: OnWrong = 'start',
 ): RideStep {
   const reshuffled = s.deck.length === 0;
   // A new deck skips the cards lying in the current run.
   const deck = reshuffled ? freshDeck().filter((c) => !s.streak.some((x) => x.value === c.value && x.suit === c.suit)) : s.deck;
   const [card, ...rest] = deck;
-  const result = judge(s.streak.length, s.streak, guess, card);
+  const judged = judge(s.streak.length, s.streak, guess, card);
+  // Never more than today's longest ride costs (a long ride is longer, not a bigger drink).
+  const capped = Math.min(MAX_RIDE_SIPS, s.streak.length + 1);
+  const result = { ...judged, sips: judged.outcome === 'same' ? capped * 2 : capped };
   const shown = [...s.streak, card];
   const base = { ...s, deck: rest, drawn: s.drawn + 1 };
 
   if (result.outcome !== 'correct') {
-    return { state: { ...base, streak: [], attempt: s.attempt + 1, drunk: s.drunk + result.sips }, card, result, shown, reshuffled };
+    return { state: { ...base, streak: onWrong === 'stay' ? s.streak : [], attempt: s.attempt + 1, drunk: s.drunk + result.sips }, card, result, shown, reshuffled };
   }
   return { state: { ...base, streak: shown, done: shown.length >= questionCount }, card, result, shown, reshuffled };
 }

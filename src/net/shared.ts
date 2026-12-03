@@ -3,6 +3,7 @@ import { load, save } from '../lib/storage';
 import { useRoom } from './RoomProvider';
 import { savedFor } from './saved';
 import { useFreshMoves, useMoveNumbers, useQueuedSend, useResync } from './sync';
+import { RULES_CAP } from './protocol';
 
 /*
  * One state shared by every phone in the room, for turn-based games whose whole state is a plain
@@ -25,10 +26,22 @@ type Msg<S> =
 export type SetShared<S> = (next: S | ((prev: S) => S)) => void;
 
 /**
+ * May the host take this state from a guest? With `rulesOf` (a game with Premium rules), a guest
+ * may never change or drop the rules, and while a game has custom rules only a phone that can play
+ * them may move (an older app would run the classic logic on it). Without `rulesOf`, always.
+ */
+export function acceptsGuest<S>(cur: S, next: S, caps: string[] | undefined, rulesOf?: (s: S) => unknown, cap: string = RULES_CAP) {
+  if (!rulesOf) return true;
+  const rules = rulesOf(cur);
+  if (JSON.stringify(rulesOf(next) ?? null) !== JSON.stringify(rules ?? null)) return false;
+  return rules == null || !!caps?.includes(cap);
+}
+
+/**
  * `key` tells this game's messages apart (and names its saved copy on the host, so a reloaded host
  * phone carries on where it was).
  */
-export function useShared<S>(key: string, initial: S) {
+export function useShared<S>(key: string, initial: S, rulesOf?: (s: S) => unknown, cap?: string) {
   const room = useRoom();
   const isHost = room.role === 'host';
   const myId = room.myId ?? '';
@@ -78,13 +91,15 @@ export function useShared<S>(key: string, initial: S) {
       if (data.type !== 'set' || !fresh(fromId, data.n)) return;
       acks.current.set(fromId, data.n);
       const cur = boxRef.current;
+      // A state the host can't take (rules changed, or an older app in a custom game): its real one back.
+      if (!acceptsGuest(cur.s, data.s, members.find((m) => m.id === fromId)?.caps, rulesOf, cap)) return sendTo(fromId, stateFor(fromId));
       if (data.base === cur.v) setBox({ s: data.s, v: cur.v + 1 });
       // Made from an old state: this phone gets the real one back.
       else sendTo(fromId, stateFor(fromId));
     });
     // isMsg only depends on key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHost, onGame, sendTo, stateFor, fresh, setBox]);
+  }, [isHost, onGame, sendTo, stateFor, fresh, setBox, members]);
 
   /* ---------- Guest ---------- */
   const nextMove = useMoveNumbers();

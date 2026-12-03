@@ -57,7 +57,7 @@ describe('Speed', () => {
     const pileBefore = g.sides[0].pile;
     g = draw(draw(g, 0), 0);
     expect(g.sides[0].hand).toHaveLength(7);
-    expect(overDrawn(g.sides[0])).toBe(true);
+    expect(overDrawn(g, 0)).toBe(true);
     // Locked: no card can be played.
     const first = g.sides[0].hand[0];
     g = { ...g, middle: [[c(first.value === 14 ? 13 : first.value + 1)], g.middle[1]] };
@@ -110,7 +110,7 @@ describe('Speed', () => {
     expect(allCards(sorted)).toHaveLength(52);
     expect(sortHand(sorted, 0)).toBe(sorted);
     const over = draw(mixed, 0);
-    expect(overDrawn(over.sides[0])).toBe(true);
+    expect(overDrawn(over, 0)).toBe(true);
     expect(sortHand(over, 0)).toBe(over);
   });
 });

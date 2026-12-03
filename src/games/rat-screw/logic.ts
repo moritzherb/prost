@@ -22,8 +22,23 @@ export const TRIES: Record<number, number> = { 11: 1, 12: 2, 13: 3, 14: 4 };
 export const isFace = (c: Card) => c.value >= 11;
 export const isJoker = (c: Card) => c.suit === 'joker';
 
-/** Why a pile may be slapped. */
-export type SlapRule = 'joker' | 'double' | 'sandwich' | 'tens' | 'run' | 'marriage';
+/** Why a pile may be slapped ('custom': one of the group's own combinations). */
+export type SlapRule = 'joker' | 'double' | 'sandwich' | 'tens' | 'run' | 'marriage' | 'custom';
+export const SLAPS = ['joker', 'double', 'sandwich', 'tens', 'run', 'marriage'] as const;
+export type ClassicSlap = (typeof SLAPS)[number];
+
+/** A combination of the group's own: a value that slaps on top, or two values on top of each other. */
+export type Combo = { kind: 'value'; v: number } | { kind: 'pair'; a: number; b: number };
+
+/** How a game is played (Premium may change it, premium.ts). */
+export interface ErsRules {
+  slaps: Record<ClassicSlap, boolean>;
+  custom: Combo[];
+  /** Chaos: a 7 turns the direction round. Survival: a wrong slap costs a life (3), not cards. */
+  mode: 'classic' | 'chaos' | 'survival';
+}
+export const CLASSIC_ERS: ErsRules = { slaps: { joker: true, double: true, sandwich: true, tens: true, run: true, marriage: true }, custom: [], mode: 'classic' };
+export const SURVIVAL_LIVES = 3;
 
 export type Entry =
   | { k: 'slap'; by: number; rule: SlapRule; n: number }
@@ -50,13 +65,21 @@ export interface Game {
   /** What happened last (for the line under the pile). */
   last: Entry | null;
   winner: number | null;
+  /** The rules played (absent: the classic ones). */
+  rules?: ErsRules;
+  /** Chaos: -1 once a 7 has turned the direction round. */
+  dir?: 1 | -1;
+  /** Survival: lives left, by seat. */
+  lives?: number[];
 }
 
 /** All cards dealt out one at a time, starting left of the dealer (seat 0); seat 1 plays first. */
-export function newGame(players: number, jokers: boolean, deck: Card[] = shuffle<Card>([...newDeck(), ...(jokers ? [JOKER, JOKER] : [])])): Game {
+export function newGame(players: number, jokers: boolean, deck: Card[] = shuffle<Card>([...newDeck(), ...(jokers ? [JOKER, JOKER] : [])]), rules?: ErsRules): Game {
   const piles: Card[][] = Array.from({ length: players }, () => []);
   deck.forEach((c, i) => piles[(i + 1) % players].push(c));
-  return { piles, middle: [], turn: 1 % players, tries: 0, challenger: null, claim: null, out: Array(players).fill(false), jokers, last: null, winner: null };
+  const g: Game = { piles, middle: [], turn: 1 % players, tries: 0, challenger: null, claim: null, out: Array(players).fill(false), jokers, last: null, winner: null };
+  if (!rules) return g;
+  return { ...g, rules, ...(rules.mode === 'survival' ? { lives: Array<number>(players).fill(SURVIVAL_LIVES) } : {}) };
 }
 
 const JOKER: Card = { value: 0, suit: 'joker' };
@@ -64,8 +87,9 @@ const JOKER: Card = { value: 0, suit: 'joker' };
 /** The next seat after `from` that still has cards (or `from` itself if nobody else has any). */
 export function nextWithCards(g: Game, from: number): number {
   const n = g.piles.length;
+  const dir = g.dir ?? 1;
   for (let k = 1; k <= n; k++) {
-    const s = (from + k) % n;
+    const s = (((from + dir * k) % n) + n) % n;
     if (g.piles[s].length) return s;
   }
   return from;
@@ -75,17 +99,31 @@ export function nextWithCards(g: Game, from: number): number {
 const tenValue = (c: Card) => (isJoker(c) ? null : c.value === 14 ? 1 : c.value <= 10 ? c.value : null);
 
 /** Whether the middle may be slapped now, and why (null: it may not). */
-export function slapRule(middle: Card[]): SlapRule | null {
+export function slapRule(middle: Card[], rules: ErsRules = CLASSIC_ERS): SlapRule | null {
+  const classic = classicSlap(middle, rules.slaps);
+  if (classic) return classic;
+  const n = middle.length;
+  const top = middle[n - 1];
+  const below = middle[n - 2];
+  for (const c of rules.custom) {
+    if (!top || isJoker(top)) break;
+    if (c.kind === 'value' && top.value === c.v) return 'custom';
+    if (c.kind === 'pair' && below && !isJoker(below) && ((top.value === c.a && below.value === c.b) || (top.value === c.b && below.value === c.a))) return 'custom';
+  }
+  return null;
+}
+
+function classicSlap(middle: Card[], on: Record<ClassicSlap, boolean>): ClassicSlap | null {
   const n = middle.length;
   if (!n) return null;
   const top = middle[n - 1];
   const below = middle[n - 2];
   const third = middle[n - 3];
-  if (isJoker(top)) return 'joker';
-  if (below && !isJoker(below) && below.value === top.value) return 'double';
-  if (third && !isJoker(third) && third.value === top.value) return 'sandwich';
+  if (on.joker && isJoker(top)) return 'joker';
+  if (on.double && below && !isJoker(below) && below.value === top.value) return 'double';
+  if (on.sandwich && third && !isJoker(third) && third.value === top.value) return 'sandwich';
   const a = tenValue(top);
-  if (a != null && below) {
+  if (on.tens && a != null && below) {
     const b = tenValue(below);
     if (b != null && a + b === 10) return 'tens';
     // With a letter card (J, Q, K) between them.
@@ -94,7 +132,7 @@ export function slapRule(middle: Card[]): SlapRule | null {
       if (c != null && a + c === 10) return 'tens';
     }
   }
-  if (n >= 4) {
+  if (on.run && n >= 4) {
     const run = middle.slice(-4);
     if (run.every((c) => !isJoker(c))) {
       // 2…A round in a circle: Q, K, A, 2 counts.
@@ -103,7 +141,7 @@ export function slapRule(middle: Card[]): SlapRule | null {
       if (steps.every((s) => s === 1) || steps.every((s) => s === 12)) return 'run';
     }
   }
-  if (below && ((top.value === 12 && below.value === 13) || (top.value === 13 && below.value === 12)) && !isJoker(below)) return 'marriage';
+  if (on.marriage && below && ((top.value === 12 && below.value === 13) || (top.value === 13 && below.value === 12)) && !isJoker(below)) return 'marriage';
   return null;
 }
 
@@ -116,11 +154,13 @@ function settle(g: Game): Game {
 
 /** The player on turn plays the top card of their pile. */
 export function play(g: Game, seat: number): Game {
-  if (g.winner != null || g.claim != null || seat !== g.turn || !g.piles[seat].length) return g;
+  if (g.winner != null || g.claim != null || (g.lives && g.out[seat]) || seat !== g.turn || !g.piles[seat].length) return g;
   const [card, ...rest] = g.piles[seat];
   const piles = g.piles.map((p, i) => (i === seat ? rest : p));
   const middle = [...g.middle, card];
-  const base = { ...g, piles, middle, last: null };
+  // Chaos: a 7 turns the direction round.
+  const turned = g.rules?.mode === 'chaos' && card.value === 7 ? { dir: ((g.dir ?? 1) === 1 ? -1 : 1) as 1 | -1 } : {};
+  const base = { ...g, ...turned, piles, middle, last: null };
   if (isFace(card)) {
     // A new challenge: the next player answers it.
     const next = nextWithCards(base, seat);
@@ -138,7 +178,7 @@ export function play(g: Game, seat: number): Game {
 
 /** The one the challenge was won for takes the pile (under their own) and leads. */
 export function take(g: Game, seat: number): Game {
-  if (g.claim !== seat) return g;
+  if (g.claim !== seat || (g.lives && g.out[seat])) return g;
   return settle(collect(g, seat, { k: 'won', by: seat, n: g.middle.length }));
 }
 
@@ -151,8 +191,9 @@ function collect(g: Game, seat: number, last: Entry): Game {
  *  their own pile (or, with none left to pay with, they're out). */
 export function slap(g: Game, seat: number): Game {
   if (g.winner != null || g.out[seat]) return g;
-  const rule = slapRule(g.middle);
+  const rule = slapRule(g.middle, g.rules);
   if (rule) return settle(collect(g, seat, { k: 'slap', by: seat, rule, n: g.middle.length }));
+  if (g.lives) return survivalMiss(g, seat);
   const pile = g.piles[seat];
   if (!pile.length) {
     const out = g.out.map((o, i) => (i === seat ? true : o));
@@ -172,6 +213,31 @@ export function slap(g: Game, seat: number): Game {
   const next = { ...g, piles, last: { k: 'wrong', by: seat, gave } as Entry };
   // Their last card was on turn: the turn moves on.
   if (seat === g.turn && !rest.length && g.claim == null) return { ...next, turn: nextWithCards(next, seat) };
+  return next;
+}
+
+/** Survival: a wrong slap costs a life; the last one gone, out, and your cards go under the middle. */
+function survivalMiss(g: Game, seat: number): Game {
+  const lives = g.lives!.map((n, i) => (i === seat ? Math.max(0, n - 1) : n));
+  if (lives[seat] > 0) return { ...g, lives, last: { k: 'wrong', by: seat, gave: 0 } };
+  const out = g.out.map((o, i) => (i === seat ? true : o));
+  let next: Game = { ...g, lives, out, middle: [...g.piles[seat], ...g.middle], piles: g.piles.map((p, i) => (i === seat ? [] : p)), last: { k: 'out', by: seat } };
+  // The last one still in wins, and takes every card: nobody is left stuck.
+  const inGame = out.flatMap((o, i) => (o ? [] : [i]));
+  if (inGame.length <= 1) {
+    const w = inGame[0] ?? seat;
+    const all = [...next.piles.flat(), ...next.middle];
+    return { ...next, piles: next.piles.map((_, i) => (i === w ? all : [])), middle: [], tries: 0, challenger: null, claim: null, turn: w, winner: w };
+  }
+  // Out is out: their challenge is off, their claim goes to nobody (the pile stays for the next slap or face card).
+  if (next.challenger === seat || next.claim === seat) next = { ...next, challenger: null, claim: null, tries: 0 };
+  // Nobody still in holds a card: the pile goes to the challenger (or the next one in), so the game goes on.
+  if (inGame.every((i) => !next.piles[i].length) && next.claim == null) {
+    const to = next.challenger != null && !out[next.challenger] ? next.challenger : inGame[0];
+    return { ...next, claim: to, tries: 0, turn: to };
+  }
+  // The turn is with someone who can play.
+  if (next.claim == null && (out[next.turn] || !next.piles[next.turn].length)) next = { ...next, turn: nextWithCards(next, next.turn) };
   return next;
 }
 

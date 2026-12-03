@@ -42,7 +42,7 @@ export function layout(count: number, cols: number): Spot[] {
   return out;
 }
 
-export type ThemeId = 'classic';
+export type ThemeId = 'classic' | 'beach' | 'alpine';
 
 export interface Theme {
   /** The board's colour near the start and far away at the finish. */
@@ -53,6 +53,9 @@ export interface Theme {
 
 export const THEMES: Record<ThemeId, Theme> = {
   classic: { near: '#f1ebdf', far: '#d9cdf2', water: '#5aa7e6' },
+  // The Premium board packs' own worlds.
+  beach: { near: '#f6e3b4', far: '#9fdcd8', water: '#2fb6c8' },
+  alpine: { near: '#eef3f8', far: '#b9c9e6', water: '#7fb2e5' },
 };
 
 /**
@@ -77,6 +80,8 @@ export interface Board {
   custom?: boolean;
   /** Its picture in the list of boards (else its theme's). */
   icon?: GlyphName;
+  /** A board from a Premium board pack. */
+  premium?: boolean;
 }
 
 /** What a jump needs to know about a board. */
@@ -187,7 +192,41 @@ function houseParty(): Board {
   return { id: 'house-party', name: tx('House party'), icon: 'music', theme: 'classic', cols: 7, rows: spots[spots.length - 1].y + 2, fields, spots, water: [], tunnels: [] };
 }
 
+/** The Beach bar pack: a sunny board by the water, the group and word games. */
+function beachBar(): Board {
+  const fields = [
+    F('start'), F('cheers', 2), F('hydrate'), F('rps'), F('give', 2), F('dare'),
+    F('never'), F('roll-again'), F('twins'), F('safe'), F('category'), F('lie'),
+    F('mate'), F('give', 3), F('reflex', 0), F('rhyme'), F('shop'), F('chance'),
+    F('double'), F('eyes', 0), F('glasses'), F('roll-back'), F('reverse'), F('couples', 0),
+    F('stare'), F('mystery'), F('hydrate'), F('duel'), F('hands'), F('choose'),
+    F('reflex', 1), F('safe'), F('cheers', 3), F('goal'),
+  ];
+  const spots = layout(fields.length, 5).map((s) => ({ x: s.x + 1, y: s.y }));
+  const water: Cell[] = [];
+  for (let y = 2; y <= 3; y++) for (const x of [0, 6]) water.push({ x, y });
+  return { id: 'beach-bar', name: tx('Beach bar'), icon: 'water', theme: 'beach', premium: true, cols: 7, rows: spots[spots.length - 1].y + 2, fields, spots, water, tunnels: [] };
+}
+
+/** The Ski hut pack: a long way up with the quick games and the seat swaps. */
+function skiHut(): Board {
+  const fields = [
+    F('start'), F('rule'), F('give', 2), F('seats'), F('three-six-nine'), F('safe'),
+    F('leader'), F('silence'), F('roll-again'), F('age', 0), F('ace'), F('hydrate'),
+    F('swap-drink'), F('clock', 0), F('choose'), F('snail'), F('prison'), F('double'),
+    F('girls'), F('boys'), F('rps'), F('waterfall'), F('roll-back'), F('chance'),
+    F('mate'), F('age', 1), F('clock', 1), F('give', 3), F('hands'), F('mystery'),
+    F('safe'), F('reverse'), F('duel'), F('cheers', 2), F('goal'),
+  ];
+  const spots = layout(fields.length, 5).map((s) => ({ x: s.x + 1, y: s.y }));
+  return { id: 'ski-hut', name: tx('Ski hut'), icon: 'star', theme: 'alpine', premium: true, cols: 7, rows: spots[spots.length - 1].y + 2, fields, spots, water: [], tunnels: [] };
+}
+
+/** The boards everyone has (keep this list short: one or two, master spec 6.18). */
 export const BOARDS: Board[] = [classic(), houseParty()];
+export const FREE_BOARD_IDS = BOARDS.map((b) => b.id);
+/** The Premium board packs. */
+export const PREMIUM_BOARDS: Board[] = [beachBar(), skiHut()];
 
 /** Room for a board of your own. */
 export const MAX_COLS = 7;
@@ -287,7 +326,64 @@ export function deleteBoard(id: string) {
   save(KEY, customBoards().filter((b) => b.id !== id).map(toStored));
 }
 
-export const allBoards = () => [...BOARDS, ...customBoards()];
+export const allBoards = () => [...BOARDS, ...PREMIUM_BOARDS, ...customBoards()];
+
+/*
+ * Boards of your own are Premium. What was saved before that (in an app without Premium) stays
+ * free for good: the first time this app version opens Party, it notes the boards and drafts
+ * there are. A legacy board is free to play; a legacy draft is free to open, finish (into a free
+ * board) and play. Deleting is always free. Nothing is ever deleted by this; a board made with
+ * Premium waits, locked, if Premium ends.
+ *
+ * This is a compatibility aid on the phone, not a security boundary: someone editing their own
+ * storage can free their own boards on their own phone, nothing more. It never unlocks another
+ * Premium feature, and the server never trusts it (sharing and loading are checked there).
+ */
+const LEGACY = 'party-legacy';
+
+interface Legacy {
+  v: 2;
+  boards: string[];
+  drafts: string[];
+}
+
+const strings = (list: unknown) => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []);
+
+/** The notes as stored; a list (v1: boards only) or anything damaged counts for what it clearly says, else nothing. */
+function readLegacy(): Legacy {
+  const raw = load<unknown>(LEGACY, null);
+  if (Array.isArray(raw)) return { v: 2, boards: strings(raw), drafts: [] };
+  const r = raw as Partial<Legacy> | null;
+  return { v: 2, boards: strings(r?.boards), drafts: strings(r?.drafts) };
+}
+
+/** Once: note the boards and drafts already saved as legacy (later starts change nothing). */
+export function markLegacy() {
+  // Only when nothing is stored at all: a damaged note (even one that isn't JSON) counts as none, never as "mark everything".
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(`prost:${LEGACY}`);
+  } catch {
+    return;
+  }
+  if (stored == null) save(LEGACY, { v: 2, boards: customBoards().map((b) => b.id), drafts: drafts().map((d) => d.id) } satisfies Legacy);
+}
+
+/** A board anyone may play: the game's own, or one saved (or finished from a draft saved) before boards of your own were Premium. */
+export const freeToPlay = (b: Board) => !b.custom || readLegacy().boards.includes(b.id);
+
+/** A draft anyone may open and finish: one saved before boards of your own were Premium. */
+export const mayOpenDraft = (id: string) => readLegacy().drafts.includes(id);
+
+/**
+ * A draft was finished into a board: a legacy draft's board is legacy too, and the draft's own
+ * grandfathering is used up (it can't be finished again into more free boards).
+ */
+export function finishDraft(draftId: string, boardId: string) {
+  const legacy = readLegacy();
+  if (!legacy.drafts.includes(draftId)) return;
+  save(LEGACY, { v: 2, boards: [...new Set([...legacy.boards, boardId])], drafts: legacy.drafts.filter((id) => id !== draftId) } satisfies Legacy);
+}
 
 /**
  * A board not finished yet, kept to go on with later: the map as drawn, fields maybe still empty

@@ -8,7 +8,16 @@ import { shuffle } from '../../lib/random';
 import { useCrewButton, usePlaying, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
-import { byId, DECK, GLASS_ID, STANDING_RULES, type TaskCard } from './cards';
+import { GLASS_ID, STANDING_RULES, type TaskCard } from './cards';
+import { load, save } from '../../lib/storage';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import Collection from '../../premium/Collection';
+import { Locked } from '../../premium/PremiumLock';
+import PresetShelf from '../../premium/PresetShelf';
+import { listPresets } from '../../premium/presets';
+import { useEntitlements } from '../../premium/store';
+import DeckEditor, { ORIGINAL, typed } from './DeckEditor';
+import { allowedDeck, cardsFor, cleanDeckConfig, deckOf, type DeckConfig } from './premium';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
@@ -23,13 +32,24 @@ interface State {
   glass: number;
   /** Who holds a role, by player id. */
   roles: { questions: string | null; thumb: string | null };
-  /** Who drew the 4th clap glass. */
+  /** Who drew the last clap glass. */
   loser: string | null;
   over: boolean;
+  /** Fixed when the game starts: a custom deck (Premium) or null (the original 60), and its clap glasses. */
+  cfg: DeckConfig | null;
+  glassTotal: number;
 }
 
-const fresh = (): State => ({
-  cards: shuffle(DECK),
+type Card = TaskCard & { custom?: boolean };
+/** A friend's text that the store app can't show is replaced on loading (so the editor never shows it either). */
+const safeDeck = (d: DeckConfig | null) => d && { ...d, custom: d.custom.map((c) => ({ ...c, title: typed(c.title), text: typed(c.text) })) };
+const DECK_SPEC = { game: 'klatschen', kind: 'deck', data: (raw: unknown) => safeDeck(cleanDeckConfig(raw)) };
+const PICK_KEY = 'klatschen-deck';
+
+const fresh = (cfg: DeckConfig | null): State => ({
+  cards: shuffle(deckOf(cfg)),
+  cfg,
+  glassTotal: cfg ? cfg.counts[GLASS_ID] : 4,
   drawn: 0,
   turn: 0,
   current: null,
@@ -43,6 +63,24 @@ export default function Klatschen({ players, exit }: GameProps) {
   const known = useApp().knows('klatschen');
   const [s, setS] = useState<State | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const owned = useEntitlements();
+  const may = (id: FeatureId) => unlocked(id, owned);
+  // The deck picked for the next game: a saved preset, or null for the original deck.
+  const [pick, setPick] = useState<{ id: string; deck: DeckConfig } | null>(() => {
+    const raw = load<{ id?: unknown; deck?: unknown } | null>(PICK_KEY, null);
+    const deck = cleanDeckConfig(raw?.deck);
+    return deck && typeof raw?.id === 'string' ? { id: raw.id, deck } : null;
+  });
+  const choose = (p: { id: string; deck: DeckConfig } | null) => {
+    setPick(p);
+    save(PICK_KEY, p);
+  };
+  const [editing, setEditing] = useState<{ id: string | null; name: string; deck: DeckConfig } | null>(null);
+  const [looks, setLooks] = useState(false);
+  // The pick plays only while it is still saved and Premium; otherwise the original deck (shown picked).
+  const live = pick && may('klatschen.deck') && listPresets('klatschen', 'deck').some((p) => p.id === pick.id) ? pick : null;
+  // Checked against Premium each time a game starts (Let's go and Play again).
+  const start = () => setS(fresh(live ? allowedDeck(live.deck, may) : null));
   usePlaying(!!s);
   useCrewButton(s ? null : 'crew');
 
@@ -65,8 +103,47 @@ export default function Klatschen({ players, exit }: GameProps) {
           ))}
         </div>
         {!known && <p className="fine-print">{t('Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps the glass in the middle, and the game is over.')}</p>}
+
+        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
+          {t('Table')}
+        </button>
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['table']} title={t('Table')} />
+
+        <section className="section">
+          <h3 className="section-title">{t('Deck')}</h3>
+          <div className="preset-list" role="radiogroup" aria-label={t('Deck')}>
+            <div className={`preset-row${!live ? ' on' : ''}`}>
+              <button type="button" role="radio" aria-checked={!live} className="preset-pick" onClick={() => choose(null)}>
+                {t('The original 60 cards')}
+              </button>
+            </div>
+          </div>
+          {may('klatschen.deck') ? (
+            <PresetShelf
+              feature="klatschen.deck"
+              spec={DECK_SPEC}
+              picked={live?.id}
+              title={t('Your own decks')}
+              onPick={(p) => choose({ id: p.id, deck: p.data })}
+              onEdit={(p) => setEditing(p ? { id: p.id, name: typed(p.name), deck: p.data } : { id: null, name: t('Our deck'), deck: live?.deck ?? ORIGINAL })}
+            />
+          ) : (
+            <Locked feature="klatschen.deck" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Cards on and off, how many of each, cards of your own')}</span>
+            </Locked>
+          )}
+        </section>
+        {editing && (
+          <DeckEditor
+            initial={editing}
+            onDone={(saved) => {
+              setEditing(null);
+              if (saved) choose(saved);
+            }}
+          />
+        )}
         <div className="sticky-action">
-          <BigButton size="xl" onClick={() => setS(fresh())}>
+          <BigButton size="xl" onClick={start}>
             {t('Let’s go')}
           </BigButton>
         </div>
@@ -90,7 +167,7 @@ export default function Klatschen({ players, exit }: GameProps) {
           <p className="lead">{t('All the way down. Cheers')}</p>
         </div>
         <div className="sticky-action stack">
-          <BigButton onClick={() => setS(fresh())}>{t('Play again')}</BigButton>
+          <BigButton onClick={start}>{t('Play again')}</BigButton>
           <BigButton variant="glass" onClick={exit}>
             {t('Back to games')}
           </BigButton>
@@ -125,11 +202,15 @@ function Table({
   const player = players[s.turn % players.length];
   useTurnBubble(player);
   const left = s.cards.length - s.drawn;
+  const all = cardsFor(s.cfg);
+  const byId = (id: string): Card => all.find((c) => c.id === id)!;
+  // The glass fills up in steps of a quarter with 4 clap glasses, in bigger steps with fewer.
+  const fill = (n: number) => (n * 4) / s.glassTotal;
   const [slapping, setSlapping] = useState(false);
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const card = s.current ? byId(s.current) : null;
-  const lastGlass = card?.id === GLASS_ID && s.glass === 4;
+  const lastGlass = card?.id === GLASS_ID && s.glass === s.glassTotal;
 
   /** Slap the stack: a hand comes down and the top card flies off. */
   const slap = () => {
@@ -148,9 +229,9 @@ function Table({
         current: id,
         glass,
         roles: c.role ? { ...s.roles, [c.role]: player.id } : s.roles,
-        loser: glass === 4 && id === GLASS_ID ? player.id : s.loser,
+        loser: glass === s.glassTotal && id === GLASS_ID ? player.id : s.loser,
       });
-      if (glass === 4 && id === GLASS_ID) celebrate();
+      if (glass === s.glassTotal && id === GLASS_ID) celebrate();
       else {
         sfx.tick();
         buzz(id === GLASS_ID ? [40, 40, 80] : 15);
@@ -178,9 +259,11 @@ function Table({
             <span className="bd-player-sub">{s.current ? t('drew a card') : t('your turn')}</span>
           </span>
         </div>
-        <span className="kl-glass-count" aria-label={t('{n} of 4 clap glasses drawn', { n: s.glass })}>
-          <Glass level={s.glass} />
-          <span>{s.glass}/4</span>
+        <span className="kl-glass-count" aria-label={s.glassTotal === 4 ? t('{n} of 4 clap glasses drawn', { n: s.glass }) : t('{n} of {total} clap glasses drawn', { n: s.glass, total: s.glassTotal })}>
+          <Glass level={fill(s.glass)} />
+          <span>
+            {s.glass}/{s.glassTotal}
+          </span>
         </span>
       </div>
 
@@ -231,10 +314,12 @@ function Table({
         )}
         {/* The glass in the middle of the table. A clap glass card's splash goes in once the card is put away. */}
         <span className="kl-table-glass" aria-hidden>
-          <Glass level={card?.id === GLASS_ID ? s.glass - 1 : s.glass} pour />
-          <span className="kl-table-glass-count">{card?.id === GLASS_ID ? s.glass - 1 : s.glass}/4</span>
+          <Glass level={fill(card?.id === GLASS_ID ? s.glass - 1 : s.glass)} pour />
+          <span className="kl-table-glass-count">
+            {card?.id === GLASS_ID ? s.glass - 1 : s.glass}/{s.glassTotal}
+          </span>
         </span>
-        {card && <Reveal key={s.drawn} card={card} finale={lastGlass} glass={s.glass} />}
+        {card && <Reveal key={s.drawn} card={card} finale={lastGlass} glass={s.glass} total={s.glassTotal} />}
       </div>
 
       <div className={`sticky-action${s.current ? '' : ' kc-idle'}`}>
@@ -276,17 +361,21 @@ function Table({
 }
 
 /** The slapped card: shoots off the stack, spins and lands face up, comic style. */
-function Reveal({ card, finale, glass }: { card: TaskCard; finale: boolean; glass: number }) {
+function Reveal({ card, finale, glass, total }: { card: Card; finale: boolean; glass: number; total: number }) {
   const isGlass = card.id === GLASS_ID;
+  // Cards of your own show as typed (store-safe), the originals translated.
+  const title = card.custom ? typed(card.title) : t(card.title);
+  // A deck with fewer clap glasses (Premium) ends on the last one, not the 4th.
+  const text = card.custom ? typed(card.text) : isGlass && total !== 4 ? t('Pour a splash from your glass into the one in the middle. Whoever draws the last one claps the whole glass.') : t(card.text);
   return (
-    <div className="kl-reveal" role="status" aria-label={`${t(card.title)}: ${t(card.text)}`}>
+    <div className="kl-reveal" role="status" aria-label={`${title}: ${text}`}>
       <span className={`kl-card${finale ? ' finale' : ''}`} style={{ '--card': card.color } as CSSProperties}>
         <span className="kl-card-emoji">
           <Glyph name={card.icon} />
         </span>
-        <span className="kl-card-title">{finale ? t('The 4th clap glass') : t(card.title)}</span>
+        <span className="kl-card-title">{finale ? (total === 4 ? t('The 4th clap glass') : t('The last clap glass')) : title}</span>
         <span className="kl-card-text">
-          {finale ? t('You clap the whole glass in the middle. Down in one') : isGlass ? `${t(card.text)} (${glass}/4)` : t(card.text)}
+          {finale ? t('You clap the whole glass in the middle. Down in one') : isGlass ? `${text} (${glass}/${total})` : text}
         </span>
       </span>
     </div>

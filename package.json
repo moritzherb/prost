@@ -8,7 +8,8 @@
     "preview": "vite preview --host",
     "typecheck": "tsc",
     "test": "vitest run",
-    "build:app": "tsc && vite build --mode app"
+    "build:app": "tsc && vite build --mode app",
+    "test:mobile": "vitest run --root mobile"
   },
   "repository": {
     "type": "git",

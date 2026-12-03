@@ -2616,7 +2616,7 @@ html[data-look='pop'] .sheet-dim {
 
 .pcard-back {
   transform: rotateY(180deg);
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 4px, transparent 4px 10px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 4px, transparent 4px 10px), var(--card-back));
   box-shadow: inset 0 0 0 calc(var(--cw) * 0.06) #fff;
 }
 
@@ -2938,7 +2938,7 @@ html[data-look='pop'] .sheet-dim {
   width: 16px;
   height: 22px;
   border-radius: 3px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 1.5px #fff;
 }
 
@@ -3357,6 +3357,15 @@ html[data-look='pop'] .sheet-dim {
 
 .seg.three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* One choice per row: for names too long for a phone-wide row of tiles. */
+.seg.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.seg.stack .seg-btn {
+  min-height: 52px;
 }
 
 .seg-btn {
@@ -4319,7 +4328,7 @@ html[data-look='pop'] .sheet-dim {
   width: calc(11.4 * var(--qw));
   height: calc(16 * var(--qw));
   border-radius: calc(1.2 * var(--qw));
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 calc(0.65 * var(--qw)) #fff, 0 1px 3px rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%) rotate(var(--rot));
   transition: transform 0.18s var(--spring);
@@ -5050,19 +5059,19 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .mx-die-side {
-  fill: #d9d3c4;
+  fill: var(--die-side, #d9d3c4);
 }
 
 .mx-die-face {
-  fill: #fffdf7;
+  fill: var(--die-face, #fffdf7);
 }
 
 .mx-pip {
-  fill: #1d1b17;
+  fill: var(--die-pip, #1d1b17);
 }
 
 .mx-pip.one {
-  fill: #c3352b;
+  fill: var(--die-pip-one, #c3352b);
 }
 
 /* The leather cup, mouth down on the mat. Held: it lifts and tips, so you can peek. */
@@ -6355,7 +6364,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .ftd-card.back {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 calc(6 * var(--qw)) #fff, 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
@@ -7051,8 +7060,8 @@ html[data-look='pop'] .sheet-dim {
   display: grid;
   place-items: center;
   border-radius: 22%;
-  background: linear-gradient(145deg, #fff 55%, #e9e6dd);
-  color: var(--card-black);
+  background: var(--die-face, linear-gradient(145deg, #fff 55%, #e9e6dd));
+  color: var(--die-ink, var(--card-black));
   box-shadow:
     inset 0 calc(-0.6 * var(--qw)) 0 rgba(0, 0, 0, 0.12),
     0 calc(0.8 * var(--qw)) calc(1.6 * var(--qw)) rgba(0, 0, 0, 0.35);
@@ -7068,7 +7077,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .fk-die.red {
-  color: var(--card-red);
+  color: var(--die-ink-red, var(--card-red));
 }
 
 .fk-die.picked {
@@ -7468,7 +7477,7 @@ html[data-look='pop'] .sheet-dim {
   height: 22px;
   margin-left: -5px;
   border-radius: 3px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 1.5px #fff;
 }
 
@@ -7525,7 +7534,7 @@ html[data-look='pop'] .sheet-dim {
   width: 30px;
   height: 42px;
   border-radius: 5px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 2px #fff, 2px 2px 0 rgba(0, 0, 0, 0.25);
   color: var(--on-accent);
   font-family: var(--font-display);
@@ -7734,7 +7743,7 @@ html[data-look='pop'] .sheet-dim {
   width: calc(var(--sp-card) * 0.72);
   height: calc(var(--sp-card) * 1.01);
   border-radius: 8px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 3px #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
   transition: transform 0.12s var(--ease-out);
 }
@@ -8503,7 +8512,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .tr-stock {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 7px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 7px), var(--card-back));
   box-shadow: inset 0 0 0 calc(var(--mw) * 0.07) #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
 }
 
@@ -11932,7 +11941,7 @@ html[data-look='pop'] .sheet-dim {
   position: absolute;
   inset: 0;
   border-radius: calc(2 * var(--qw));
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 calc(1 * var(--qw)) #fff, 0 2px 6px rgba(0, 0, 0, 0.35);
   /* Fanned a little round the middle, however many lie there. */
   transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg)) translate(calc((var(--i) - (var(--n) - 1) / 2) * calc(0.6 * var(--qw))), calc(var(--i) * calc(-0.5 * var(--qw))));

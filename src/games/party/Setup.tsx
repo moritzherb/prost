@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import Alert from '../../components/Alert';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import Sheet from '../../components/Sheet';
@@ -6,6 +7,9 @@ import { t } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
 import { cloudOn } from '../../net/cloud';
 import type { Player } from '../../state/AppState';
+import Collection from '../../premium/Collection';
+import { Locked } from '../../premium/PremiumLock';
+import type { PartySettings } from './premium';
 import { PawnIcon } from './bits';
 import { FetchBoardSheet, ShareBoardSheet } from './BoardCode';
 import type { Board, Draft } from './boards';
@@ -25,6 +29,20 @@ interface Props {
   onBoard: (id: string) => void;
   pawns: Record<string, PawnDef>;
   onPawns: (p: Record<string, PawnDef>) => void;
+  /** Whether this board may be played now (the game's own and legacy ones always; your own with Premium). */
+  canPlay: (b: Board) => boolean;
+  mayBoards: boolean;
+  mayShare: boolean;
+  /** A draft that may be opened now: any with Premium, else one saved before boards were Premium. */
+  mayOpen: (d: Draft) => boolean;
+  /** Premium pawns and settings may be picked. */
+  mayPawns: boolean;
+  maySettings: boolean;
+  settings: PartySettings;
+  onSettings: (s: PartySettings) => void;
+  /** Deleting your own boards and drafts: always free. */
+  onDeleteBoard: (b: Board) => void;
+  onDeleteDraft: (d: Draft) => void;
   onEdit: (b: Board, asNew: boolean) => void;
   /** Boards saved unfinished: tapping one goes on with it in the editor. */
   drafts: Draft[];
@@ -35,7 +53,11 @@ interface Props {
 }
 
 /** Before the game: which board, and everyone's pawn. */
-export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, onEdit, drafts, onDraft, onShared, onStart }: Props) {
+export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, canPlay, mayBoards, mayShare, mayOpen, mayPawns, maySettings, settings, onSettings, onDeleteBoard, onDeleteDraft, onEdit, drafts, onDraft, onShared, onStart }: Props) {
+  // The ⋯ menu of a board or draft of your own, and the delete it asks about.
+  const [menu, setMenu] = useState<{ board?: Board; draft?: Draft } | null>(null);
+  const [looks, setLooks] = useState(false);
+  const [deleting, setDeleting] = useState<{ board?: Board; draft?: Draft } | null>(null);
   const [picking, setPicking] = useState<Player | null>(null);
   // The pawn marked in the picker: only taken once it is confirmed.
   const [chosen, setChosen] = useState<PawnDef | null>(null);
@@ -58,6 +80,16 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         <h3 className="section-title">{t('Board')}</h3>
         <div className="pt-boards">
           {boards.map((b) => (
+            <div key={b.id} className="pt-board-wrap">
+            {!canPlay(b) ? (
+              <Locked key={b.id} feature={b.premium ? 'party.board-packs' : 'party.boards'} locked className="pt-board-card" label={b.custom ? b.name : t(b.name)}>
+                <span className="pt-board-emoji" aria-hidden>
+                  <Glyph name={b.premium ? (b.icon ?? 'dice') : 'pencil'} />
+                </span>
+                <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
+                <span className="pt-board-sub">{b.premium ? t('Board pack · {n} fields', { n: b.fields.length - 1 }) : t('Your own · {n} fields', { n: b.fields.length - 1 })}</span>
+              </Locked>
+            ) : (
             <button
               key={b.id}
               type="button"
@@ -75,8 +107,21 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
               <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
               <span className="pt-board-sub">{b.custom ? t('Your own · {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
             </button>
+            )}
+            {b.custom && <MoreButton name={b.name} onClick={() => setMenu({ board: b })} />}
+            </div>
           ))}
           {drafts.map((d) => (
+            <div key={d.id} className="pt-board-wrap">
+            {!mayOpen(d) ? (
+              <Locked key={d.id} feature="party.boards" locked className="pt-board-card draft" label={d.name}>
+                <span className="pt-board-emoji" aria-hidden>
+                  <Glyph name="pencil" />
+                </span>
+                <span className="pt-board-name">{d.name}</span>
+                <span className="pt-board-sub">{t('Draft · {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
+              </Locked>
+            ) : (
             <button
               key={d.id}
               type="button"
@@ -92,22 +137,41 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
               <span className="pt-board-name">{d.name}</span>
               <span className="pt-board-sub">{t('Draft · {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
             </button>
+            )}
+            <MoreButton name={d.name} onClick={() => setMenu({ draft: d })} />
+            </div>
           ))}
         </div>
         <div className="pt-board-tools">
-          {board.custom && (
-            <button type="button" className="text-btn pt-link" onClick={() => onEdit(board, false)}>
-              {t('Edit this board')}
+          {board.custom &&
+            (mayBoards ? (
+              <button type="button" className="text-btn pt-link" onClick={() => onEdit(board, false)}>
+                {t('Edit this board')}
+              </button>
+            ) : (
+              <Locked feature="party.boards" locked className="text-btn pt-link" label={t('Edit this board')}>
+                {t('Edit this board')}
+              </Locked>
+            ))}
+          {mayBoards ? (
+            <button type="button" className="text-btn pt-link" onClick={() => onEdit(board, true)}>
+              {t('Make your own board')}
             </button>
+          ) : (
+            <Locked feature="party.boards" locked className="text-btn pt-link" label={t('Make your own board')}>
+              {t('Make your own board')}
+            </Locked>
           )}
-          <button type="button" className="text-btn pt-link" onClick={() => onEdit(board, true)}>
-            {t('Make your own board')}
-          </button>
-          {cloudOn && (
-            <button type="button" className="text-btn pt-link" onClick={() => setCodes(true)}>
-              {t('Share or load a board')}
-            </button>
-          )}
+          {cloudOn &&
+            (mayShare ? (
+              <button type="button" className="text-btn pt-link" onClick={() => setCodes(true)}>
+                {t('Share or load a board')}
+              </button>
+            ) : (
+              <Locked feature="party.share" locked className="text-btn pt-link" label={t('Share or load a board')}>
+                {t('Share or load a board')}
+              </Locked>
+            ))}
         </div>
         {cloudOn && (
           <Sheet open={codes} onClose={() => setCodes(false)} title={t('Share or load a board')} closeLabel={t('Cancel')}>
@@ -150,6 +214,54 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         )}
       </section>
 
+      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.board?.name ?? menu?.draft?.name ?? ''} closeLabel={t('Cancel')}>
+        <div className="stack">
+          <BigButton
+            variant="glass"
+            onClick={() => {
+              setDeleting(menu);
+              setMenu(null);
+            }}
+          >
+            {menu?.draft ? t('Delete this draft') : t('Delete this board')}
+          </BigButton>
+        </div>
+      </Sheet>
+      {deleting && (
+        <Alert
+          title={t('Delete “{name}”?', { name: deleting.board?.name ?? deleting.draft?.name ?? '' })}
+          text={t('It’s gone from this phone.')}
+          action={t('Delete')}
+          onConfirm={() => {
+            if (deleting.board) onDeleteBoard(deleting.board);
+            if (deleting.draft) onDeleteDraft(deleting.draft);
+            setDeleting(null);
+          }}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+
+      <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
+        {t('World & dice')}
+      </button>
+      <Collection open={looks} onClose={() => setLooks(false)} categories={['party-world', 'dice']} title={t('World & dice')} />
+
+      <section className="section">
+        <h3 className="section-title">{t('Game settings')}</h3>
+        {maySettings ? (
+          <div className="panel nf-opts no-rounds">
+            <SettingPills label={t('Game')} options={['full', 'short'] as const} value={settings.length} names={{ full: t('Full board'), short: t('Short: start a third in') }} onPick={(length) => onSettings({ ...settings, length })} />
+            <SettingPills label={t('Dice')} options={['one', 'two', 'small'] as const} value={settings.dice} names={{ one: t('One die'), two: t('Two dice'), small: t('Small die 1–3') }} onPick={(dice) => onSettings({ ...settings, dice })} />
+            <SettingPills label={t('Finish')} options={['exact', 'pass'] as const} value={settings.finish} names={{ exact: t('Land on it exactly'), pass: t('Reach it') }} onPick={(finish) => onSettings({ ...settings, finish })} />
+            <SettingPills label={t('A 6')} options={[false, true] as const} value={settings.sixAgain} names={{ false: t('Nothing extra'), true: t('Roll again') }} onPick={(sixAgain) => onSettings({ ...settings, sixAgain })} />
+          </div>
+        ) : (
+          <Locked feature="party.settings" locked className="preset-locked">
+            <span className="preset-locked-title">{t('Game length, dice, finish and more')}</span>
+          </Locked>
+        )}
+      </section>
+
       <section className="section">
         <h3 className="section-title">{t('Pawns')}</h3>
         <div className="pt-pawn-rows">
@@ -189,6 +301,14 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         <div className="pt-pawn-grid">
           {PAWNS.map((def) => {
             const owner = players.find((q) => pawns[q.id]?.id === def.id);
+            // The figures, Gold and Disco are the Premium collection: on show, locked.
+            if (def.look !== 'classic' && !mayPawns)
+              return (
+                <Locked key={def.id} feature="party.pawns" locked className="pt-pawn-choice" label={t(def.name)}>
+                  <PawnIcon pawn={def} size={56} />
+                  <span className="pt-pawn-choice-name">{t(def.name)}</span>
+                </Locked>
+              );
             return (
               <button
                 key={def.id}
@@ -206,6 +326,29 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
           })}
         </div>
       </Sheet>
+    </div>
+  );
+}
+
+/** The ⋯ on a board or draft of your own: its actions (deleting is always there, Premium or not). */
+function MoreButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button type="button" className="pt-board-more" aria-label={t('More for {name}', { name })} onClick={onClick}>
+      <Glyph name="more" />
+    </button>
+  );
+}
+
+/** One game setting: its name, then its choices as pills. */
+function SettingPills<T extends string | boolean>({ label, options, value, names, onPick }: { label: string; options: readonly T[]; value: T; names: Record<string, string>; onPick: (v: T) => void }) {
+  return (
+    <div className="nf-opt pt-setting" role="radiogroup" aria-label={label}>
+      <span className="nf-opt-label">{label}</span>
+      {options.map((o) => (
+        <button key={String(o)} type="button" role="radio" aria-checked={value === o} className={`nf-pill${value === o ? ' on' : ''}`} onClick={() => onPick(o)}>
+          {names[String(o)]}
+        </button>
+      ))}
     </div>
   );
 }

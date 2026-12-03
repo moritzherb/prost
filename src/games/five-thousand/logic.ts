@@ -10,6 +10,17 @@ export const ENTRY = 500;
 /** A first roll without points costs this much (once you're in). */
 export const PENALTY = 300;
 
+/** The numbers a game is played to (Premium may change them, premium.ts). */
+export interface Rules {
+  target: number;
+  entry: number;
+  penalty: number;
+}
+
+export const DEFAULT_RULES: Rules = { target: TARGET, entry: ENTRY, penalty: PENALTY };
+/** Team mode always plays to 5,000 (master spec 6.6). */
+export const TEAM_TARGET = TARGET;
+
 /** Only Kings and Aces count on their own. */
 const SINGLE: Partial<Record<Face, number>> = { 13: 50, 14: 100 };
 /** Three of a kind in one roll. */
@@ -91,14 +102,30 @@ export interface Game {
   phase: Phase;
   /** How the turn ended (phase 'over'). */
   end: TurnEnd | null;
+  /** The rules played to (absent in games from before they could change: the classic ones). */
+  rules?: Rules;
+  /**
+   * Team mode: each seat's team. `scores` and `opened` are then the teams'. Absent: everyone plays
+   * for themselves (and older games, shared from another phone, play on as they were).
+   */
+  side?: number[];
 }
+
+export const rulesOf = (g: Game) => g.rules ?? DEFAULT_RULES;
+/** Whose score a seat plays for: its team's, or its own. */
+export const sideOf = (g: Game, seat: number) => g.side?.[seat] ?? seat;
+const seats = (g: Game) => g.side?.length ?? g.scores.length;
 
 const freshTurn = (): Turn => ({ cup: DICE, roll: [], aside: [], points: 0, rolls: 0 });
 
-export function newGame(players: number, starter: number): Game {
+export function newGame(players: number, starter: number, opts: { rules?: Rules; teams?: number[] } = {}): Game {
+  const sides = opts.teams ? Math.max(...opts.teams) + 1 : players;
+  const rules = opts.rules ?? DEFAULT_RULES;
   return {
-    scores: Array<number>(players).fill(0),
-    opened: Array<boolean>(players).fill(false),
+    ...(opts.rules || opts.teams ? { rules: opts.teams ? { ...rules, target: TEAM_TARGET } : rules } : {}),
+    ...(opts.teams ? { side: [...opts.teams] } : {}),
+    scores: Array<number>(sides).fill(0),
+    opened: Array<boolean>(sides).fill(false),
     current: starter,
     turn: freshTurn(),
     phase: 'roll',
@@ -113,10 +140,11 @@ export function roll(g: Game, rand: () => number = Math.random): Game {
   if (g.phase !== 'roll') return g;
   const faces = Array.from({ length: g.turn.cup }, () => randomFace(rand));
   const turn = { ...g.turn, roll: faces, cup: 0, rolls: g.turn.rolls + 1 };
-  const me = g.current;
+  const me = sideOf(g, g.current);
+  const r = rulesOf(g);
   if (!scores(faces)) {
     // Nothing: the turn's points are gone. On the very first roll it also costs 300, once you're in.
-    const penalty = turn.rolls === 1 && g.opened[me] ? Math.min(PENALTY, g.scores[me]) : 0;
+    const penalty = turn.rolls === 1 && g.opened[me] ? Math.min(r.penalty, g.scores[me]) : 0;
     return {
       ...g,
       turn,
@@ -127,7 +155,7 @@ export function roll(g: Game, rand: () => number = Math.random): Game {
   }
   // Close to 5000 the roll has to fit: if what it brings is more than you still need, the turn is
   // over without points (you can't pick just part of it). If it's exactly enough, you've won.
-  const need = TARGET - g.scores[me] - g.turn.points;
+  const need = r.target - g.scores[me] - g.turn.points;
   const value = rollValue(faces);
   if (value > need) return { ...g, turn, phase: 'over', end: { kind: 'too-much', lost: g.turn.points, value, need } };
   if (value === need) {
@@ -136,7 +164,7 @@ export function roll(g: Game, rand: () => number = Math.random): Game {
       ...g,
       turn: { ...turn, points: turn.points + value, aside },
       phase: 'over',
-      scores: g.scores.map((s, i) => (i === me ? TARGET : s)),
+      scores: g.scores.map((s, i) => (i === me ? r.target : s)),
       end: { kind: 'won' },
     };
   }
@@ -151,10 +179,10 @@ export function gainFor(g: Game, picked: number[]): number | null {
 }
 
 /** Would setting these aside go past 5000? */
-export const tooMuch = (g: Game, gain: number) => g.scores[g.current] + g.turn.points + gain > TARGET;
+export const tooMuch = (g: Game, gain: number) => g.scores[sideOf(g, g.current)] + g.turn.points + gain > rulesOf(g).target;
 
 /** You can only bank once you're in, or with at least 500 in this turn. */
-export const canStop = (g: Game, points: number) => g.opened[g.current] || points >= ENTRY;
+export const canStop = (g: Game, points: number) => g.opened[sideOf(g, g.current)] || points >= rulesOf(g).entry;
 
 /**
  * Sets the picked dice aside, then rolls the rest (or all five again, if every die scored)
@@ -163,15 +191,16 @@ export const canStop = (g: Game, points: number) => g.opened[g.current] || point
 export function setAside(g: Game, picked: number[], then: 'roll' | 'stop', rand: () => number = Math.random): Game {
   const gain = gainFor(g, picked);
   if (gain == null || tooMuch(g, gain)) return g;
-  const me = g.current;
+  const me = sideOf(g, g.current);
+  const target = rulesOf(g).target;
   const points = g.turn.points + gain;
   const left = g.turn.roll.filter((_, i) => !picked.includes(i)).length;
   const aside = [...g.turn.aside, ...picked.map((i) => g.turn.roll[i])];
   const hot = left === 0;
   const turn: Turn = { ...g.turn, points, cup: hot ? DICE : left, aside: hot ? [] : aside, roll: hot ? [] : g.turn.roll };
 
-  if (g.scores[me] + points === TARGET) {
-    return { ...g, turn: { ...turn, aside }, phase: 'over', scores: g.scores.map((s, i) => (i === me ? TARGET : s)), end: { kind: 'won' } };
+  if (g.scores[me] + points === target) {
+    return { ...g, turn: { ...turn, aside }, phase: 'over', scores: g.scores.map((s, i) => (i === me ? target : s)), end: { kind: 'won' } };
   }
   if (then === 'stop') {
     if (!canStop(g, points)) return g;
@@ -190,5 +219,5 @@ export function setAside(g: Game, picked: number[], then: 'roll' | 'stop', rand:
 /** On to the next player on the left. */
 export function nextTurn(g: Game): Game {
   if (g.phase !== 'over' || g.end?.kind === 'won') return g;
-  return { ...g, current: (g.current + 1) % g.scores.length, turn: freshTurn(), phase: 'roll', end: null };
+  return { ...g, current: (g.current + 1) % seats(g), turn: freshTurn(), phase: 'roll', end: null };
 }

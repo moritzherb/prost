@@ -12,20 +12,25 @@ import type { GameProps } from '../types';
 import Finished from '../../components/Finished';
 import {
   canStop,
-  ENTRY,
   gainFor,
   newGame,
   nextTurn,
   roll,
   scoringDice,
   setAside,
-  TARGET,
   tooMuch,
+  rulesOf,
+  sideOf,
   type Face,
   type Game,
 } from './logic';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { useFkSetup } from './Setup';
+import { allowedRules, teamSeats } from './premium';
+
 
 /** Letters on the dice; German poker dice say B (Bube) and D (Dame). */
 const FACE_LABEL: Record<Face, string> = { 9: '9', 10: '10', 11: tx('J'), 12: tx('Q'), 13: tx('K'), 14: tx('A') };
@@ -41,6 +46,8 @@ export default function FiveThousand({ players, exit }: GameProps) {
   // Who plays this game: the crew as it started (someone added mid-way joins the next one).
   const [roster, setRoster] = useState(players);
   const [picked, setPicked] = useState<number[]>([]);
+  // Premium: the rules played to, and team mode (kept for next time; checked again at the start).
+  const setup = useFkSetup(players);
   usePlaying(!!g);
   useCrewButton(g ? null : 'crew');
 
@@ -50,7 +57,7 @@ export default function FiveThousand({ players, exit }: GameProps) {
       <div className="bd">
         <div className="bd-head">
           <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the cup goes round to the left. First to exactly 5000 wins.')}</p>}
+          {!known && <p className="lead">{t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(setup.target) })}</p>}
         </div>
         <div className="pick-grid">
           {players.map((p) => (
@@ -69,12 +76,17 @@ export default function FiveThousand({ players, exit }: GameProps) {
         <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
           {t('Random pick')}
         </button>
+
+        {setup.view}
         <div className="sticky-action">
           <BigButton
             size="xl"
             onClick={() => {
               setRoster(players);
-              setG(newGame(players.length, Math.max(0, players.findIndex((p) => p.id === starterId))));
+              // Premium rules and teams only with Premium (checked again here, not only in the buttons).
+              const may = (id: FeatureId) => unlocked(id, getEntitlements());
+              const seats = may('five-thousand.teams') && setup.teams ? teamSeats(players.length, setup.teams) : null;
+              setG(newGame(players.length, Math.max(0, players.findIndex((p) => p.id === starterId)), { rules: allowedRules(setup.rules, may), ...(seats ? { teams: seats } : {}) }));
             }}
           >
             {t('Let’s go')}
@@ -135,8 +147,8 @@ export function FiveThousandTable({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const won = g.end?.kind === 'won';
-  // Confetti, except on the phones of the ones who lost.
-  const lost = won && !local && seat != null && seat !== g.current;
+  // Confetti, except on the phones of the ones who lost (a winner's teammates won too).
+  const lost = won && !local && seat != null && sideOf(g, seat) !== sideOf(g, g.current);
   useEffect(() => {
     if (!won) return;
     if (lost) sfx.boo();
@@ -148,10 +160,14 @@ export function FiveThousandTable({
   }, [won]);
 
   const me = players[g.current];
+  // Who won: the player, or in team mode the whole team.
+  const winner = g.side ? players.filter((_, i) => sideOf(g, i) === sideOf(g, g.current)).map((p) => p.name).join(' & ') : me.name;
   // How the turn ended (not a win: that has the big 5000).
   const ended = g.phase === 'over' && !won ? g.end : null;
-  const score = g.scores[g.current];
-  const opened = g.opened[g.current];
+  // In team mode the score is the team's (and so is being in).
+  const score = g.scores[sideOf(g, g.current)];
+  const opened = g.opened[sideOf(g, g.current)];
+  const target = rulesOf(g).target;
   const turn = g.turn;
 
   /* ---------- Someone hit exactly 5000: the standings ---------- */
@@ -159,11 +175,11 @@ export function FiveThousandTable({
     return (
       <div className="bd fk-win">
         <div className="bd-head center">
-          <span className="kicker">{t('Exactly 5000')}</span>
+          <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
           <span className="bd-avatar xl" style={{ background: me.color }}>
             <Avatar name={me.name} color={me.color} photo={me.photo} />
           </span>
-          <h2 className="bd-title big">{t('{name} wins', { name: me.name })}</h2>
+          <h2 className="bd-title big">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</h2>
         </div>
         <Standings g={g} players={players} />
         <div className="sticky-action stack">
@@ -227,7 +243,7 @@ export function FiveThousandTable({
   const over = gain != null && tooMuch(g, gain);
   const total = turn.points + (gain ?? 0);
   const left = turn.roll.length - picked.length;
-  const exact = gain != null && score + total === TARGET;
+  const exact = gain != null && score + total === target;
   const allGain = gainFor(
     g,
     turn.roll.map((_, j) => j).filter((j) => pickable(j)),
@@ -245,7 +261,7 @@ export function FiveThousandTable({
           <span className="bd-player-text">
             <span className="bd-player-name">{me.name}</span>
             <span className="bd-player-sub">
-              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(TARGET - score) }) : t('Not in yet · needs 500')}
+              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(target - score) }) : t('Not in yet · needs {n}', { n: fmt(rulesOf(g).entry) })}
             </span>
           </span>
         </div>
@@ -271,8 +287,8 @@ export function FiveThousandTable({
           g.phase === 'choose' && !shaking && mine
             ? {
                 // Below 500 and not in yet: nothing to bank, the button says how far it is.
-                text: canStop(g, total) || gain == null ? t('Bank') : t('From 500'),
-                amount: canStop(g, total) || gain == null ? fmt(total) : t('{n} to go', { n: fmt(ENTRY - total) }),
+                text: canStop(g, total) || gain == null ? t('Bank') : t('From {n}', { n: fmt(rulesOf(g).entry) }),
+                amount: canStop(g, total) || gain == null ? fmt(total) : t('{n} to go', { n: fmt(rulesOf(g).entry - total) }),
                 disabled: gain == null || over || !canStop(g, total),
                 onClick: () => {
                   setPicked([]);
@@ -309,7 +325,7 @@ export function FiveThousandTable({
                   ? t('Pick your dice')
                   : t('Tap Kings, Aces or a triple to set them aside.')
                 : over
-                  ? t('That’s over 5000. Pick less.')
+                  ? t('That’s over {n}. Pick less.', { n: fmt(target) })
                   : t('+{n} points', { n: fmt(gain) })}
             </span>
             {allGain != null && !tooMuch(g, allGain) && picked.length === 0 && (
@@ -338,7 +354,7 @@ export function FiveThousandTable({
       {g.phase === 'choose' && mine && (
         <div className="sticky-action">
           <BigButton size="xl" disabled={gain == null || over || shaking} onClick={() => shake((x) => setAside(x, picked, 'roll'))}>
-            {exact ? t('Exactly 5000') : gain != null && left === 0 ? t('All 5 back in the cup') : left === 1 ? t('Roll 1 die again') : t('Roll {n} again', { n: Math.max(left, 1) })}
+            {exact ? t('Exactly {n}', { n: fmt(target) }) : gain != null && left === 0 ? t('All 5 back in the cup') : left === 1 ? t('Roll 1 die again') : t('Roll {n} again', { n: Math.max(left, 1) })}
           </BigButton>
         </div>
       )}
@@ -346,9 +362,9 @@ export function FiveThousandTable({
       {won && (
         <>
           <div className="fk-burst" aria-live="polite">
-            <span className="kicker">{t('Exactly 5000')}</span>
-            <span className="fk-burst-num">5000</span>
-            <span className="fk-burst-name">{t('{name} wins', { name: me.name })}</span>
+            <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
+            <span className="fk-burst-num">{fmt(target)}</span>
+            <span className="fk-burst-name">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</span>
           </div>
           <div className="sticky-action">
             <BigButton size="xl" onClick={() => setPodium(true)}>
@@ -379,7 +395,7 @@ export function FiveThousandTable({
 /** How a turn ended, stamped onto the table (after the points have flown into the bank). */
 function TurnStamp({ g, name }: { g: Game; name: string }) {
   const end = g.end!;
-  const score = fmt(g.scores[g.current]);
+  const score = fmt(g.scores[sideOf(g, g.current)]);
   if (end.kind === 'banked') {
     return (
       <span className="fk-stamp correct">
@@ -394,7 +410,7 @@ function TurnStamp({ g, name }: { g: Game; name: string }) {
       <span className="fk-stamp-emoji">
         <Glyph name={end.kind === 'too-much' ? 'blank' : 'bomb'} />
       </span>
-      <span className="fk-stamp-title">{end.kind === 'too-much' ? t('Over 5000') : t('Nothing')}</span>
+      <span className="fk-stamp-title">{end.kind === 'too-much' ? t('Over {n}', { n: fmt(rulesOf(g).target) }) : t('Nothing')}</span>
       <span className="fk-stamp-sub">
         {end.kind === 'too-much'
           ? t('The roll is worth {value}, you needed {need}.', { value: fmt(end.value), need: fmt(end.need) }) +
@@ -424,16 +440,16 @@ function Scoreboard({ g, players }: { g: Game; players: GameProps['players'] }) 
   return (
     <div className="fk-board" ref={board}>
       {players.map((p, i) => (
-        <div key={p.id} ref={i === g.current ? current : undefined} className={`fk-chip${i === g.current ? ' on' : ''}${g.opened[i] ? '' : ' out'}`}>
+        <div key={p.id} ref={i === g.current ? current : undefined} className={`fk-chip${i === g.current ? ' on' : ''}${g.opened[sideOf(g, i)] ? '' : ' out'}`}>
           <span className="fk-chip-top">
             <span className="bd-avatar xs" style={{ background: p.color }}>
               <Avatar name={p.name} color={p.color} photo={p.photo} />
             </span>
-            <span className="fk-chip-score">{fmt(g.scores[i])}</span>
+            <span className="fk-chip-score">{fmt(g.scores[sideOf(g, i)])}</span>
           </span>
           <span className="fk-chip-name">{p.name}</span>
           <span className="fk-chip-bar">
-            <i style={{ transform: `scaleX(${Math.min(1, g.scores[i] / TARGET)})` }} />
+            <i style={{ transform: `scaleX(${Math.min(1, g.scores[sideOf(g, i)] / rulesOf(g).target)})` }} />
           </span>
         </div>
       ))}
@@ -446,18 +462,29 @@ function Standings({ g, players }: { g: Game; players: GameProps['players'] }) {
     <section className="panel">
       <h3 className="section-title">{t('Final scores')}</h3>
       <div className="ftd-tally">
-        {players
-          .map((p, i) => ({ p, n: g.scores[i] }))
-          .sort((a, b) => b.n - a.n)
-          .map(({ p, n }) => (
-            <div key={p.id} className="ftd-tally-row">
-              <span className="bd-avatar xs" style={{ background: p.color }}>
-                <Avatar name={p.name} color={p.color} photo={p.photo} />
-              </span>
-              <span className="ftd-tally-name">{p.name}</span>
-              <span className="ftd-tally-num">{fmt(n)}</span>
-            </div>
-          ))}
+        {g.side
+          ? // Team mode: one row per team, its players' names together.
+            g.scores
+              .map((n, team) => ({ team, n, names: players.filter((_, i) => sideOf(g, i) === team).map((p) => p.name).join(' & ') }))
+              .sort((a, b) => b.n - a.n)
+              .map(({ team, n, names }) => (
+                <div key={team} className="ftd-tally-row">
+                  <span className="ftd-tally-name">{names}</span>
+                  <span className="ftd-tally-num">{fmt(n)}</span>
+                </div>
+              ))
+          : players
+              .map((p, i) => ({ p, n: g.scores[i] }))
+              .sort((a, b) => b.n - a.n)
+              .map(({ p, n }) => (
+                <div key={p.id} className="ftd-tally-row">
+                  <span className="bd-avatar xs" style={{ background: p.color }}>
+                    <Avatar name={p.name} color={p.color} photo={p.photo} />
+                  </span>
+                  <span className="ftd-tally-name">{p.name}</span>
+                  <span className="ftd-tally-num">{fmt(n)}</span>
+                </div>
+              ))}
       </div>
     </section>
   );

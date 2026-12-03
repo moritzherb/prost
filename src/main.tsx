@@ -5,19 +5,24 @@ import './styles/global.css';
 import './styles/pop.css';
 import './styles/apple.css';
 import './styles/material.css';
+import './styles/premium.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { watchAppHeight } from './lib/appHeight';
+import { watchCosmetics } from './premium/cosmetics';
 import { watchBoxes } from './lib/boxes';
 import { watchTyping } from './lib/forgetTyping';
-import { isNative, toNative, watchScreens } from './lib/native';
+import { isNative, onNative, toNative, watchScreens } from './lib/native';
+import { cloudOn, cloudUserId, syncEntitlements } from './net/cloud';
+import { linker } from './premium/serverSync';
 import { BOOT_GROUND, SPLASH_MS, fadeBoot } from './lib/launch';
 import { coverTop } from './lib/themeColor';
 import { watchForUpdates } from './lib/update';
 import { wakeAudio } from './lib/fx';
 import { watchRipples } from './lib/ripple';
+import { installRadioKeys } from './lib/radioKeys';
 import ErrorBoundary from './components/ErrorBoundary';
 import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
@@ -65,6 +70,7 @@ if (document.getElementById('boot')) coverTop(BOOT_GROUND);
 
 // The window's real height for the CSS (an iPhone home-screen app gets 100dvh wrong).
 watchAppHeight();
+watchCosmetics();
 
 // The game tables' sizes for the CSS (instead of container queries, see lib/boxes.ts): watching
 // before the first render, so the first picture has them.
@@ -74,6 +80,7 @@ watchTyping();
 
 // Android's touch ripple on the app's buttons (lib/ripple.ts).
 watchRipples();
+installRadioKeys();
 
 void fontsReady().then(() => {
   createRoot(document.getElementById('root')!).render(
@@ -108,6 +115,8 @@ function hideBoot() {
 
 // The store app brings its own copy of the app (and its updates come through the store).
 if (isNative) watchScreens();
+// Store purchases reach the server under this phone's backend user (premium/serverSync.ts).
+if (isNative && cloudOn) onNative(linker({ userId: cloudUserId, send: toNative, sync: syncEntitlements }));
 else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

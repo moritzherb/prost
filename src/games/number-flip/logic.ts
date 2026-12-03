@@ -4,12 +4,27 @@
  * add up to your score: lowest wins, all shut (0) is perfect.
  */
 
-export type BoardSize = 9 | 12;
+/** Flaps in the box: 9 or 12 for everyone, 6–12 with Premium (premium.ts). */
+export type BoardSize = number;
 /** Normal: any open flaps that add up. Hard: the total's flap, or the two dice's own flaps. */
 export type Level = 'normal' | 'hard';
-export type Mode = 'classic' | 'tournament' | 'survival' | 'daily' | 'time';
+export type Mode = 'classic' | 'tournament' | 'survival' | 'daily' | 'time' | 'challenge';
 
-export const MODES: Mode[] = ['classic', 'tournament', 'survival', 'daily', 'time'];
+export const MODES: Mode[] = ['classic', 'tournament', 'survival', 'daily', 'time', 'challenge'];
+
+/** Every mode but Classic is Premium: its feature id (src/premium/catalog.ts). */
+export const MODE_FEATURE = {
+  tournament: 'number-flip.tournament',
+  survival: 'number-flip.survival',
+  daily: 'number-flip.daily',
+  time: 'number-flip.time-attack',
+  challenge: 'number-flip.challenges',
+} as const satisfies Record<Exclude<Mode, 'classic'>, string>;
+
+export type ModeFeatureId = (typeof MODE_FEATURE)[keyof typeof MODE_FEATURE];
+
+/** The mode a user may play: a locked one (e.g. saved before it was Premium) falls back to Classic. */
+export const allowedMode = (mode: Mode, unlocked: (id: ModeFeatureId) => boolean): Mode => (mode === 'classic' || unlocked(MODE_FEATURE[mode]) ? mode : 'classic');
 export const LIVES = 3;
 /** Time attack: seconds for a whole turn. */
 export const TIME_LIMIT = 45;

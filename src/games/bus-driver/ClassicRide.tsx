@@ -10,8 +10,10 @@ import type { Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import CardRow from './CardRow';
 import type { RideStats } from './RideFinish';
-import { QUESTIONS, type Guess, type Result } from './logic';
+import { QUESTIONS, type Guess, type QuestionId, type Result } from './logic';
+import type { OnWrong } from './premium';
 import { answerRide, startRide, type RideState } from './ride';
+import { dailyDeck } from './daily';
 import Avatar from '../../components/Avatar';
 
 
@@ -24,20 +26,35 @@ interface Reveal {
   index: number;
 }
 
-export default function ClassicRide({ driver, onFinish }: { driver: Player; onFinish: (stats: RideStats) => void }) {
+export default function ClassicRide({
+  driver,
+  onFinish,
+  ids = QUESTIONS.map((q) => q.id),
+  onWrong = 'start',
+  daily,
+}: {
+  driver: Player;
+  onFinish: (stats: RideStats) => void;
+  /** The questions in order (Premium: by the ride's length, or a custom ride's own). */
+  ids?: QuestionId[];
+  onWrong?: OnWrong;
+  /** The daily challenge's day: today's deck (and today's fresh decks), the same for everyone. */
+  daily?: string;
+}) {
   useTurnBubble(driver);
-  const [ride, setRide] = useState<RideState>(() => startRide());
+  const [ride, setRide] = useState<RideState>(() => startRide(daily ? dailyDeck(daily) : undefined));
+  const decks = useRef(0);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const answered = useRef(false);
 
-  // The classic ride always uses all five questions, including "Which suit?".
-  const questions = QUESTIONS;
+  // The classic ride uses all five questions, "Which suit?" included; Premium rides their own.
+  const questions = ids.map((id) => QUESTIONS.find((q) => q.id === id)!);
 
   /* ---------- Riding ---------- */
   const answer = (guess: Guess) => {
     if (reveal || answered.current) return;
     answered.current = true;
-    const step = answerRide(ride, guess, questions.length);
+    const step = answerRide(ride, guess, questions.length, daily ? () => dailyDeck(daily, ++decks.current) : undefined, onWrong);
     setReveal({ card: step.card, result: step.result, shown: step.shown, reshuffled: step.reshuffled, index: ride.drawn });
     setRide(step.state);
     window.setTimeout(() => {
@@ -90,7 +107,7 @@ export default function ClassicRide({ driver, onFinish }: { driver: Player; onFi
           tone={outcome}
           icon={outcome === 'same' ? 'zap' : 'beer'}
           title={outcome === 'same' ? t('Same value. Drink {n}', { n: sips }) : t('Wrong. Drink {n}', { n: sips })}
-          sub={t('Back to question 1.')}
+          sub={onWrong === 'stay' ? t('Same question again') : t('Back to question 1.')}
         />
       );
       nextLabel = t('Start over');
@@ -100,8 +117,8 @@ export default function ClassicRide({ driver, onFinish }: { driver: Player; onFi
   return (
     <div className="bd bd-turn fill">
       <div className="bd-progress" aria-label={t('Question {n} of {total}', { n: q + 1, total: questions.length })}>
-        {questions.map((x, i) => (
-          <span key={x.id} className={i < q ? 'done' : i === q ? (reveal ? (failed ? 'fail' : 'done') : 'now') : ''} />
+        {questions.map((_, i) => (
+          <span key={i} className={i < q ? 'done' : i === q ? (reveal ? (failed ? 'fail' : 'done') : 'now') : ''} />
         ))}
       </div>
 

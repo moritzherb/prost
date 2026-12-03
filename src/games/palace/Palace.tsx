@@ -14,6 +14,13 @@ import { useChanged, useFreshMoves, useMoveNumbers, useResync } from '../../net/
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
 import { apply, deal, fits, MAX_PLAYERS, MIN_PLAYERS, same, TABLE, viewFor, type Act, type Entry, type Game, type Need, type View } from './logic';
+import { allowedPalace, CLASSIC_PALACE, cleanPalace, isClassic, type PalaceRules } from './premium';
+import RulesPanel, { cleanSetup, rulesText } from './RulesPanel';
+import { OldPhones, useMay, useStored, Standings } from '../../premium/RulesBits';
+import { outdated } from '../../net/protocol';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
@@ -34,9 +41,19 @@ interface Match {
   seats: Seat[];
   /** No table phone: the host plays too, and every phone shows the stock and the pile itself. */
   tableless?: boolean;
+  /** Premium: a tournament over several games (the score before the game in play). */
+  tour?: Tour;
 }
 
-type PhoneView = View & { seats: Seat[]; tableless: boolean };
+type PhoneView = View & { seats: Seat[]; tableless: boolean; tour?: Tour };
+
+/** A new deal with these rules (the classic game keeps its shape: no rules in it). */
+const dealWith = (players: number, rules: PalaceRules) => {
+  const g = deal(players, randomInt(0, players - 1));
+  return isClassic(rules) ? g : { ...g, rules };
+};
+/** Tournament points for a finished game: 1 for the winner. */
+const pointsOf = (v: { winner: number | null; sides: unknown[] }) => v.sides.map((_, i) => (i === v.winner ? 1 : 0));
 
 /** `n` numbers a phone's moves; `ack` tells that phone which of its moves the host has seen. */
 type Msg = { g: 'pl'; type: 'view'; view: PhoneView | null; ack?: number } | { g: 'pl'; type: 'act'; act: Act; n: number } | { g: 'pl'; type: 'sync' };
@@ -49,7 +66,21 @@ const phoneView = (m: Match, id: string): PhoneView => ({
   ...viewFor(m.game, m.seats.findIndex((s) => s.id === id)),
   seats: m.seats,
   tableless: !!m.tableless,
+  ...(m.tour ? { tour: cleanTour(m.tour, m.seats.length) ?? undefined } : {}),
 });
+
+/** Rules from storage or another phone, checked again (a damaged one can't break the game). */
+function checkedMatch(m: Match | null): Match | null {
+  if (!m) return m;
+  const { rules, dir, ...game } = m.game;
+  const tour = m.tour && cleanTour(m.tour, m.seats.length);
+  return {
+    ...m,
+    game: { ...game, ...(rules ? { rules: cleanPalace(rules) } : {}), ...(dir === -1 ? { dir } : {}) } as Game,
+    tour: tour ?? undefined,
+  };
+}
+const checkedView = (v: PhoneView | null): PhoneView | null => (v?.rules ? { ...v, rules: cleanPalace(v.rules) } : v);
 
 function applyFrom(m: Match, fromId: string, act: Act): Match {
   const who = m.seats.findIndex((s) => s.id === fromId);
@@ -67,7 +98,7 @@ function usePalace() {
   const isHost = room.role === 'host';
   const myId = room.myId ?? '';
   const { onGame, sendTo, sendToHost, members, code } = room;
-  const [match, setMatch] = useState<Match | null>(() => savedFor<Match>(STORE_KEY, 'match', isHost, code));
+  const [match, setMatch] = useState<Match | null>(() => checkedMatch(savedFor<Match>(STORE_KEY, 'match', isHost, code)));
   const [guestView, setGuestView] = useState<PhoneView | null>(null);
   const matchRef = useRef(match);
   matchRef.current = match;
@@ -78,7 +109,7 @@ function usePalace() {
     if (!isHost || !code || restored.current) return;
     restored.current = true;
     const saved = load<{ code: string; match: Match } | null>(STORE_KEY, null);
-    if (saved?.code === code) setMatch(saved.match);
+    if (saved?.code === code) setMatch(checkedMatch(saved.match));
   }, [isHost, code]);
 
   useEffect(() => {
@@ -158,7 +189,7 @@ function usePalace() {
     return onGame((data) => {
       if (!isMsg(data) || data.type !== 'view') return;
       if (pending.current && data.ack != null && data.ack >= pending.current.n) clearPending();
-      take(data.view);
+      take(checkedView(data.view));
     });
   }, [isHost, onGame, take]);
   useResync(!isHost, ask);
@@ -168,15 +199,23 @@ function usePalace() {
   }, [isHost, room.status, sendPending]);
 
   const view = isHost ? (match ? phoneView(match, myId) : null) : guestView;
-  return { room, isHost, view, act, setMatch, connected: isHost || room.status === 'open' };
+  // Through the ref too (like moves), so a move arriving at the same moment can't bring back the old match.
+  const replaceMatch = useCallback((next: (m: Match | null) => Match | null) => {
+    const m = next(matchRef.current);
+    matchRef.current = m;
+    setMatch(m);
+  }, []);
+  return { room, isHost, view, act, setMatch, replaceMatch, connected: isHost || room.status === 'open' };
 }
 
 /* ---------------- Screen ---------------- */
 
 export default function Palace() {
-  const { room, isHost, view, act, setMatch, connected } = usePalace();
+  const { room, isHost, view, act, setMatch, replaceMatch, connected } = usePalace();
   const known = useApp().knows('palace');
   const [tableless, setTableless] = useState(false);
+  const [setup, setSetup] = useStored('palace:setup', cleanSetup);
+  const may = useMay();
   useFeedback(view);
   // Setting up: new players join the room (its code is in the crew sheet).
   useCrewButton(!view && isHost ? 'room' : null);
@@ -236,19 +275,26 @@ export default function Palace() {
             </span>
           </Tap>
         </div>
+        <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={room.members} custom={!isClassic(allowedPalace(setup.rules, may))} />
         {people.length > MAX_PLAYERS && <p className="notice">{t('Max {max} players. The first {max} play.', { max: MAX_PLAYERS })}</p>}
         {!known && <p className="fine-print">{t('Turn order is the order above. A random player deals first.')}</p>}
         <div className="sticky-action">
           <BigButton
             size="xl"
             disabled={ready.length < MIN_PLAYERS}
-            onClick={() =>
+            onClick={() => {
+              // Premium is checked as the game starts: without it, the classic game.
+              // A phone with an older app would play the classic rules: then the classic game for everyone.
+              const rules = outdated(room.members).length ? CLASSIC_PALACE : allowedPalace(setup.rules, may);
+              const games = may('palace.tournament') ? setup.tour : 0;
               setMatch({
-                game: deal(ready.length, randomInt(0, ready.length - 1)),
+                game: dealWith(ready.length, rules),
                 seats: ready.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color })),
                 tableless,
-              })
-            }
+                ...(games ? { tour: newTour(games, ready.length) } : {}),
+              });
+            }}
           >
             {ready.length < MIN_PLAYERS ? t('Waiting for players…') : t('Deal the cards')}
           </BigButton>
@@ -260,7 +306,23 @@ export default function Palace() {
   return (
     <>
       {view.me < 0 ? <TableView view={view} /> : view.phase === 'setup' ? <Setup view={view} act={act} /> : <PlayerView view={view} act={act} connected={connected} />}
-      {view.phase === 'over' && view.winner != null && <Over view={view} isHost={isHost} onNewGame={() => setMatch(null)} />}
+      {view.phase === 'over' && view.winner != null && (
+        <Over
+          view={view}
+          isHost={isHost}
+          onNewGame={() => setMatch(null)}
+          // A tournament goes on with the next game: Premium and the rules checked again.
+          onNextGame={() =>
+            replaceMatch((m) => {
+              if (!m?.tour || !unlocked('palace.tournament', getEntitlements())) return null;
+              const tour = addGame(m.tour, pointsOf(m.game));
+              if (tourOver(tour)) return null;
+              const rules = outdated(room.members).length ? CLASSIC_PALACE : allowedPalace(m.game.rules ?? CLASSIC_PALACE, (id) => unlocked(id, getEntitlements()));
+              return { ...m, game: dealWith(m.seats.length, rules), tour };
+            })
+          }
+        />
+      )}
     </>
   );
 }
@@ -272,6 +334,7 @@ const nameOf = (view: PhoneView, i: number) => view.seats[i]?.name ?? t('Someone
 function needText(need: Need) {
   if (need.kind === 'any') return t('Anything goes');
   if (need.kind === 'max7') return t('7 or lower');
+  if (need.kind === 'max') return t('{rank} or lower', { rank: rankLabel(need.v) });
   return t('{rank} or higher', { rank: rankLabel(need.v) });
 }
 
@@ -484,6 +547,7 @@ function Setup({ view, act }: { view: PhoneView; act: (a: Act) => void }) {
       <div className={`pl-status pl-setup-status mine${known ? '' : ' teach'}`}>
         <span className="pl-status-text">{t('Pick 3 cards to lay face up')}</span>
         <span className="pl-status-sub">{known ? null : t('Usually your best: high cards, 2s, 3s and 10s. You play them once your hand is gone.')}</span>
+        {view.rules && <span className="pl-status-sub pl-rules">{t('House rules: {rules}', { rules: rulesText(view.rules) })}</span>}
       </div>
       <div className="pl-mine">
         <Palace3 up={[...chosen, null, null, null].slice(0, TABLE)} down={mine.down} />
@@ -515,9 +579,9 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
   const zone = hand.length ? 'hand' : up.length ? 'up' : mine.down.some(Boolean) ? 'down' : null;
   const from = zone === 'hand' ? hand : zone === 'up' ? up : [];
   const count = (v: number) => from.filter((c) => c.value === v).length;
-  const ok = (c: Card) => fits(view.need, c.value, count(c.value));
+  const ok = (c: Card) => fits(view.need, c.value, count(c.value), view.rules);
   const can = zone === 'down' || from.some(ok);
-  const selFits = sel.length > 0 && fits(view.need, sel[0].value, sel.length);
+  const selFits = sel.length > 0 && fits(view.need, sel[0].value, sel.length, view.rules);
 
   // A new state (someone moved) clears the selection.
   const key = JSON.stringify([view.pile, view.hand, view.turn, view.log]);
@@ -539,8 +603,8 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
     buzz(10);
     setSel((x) => {
       if (x.some((y) => same(y, c))) return x.filter((y) => !same(y, c));
-      // Only four of a kind fits? Then pick up all four at once.
-      if (!fits(view.need, c.value)) return from.filter((y) => y.value === c.value);
+      // Only four of a kind fits? Then pick up all four at once (in Hardcore four of a kind don't help).
+      if (!fits(view.need, c.value, 1, view.rules)) return view.rules?.mode === 'hardcore' ? x : from.filter((y) => y.value === c.value);
       return x.length && x[0].value === c.value ? [...x, c] : [c];
     });
   };
@@ -549,7 +613,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
     act(a);
   };
   const play = (cards = sel) => {
-    if (!cards.length || !fits(view.need, cards[0].value, cards.length) || leaving.length) return false;
+    if (!cards.length || !fits(view.need, cards[0].value, cards.length, view.rules) || leaving.length) return false;
     setLeaving(cards);
     setSel([]);
     // A moment for the cards to leave the hand, short enough not to feel like waiting.
@@ -583,6 +647,12 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
             <small>{t('Stock · {n}', { n: view.stock })}</small>
           </span>
         </div>
+        {view.rules && (
+          <span className="pl-status-sub pl-rules">
+            {rulesText(view.rules)}
+            {view.rules.mode === 'chaos' && ` · ${view.dir === -1 ? t('Direction turned round') : t('Direction as dealt')}`}
+          </span>
+        )}
         <span className="pl-status-text">{headline}</span>
         {/* Always there, empty or not: the table below keeps its size from turn to turn. */}
         <span className="pl-status-sub">{last && (!myTurn || view.again) ? entryText(last, view) : null}</span>
@@ -610,7 +680,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
           zone === 'hand' && myTurn
             ? (c) => {
                 // Dragged onto the pile: the chosen cards go, or just this one (and its like, if only four fit).
-                const cards = sel.some((y) => same(y, c)) ? sel : fits(view.need, c.value) ? [c] : from.filter((y) => y.value === c.value);
+                const cards = sel.some((y) => same(y, c)) ? sel : fits(view.need, c.value, 1, view.rules) ? [c] : from.filter((y) => y.value === c.value);
                 return play(cards);
               }
             : undefined
@@ -633,7 +703,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
               </BigButton>
             )}
             {/* Risking is always allowed while the stock lasts: keep your good cards. */}
-            {zone === 'hand' && view.stock > 0 && (
+            {zone === 'hand' && view.stock > 0 && view.rules?.mode !== 'hardcore' && (
               <BigButton variant="light" className="pl-risk" disabled={leaving.length > 0} onClick={() => send({ t: 'risk' })}>
                 {t('Risk it')}
               </BigButton>
@@ -643,7 +713,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
         {myTurn && can && zone !== 'down' && !known && (
           <p className="pl-hint">{selFits ? t('Tap them again or drag them onto the pile') : t('Pick one or more cards of one value')}</p>
         )}
-        {myTurn && !can && zone === 'hand' && view.stock > 0 && !known && (
+        {myTurn && !can && zone === 'hand' && view.stock > 0 && view.rules?.mode !== 'hardcore' && !known && (
           <p className="pl-hint">{t('Risk it: the top card of the stock goes on the pile. If it doesn’t fit, you take the pile and that card.')}</p>
         )}
       </div>
@@ -904,7 +974,9 @@ export function HandSpread({
 
 /* ---------------- Game over ---------------- */
 
-function Over({ view, isHost, onNewGame }: { view: PhoneView; isHost: boolean; onNewGame: () => void }) {
+function Over({ view, isHost, onNewGame, onNextGame }: { view: PhoneView; isHost: boolean; onNewGame: () => void; onNextGame: () => void }) {
+  // The tournament with this game counted (stored once the next game is dealt).
+  const tour = view.tour && addGame(view.tour, pointsOf(view));
   const photoOf = usePhotoOf();
   const w = view.winner!;
   const order = view.seats
@@ -927,10 +999,17 @@ function Over({ view, isHost, onNewGame }: { view: PhoneView; isHost: boolean; o
             </li>
           ))}
         </ul>
+        {tour && <Standings names={view.seats.map((s) => s.name)} score={tour.score} best="high" played={tour.played} games={tour.games} unit={(n) => (n === 1 ? t('1 win') : t('{n} wins', { n }))} />}
         {isHost ? (
-          <BigButton size="xl" onClick={onNewGame}>
-            {t('New game')}
-          </BigButton>
+          tour && !tourOver(tour) ? (
+            <BigButton size="xl" onClick={onNextGame}>
+              {t('Next game')}
+            </BigButton>
+          ) : (
+            <BigButton size="xl" onClick={onNewGame}>
+              {t('New game')}
+            </BigButton>
+          )
         ) : (
           <p className="lead center">{t('Waiting for the host…')}</p>
         )}
