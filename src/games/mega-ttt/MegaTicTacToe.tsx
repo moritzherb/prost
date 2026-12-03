@@ -116,18 +116,25 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
   const games = matchGames(score.match);
   const need = Math.ceil(games / 2);
   const matchOver = score.match === 'single' || score.played >= games || Object.values(score.wins).some((n) => n >= need);
-  // Blitz: seconds left for this move; time up, a legal move is made for the player.
+  // Blitz: seconds left for this move; time up, a legal move is made for the player. The clock waits
+  // for the first move, and a tap on it stops it and starts it again.
   const [left, setLeft] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const blitz = g.rules?.blitz ?? 0;
+  const first = setup.position && may('mega-ttt.challenges') ? fromPosition(setup.position.p.cells, setup.position.p.turn).moves : 0;
+  const running = !!blitz && !g.winner && !sheet && !asking && !paused && g.moves > first;
   useEffect(() => {
-    const blitz = g.rules?.blitz ?? 0;
-    // No clock while a sheet or the start-over question is open.
-    if (!blitz || g.winner || sheet || asking) return setLeft(null);
-    setLeft(blitz);
+    setLeft(!blitz || g.winner ? null : blitz);
+    // A new move (or game) starts the clock again.
+  }, [g.moves, g.winner, blitz, score.played]);
+  useEffect(() => {
+    setPaused(false);
+  }, [score.played]);
+  useEffect(() => {
+    if (!running) return;
     const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
     return () => window.clearInterval(id);
-    // A new move starts the clock again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.moves, g.winner, g.rules?.blitz, sheet, asking, score.played]);
+  }, [running, g.moves, score.played]);
   useEffect(() => {
     if (left !== 0 || g.winner) return;
     const m = randomMove(g);
@@ -262,13 +269,13 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
         )}
         {scoreText && <p className="mt-score">{scoreText}</p>}
         {left != null && g.rules?.blitz ? (
-          <div className={`mt-clock${left <= 3 ? ' low' : ''}`} role="timer" aria-label={t('{n} s left', { n: Math.max(0, left) })}>
+          <button type="button" className={`mt-clock${left <= 3 ? ' low' : ''}${paused ? ' paused' : ''}`} onClick={() => setPaused((p) => !p)} aria-pressed={paused} role="timer" aria-label={t('{n} s left', { n: Math.max(0, left) })}>
             <svg viewBox="0 0 44 44" aria-hidden="true">
               <circle className="mt-clock-track" cx="22" cy="22" r="19" />
-              <circle key={`${g.moves}-${score.played}`} className="mt-clock-ring" cx="22" cy="22" r="19" pathLength="100" style={{ animationDuration: `${g.rules.blitz}s` }} />
+              <circle key={`${g.moves}-${score.played}`} className="mt-clock-ring" cx="22" cy="22" r="19" pathLength="100" style={{ animationDuration: `${g.rules.blitz}s`, animationPlayState: running ? 'running' : 'paused' }} />
             </svg>
             <span className="mt-clock-n">{Math.max(0, left)}</span>
-          </div>
+          </button>
         ) : null}
         {g.winner && (
           <BigButton size="xl" onClick={() => restart(g.winner === 'X', matchOver)}>

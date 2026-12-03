@@ -20455,9 +20455,18 @@ html.kb-open .screen {
 }
 .mt-clock {
   position: relative;
+  display: block;
   width: 76px;
   height: 76px;
   margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.mt-clock.paused {
+  opacity: 0.55;
 }
 .mt-clock svg {
   width: 100%;
