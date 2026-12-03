@@ -1063,6 +1063,28 @@ html[data-talk-card='gold'] .vt-card,
 .cos-talk-gold {
   background: linear-gradient(160deg, #f8e3a1, #d9a93c);
   color: #3a2a00;
+  --ink: #3a2a00;
+  --muted: rgba(58, 42, 0, 0.75);
+}
+/* A light card on a dark table: its own dark text, and an answer box that shows on it. */
+html[data-quiz='gold'] .pq-answer,
+html[data-quiz='retro'] .pq-answer {
+  background: rgba(58, 42, 0, 0.12);
+  color: #2b1f00;
+}
+html[data-quiz='gold'] .pq-level i.on,
+html[data-quiz='retro'] .pq-level i.on {
+  background: #3a2a00;
+}
+html[data-quiz='gold'] .pq-level i,
+html[data-quiz='retro'] .pq-level i {
+  background: rgba(58, 42, 0, 0.25);
+}
+/* The mode line on the table: plain white, easy to read on every table. */
+html[data-table] .play-screen.tabled .pl-rules {
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 html[data-talk-card] .vt-card-in {
   animation-duration: 0.6s;
@@ -1312,6 +1334,8 @@ html[data-quiz='retro'] .pq-card,
 .cos-quiz-retro {
   background: #f5e6c8;
   color: #3a2a12;
+  --ink: #3a2a12;
+  --muted: rgba(58, 42, 18, 0.72);
   font-family: Georgia, serif;
 }
 html[data-quiz='retro'] .pq-buzzer-cap {
@@ -1321,6 +1345,8 @@ html[data-quiz='gold'] .pq-card,
 .cos-quiz-gold {
   background: linear-gradient(160deg, #f8e3a1, #d9a93c);
   color: #3a2a00;
+  --ink: #3a2a00;
+  --muted: rgba(58, 42, 0, 0.75);
 }
 html[data-quiz='gold'] .pq-buzzer {
   box-shadow: 0 0 0 4px #d9a93c;

@@ -246,8 +246,8 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
             if (savePreset({ v: 1, id, game: 'pub-quiz', kind: 'quiz', name: t('Our quiz'), data, updatedAt: Date.now() })) setSetup({ ...setup, id });
           }}
         />
-        <LooksButton categories={['quiz']} title={t('Quiz designs')} />
       </section>
+      <LooksButton categories={['quiz']} title={t('Quiz designs')} />
       <Sheet open={open === 'own'} onClose={() => setOpen(null)} tall title={t('My questions')} closeLabel={t('Done')}>
         <div className="preset-list">
           {setup.own.map((o) => (
