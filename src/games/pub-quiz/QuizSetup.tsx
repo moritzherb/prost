@@ -61,7 +61,7 @@ function cleanSetup(raw: unknown): Setup {
     cats: list(r.cats, [...CATEGORIES, ...PACK_TOPICS], CATEGORIES),
     kinds: list(r.kinds, KINDS, KINDS),
     levels: list(r.levels, LEVEL_IDS, [1, 2]),
-    count: typeof r.count === 'number' && Number.isInteger(r.count) ? Math.min(50, Math.max(5, r.count)) : 20,
+    count: typeof r.count === 'number' && Number.isInteger(r.count) ? Math.min(50, Math.max(0, r.count)) : 0,
     rules: cleanQuiz(r.rules),
     own,
     useOwn: r.useOwn === true,
@@ -115,12 +115,12 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
   const keep = (q: Question) => ownQuestions.includes(q) || keepBase(q);
   const pool = [...QUESTIONS, ...ownQuestions];
   const available = pool.filter((q) => (ownQuestions.includes(q) || levels.includes(q.level)) && keep(q)).length;
-  const count = may('pub-quiz.settings') ? setup.count : [10, 20, 30].includes(setup.count) ? setup.count : 20;
+  const count = may('pub-quiz.settings') ? setup.count : 0;
 
   const start = (sides: Side[]): Quiz => {
     const rules = allowedQuiz(setup.rules, may);
     const own = new Set(ownQuestions);
-    return newQuiz(sides, levels, Math.min(count, available), pool, (q) => (own.has(q) ? true : keep(q)), JSON.stringify(rules) === JSON.stringify(CLASSIC_QUIZ) ? undefined : rules, ownQuestions);
+    return newQuiz(sides, levels, count, pool, (q) => (own.has(q) ? true : keep(q)), JSON.stringify(rules) === JSON.stringify(CLASSIC_QUIZ) ? undefined : rules, ownQuestions);
   };
 
   const row = (label: string, hint: string, key: 'cats' | 'kinds') => (
@@ -195,7 +195,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
         <h3 className="section-title">{t('Advanced settings')}</h3>
         {may('pub-quiz.settings') ? (
           <div className="panel nf-opts">
-            <Stepper label={t('Questions')} value={setup.count} min={5} max={50} step={5} name={String} onChange={(n) => set({ count: n })} />
+            <Stepper label={t('Questions')} value={setup.count} min={0} max={50} step={5} name={(n) => (n ? String(n) : '∞')} onChange={(n) => set({ count: n })} />
             <Stepper label={t('Points for a right answer')} value={r.points} min={1} max={3} name={String} onChange={(points) => setRules({ points })} />
             <Stepper label={t('Taken off for a wrong one')} value={r.penalty} min={0} max={2} name={String} onChange={(penalty) => setRules({ penalty })} />
             {r.mode === 'speed' && <Stepper label={t('Seconds per question')} value={r.seconds} min={10} max={60} step={5} name={String} onChange={(seconds) => setRules({ seconds })} />}
@@ -315,7 +315,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
 
   /** The classic quiz from the free questions only, of the ones picked (a phone with an older app in the room). */
   const freeOf = <T,>(picks: T[], free: T[]) => (picks.some((x) => free.includes(x)) ? picks.filter((x) => free.includes(x)) : free);
-  const classic = (sides: Side[]): Quiz => newQuiz(sides, freeOf(live.levels, FREE.levels), Math.min(count, 30), QUESTIONS, picked(freeOf(live.cats, FREE.topics), freeOf(live.kinds, FREE.kinds)));
+  const classic = (sides: Side[]): Quiz => newQuiz(sides, freeOf(live.levels, FREE.levels), count ? Math.min(count, 30) : 0, QUESTIONS, picked(freeOf(live.cats, FREE.topics), freeOf(live.kinds, FREE.kinds)));
   const premiumPicks = live.cats.some((c) => !FREE.topics.includes(c)) || live.kinds.some((k) => !FREE.kinds.includes(k)) || live.levels.some((l) => !FREE.levels.includes(l));
 
   return { pickView, levelsView, premiumView, start, classic, available, count, setCount: (n: number) => set({ count: n }), custom: JSON.stringify(allowedQuiz(setup.rules, may)) !== JSON.stringify(CLASSIC_QUIZ) || live.own.length > 0 || premiumPicks };

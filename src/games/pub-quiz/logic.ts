@@ -65,7 +65,7 @@ export const questionAt = (q: Pick<Quiz, 'deck' | 'extra'>, at: number) => {
 export function newQuiz(sides: Side[], levels: Level[], count: number, pool = QUESTIONS, keep: (q: Question) => boolean = () => true, rules?: QuizRules, extra?: Question[]): Quiz {
   // Questions of your own are never left out for their level.
   const fit = pool.map((q, i) => ((q.own || levels.includes(q.level)) && keep(q) ? i : -1)).filter((i) => i >= 0);
-  const dealt = shuffle(fit).slice(0, count);
+  const dealt = shuffle(fit).slice(0, count > 0 ? count : undefined);
   // Only the questions of your own that were dealt travel with the quiz (renumbered after QUESTIONS).
   const used = (extra ?? []).filter((x) => dealt.some((i) => pool[i] === x));
   const deck = dealt.map((i) => (i < QUESTIONS.length ? i : QUESTIONS.length + used.indexOf(pool[i])));

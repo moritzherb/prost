@@ -286,6 +286,7 @@ const app: Record<string, string> = {
   'Drag the photo, pinch or slide to zoom. The circle is what the others see.':
     'Verschieb das Foto, zoom mit zwei Fingern oder dem Regler. Was im Kreis ist, sehen die anderen.',
   Zoom: 'Zoom',
+  Pop: 'Plopp',
   'Use photo': 'Foto übernehmen',
   // The new look: home is the phone's own home screen (src/home)
   Treatment: 'Treatment',
@@ -490,7 +491,7 @@ const app: Record<string, string> = {
   'Your own order of the values, how many misses move the deck on, what a right guess saves, points instead of sips, and house rules. Save, share and load them.': 'Deine eigene Reihenfolge der Werte, wie viele Fehler das Deck weiterwandern lassen, was ein richtiger Tipp bringt, Punkte statt Schlucke und Hausregeln. Speichere, teile und lade sie.',
   'Reverse Dealer and Survival': 'Reverse Dealer und Survival',
   'Reverse: misses fill the dealer’s pot to hand out. Survival: a card missed twice costs a life, last one in wins.': 'Reverse: Fehler füllen den Topf des Dealers zum Verteilen. Survival: Eine zweimal verfehlte Karte kostet ein Leben, wer zuletzt übrig ist, gewinnt.',
-  'Spin, drop or zoom: how a drawn card shows itself. Only the look changes, never the game.': 'Drehen, Fallen oder Zoomen: wie sich eine gezogene Karte zeigt. Nur das Aussehen ändert sich, nie das Spiel.',
+  'Spin, drop or pop: how a drawn card shows itself. Only the look changes, never the game.': 'Drehen, Fallen oder Aufploppen: wie sich eine gezogene Karte zeigt. Nur das Aussehen ändert sich, nie das Spiel.',
   'Flip': 'Umdrehen',
   'Drop': 'Fallen',
   'How the backs of the cards look, and how a drawn card shows itself': 'Wie die Kartenrücken aussehen und wie sich eine gezogene Karte zeigt',

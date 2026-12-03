@@ -156,7 +156,7 @@ export default function CardGame<C>(props: CardGameProps<C>) {
   if (!s) {
     return (
       <div className="bd vt">
-        <section className="section">
+        <section className="section no-fold">
           <h3 className="section-title">{props.modeTitle}</h3>
           {/* Small cards, one per choice, their face a picture of who the cards will be about. */}
           <div className="vt-picks" style={{ '--n': modes!.length } as CSSProperties}>

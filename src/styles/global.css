@@ -1688,12 +1688,13 @@ html[data-look='pop'] .sheet-dim {
 }
 
 /* A centred popup: it opens with a soft pop and closes the same way. */
+/* Both keep their end state: the popup must not snap back for a frame before it is taken away. */
 .sheet.slide-up {
-  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 
 .sheet.slide-down {
-  animation: sheet-down 0.18s;
+  animation: sheet-down 0.18s ease-in forwards;
 }
 
 @keyframes sheet-up {
@@ -4346,6 +4347,8 @@ html[data-look='pop'] .sheet-dim {
   position: absolute;
   inset: 0;
   transition: opacity 0.35s var(--ease-out);
+  /* One layer of its own: dimming it never repaints the 51 shadowed cards under the flying one. */
+  will-change: opacity;
 }
 
 .kc-ring.revealing .kc-slots {
@@ -4503,6 +4506,8 @@ html[data-look='pop'] .sheet-dim {
   margin: calc(-42 * var(--qw)) 0 0 calc(-30 * var(--qw));
   z-index: 3;
   will-change: transform;
+  /* Painted once, then only moved by the compositor while it flies and turns. */
+  contain: layout style;
 }
 
 .kc-big {
@@ -4515,6 +4520,8 @@ html[data-look='pop'] .sheet-dim {
 /* Shadows on the faces themselves: a filter here would be repainted on every animation frame. */
 .kc-big .pcard-face {
   box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.55);
+  /* Each face is a layer of its own: the turn rotates finished pictures instead of repainting. */
+  will-change: transform;
 }
 
 .kc-big .pcard-front {
@@ -8484,14 +8491,43 @@ html[data-look='pop'] .sheet-dim {
   rotate: 180deg;
 }
 
+/*
+ * The hand and the discard pile are not turned themselves: their card is. A card dragged inside a
+ * turned piece lost its turn on iPhones (the big suit flipped upright for the player opposite while
+ * the finger held it), turned on its own element it keeps the turn.
+ */
+.tr-middle.flipped > .tr-hand,
+.tr-middle.flipped > .tr-discard {
+  rotate: none;
+}
+
+.tr-middle.flipped .tr-hand-card,
+.tr-middle.flipped .tr-discard-card {
+  rotate: 180deg;
+}
+
 /* The piece with the card being dragged stays above its neighbours. */
 .tr-middle.flipped > :has(.dragging) {
   z-index: 3;
 }
 
-.tr-middle.flipped .tr-stock.ready,
-.tr-middle.flipped .tr-discard.drop-here {
+.tr-middle.flipped .tr-stock.ready {
   animation: tr-nudge-turned 1.4s ease-in-out infinite;
+}
+
+/* The pile isn't turned itself, so the same nudge (away from the player who is on) points the other way. */
+.tr-middle.flipped .tr-discard.drop-here {
+  animation: tr-nudge-turned-pile 1.4s ease-in-out infinite;
+}
+
+@keyframes tr-nudge-turned-pile {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(6px);
+  }
 }
 
 @keyframes tr-nudge-turned {
@@ -16615,8 +16651,9 @@ button.profile-avatar:not(:disabled):active {
   padding-bottom: 6px;
 }
 html[data-table] .play-screen.tabled > .top-bar {
-  background: var(--table-bg) fixed no-repeat;
-  background-size: cover;
+  /* The table's top colour, not a copy of its gradient: iPhones ignore `fixed` and drew the gradient's
+     own glow inside the bar, a lighter patch around the title. */
+  background: var(--table-top);
 }
 
 html[data-look] .play-screen > .top-bar .round-btn {
@@ -20418,9 +20455,18 @@ html.kb-open .screen {
 }
 .mt-clock {
   position: relative;
+  display: block;
   width: 76px;
   height: 76px;
   margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.mt-clock.paused {
+  opacity: 0.55;
 }
 .mt-clock svg {
   width: 100%;

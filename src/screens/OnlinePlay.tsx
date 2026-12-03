@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import CrewSheet, { RoomCrewSheet } from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
@@ -10,7 +10,8 @@ import TopBar from '../components/TopBar';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
-import { CrewButtonContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { CrewButtonContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
@@ -28,6 +29,10 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   const [crewButton, setCrewButton] = useState<CrewButton>(null);
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
+  // Whether the game is past its setup screen (a game that doesn't say: always).
+  const [said, setPlaying] = useState<boolean | null>(null);
+  const screen = useRef<HTMLElement>(null);
+  const playing = usePlayingScreen(screen, said);
   useTableDark(!!game && hasTable(game.id));
   useWakeLock();
   // Quitting forgets the rules and modes picked: the next game starts classic.
@@ -65,16 +70,18 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   }
 
   return (
-    <main className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}`}>
-      <GameBar game={game} turn={turn} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}`}>
+      <GameBar game={game} turn={turn} playing={playing} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
 
       {room.status === 'reconnecting' && <p className="notice">{t('Connection lost. Reconnecting…')}</p>}
 
       <CrewContext.Provider value={crew}>
         <TurnContext.Provider value={setTurn}>
-          <CrewButtonContext.Provider value={setCrewButton}>
-            <Game />
-          </CrewButtonContext.Provider>
+          <PlayingContext.Provider value={setPlaying}>
+            <CrewButtonContext.Provider value={setCrewButton}>
+              <Game />
+            </CrewButtonContext.Provider>
+          </PlayingContext.Provider>
         </TurnContext.Provider>
       </CrewContext.Provider>
 
