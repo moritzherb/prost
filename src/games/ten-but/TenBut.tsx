@@ -93,7 +93,7 @@ export default function TenBut(props: GameProps) {
               </Locked>
             )}
           </section>
-          <DeckPanel game="ten-but" packs={PACKS} deck={setup.deck} presetId={setup.id} features={DECK_FEATURES} onChange={(deck, id) => setSetup({ ...setup, deck, id })} />
+          <DeckPanel game="ten-but"  noCategories packs={PACKS} deck={setup.deck} presetId={setup.id} features={DECK_FEATURES} onChange={(deck, id) => setSetup({ ...setup, deck, id })} />
           <LooksButton categories={['talk-card', 'table']} />
         </>
       }

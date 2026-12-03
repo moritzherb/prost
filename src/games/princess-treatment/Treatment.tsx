@@ -133,6 +133,7 @@ export default function Treatment(props: GameProps) {
           </section>
           <DeckPanel
             game="princess-treatment"
+            noCategories
             packs={PACKS}
             deck={setup.deck}
             presetId={setup.id}
