@@ -1690,7 +1690,8 @@ html[data-look='pop'] .sheet-dim {
 /* A centred popup: it opens with a soft pop and closes the same way. */
 /* Both keep their end state: the popup must not snap back for a frame before it is taken away. */
 .sheet.slide-up {
-  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  /* Fills only before it starts: held after the end, its transform kept a sheet opened inside it (Cards & table) inside its box. */
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
 }
 
 .sheet.slide-down {
