@@ -16616,8 +16616,20 @@ button.profile-avatar:not(:disabled):active {
    table of turned and moving cards (a ring, a fan) as an empty circle, symbol and all. The bar is
    its own layer above the table too. */
 .play-screen > .top-bar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 8;
+  /* Fixed in place like the main button: the screen scrolling (a long setup) never moves it. */
+  background: var(--bg);
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  padding-top: max(8px, env(safe-area-inset-top));
+  margin-top: calc(-1 * max(8px, env(safe-area-inset-top)));
+  padding-bottom: 6px;
+}
+html[data-table] .play-screen.tabled > .top-bar {
+  background: var(--table-bg) fixed no-repeat;
+  background-size: cover;
 }
 
 html[data-look] .play-screen > .top-bar .round-btn {
