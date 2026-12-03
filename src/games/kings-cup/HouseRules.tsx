@@ -59,7 +59,6 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
   return (
     <Sheet
       open={open}
-      tall
       onClose={onClose}
       title={t('Rules & deck')}
       closeLabel={t('Done')}

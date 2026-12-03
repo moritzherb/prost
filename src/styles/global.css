@@ -20474,3 +20474,7 @@ html.kb-open .screen {
 .hs-bet-row {
   padding-block: 4px;
 }
+
+.section[hidden] {
+  display: none;
+}

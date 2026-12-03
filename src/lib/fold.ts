@@ -9,6 +9,9 @@ function enhance() {
   document.querySelectorAll<HTMLElement>(SECTIONS).forEach((section) => {
     const title = section.querySelector<HTMLElement>(':scope > .section-title');
     if (!title || section.classList.contains('no-fold')) return;
+    // A group with nothing to choose (empty, or only locked Premium previews) is not shown at all.
+    const rest = Array.from(section.children).filter((c) => c !== title);
+    section.hidden = rest.every((c) => c.classList.contains('preset-locked') || (!c.textContent?.trim() && !c.querySelector('svg,img,button,input')));
     if (section.dataset.fold) return;
     section.dataset.fold = '1';
     section.classList.add('fold');
