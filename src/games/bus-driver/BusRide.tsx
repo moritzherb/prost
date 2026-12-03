@@ -132,21 +132,6 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
           <h2 className="bd-title big">{t('{name} drives the bus', { name: driver.name })}</h2>
         </div>
 
-        <div className="settings-list">
-          <Tap className={`setting-row${daily ? ' on' : ''}`} onClick={() => setDaily(!daily)} ariaLabel={t('Daily challenge')}>
-            <span className="setting-emoji" aria-hidden="true">
-              <Glyph name="calendar" />
-            </span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Daily challenge')}</span>
-              <span className="setting-hint">{t('Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.')}</span>
-            </span>
-            <span className="switch">
-              <span className="switch-knob" />
-            </span>
-          </Tap>
-        </div>
-
         {!daily && (
         <>
         <section className="section no-fold">
@@ -192,6 +177,26 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
           {!known && <p className="lead">{t(LENGTH_INFO[drive.length].text)}</p>}
         </section>
 
+        </>
+        )}
+
+        <div className="settings-list">
+          <Tap className={`setting-row${daily ? ' on' : ''}`} onClick={() => setDaily(!daily)} ariaLabel={t('Daily challenge')}>
+            <span className="setting-emoji" aria-hidden="true">
+              <Glyph name="calendar" />
+            </span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Daily challenge')}</span>
+              <span className="setting-hint">{t('Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.')}</span>
+            </span>
+            <span className="switch">
+              <span className="switch-knob" />
+            </span>
+          </Tap>
+        </div>
+
+        {!daily && (
+        <>
         <section className="section">
           <h3 className="section-title">{t('Your rides')}</h3>
           <PresetShelf

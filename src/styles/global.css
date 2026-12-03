@@ -8493,18 +8493,34 @@ html[data-look='pop'] .sheet-dim {
 }
 
 /*
- * The hand and the discard pile are not turned themselves: the printed face of their card is, with a
- * plain transform of its own (iPhones ignored a turn put on the card or on its box once the card
- * moved: it showed turned while gliding in and upright once down, a flip at the hand-over). Being
- * turned only inside, the card's box moves in plain screen directions.
+ * The hand and the discard pile are not turned themselves, and neither is their card's box: only
+ * what is printed on it is, piece by piece (a card turned half a turn looks the same, laid out the
+ * other way round: the corners swap and every mark is turned). Every piece turns by a transform of
+ * its own, as the bottom corner of a card always did. Turning the card or its box itself was left
+ * out by iPhones once the card moved: it showed turned while gliding in and upright once down.
  */
 .tr-middle.flipped > .tr-hand,
 .tr-middle.flipped > .tr-discard {
   rotate: none;
 }
 
-.tr-middle.flipped .tr-hand-card .pcard-front,
-.tr-middle.flipped .tr-discard-card .pcard-front {
+.pcard-front.turned .pcard-corner:not(.bottom) {
+  top: auto;
+  left: auto;
+  bottom: 6%;
+  right: 8%;
+  transform: rotate(180deg);
+}
+
+.pcard-front.turned .pcard-corner.bottom {
+  top: 6%;
+  left: 8%;
+  bottom: auto;
+  right: auto;
+  transform: none;
+}
+
+.pcard-front.turned .pcard-center {
   transform: rotate(180deg);
 }
 
