@@ -80,7 +80,8 @@ export type FromNative =
   | { type: 'entitlements'; active: string[] }
   /** null: the store has nothing configured (or can't be reached). */
   | { type: 'products'; items: StoreProduct[] | null }
-  | { type: 'purchase'; product: string | null; result: PurchaseResult }
+  // owned: after a restore, how many entitlements the store reported (absent: it couldn't tell).
+  | { type: 'purchase'; product: string | null; result: PurchaseResult; owned?: number }
   /** The store app now buys as the user sent with `identity`. */
   | { type: 'identified' }
   /** Whether "Manage subscription" has somewhere to go (a store page for this user's subscription). */

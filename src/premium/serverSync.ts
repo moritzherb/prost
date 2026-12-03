@@ -6,7 +6,8 @@ import type { FromNative, ToNative } from '../lib/native';
  * sits under an anonymous RevenueCat id that the webhook can't place; logIn moves it to the user,
  * and then the server is asked to re-read RevenueCat for this user (Edge Function
  * sync-entitlements). That happens once a session for anyone who owns something, and after every
- * purchase or restore.
+ * purchase or restore. The paywall also sends `identity` when it opens; that logIn alone asks the
+ * server nothing (each sync is rate limited and costs a RevenueCat call).
  */
 
 interface Deps {
@@ -19,9 +20,15 @@ interface Deps {
 
 export function linker({ userId, send, sync }: Deps) {
   let linked = false;
+  // A sync is due once the store app has logged in after a link made here.
+  let due = false;
   const link = () =>
     void userId().then(
-      (id) => id && send({ type: 'identity', userId: id }),
+      (id) => {
+        if (!id) return;
+        due = true;
+        send({ type: 'identity', userId: id });
+      },
       () => {},
     );
   return (msg: FromNative) => {
@@ -30,6 +37,9 @@ export function linker({ userId, send, sync }: Deps) {
       link();
     }
     if (msg.type === 'purchase' && (msg.result === 'ok' || msg.result === 'restored')) link();
-    if (msg.type === 'identified') void sync().catch(() => {});
+    if (msg.type === 'identified' && due) {
+      due = false;
+      void sync().catch(() => {});
+    }
   };
 }

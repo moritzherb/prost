@@ -28,7 +28,8 @@ export function authorized(header: string | null, secret: string): boolean {
 export function userIdsOf(body: unknown): string[] {
   const e = (body as { event?: Record<string, unknown> } | null)?.event;
   if (!e || typeof e !== 'object') return [];
-  const all = [e.app_user_id, e.original_app_user_id, e.aliases, e.transferred_from, e.transferred_to].flat();
+  // Transfer ids first: the webhook syncs at most MAX_USERS_PER_EVENT, and a transfer must reach both sides.
+  const all = [e.transferred_from, e.transferred_to, e.app_user_id, e.original_app_user_id, e.aliases].flat();
   return [...new Set(all.filter((id): id is string => typeof id === 'string' && UUID.test(id)).map((id) => id.toLowerCase()))];
 }
 

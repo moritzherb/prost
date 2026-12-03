@@ -39,7 +39,8 @@ export type ToPage =
   | { type: 'icon'; supported: boolean; current: string | null }
   | { type: 'entitlements'; active: string[] }
   | { type: 'products'; items: StoreProduct[] | null }
-  | { type: 'purchase'; product: string | null; result: PurchaseResult }
+  // owned: after a restore, how many entitlements the store reported (absent: it couldn't tell).
+  | { type: 'purchase'; product: string | null; result: PurchaseResult; owned?: number }
   | { type: 'identified' }
   /** Whether "Manage subscription" has somewhere to go (see manage.ts). */
   | { type: 'manage'; available: boolean };

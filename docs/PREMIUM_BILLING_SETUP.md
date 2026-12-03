@@ -25,7 +25,7 @@ The owner authorized RevenueCat on 2026-12-01. No secrets belong in this file or
   - It is never in a backup (`collectBackup` skips it).
   - It is never shown and never sent to rooms. The friend code and room ids use a separate per-phone `clientId`.
 - **Login.** When the paywall opens, and at start for anyone who owns something, the page sends `identity { userId }`. The store app calls `Purchases.logIn(userId)`. Buy and Restore wait for that `logIn`.
-  - A purchase made before it sits under RevenueCat's anonymous id. `logIn` moves it to the user, and the page then asks `sync-entitlements` to re-read RevenueCat.
+  - A purchase made before it sits under RevenueCat's anonymous id. `logIn` moves it to the user, and the page then asks `sync-entitlements` to re-read RevenueCat. That sync runs only after a purchase, a restore, or the first link of a session for someone who owns something; the `logIn` when the paywall opens asks the server nothing, so opening the paywall never uses up the rate limit.
 - **Logout.** There is none. The app has no accounts to leave, and nothing calls `Purchases.logOut`. "Delete my data on the server" deletes backups, shares and reports. It keeps the id and the entitlements, so purchases are not lost.
 - **Restore on a new phone, or after a reinstall.** The new install has a new anonymous id. Restore asks the store. RevenueCat then moves the purchase from the old app user id to the new one and sends a `TRANSFER` event. The webhook re-reads **both** ids (`transferred_from` and `transferred_to`), so the old id loses the rows and the new one gains them.
   - **Owner:** keep RevenueCat's "Restore behavior" set to transferring purchases to the new App User ID. That is the default; check it in the project settings.

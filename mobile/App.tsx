@@ -92,12 +92,13 @@ function Shell() {
     const purchases = store.current ?? notConfigured;
     const active = await purchases.entitlements().catch(() => null);
     // Unreachable: keep what was known (the provider's own offline copy answers when it can).
-    if (!active) return;
+    if (!active) return null;
     setOwned(active);
     ownedRef.current = active;
     if (pageReady.current) send({ type: 'entitlements', active });
     const link = await manageLink(active);
     if (pageReady.current) send({ type: 'manage', available: link != null });
+    return active;
   }, [send, manageLink]);
 
   // The purchase provider, set up once (RevenueCat with its key; else nothing for sale). Its own
@@ -192,8 +193,8 @@ function Shell() {
             .then(() => purchases.restore())
             .catch(() => 'error' as const)
             .then(async (result) => {
-              await refreshOwned().catch(() => {});
-              send({ type: 'purchase', product: null, result });
+              const active = await refreshOwned().catch(() => null);
+              send({ type: 'purchase', product: null, result, ...(active ? { owned: active.length } : {}) });
             });
           break;
         case 'manage':

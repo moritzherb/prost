@@ -60,6 +60,14 @@ describe('revenuecat-webhook', () => {
     await handleWebhook(post({ event: { aliases: many } }, { Authorization: AUTH }), deps(sync));
     expect(seen).toHaveLength(MAX_USERS_PER_EVENT);
   });
+
+  it('a transfer reaches both sides even with many aliases', async () => {
+    const { seen, sync } = recorder();
+    const many = Array.from({ length: 30 }, (_, i) => `${String(i).padStart(8, '0')}-1111-4111-8111-111111111111`);
+    await handleWebhook(post({ event: { type: 'TRANSFER', aliases: many, transferred_from: [ALICE], transferred_to: [BOB] } }, { Authorization: AUTH }), deps(sync));
+    expect(seen).toContain(ALICE);
+    expect(seen).toContain(BOB);
+  });
 });
 
 describe('sync-entitlements', () => {

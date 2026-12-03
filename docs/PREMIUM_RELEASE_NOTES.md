@@ -44,6 +44,6 @@ Every game's base game is free. Premium adds rules, modes, editors, presets, pac
   - Pub Quiz, Speed, 5000
 
   If one phone can't play them, the room plays the classic rules and the lobby says who needs to update. This guards future version differences.
-- `sync-entitlements` lets each user sync at most 6 times in 10 minutes. The app only syncs after linking, purchases and restores, so normal use stays far below that.
+- `sync-entitlements` lets each user sync at most 6 times in 10 minutes. The app syncs only after a purchase, a restore, or once a session for someone who owns something; opening the paywall doesn't sync. Normal use stays far below the limit.
 - The privacy policy and the store privacy forms must cover purchases through RevenueCat before release (`PREMIUM_STORE_PRIVACY.md`).
 - Room compatibility starts with the first release: every released version knows every current room capability. Unreleased internal builds are not supported (`PREMIUM_ROOM_TEST_PLAN.md`, "Compatibility boundary").

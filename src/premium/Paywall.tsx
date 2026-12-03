@@ -8,13 +8,13 @@ import { openLegal } from '../lib/legal';
 import { canManage, isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { FEATURES, type FeatureId } from './catalog';
 import { closePaywall, usePaywall } from './paywallStore';
-import { getEntitlements, setDevEntitlements, useEntitlements } from './store';
+import { setDevEntitlements, useEntitlements } from './store';
 
 /** The store's answer, and two the page works out after a restore: it failed, or found nothing. */
 export type PaywallState = 'idle' | 'loading' | 'busy' | PurchaseResult | 'restore-error' | 'restored-none';
 
-/** What to tell the user after the store answered a purchase or a restore. */
-export function purchaseState(result: PurchaseResult, action: 'buy' | 'restore', owned: number): PaywallState {
+/** What to tell the user after the store answered a purchase or a restore (owned: undefined if unknown). */
+export function purchaseState(result: PurchaseResult, action: 'buy' | 'restore', owned: number | undefined): PaywallState {
   if (action !== 'restore') return result;
   if (result === 'error') return 'restore-error';
   if (result === 'restored' && owned === 0) return 'restored-none';
@@ -152,19 +152,24 @@ export default function Paywall() {
   // Buying waits until the store app knows who buys (so the server can see the purchase).
   const [linked, setLinked] = useState(!cloudOn);
 
+  // Listens while the sheet is closed too: a purchase answer that arrives after a close still
+  // clears "busy" (else Buy and Restore would stay disabled until the app restarts).
   useEffect(() => {
-    if (!open || !isNative) return;
-    // A purchase still running stays busy (no second Buy while the store answers).
-    setState((s) => (s === 'busy' ? s : storeProducts === undefined ? 'loading' : 'idle'));
-    const stop = onNative((msg) => {
+    if (!isNative) return;
+    return onNative((msg) => {
       if (msg.type === 'products') {
         setProducts(productsFrom(msg.items));
         setState((s) => (s === 'loading' ? 'idle' : s));
       }
-      // The store app sends what is owned first, then the answer: the count is current here.
-      if (msg.type === 'purchase') setState(purchaseState(msg.result, action.current, getEntitlements().size));
+      if (msg.type === 'purchase') setState(purchaseState(msg.result, action.current, msg.owned));
       if (msg.type === 'manage') setManage(msg.available === true);
     });
+  }, []);
+
+  useEffect(() => {
+    if (!open || !isNative) return;
+    // A purchase still running stays busy (no second Buy while the store answers).
+    setState((s) => (s === 'busy' ? s : storeProducts === undefined ? 'loading' : 'idle'));
     setManage(canManage);
     toNative({ type: 'products' });
     // Purchases are made under this phone's backend id, so the server learns about them. Without
@@ -173,7 +178,6 @@ export default function Paywall() {
       if (userId) toNative({ type: 'identity', userId });
       setLinked(true);
     });
-    return stop;
   }, [open]);
 
   return (

@@ -12,9 +12,11 @@ describe('shareOnce', () => {
     expect(await a).toBe('ABC123');
     expect(await b).toBe('ABC123');
     expect(calls).toBe(1);
-    // Shared again later in the session: the same code, no new request.
-    expect(await share({ name: 'x' })).toBe('ABC123');
-    expect(calls).toBe(1);
+    // Shared again later: asks the server again (an old code may have been deleted).
+    const c = share({ name: 'x' });
+    finish('DEF456');
+    expect(await c).toBe('DEF456');
+    expect(calls).toBe(2);
   });
 
   it('other content gets its own code; a failed share can be tried again', async () => {

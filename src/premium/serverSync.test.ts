@@ -23,11 +23,24 @@ describe('linking purchases to the server', () => {
     expect(sent).toEqual([{ type: 'identity', userId: ID }]);
   });
 
-  it('asks the server to re-read RevenueCat once the store app has logged in', async () => {
+  it('asks the server to re-read RevenueCat once the store app has logged in after its own link', async () => {
     const { handle, synced } = setup();
+    handle({ type: 'purchase', product: 'p', result: 'ok' });
+    await flush();
     handle({ type: 'identified' });
     await flush();
     expect(synced()).toBe(1);
+    // A second logIn without a new link (the paywall opening again) asks the server nothing.
+    handle({ type: 'identified' });
+    await flush();
+    expect(synced()).toBe(1);
+  });
+
+  it('a logIn the paywall asked for alone does not use up the sync limit', async () => {
+    const { handle, synced } = setup();
+    for (let i = 0; i < 8; i++) handle({ type: 'identified' });
+    await flush();
+    expect(synced()).toBe(0);
   });
 
   it('links again after a purchase or a restore, not after a cancel', async () => {

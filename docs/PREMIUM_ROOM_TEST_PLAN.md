@@ -62,7 +62,7 @@
 | A16 | **Premium ends mid-session** (DEV toggle off, or a sandbox subscription expires) between two games | The next game, round, race or rematch is classic, and the lobby controls show as locked. The finished game's scores stay. Premium is never shown as active during a classic game. |
 | A17 | **Turn order** | The same player is highlighted on all phones. A move out of turn is refused. When two phones tap at the same moment (Speed, Rat Screw slaps, Color Clash throw-in, Pub Quiz buzzers), the game settles it the same way on every phone. |
 | A18 | **Scores and completion** | Final scores, rankings and tournament or series totals are the same on every phone. Next game, Rematch and Back to lobby work for everyone. |
-| A19 | **Screen reader** (VoiceOver on iPhone, TalkBack on Android), once in a lobby with Premium options locked | Each mode or option group is announced as a radio group. A locked choice is announced as one of its choices, "not checked", with "Premium feature, locked". With a keyboard attached, the arrow keys move between choices without picking a locked one. |
+| A19 | **Screen reader** (VoiceOver on iPhone, TalkBack on Android), once in a lobby with Premium options locked | Each mode or option group is announced as a radio group. A locked choice is announced as one of its choices, "not checked", with "Premium feature, locked". With a keyboard attached, the arrow keys move focus between choices (they don't pick one; Space or Enter picks, and on a locked choice opens the paywall). Disabled choices are skipped. |
 
 ## B. Per game
 

@@ -245,9 +245,10 @@ export default function PresetShelf<T>({
               const { code: reported, id } = message.report!;
               setBusy(true);
               void reportPreset(reported, id)
-                .then(({ title, text }) => {
+                .then(({ ok, title, text }) => {
                   refresh((n) => n + 1);
-                  setMessage({ title, text });
+                  // A failed report keeps its button, so it can be tried again.
+                  setMessage(ok ? { title, text } : { title, text, report: { code: reported, id } });
                 })
                 .finally(() => setBusy(false));
             }}

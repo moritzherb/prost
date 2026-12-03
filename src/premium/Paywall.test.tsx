@@ -56,6 +56,8 @@ describe('paywall', () => {
   it('a restore that finds nothing says so, and how to find a purchase made with another account', () => {
     expect(purchaseState('restored', 'restore', 0)).toBe('restored-none');
     expect(purchaseState('restored', 'restore', 1)).toBe('restored');
+    // The store app couldn't read what is owned: don't claim nothing was found.
+    expect(purchaseState('restored', 'restore', undefined)).toBe('restored');
     expect(html({ state: 'restored-none' })).toContain('No purchases found for this store account');
   });
 
