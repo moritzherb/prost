@@ -17803,7 +17803,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
 .mt-mark circle {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: mt-draw 0.24s var(--ease-out) both;
+  /* Fills only before it starts: held after the end, iPhones kept the mark on a blurry layer of its own. */
+  animation: mt-draw 0.24s var(--ease-out) backwards;
 }
 
 .mt-mark path + path {
