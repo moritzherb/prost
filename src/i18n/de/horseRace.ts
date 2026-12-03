@@ -82,7 +82,7 @@ const horseRace: Record<string, string> = {
   'Row {row}: mystery card': 'Reihe {row}: Mysterykarte',
   '{names} get {points}': '{names} bekommen {points}',
   'Championship: {n} races for points; everyone bets again before each one, the best total wins.': 'Meisterschaft: {n} Rennen um Punkte; vor jedem wird neu gewettet, die beste Summe gewinnt.',
-  'Mystery Race: a side card can hide a surprise: it boosts its Ace two rows, sends it back one, or stops it.': 'Mystery-Rennen: Eine Seitenkarte kann eine Überraschung verstecken: Sie bringt ihr Ass zwei Reihen vor, schickt es eine zurück oder hält es an.',
+  'Mystery Race: a side card can hide a surprise: it boosts its Ace two rows, sends it back one, or stops it. Nobody drinks more for it.': 'Mystery-Rennen: Eine Seitenkarte kann eine Überraschung verstecken: Sie bringt ihr Ass zwei Reihen vor, schickt es eine zurück oder hält es an. Getrunken wird deswegen nicht mehr.',
   'The classic race.': 'Das klassische Rennen.',
   'Race settings': 'Renn-Einstellungen',
   '3 to 12 rows, fewer side cards, saved races': '3 bis 12 Reihen, weniger Seitenkarten, gespeicherte Rennen',
@@ -120,8 +120,6 @@ const horseRace: Record<string, string> = {
   'Posh': 'Vornehm',
   'Arcade': 'Arcade',
   'Premium: a track of 3 to 12 rows with fewer side cards, Championship (3 or 5 races for points), Mystery Race (side cards that boost, send back or stop an Ace), points instead of sips and a highest stake.': 'Premium: eine Strecke mit 3 bis 12 Reihen und weniger Seitenkarten, Meisterschaft (3 oder 5 Rennen um Punkte), Mystery-Rennen (Seitenkarten, die ein Ass vorbringen, zurückschicken oder anhalten), Punkte statt Schlucke und ein höchster Einsatz.',
-  'Cup': 'Pokal',
-  'Mystery': 'Mystery',
   'A track of more than {n} rows is played for points, nobody drinks.': 'Eine Strecke mit mehr als {n} Reihen wird um Punkte gespielt, niemand trinkt.',
 };
 

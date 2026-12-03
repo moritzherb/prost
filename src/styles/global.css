@@ -3359,6 +3359,15 @@ html[data-look='pop'] .sheet-dim {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* One choice per row: for names too long for a phone-wide row of tiles. */
+.seg.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.seg.stack .seg-btn {
+  min-height: 52px;
+}
+
 .seg-btn {
   display: flex;
   flex-direction: column;

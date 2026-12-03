@@ -31,10 +31,10 @@ export function useMay() {
 }
 
 /** The modes of a game: the first one free, the others Premium (locked but on show). */
-export function ModeSeg<M extends string>({ value, modes, feature, onPick }: { value: M; modes: { id: M; name: string }[]; feature: FeatureId; onPick: (m: M) => void }) {
+export function ModeSeg<M extends string>({ value, modes, feature, onPick, stack }: { value: M; modes: { id: M; name: string }[]; feature: FeatureId; onPick: (m: M) => void; stack?: boolean }) {
   const may = useMay();
   return (
-    <div className="seg" role="radiogroup" aria-label={t('Mode')}>
+    <div className={stack ? 'seg stack' : 'seg'} role="radiogroup" aria-label={t('Mode')}>
       {modes.map((m, i) =>
         i === 0 || may(feature) ? (
           <button key={m.id} type="button" role="radio" aria-checked={value === m.id} className={`seg-btn${value === m.id ? ' active' : ''}`} onClick={() => onPick(m.id)}>

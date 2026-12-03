@@ -19,7 +19,7 @@ const SPEC = { game: 'horse-race', kind: 'race', data: (raw: unknown) => (raw &&
 /** What the picked mode does, in a line. */
 export function modeText(r: RaceRules) {
   if (r.mode === 'championship') return t('Championship: {n} races for points; everyone bets again before each one, the best total wins.', { n: r.races });
-  if (r.mode === 'mystery') return t('Mystery Race: a side card can hide a surprise: it boosts its Ace two rows, sends it back one, or stops it.');
+  if (r.mode === 'mystery') return t('Mystery Race: a side card can hide a surprise: it boosts its Ace two rows, sends it back one, or stops it. Nobody drinks more for it.');
   return t('The classic race.');
 }
 
@@ -60,11 +60,12 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
         <ModeSeg
           value={shown.mode}
           feature="horse-race.modes"
+          // One per row: the full names do not fit three abreast on a phone.
+          stack
           modes={[
             { id: 'classic', name: t('Classic') },
-            // Short: three fit on a phone (the line below says what each is).
-            { id: 'championship', name: t('Cup') },
-            { id: 'mystery', name: t('Mystery') },
+            { id: 'championship', name: t('Championship') },
+            { id: 'mystery', name: t('Mystery Race') },
           ]}
           onPick={(mode) => set({ mode })}
         />

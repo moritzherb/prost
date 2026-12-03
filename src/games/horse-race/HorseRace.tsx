@@ -18,7 +18,8 @@ import RulesPanel, { cleanSetup, modeText } from './RulesPanel';
 import { Standings, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
-import { RACE_FIGURES, selectedCosmetic } from '../../premium/cosmetics';
+import { selectedCosmetic } from '../../premium/cosmetics';
+import { Racer, Winner } from './Racer';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { useBox } from '../../lib/useBox';
@@ -239,7 +240,7 @@ export default function HorseRace({ players, exit }: GameProps) {
         <div className="bd-head center">
           <span className="kicker">{t('Photo finish')}</span>
           <span className="hs-finish-card">
-            <PlayingCard card={{ value: 14, suit: win }} size="xl" />
+            <Winner suit={win} look={selectedCosmetic('race-figure')} />
           </span>
           <h2 className="bd-title big">{t('{suit} wins', { suit: t(SUIT_NAME[win]) })}</h2>
           <p className="lead">
@@ -384,7 +385,7 @@ export default function HorseRace({ players, exit }: GameProps) {
 function Track({ race, backers }: { race: Race; backers: (s: Suit) => Player[] }) {
   const rowsTopDown = Array.from({ length: race.rows }, (_, i) => race.rows - i);
   // Premium looks: horses, cars or dogs in the lanes instead of the Aces (each still in its suit).
-  const figure = RACE_FIGURES[selectedCosmetic('race-figure')];
+  const look = selectedCosmetic('race-figure');
   return (
     <div className="hs-track">
       <div className="hs-finish-line" aria-hidden />
@@ -421,16 +422,7 @@ function Track({ race, backers }: { race: Race; backers: (s: Suit) => Player[] }
           }
           aria-label={t('{suit}: row {n}', { suit: t(SUIT_NAME[s]), n: race.pos[s] })}
         >
-          {figure ? (
-            <span className={`hs-fig${RED(s) ? ' red' : ''}`}>
-              <span className="hs-fig-body" aria-hidden>
-                {figure}
-              </span>
-              <SuitIcon suit={s} />
-            </span>
-          ) : (
-            <CardFace card={{ value: 14, suit: s }} />
-          )}
+          <Racer suit={s} look={look} />
         </span>
       ))}
       <div className="hs-backers" style={{ gridRow: race.rows + 2 }}>

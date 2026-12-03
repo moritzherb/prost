@@ -1333,6 +1333,12 @@ html[data-quiz] .pq-buzzer:not(:disabled):active .pq-buzzer-cap {
   font-size: calc(var(--cw) * 0.72);
   line-height: 1;
 }
+.hs-finish-fig {
+  --cw: clamp(120px, 36vw, 150px);
+  display: block;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+}
 .hs-fig svg {
   position: absolute;
   right: 6%;
