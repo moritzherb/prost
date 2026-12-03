@@ -96,3 +96,27 @@ export function useYourTurn(mine: boolean) {
     was.current = mine;
   }, [mine]);
 }
+
+/** A button a game puts in the bar over it: options (next to the quit button) or undo (by the rules). */
+export interface BarButton {
+  label: string;
+  icon: 'options' | 'undo';
+  run: () => void;
+}
+
+export const BarContext = createContext<(id: 'options' | 'undo', b: BarButton | null) => void>(() => {});
+
+/** Show a button in the game's bar (null: none). Its action can change freely; the button stays put. */
+export function useBarButton(id: 'options' | 'undo', b: BarButton | null) {
+  const set = useContext(BarContext);
+  const latest = useRef(b?.run);
+  latest.current = b?.run;
+  const on = b != null;
+  const label = b?.label;
+  const icon = b?.icon;
+  useEffect(() => {
+    if (!on || label == null || icon == null) return set(id, null);
+    set(id, { label, icon, run: () => latest.current?.() });
+    return () => set(id, null);
+  }, [set, id, on, label, icon]);
+}

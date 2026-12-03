@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
-import type { TurnPlayer } from '../lib/turn';
+import type { BarButton, TurnPlayer } from '../lib/turn';
 import Avatar from './Avatar';
-import { HelpIcon, PeopleIcon, ResetIcon } from './Icons';
+import { HelpIcon, OptionsIcon, PeopleIcon, ResetIcon, UndoIcon } from './Icons';
 import TopBar, { RoundButton } from './TopBar';
 
 /** Whether a game shows with a clean table: always, never, or as the players' switch says. */
@@ -29,6 +29,8 @@ export default function GameBar({
   onExit,
   onRules,
   onCrew,
+  options,
+  undo,
 }: {
   game: GameDefinition;
   turn: TurnPlayer | null;
@@ -40,8 +42,22 @@ export default function GameBar({
   onRules: () => void;
   /** The crew, to add someone mid-game (one-phone games; a room has its own). */
   onCrew?: () => void;
+  /** The game's options, a button next to the quit button. */
+  options?: BarButton;
+  /** The game's undo, beside the rules. */
+  undo?: BarButton;
 }) {
   const clean = isClean(game);
+  const optionsBtn = options && (
+    <RoundButton label={options.label} onClick={options.run}>
+      <OptionsIcon />
+    </RoundButton>
+  );
+  const undoBtn = undo && (
+    <RoundButton label={undo.label} onClick={undo.run}>
+      <UndoIcon />
+    </RoundButton>
+  );
   const rules = (
     <RoundButton label={t('Rules')} onClick={onRules}>
       <HelpIcon />
@@ -63,13 +79,15 @@ export default function GameBar({
       className="game-bar"
       title={t(game.name)}
       left={
-        // Without a clean table the game names who's on itself.
-        clean &&
-        turn && (
-          <span key={turn.name} className="turn-chip" style={{ '--chip': turn.color } as CSSProperties} role="status" aria-label={t('{name}’s turn', { name: turn.name })}>
-            <Avatar name={turn.name} color={turn.color} photo={turn.photo} />
-          </span>
-        )
+        <>
+          {!ended && optionsBtn}
+          {/* Without a clean table the game names who's on itself. */}
+          {clean && turn && (
+            <span key={turn.name} className="turn-chip" style={{ '--chip': turn.color } as CSSProperties} role="status" aria-label={t('{name}’s turn', { name: turn.name })}>
+              <Avatar name={turn.name} color={turn.color} photo={turn.photo} />
+            </span>
+          )}
+        </>
       }
       onBack={onExit}
       icon="close"
@@ -79,12 +97,14 @@ export default function GameBar({
         ) : clean ? (
           <>
             {crew}
+            {undoBtn}
             {reset}
             {rules}
           </>
         ) : (
           <>
             {crew}
+            {undoBtn}
             {reset}
             {rules}
           </>

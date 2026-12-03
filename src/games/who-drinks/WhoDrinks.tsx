@@ -3,7 +3,7 @@ import BigButton from '../../components/BigButton';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { randomInt } from '../../lib/random';
-import { useCrewButton } from '../../lib/turn';
+import { useBarButton, useCrewButton } from '../../lib/turn';
 import type { GameProps } from '../types';
 import { pick } from '../../lib/random';
 import Sheet from '../../components/Sheet';
@@ -21,11 +21,9 @@ import Glyph from '../../components/Glyph';
 
 export default function WhoDrinks({ players }: GameProps) {
   const [highlight, setHighlight] = useState<number | null>(null);
-  const [result, setResult] = useState<{ index: number; fate: string; points?: number } | null>(null);
+  const [result, setResult] = useState<{ index: number; fate: string } | null>(null);
   const [setup, setSetup] = useStored<WhoSetup & { id?: string }>('who-drinks:setup', (raw) => ({ ...cleanWho(raw), id: typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id : undefined }));
   const [open, setOpen] = useState(false);
-  // Points scoring: everyone's points this game, by player id.
-  const [points, setPoints] = useState<Record<string, number>>({});
   const may = useMay();
   // Counted as a game from the first spin on.
   const [spun, setSpun] = useState(false);
@@ -34,6 +32,8 @@ export default function WhoDrinks({ players }: GameProps) {
 
   // Someone joins the table mid-game: the crew button beside the rules.
   useCrewButton('crew');
+  // Wheel & fates live behind an options button in the bar, so the wheel keeps the whole screen.
+  useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => setOpen(true) });
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -57,7 +57,7 @@ export default function WhoDrinks({ players }: GameProps) {
         const w = allowedWho(setup, may);
         const slice = pick(wheelPool(w, true));
         const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : slice.custom ? typedCard(slice.text) : t(slice.text);
-        setResult({ index: winner, fate, ...(w.scoring === 'points' ? { points: randomInt(1, 3) } : {}) });
+        setResult({ index: winner, fate });
         setSpun(true);
         celebrate();
         return;
@@ -80,17 +80,6 @@ export default function WhoDrinks({ players }: GameProps) {
           <div className="result-avatar wobble"><Avatar name={winner.name} color={winner.color} photo={winner.photo} /></div>
           <div className="result-name">{winner.name}</div>
           <div className="result-fate">{result.fate}</div>
-          {result.points != null && (
-            <BigButton
-              variant="light"
-              onClick={() => {
-                setPoints((p) => ({ ...p, [winner.id]: (p[winner.id] ?? 0) + result.points! }));
-                setResult({ ...result, points: undefined });
-              }}
-            >
-              {t('Done: +{n} points', { n: result.points })}
-            </BigButton>
-          )}
         </div>
       ) : (
         <div className="who-drinks-hint">
@@ -114,19 +103,6 @@ export default function WhoDrinks({ players }: GameProps) {
         ))}
       </div>
 
-      {Object.keys(points).length > 0 && (
-        <p className="pl-rules center">
-          {players
-            .filter((p) => points[p.id])
-            .map((p) => `${p.name} ${points[p.id]}`)
-            .join(' · ')}
-        </p>
-      )}
-      {!spinning && (
-        <button type="button" className="text-btn nf-looks" onClick={() => setOpen(true)}>
-          {t('Wheel & fates')}
-        </button>
-      )}
       <Sheet open={open} onClose={() => setOpen(false)} tall title={t('Wheel & fates')} closeLabel={t('Done')}>
         <section className="section">
           <h3 className="section-title">{t('Playing for')}</h3>
@@ -138,6 +114,7 @@ export default function WhoDrinks({ players }: GameProps) {
               { id: 'points', name: t('Points') },
               { id: 'harmless', name: t('Harmless tasks') },
             ]}
+            stack
             onPick={(scoring) => setSetup({ ...setup, scoring })}
           />
           <p className="nf-opt-note on">

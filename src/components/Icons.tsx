@@ -247,3 +247,12 @@ const ROW = {
 export type RowGlyph = keyof typeof ROW;
 
 export const RowIcon = ({ name }: { name: RowGlyph }) => <Icon strokeWidth={1.9}>{ROW[name]}</Icon>;
+
+/** Options: the sliders. */
+export const OptionsIcon = SettingsIcon;
+/** Undo: a short arrow back. */
+export const UndoIcon = () => (
+  <Icon>
+    <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+  </Icon>
+);
