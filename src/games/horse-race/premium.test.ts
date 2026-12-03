@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDeck, type Card, type Suit } from '../../lib/cards';
-import { newRace, racePoints, sideRows, step, type Race } from './logic';
+import { shuffle } from '../../lib/random';
+import { EFFECTS, newRace, racePoints, sideRows, sipsForRow, step, winnings, type Effect, type Race } from './logic';
 import { allowedRace, CLASSIC_RACE, cleanRace, isClassic, stakeMax } from './premium';
 
 const c = (suit: Suit, value = 5): Card => ({ value, suit });
@@ -84,5 +85,55 @@ describe('Horse Race Premium', () => {
     const long = cleanRace({ rows: 12, betting: 'sips' });
     expect(allowedRace(long, () => true).betting).toBe('points');
     expect(allowedRace({ ...long, rows: 8 }, () => true).betting).toBe('sips');
+  });
+
+  describe('drinking safety: a Mystery Race never gives out more sips than the classic race', () => {
+    const finish = (r: Race) => {
+      for (let n = 0; !r.winner && (r.deck.length || r.queue.length); n++) {
+        if (n > 500) throw new Error('race never ends');
+        r = step(r);
+      }
+      return r;
+    };
+    /** The sips side cards give out in a race (the only sips besides the stakes). */
+    const sideSips = (r: Race) => r.log.reduce((n, s) => n + (s.kind === 'side' ? sipsForRow(s.row) : 0), 0);
+    const bound = (rows: number, sides: number) => sideRows(rows, sides).reduce((a, b) => a + b, 0);
+    /** The same deal, every side card with `effect` (or random ones, as dealt). */
+    const mystery = (rows: number, sides: number, deck: ReturnType<typeof newDeck>, effect?: Effect | 'none') => {
+      const r = newRace(rows, deck, undefined, { sides, mystery: true });
+      return effect ? { ...r, side: r.side.map((x) => x && (effect === 'none' ? { card: x.card, open: false } : { ...x, effect })) } : r;
+    };
+
+    it('the classic race turns over every side card once: its side sips are always the sum of those rows', () => {
+      for (const [rows, sides] of [[5, 5], [8, 8], [12, 12], [10, 4]]) {
+        for (let i = 0; i < 150; i++) expect(sideSips(finish(newRace(rows, shuffle(newDeck()), undefined, { sides })))).toBe(bound(rows, sides));
+      }
+    });
+
+    it('with any surprises, each side card gives out at most once: never more than the classic race of the same deal', () => {
+      for (const [rows, sides] of [[5, 5], [8, 8], [12, 12], [10, 4]]) {
+        for (const effect of [undefined, ...EFFECTS] as const) {
+          for (let i = 0; i < 60; i++) {
+            const deck = shuffle(newDeck());
+            const classic = finish(newRace(rows, deck, undefined, { sides }));
+            const m = finish(mystery(rows, sides, deck, effect));
+            const opened = m.log.flatMap((s) => (s.kind === 'side' ? [s.row] : []));
+            expect(new Set(opened).size).toBe(opened.length);
+            expect(sideSips(m)).toBeLessThanOrEqual(bound(rows, sides));
+            expect(sideSips(m)).toBeLessThanOrEqual(sideSips(classic));
+          }
+        }
+      }
+    });
+
+    it('a surprise never sends sips anywhere: the stakes are settled the same way in both races', () => {
+      const deck = shuffle(newDeck());
+      const m = finish(mystery(6, 6, deck, 'boost'));
+      const stake = 3;
+      for (const bet of ['hearts', 'diamonds', 'spades', 'clubs'] as const) {
+        const own = m.log.reduce((n, s) => n + (s.kind === 'side' && s.by === bet ? sipsForRow(s.row) : 0), 0);
+        expect(racePoints(m, bet, stake)).toBe((m.winner === bet ? winnings(stake) : -stake) + own);
+      }
+    });
   });
 });
