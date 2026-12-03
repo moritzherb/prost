@@ -79,8 +79,6 @@ const schweinerei: Record<string, string> = {
   'Pigs & table': 'Schweine & Tisch',
   'Risk mode': 'Risikomodus',
   'Then the pigs go round to the left. First to {n} wins.': 'Dann gehen die Schweine nach links weiter. Wer zuerst {n} hat, gewinnt.',
-  '{name} wins the tournament': '{name} gewinnt das Turnier',
-  'Best of 3, 5 or 7 games: who wins the most games wins the tournament.': 'Best of 3, 5 oder 7 Spiele: wer die meisten Spiele gewinnt, gewinnt das Turnier.',
   'Make your own bonus throws and rule sets: save, share and load them.': 'Bau eigene Bonuswürfe und Regelsätze: speichern, teilen und laden.',
 };
 

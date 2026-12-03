@@ -8,13 +8,12 @@
 export type BoardSize = number;
 /** Normal: any open flaps that add up. Hard: the total's flap, or the two dice's own flaps. */
 export type Level = 'normal' | 'hard';
-export type Mode = 'classic' | 'tournament' | 'survival' | 'daily' | 'time' | 'challenge';
+export type Mode = 'classic' | 'survival' | 'daily' | 'time' | 'challenge';
 
-export const MODES: Mode[] = ['classic', 'tournament', 'survival', 'daily', 'time', 'challenge'];
+export const MODES: Mode[] = ['classic', 'survival', 'daily', 'time', 'challenge'];
 
 /** Every mode but Classic is Premium: its feature id (src/premium/catalog.ts). */
 export const MODE_FEATURE = {
-  tournament: 'number-flip.tournament',
   survival: 'number-flip.survival',
   daily: 'number-flip.daily',
   time: 'number-flip.time-attack',
@@ -24,7 +23,11 @@ export const MODE_FEATURE = {
 export type ModeFeatureId = (typeof MODE_FEATURE)[keyof typeof MODE_FEATURE];
 
 /** The mode a user may play: a locked one (e.g. saved before it was Premium) falls back to Classic. */
-export const allowedMode = (mode: Mode, unlocked: (id: ModeFeatureId) => boolean): Mode => (mode === 'classic' || unlocked(MODE_FEATURE[mode]) ? mode : 'classic');
+export const allowedMode = (mode: Mode, unlocked: (id: ModeFeatureId) => boolean): Mode => {
+  // A mode this app no longer has (an old saved setup) is Classic too.
+  const feature = (MODE_FEATURE as Partial<Record<Mode, ModeFeatureId>>)[mode];
+  return mode === 'classic' || (feature && unlocked(feature)) ? mode : 'classic';
+};
 export const LIVES = 3;
 /** Time attack: seconds for a whole turn. */
 export const TIME_LIMIT = 45;

@@ -6,7 +6,7 @@ import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
-import { useCrewButton, usePlaying, useYourTurn } from '../../lib/turn';
+import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Finished from '../../components/Finished';
@@ -29,7 +29,10 @@ import Glyph from '../../components/Glyph';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { useFkSetup } from './Setup';
-import { allowedRules, teamSeats } from './premium';
+import { allowedRules } from './premium';
+
+/** One colour per team on the start screen. */
+const TEAM_COLORS = ['#ff5d73', '#4da3ff', '#ffc233', '#3ddc97', '#b36bff', '#ff8a3d'];
 
 
 /** Letters on the dice; German poker dice say B (Bube) and D (Dame). */
@@ -48,7 +51,6 @@ export default function FiveThousand({ players, exit }: GameProps) {
   const [picked, setPicked] = useState<number[]>([]);
   // Premium: the rules played to, and team mode (kept for next time; checked again at the start).
   const setup = useFkSetup(players);
-  usePlaying(!!g);
   useCrewButton(g ? null : 'crew');
 
   /* ---------- Setup: who starts ---------- */
@@ -60,22 +62,32 @@ export default function FiveThousand({ players, exit }: GameProps) {
           {!known && <p className="lead">{t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(setup.target) })}</p>}
         </div>
         <div className="pick-grid">
-          {players.map((p) => (
-            <Tap
-              key={p.id}
-              className={`pick-chip${p.id === starterId ? ' selected' : ''}`}
-              style={{ '--chip': p.color } as CSSProperties}
-              onClick={() => setStarterId(p.id)}
-            >
-              <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
-              <span className="pick-chip-name">{p.name}</span>
-              {p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
-            </Tap>
-          ))}
+          {players.map((p, i) => {
+            const team = setup.sides?.[i];
+            return (
+              <Tap
+                key={p.id}
+                className={`pick-chip${team != null ? ' teamed' : p.id === starterId ? ' selected' : ''}`}
+                style={{ '--chip': team != null ? TEAM_COLORS[team % TEAM_COLORS.length] : p.color } as CSSProperties}
+                // Team mode: a tap moves the player to the next team; else it picks who starts.
+                onClick={() => (team != null ? setup.cycleTeam(i) : setStarterId(p.id))}
+              >
+                <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
+                <span className="pick-chip-name">{p.name}</span>
+                {team != null ? <span className="pick-chip-badge">{t('Team {n}', { n: team + 1 })}</span> : p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
+              </Tap>
+            );
+          })}
         </div>
-        <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
-          {t('Random pick')}
-        </button>
+        {setup.sides ? (
+          <button type="button" className="text-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
+            {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
+          </button>
+        ) : (
+          <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
+            {t('Random pick')}
+          </button>
+        )}
 
         {setup.view}
         <div className="sticky-action">
@@ -85,7 +97,7 @@ export default function FiveThousand({ players, exit }: GameProps) {
               setRoster(players);
               // Premium rules and teams only with Premium (checked again here, not only in the buttons).
               const may = (id: FeatureId) => unlocked(id, getEntitlements());
-              const seats = may('five-thousand.teams') && setup.teams ? teamSeats(players.length, setup.teams) : null;
+              const seats = may('five-thousand.teams') ? setup.sides : null;
               setG(newGame(players.length, Math.max(0, players.findIndex((p) => p.id === starterId)), { rules: allowedRules(setup.rules, may), ...(seats ? { teams: seats } : {}) }));
             }}
           >

@@ -27,8 +27,8 @@ export interface TttRules {
   ultimate: boolean;
   /** Blitz: seconds per move (0: no clock). Time up: a legal move is made for the player. */
   blitz: number;
-  /** One game, best of 3 or 5, or a tournament of 3, 5 or 7 games (points). */
-  match: 'single' | 'best3' | 'best5' | 'tour3' | 'tour5' | 'tour7';
+  /** One game, or best of 3 or 5. */
+  match: 'single' | 'best3' | 'best5';
 }
 export const CLASSIC_TTT: TttRules = { win: 'line', ultimate: false, blitz: 0, match: 'single' };
 

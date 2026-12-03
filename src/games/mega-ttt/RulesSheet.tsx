@@ -13,7 +13,7 @@ const SPEC = { game: 'mega-ttt', kind: 'position', data: cleanPosition };
 
 /**
  * Mega Tic Tac Toe's Premium settings before the first mark: modes (Blitz, best of, Ultimate),
- * how a game is won, a tournament, start positions of your own (saved, shared) and board designs.
+ * how a game is won, start positions of your own (saved, shared) and board designs.
  */
 export default function RulesSheet({
   open,
@@ -39,11 +39,12 @@ export default function RulesSheet({
     </button>
   );
   return (
-    <Sheet open={open} onClose={onClose} tall title={t('Rules & board')} closeLabel={t('Done')}>
+    <Sheet open={open} onClose={onClose} title={t('Board & rules')} closeLabel={t('Done')}>
+      <LooksButton categories={['ttt']} title={t('Board designs')} />
       <section className="section">
         <h3 className="section-title">{t('Modes')}</h3>
         {may('mega-ttt.modes') ? (
-          <div className="panel nf-opts no-rounds">
+          <div className="panel nf-opts">
             <div className="nf-opt wrap" role="radiogroup" aria-label={t('Blitz')}>
               <span className="nf-opt-label">{t('Blitz')}</span>
               {pill('blitz', 0, t('Off'))}
@@ -106,7 +107,6 @@ export default function RulesSheet({
           onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, p: p.data } : { id: null, name: t('Our position'), p: { cells: newGame().cells, turn: 'X' } })}
         />
       </section>
-      <LooksButton categories={['ttt']} title={t('Board designs')} />
 
       {editing && (
         <Sheet

@@ -9,8 +9,9 @@ import Sheet from '../components/Sheet';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
-import { BarContext, CrewButtonContext, EndedContext, PlayingContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { BarContext, CrewButtonContext, EndedContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
 import { navigate, paths } from '../lib/router';
+import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
 import { useApp } from '../state/AppState';
 
@@ -24,8 +25,6 @@ export default function Play({ game }: { game: GameDefinition }) {
   const [crewButton, setCrewButton] = useState<CrewButton>(null);
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
-  // Whether the game is past its setup screen (a game that doesn't say: always).
-  const [, setPlaying] = useState<boolean | null>(null);
   useTableDark(!!game && hasTable(game.id));
   // Whether it shows its end screen (no rules and no clean-table switch in the bar then).
   const [ended, setEnded] = useState(false);
@@ -36,6 +35,8 @@ export default function Play({ game }: { game: GameDefinition }) {
   const setBar = useCallback((id: 'options' | 'undo', b: BarButton | null) => setBarState((s) => ({ ...s, [id]: b ?? undefined })), []);
   const setResetFn = useCallback((run: (() => void) | null) => setReset(run ? { run } : null), []);
   useWakeLock();
+  // Quitting forgets the rules and modes picked: the next game starts classic.
+  useEffect(() => forgetSetups, []);
 
   const Game = game.component;
   const playable =
@@ -56,17 +57,15 @@ export default function Play({ game }: { game: GameDefinition }) {
 
       <CrewContext.Provider value={players}>
         <TurnContext.Provider value={setTurn}>
-          <PlayingContext.Provider value={setPlaying}>
-            <EndedContext.Provider value={setEnded}>
-              <BarContext.Provider value={setBar}>
+          <EndedContext.Provider value={setEnded}>
+            <BarContext.Provider value={setBar}>
               <ResetContext.Provider value={setResetFn}>
                 <CrewButtonContext.Provider value={setCrewButton}>
                   <Game players={players} exit={exit} />
                 </CrewButtonContext.Provider>
               </ResetContext.Provider>
-              </BarContext.Provider>
-            </EndedContext.Provider>
-          </PlayingContext.Provider>
+            </BarContext.Provider>
+          </EndedContext.Provider>
         </TurnContext.Provider>
       </CrewContext.Provider>
 

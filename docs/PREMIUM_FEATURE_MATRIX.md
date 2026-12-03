@@ -5,6 +5,8 @@ Access: F = Free, P = Premium subscription, NA = No Ads (standalone), SP = seaso
 
 Rejected features (must stay absent): listed per game under "Excluded".
 
+> Tournaments were removed from every game (the `*.tournament` feature ids are gone from the catalog). Rows below that still list a Tournament, and the Number Flip tournament mode, are historical. Horse Race's Championship is a separate mode and stays.
+
 ## Global
 
 | Feature | Access | Status | Code / tests |

@@ -58,7 +58,7 @@ describe('allowedMode (Premium)', () => {
     expect(allowedMode('survival', () => false)).toBe('classic');
     expect(allowedMode('daily', () => false)).toBe('classic');
     expect(allowedMode('time', () => false)).toBe('classic');
-    expect(allowedMode('tournament', () => false)).toBe('classic');
+    expect(allowedMode('tournament' as never, () => true)).toBe('classic');
   });
 
   it('keeps a Premium mode when unlocked', () => {

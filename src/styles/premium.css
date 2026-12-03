@@ -38,13 +38,36 @@
   white-space: nowrap;
 }
 
-/* On a locked control: a tag on its top edge, so it never squeezes the feature's own name. */
+/* A full-width locked row: the lock and "Premium" at its end, in the row's own line, never over its text. */
+.preset-locked.premium-locked > .premium-badge {
+  position: static;
+  margin-left: auto;
+  padding: 3px 8px 3px 6px;
+  font-size: 0.6875rem;
+  gap: 3px;
+  flex: none;
+}
+.preset-locked.premium-locked > .premium-muted {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding-right: 10px;
+}
+
+/* On a locked control: just the small lock, inside its top right corner, so it never covers the feature's name
+   or the lines around it (the control's label says it is Premium). */
 .premium-locked > .premium-badge {
   position: absolute;
-  top: -8px;
-  right: 10px;
+  top: 6px;
+  right: 6px;
   margin: 0;
-  box-shadow: 0 0 0 2px var(--bg);
+  padding: 4px;
+  font-size: 0;
+  gap: 0;
+}
+.premium-locked > .premium-badge .glyph {
+  width: 12px;
+  height: 12px;
 }
 
 .premium-badge .glyph {
@@ -288,9 +311,8 @@ html[data-card-back='night'],
 }
 
 .cos-tile.premium-locked > .premium-badge {
-  top: -6px;
-  right: 50%;
-  transform: translateX(50%);
+  top: 4px;
+  right: 4px;
 }
 
 .cos-tile.premium-locked > .premium-muted > .cos-card {
@@ -444,7 +466,7 @@ html[data-card-back='night'],
   align-items: center;
   width: 100%;
   min-height: 56px;
-  padding: 0 16px;
+  padding: 6px 16px;
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
@@ -1057,6 +1079,28 @@ html[data-talk-card='gold'] .vt-card,
 .cos-talk-gold {
   background: linear-gradient(160deg, #f8e3a1, #d9a93c);
   color: #3a2a00;
+  --ink: #3a2a00;
+  --muted: rgba(58, 42, 0, 0.75);
+}
+/* A light card on a dark table: its own dark text, and an answer box that shows on it. */
+html[data-quiz='gold'] .pq-answer,
+html[data-quiz='retro'] .pq-answer {
+  background: rgba(58, 42, 0, 0.12);
+  color: #2b1f00;
+}
+html[data-quiz='gold'] .pq-level i.on,
+html[data-quiz='retro'] .pq-level i.on {
+  background: #3a2a00;
+}
+html[data-quiz='gold'] .pq-level i,
+html[data-quiz='retro'] .pq-level i {
+  background: rgba(58, 42, 0, 0.25);
+}
+/* The mode line on the table: plain white, easy to read on every table. */
+html[data-table] .play-screen.tabled .pl-rules {
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 html[data-talk-card] .vt-card-in {
   animation-duration: 0.6s;
@@ -1306,6 +1350,8 @@ html[data-quiz='retro'] .pq-card,
 .cos-quiz-retro {
   background: #f5e6c8;
   color: #3a2a12;
+  --ink: #3a2a12;
+  --muted: rgba(58, 42, 18, 0.72);
   font-family: Georgia, serif;
 }
 html[data-quiz='retro'] .pq-buzzer-cap {
@@ -1315,6 +1361,8 @@ html[data-quiz='gold'] .pq-card,
 .cos-quiz-gold {
   background: linear-gradient(160deg, #f8e3a1, #d9a93c);
   color: #3a2a00;
+  --ink: #3a2a00;
+  --muted: rgba(58, 42, 0, 0.75);
 }
 html[data-quiz='gold'] .pq-buzzer {
   box-shadow: 0 0 0 4px #d9a93c;
@@ -1564,21 +1612,25 @@ html[data-race-show='arcade'] .hs-finish-card {
  * readable on each of them.
  */
 html[data-table='felt'] {
+  --table-top: #1f7a46;
   --table-solid: #155c34;
   --table-bg: radial-gradient(ellipse 80% 55% at 50% 40%, rgba(255, 255, 255, 0.1), transparent 70%), repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 4px), linear-gradient(180deg, #1f7a46, #155c34);
 }
 
 html[data-table='velvet'] {
+  --table-top: #8e1631;
   --table-solid: #5c0b1f;
   --table-bg: radial-gradient(ellipse 80% 55% at 50% 40%, rgba(255, 200, 210, 0.14), transparent 70%), linear-gradient(180deg, #8e1631, #5c0b1f);
 }
 
 html[data-table='bar'] {
+  --table-top: #3e2414;
   --table-solid: #24140a;
   --table-bg: radial-gradient(ellipse 70% 45% at 50% 50%, rgba(255, 220, 160, 0.16), transparent 70%), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 20%), linear-gradient(180deg, #3e2414, #24140a);
 }
 
 html[data-table='midnight-table'] {
+  --table-top: #1b2a5a;
   --table-solid: #0b1230;
   --table-bg: radial-gradient(ellipse 80% 55% at 50% 40%, rgba(140, 170, 255, 0.14), transparent 70%), linear-gradient(180deg, #1b2a5a, #0b1230);
 }

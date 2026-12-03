@@ -3,7 +3,7 @@ import { CLASSIC_SPELL, maxRounds, type SpellRules } from './logic';
 
 /*
  * Spellbound's Premium options (master spec 6.21): Team mode, match settings (rounds and how many
- * cards each round), a tournament, and fantasy card and table designs. No rule sets, no Chaos or
+ * cards each round), and fantasy card and table designs. No rule sets, no Chaos or
  * No-Trump modes, no presets: all three were excluded.
  */
 

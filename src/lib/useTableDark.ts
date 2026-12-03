@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { setTheme } from './themeColor';
+import { setTheme, tintTop } from './themeColor';
 
 /**
  * A picked table is dark: while it covers the screen the page is in the dark theme, so text,
@@ -12,13 +12,19 @@ export function useTableDark(on: boolean) {
     const root = document.documentElement;
     const before = (root.dataset.theme as 'light' | 'dark' | undefined) ?? null;
     let applied = false;
+    // The strip under the phone's clock takes the table's top colour, so the table runs to the very top.
+    let release: (() => void) | null = null;
     const sync = () => {
       const want = 'table' in root.dataset;
       if (want && !applied) {
         applied = true;
         setTheme('dark');
+        const top = getComputedStyle(root).getPropertyValue('--table-top').trim();
+        if (top) release = tintTop(top);
       } else if (!want && applied) {
         applied = false;
+        release?.();
+        release = null;
         setTheme(before);
       }
     };
@@ -27,6 +33,7 @@ export function useTableDark(on: boolean) {
     sync();
     return () => {
       watch.disconnect();
+      release?.();
       if (applied) setTheme(before);
     };
   }, [on]);

@@ -1639,8 +1639,9 @@ li {
   inset: 0;
   z-index: 40;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   background: rgba(0, 0, 0, 0.35);
   /* Straight along: the strip under the clock dims with it frame by frame (components/Sheet.tsx). */
   animation: sheet-dim-in 0.2s linear;
@@ -1686,28 +1687,26 @@ html[data-look='pop'] .sheet-dim {
   animation: sheet-dim-out 0.16s linear forwards;
 }
 
-/* Up and down from wherever it is (Sheet sets --sheet-from / --backdrop-from when it turns round
-   half way), else from the bottom and from clear. */
+/* A centred popup: it opens with a soft pop and closes the same way. */
 .sheet.slide-up {
-  animation-name: sheet-up;
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 
 .sheet.slide-down {
-  animation-name: sheet-down;
+  animation: sheet-down 0.18s;
 }
 
 @keyframes sheet-up {
   from {
-    transform: var(--sheet-from, translateY(100%));
+    opacity: 0;
+    transform: scale(0.9) translateY(12px);
   }
 }
 
 @keyframes sheet-down {
-  from {
-    transform: var(--sheet-from, none);
-  }
   to {
-    transform: translateY(100%);
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 
@@ -1728,26 +1727,24 @@ html[data-look='pop'] .sheet-dim {
 
 .sheet {
   width: 100%;
-  max-width: var(--max);
+  max-width: 440px;
   /* Of the screen, or of the part over the keyboard (Sheet.tsx fits its backdrop to that). */
-  max-height: min(88dvh, calc(100% - 24px));
+  max-height: min(86dvh, 100%);
   /* Only the text in the middle scrolls (.sheet-body): the grabber, title and close button stay put,
      however it scrolls or bounces. */
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 8px var(--gutter) calc(16px + env(safe-area-inset-bottom));
-  border-radius: 14px 14px 0 0;
+  padding: 20px var(--gutter) 16px;
+  border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
   background: var(--bg);
 }
 
+/* Popups have no grabber to pull; the markup stays for the swipe handling in Sheet.tsx. */
 .sheet-grabber {
-  align-self: center;
-  width: 36px;
-  height: 5px;
-  border-radius: 99px;
-  background: var(--line);
+  display: none;
 }
 
 .sheet-title {
@@ -1755,6 +1752,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 800;
   font-size: 1.581rem;
   letter-spacing: 0.01em;
+  text-align: center;
   text-transform: uppercase;
 }
 
@@ -1764,7 +1762,7 @@ html[data-look='pop'] .sheet-dim {
 
 /* A sheet to search through: always its full height, the matches listed from the top. */
 .sheet.tall {
-  height: min(88dvh, calc(100% - 24px));
+  height: min(86dvh, 100%);
 }
 
 /* The close button: always at the bottom, still while the text above it scrolls. */
@@ -16519,17 +16517,6 @@ button.profile-avatar:not(:disabled):active {
   }
 }
 
-/* The grabber says the sheet can be pulled down: bigger to grab than to see. */
-.sheet-grabber {
-  position: relative;
-}
-
-.sheet-grabber::after {
-  content: '';
-  position: absolute;
-  inset: -14px -48px;
-}
-
 /* A page's back button and large title, held at the top while the page scrolls under them (out
    over the status bar, in the page's own colour). */
 .screen-head {
@@ -16616,8 +16603,20 @@ button.profile-avatar:not(:disabled):active {
    table of turned and moving cards (a ring, a fan) as an empty circle, symbol and all. The bar is
    its own layer above the table too. */
 .play-screen > .top-bar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 8;
+  /* Fixed in place like the main button: the screen scrolling (a long setup) never moves it. */
+  background: var(--bg);
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  padding-top: max(8px, env(safe-area-inset-top));
+  margin-top: calc(-1 * max(8px, env(safe-area-inset-top)));
+  padding-bottom: 6px;
+}
+html[data-table] .play-screen.tabled > .top-bar {
+  background: var(--table-bg) fixed no-repeat;
+  background-size: cover;
 }
 
 html[data-look] .play-screen > .top-bar .round-btn {
@@ -16880,9 +16879,13 @@ html[data-look] .play-screen > .top-bar .round-btn {
   padding: 10px 14px 12px;
 }
 
-/* The tournament's Rounds row isn't there: its room is kept under the panel. */
-.nf-opts.no-rounds {
-  margin-bottom: calc(var(--nf-row) + var(--nf-gap));
+/* A group's explanation stands right under its title, above the options it explains. */
+.section > .section-title {
+  order: -2;
+}
+.section > .nf-opt-note {
+  order: -1;
+  margin: 0;
 }
 
 .nf-opt {
@@ -20473,4 +20476,33 @@ html.kb-open .screen {
 }
 .hs-bet-row {
   padding-block: 4px;
+}
+
+.section[hidden] {
+  display: none;
+}
+
+/* 5000 team mode: each player's chip in their team's colour. */
+.pick-chip.teamed {
+  background: var(--chip);
+  color: #111;
+  box-shadow: none;
+}
+
+/* What is picked in a closed group, beside its title. */
+.fold-sum {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-body, inherit);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+.section.fold:not(.folded) > .section-title > .fold-sum {
+  display: none;
 }

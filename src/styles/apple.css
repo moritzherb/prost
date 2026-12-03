@@ -434,9 +434,9 @@ html[data-look='pop'] .sheet-backdrop {
 }
 
 html[data-look='pop'] .sheet {
-  border-radius: 28px 28px 0 0;
+  border-radius: 26px;
   background: var(--surface);
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 
 html[data-look='pop'] .sheet-grabber {

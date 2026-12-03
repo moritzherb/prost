@@ -33,9 +33,27 @@ export const allowedRules = (r: Rules, unlocked: (id: FeatureId) => boolean) => 
 export const teamCounts = (players: number) => Array.from({ length: Math.floor(players / 2) - 1 }, (_, i) => i + 2).filter((n) => players % n === 0);
 
 /** Team mode: seats take turns team by team (seat i plays for team i mod n); equal teams of two or more only. */
-export function teamSeats(players: number, teams: number): number[] | null {
+export function teamSeats(players: number, teams: number, chosen?: number[] | null): number[] | null {
   if (teams < 2 || players < teams * 2 || players % teams !== 0) return null;
+  if (chosen && equalTeams(chosen, players, teams)) return [...chosen];
   return Array.from({ length: players }, (_, i) => i % teams);
+}
+
+/** Players picked their own teams: every seat has a team, and every team is equally big. */
+export function equalTeams(side: number[], players: number, teams: number): boolean {
+  if (side.length !== players) return false;
+  const size = players / teams;
+  return Array.from({ length: teams }, (_, k) => side.filter((x) => x === k).length === size).every(Boolean) && side.every((x) => Number.isInteger(x) && x >= 0 && x < teams);
+}
+
+/** One tap on a player: they go to the next team, and the first player there takes their old team (teams stay equal). */
+export function nextTeam(side: number[], i: number, teams: number): number[] {
+  const to = (side[i] + 1) % teams;
+  const j = side.findIndex((x, k) => k !== i && x === to);
+  const out = [...side];
+  out[i] = to;
+  if (j >= 0) out[j] = side[i];
+  return out;
 }
 
 /* ---------- In a room (every player on their own phone) ---------- */
@@ -61,8 +79,7 @@ export function checkedGame(g: Game, players?: number): Game | null {
   if (!g.rules && !g.side) return g;
   if (g.side) {
     const teams = g.scores.length;
-    const seats = teamSeats(g.side.length, teams);
-    if (!seats || JSON.stringify(seats) !== JSON.stringify(g.side)) return null;
+    if (!teamSeats(g.side.length, teams) || !equalTeams(g.side, g.side.length, teams)) return null;
   }
   const rules = cleanRules(g.rules);
   return { ...g, rules };

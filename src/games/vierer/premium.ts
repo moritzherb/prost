@@ -3,7 +3,7 @@ import { CLASSIC_VIERER, POINTS, type FlowKind, type ViererRules } from './logic
 
 /*
  * 4er's Premium options (master spec 6.26): points of your own, Classic/Hardcore/Strategic, a
- * round sequence of your own (any order, repeats, each a fresh deal), 2 v 2 teams, a tournament
+ * round sequence of your own (any order, repeats, each a fresh deal), 2 v 2 teams
  * and presets of the whole configuration. The classic game stays free and unchanged.
  */
 

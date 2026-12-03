@@ -16,11 +16,8 @@ import { useApp } from '../../state/AppState';
 import { apply, deal, fits, MAX_PLAYERS, MIN_PLAYERS, same, TABLE, viewFor, type Act, type Entry, type Game, type Need, type View } from './logic';
 import { allowedPalace, CLASSIC_PALACE, cleanPalace, isClassic, type PalaceRules } from './premium';
 import RulesPanel, { cleanSetup, rulesText } from './RulesPanel';
-import { OldPhones, useMay, useStored, Standings } from '../../premium/RulesBits';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { outdated } from '../../net/protocol';
-import { unlocked } from '../../premium/catalog';
-import { getEntitlements } from '../../premium/store';
-import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
@@ -41,19 +38,15 @@ interface Match {
   seats: Seat[];
   /** No table phone: the host plays too, and every phone shows the stock and the pile itself. */
   tableless?: boolean;
-  /** Premium: a tournament over several games (the score before the game in play). */
-  tour?: Tour;
 }
 
-type PhoneView = View & { seats: Seat[]; tableless: boolean; tour?: Tour };
+type PhoneView = View & { seats: Seat[]; tableless: boolean };
 
 /** A new deal with these rules (the classic game keeps its shape: no rules in it). */
 const dealWith = (players: number, rules: PalaceRules) => {
   const g = deal(players, randomInt(0, players - 1));
   return isClassic(rules) ? g : { ...g, rules };
 };
-/** Tournament points for a finished game: 1 for the winner. */
-const pointsOf = (v: { winner: number | null; sides: unknown[] }) => v.sides.map((_, i) => (i === v.winner ? 1 : 0));
 
 /** `n` numbers a phone's moves; `ack` tells that phone which of its moves the host has seen. */
 type Msg = { g: 'pl'; type: 'view'; view: PhoneView | null; ack?: number } | { g: 'pl'; type: 'act'; act: Act; n: number } | { g: 'pl'; type: 'sync' };
@@ -66,18 +59,15 @@ const phoneView = (m: Match, id: string): PhoneView => ({
   ...viewFor(m.game, m.seats.findIndex((s) => s.id === id)),
   seats: m.seats,
   tableless: !!m.tableless,
-  ...(m.tour ? { tour: cleanTour(m.tour, m.seats.length) ?? undefined } : {}),
 });
 
 /** Rules from storage or another phone, checked again (a damaged one can't break the game). */
 function checkedMatch(m: Match | null): Match | null {
   if (!m) return m;
   const { rules, dir, ...game } = m.game;
-  const tour = m.tour && cleanTour(m.tour, m.seats.length);
   return {
     ...m,
     game: { ...game, ...(rules ? { rules: cleanPalace(rules) } : {}), ...(dir === -1 ? { dir } : {}) } as Game,
-    tour: tour ?? undefined,
   };
 }
 const checkedView = (v: PhoneView | null): PhoneView | null => (v?.rules ? { ...v, rules: cleanPalace(v.rules) } : v);
@@ -199,19 +189,13 @@ function usePalace() {
   }, [isHost, room.status, sendPending]);
 
   const view = isHost ? (match ? phoneView(match, myId) : null) : guestView;
-  // Through the ref too (like moves), so a move arriving at the same moment can't bring back the old match.
-  const replaceMatch = useCallback((next: (m: Match | null) => Match | null) => {
-    const m = next(matchRef.current);
-    matchRef.current = m;
-    setMatch(m);
-  }, []);
-  return { room, isHost, view, act, setMatch, replaceMatch, connected: isHost || room.status === 'open' };
+  return { room, isHost, view, act, setMatch, connected: isHost || room.status === 'open' };
 }
 
 /* ---------------- Screen ---------------- */
 
 export default function Palace() {
-  const { room, isHost, view, act, setMatch, replaceMatch, connected } = usePalace();
+  const { room, isHost, view, act, setMatch, connected } = usePalace();
   const known = useApp().knows('palace');
   const [tableless, setTableless] = useState(false);
   const [setup, setSetup] = useStored('palace:setup', cleanSetup);
@@ -287,12 +271,10 @@ export default function Palace() {
               // Premium is checked as the game starts: without it, the classic game.
               // A phone with an older app would play the classic rules: then the classic game for everyone.
               const rules = outdated(room.members).length ? CLASSIC_PALACE : allowedPalace(setup.rules, may);
-              const games = may('palace.tournament') ? setup.tour : 0;
               setMatch({
                 game: dealWith(ready.length, rules),
                 seats: ready.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color })),
                 tableless,
-                ...(games ? { tour: newTour(games, ready.length) } : {}),
               });
             }}
           >
@@ -311,16 +293,6 @@ export default function Palace() {
           view={view}
           isHost={isHost}
           onNewGame={() => setMatch(null)}
-          // A tournament goes on with the next game: Premium and the rules checked again.
-          onNextGame={() =>
-            replaceMatch((m) => {
-              if (!m?.tour || !unlocked('palace.tournament', getEntitlements())) return null;
-              const tour = addGame(m.tour, pointsOf(m.game));
-              if (tourOver(tour)) return null;
-              const rules = outdated(room.members).length ? CLASSIC_PALACE : allowedPalace(m.game.rules ?? CLASSIC_PALACE, (id) => unlocked(id, getEntitlements()));
-              return { ...m, game: dealWith(m.seats.length, rules), tour };
-            })
-          }
         />
       )}
     </>
@@ -974,9 +946,7 @@ export function HandSpread({
 
 /* ---------------- Game over ---------------- */
 
-function Over({ view, isHost, onNewGame, onNextGame }: { view: PhoneView; isHost: boolean; onNewGame: () => void; onNextGame: () => void }) {
-  // The tournament with this game counted (stored once the next game is dealt).
-  const tour = view.tour && addGame(view.tour, pointsOf(view));
+function Over({ view, isHost, onNewGame }: { view: PhoneView; isHost: boolean; onNewGame: () => void }) {
   const photoOf = usePhotoOf();
   const w = view.winner!;
   const order = view.seats
@@ -999,17 +969,10 @@ function Over({ view, isHost, onNewGame, onNextGame }: { view: PhoneView; isHost
             </li>
           ))}
         </ul>
-        {tour && <Standings names={view.seats.map((s) => s.name)} score={tour.score} best="high" played={tour.played} games={tour.games} unit={(n) => (n === 1 ? t('1 win') : t('{n} wins', { n }))} />}
         {isHost ? (
-          tour && !tourOver(tour) ? (
-            <BigButton size="xl" onClick={onNextGame}>
-              {t('Next game')}
-            </BigButton>
-          ) : (
-            <BigButton size="xl" onClick={onNewGame}>
-              {t('New game')}
-            </BigButton>
-          )
+          <BigButton size="xl" onClick={onNewGame}>
+            {t('New game')}
+          </BigButton>
         ) : (
           <p className="lead center">{t('Waiting for the host…')}</p>
         )}

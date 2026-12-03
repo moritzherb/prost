@@ -194,7 +194,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
       <section className="section">
         <h3 className="section-title">{t('Advanced settings')}</h3>
         {may('pub-quiz.settings') ? (
-          <div className="panel nf-opts no-rounds">
+          <div className="panel nf-opts">
             <Stepper label={t('Questions')} value={setup.count} min={5} max={50} step={5} name={String} onChange={(n) => set({ count: n })} />
             <Stepper label={t('Points for a right answer')} value={r.points} min={1} max={3} name={String} onChange={(points) => setRules({ points })} />
             <Stepper label={t('Taken off for a wrong one')} value={r.penalty} min={0} max={2} name={String} onChange={(penalty) => setRules({ penalty })} />
@@ -246,8 +246,8 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
             if (savePreset({ v: 1, id, game: 'pub-quiz', kind: 'quiz', name: t('Our quiz'), data, updatedAt: Date.now() })) setSetup({ ...setup, id });
           }}
         />
-        <LooksButton categories={['quiz']} title={t('Quiz designs')} />
       </section>
+      <LooksButton categories={['quiz']} title={t('Quiz designs')} />
       <Sheet open={open === 'own'} onClose={() => setOpen(null)} tall title={t('My questions')} closeLabel={t('Done')}>
         <div className="preset-list">
           {setup.own.map((o) => (

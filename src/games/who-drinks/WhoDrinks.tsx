@@ -103,7 +103,7 @@ export default function WhoDrinks({ players }: GameProps) {
         ))}
       </div>
 
-      <Sheet open={open} onClose={() => setOpen(false)} tall title={t('Wheel & fates')} closeLabel={t('Done')}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('Wheel & fates')} closeLabel={t('Done')}>
         <section className="section">
           <h3 className="section-title">{t('Playing for')}</h3>
           <ModeSeg

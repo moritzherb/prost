@@ -8,7 +8,6 @@ import { load, save } from '../lib/storage';
 import { unlocked, type FeatureId } from './catalog';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
-import { joinTour, splitTour, TOUR_GAMES, withTour } from './tournament';
 import { outdated } from '../net/protocol';
 import type { Member } from '../net/protocol';
 
@@ -50,32 +49,6 @@ export function ModeSeg<M extends string>({ value, modes, feature, onPick, stack
   );
 }
 
-/** Tournaments are switched off in every game. */
-export const TOURNAMENTS_OFF = true;
-
-/** A tournament over 3, 5 or 7 games (0: a single game). Premium. */
-export function TourSeg({ value, feature, unit, onPick }: { value: number; feature: FeatureId; unit: 'games' | 'rounds'; onPick: (n: number) => void }) {
-  const may = useMay();
-  // Tournaments are off in every game (owner's decision): the control is not shown, and setups never carry one.
-  if (TOURNAMENTS_OFF) return null;
-  if (!may(feature))
-    return (
-      <Locked feature={feature} locked className="preset-locked">
-        <span className="preset-locked-title">{t('Tournament')}</span>
-      </Locked>
-    );
-  return (
-    <div className="nf-opt wrap" role="radiogroup" aria-label={t('Tournament')}>
-      <span className="nf-opt-label">{t('Tournament')}</span>
-      {[0, ...TOUR_GAMES].map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={value === n} className={`nf-pill${value === n ? ' on' : ''}`} onClick={() => onPick(n)}>
-          {n === 0 ? t('Off') : unit === 'games' ? t('{n} games', { n }) : t('{n} rounds', { n })}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Custom rules picked, but a phone in the room has an older app: the game is played classic (said here). */
 export function OldPhones({ members, custom, cap }: { members: Pick<Member, 'caps' | 'name'>[]; custom: boolean; cap?: string }) {
   const old = outdated(members, cap);
@@ -83,7 +56,7 @@ export function OldPhones({ members, custom, cap }: { members: Pick<Member, 'cap
   return <p className="notice">{t('{names} need the newest prost! for your own rules. Until they update, this game is played with the classic rules.', { names: old.map((m) => m.name).join(', ') })}</p>;
 }
 
-/** Tournament standings: seats by score (best first), leaders marked. */
+/** A Championship's standings: seats by score (best first), leaders marked. */
 export function Standings({ names, score, best, played, games, unit }: { names: string[]; score: number[]; best: 'high' | 'low'; played: number; games: number; unit: (n: number) => string }) {
   const top = best === 'high' ? Math.max(...score) : Math.min(...score);
   const order = names.map((name, i) => ({ name, i, n: score[i] ?? 0 })).sort((a, b) => (best === 'high' ? b.n - a.n : a.n - b.n));
@@ -113,7 +86,6 @@ export function RulesBlock<T extends object>({
   spec,
   picked,
   current,
-  tour,
   onPick,
   children,
 }: {
@@ -125,18 +97,10 @@ export function RulesBlock<T extends object>({
   picked?: string;
   /** What is set now: saved as a new preset with New. */
   current: T;
-  /** The tournament length picked now: saved in a new preset beside the rules (a picked one brings its own). */
-  tour?: number;
-  /** `tour`: the picked preset's tournament length (undefined: an older preset, keep the one picked now). */
-  onPick: (data: T, id?: string, tour?: number) => void;
+  onPick: (data: T, id?: string) => void;
   children: ReactNode;
 }) {
   const may = useMay();
-  const shelfSpec = tour == null ? spec : withTour(spec);
-  const pick = (data: T, id: string) => {
-    const x = splitTour(data);
-    onPick(x.rules, id, x.tour);
-  };
   return (
     <section className="section">
       <h3 className="section-title">{title}</h3>
@@ -145,14 +109,14 @@ export function RulesBlock<T extends object>({
           {children}
           <PresetShelf
             feature={feature}
-            spec={shelfSpec}
+            spec={spec}
             picked={picked}
             title={t('Rule sets')}
-            onPick={(p) => pick(p.data, p.id)}
+            onPick={(p) => onPick(p.data, p.id)}
             onEdit={(p) => {
-              if (p) return pick(p.data, p.id);
+              if (p) return onPick(p.data, p.id);
               const id = `rules-${Date.now().toString(36)}`;
-              if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: tour == null ? current : joinTour(current, tour), updatedAt: Date.now() })) onPick(current, id, tour);
+              if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: current, updatedAt: Date.now() })) onPick(current, id);
             }}
           />
         </>
@@ -176,17 +140,16 @@ export function LooksButton({ categories = ['card-back', 'table'], title }: { ca
   );
 }
 
-/** What the host picked for the next game: the rules, the preset they came from, and a tournament (0: none). */
+/** What the host picked for the next game: the rules, and the preset they came from. */
 export interface Setup<R> {
   rules: R;
   id?: string;
-  tour: number;
 }
 
-/** A stored setup checked again: the game's own rule check, a known tournament length. */
+/** A stored setup checked again: the game's own rule check. */
 export const setupCleaner =
   <R,>(clean: (raw: unknown) => R) =>
   (raw: unknown): Setup<R> => {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Setup<unknown>>;
-    return { rules: clean(r.rules), id: typeof r.id === 'string' ? r.id : undefined, tour: !TOURNAMENTS_OFF && TOUR_GAMES.includes(r.tour as number) ? (r.tour as number) : 0 };
+    return { rules: clean(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
   };

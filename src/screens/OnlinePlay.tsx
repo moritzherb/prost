@@ -10,8 +10,9 @@ import TopBar from '../components/TopBar';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
-import { CrewButtonContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { CrewButtonContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
 import { navigate, paths } from '../lib/router';
+import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
 import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
@@ -27,10 +28,10 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   const [crewButton, setCrewButton] = useState<CrewButton>(null);
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
-  // Whether the game is past its setup screen (a game that doesn't say: always).
-  const [, setPlaying] = useState<boolean | null>(null);
   useTableDark(!!game && hasTable(game.id));
   useWakeLock();
+  // Quitting forgets the rules and modes picked: the next game starts classic.
+  useEffect(() => forgetSetups, []);
   // Everyone in the room: a game played to its end counts for them on this phone too.
   const crew = useMemo(
     () => room.members.map((m) => ({ id: m.id, personId: m.id, name: m.name, avatar: m.avatar, color: m.color })),
@@ -71,11 +72,9 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
 
       <CrewContext.Provider value={crew}>
         <TurnContext.Provider value={setTurn}>
-          <PlayingContext.Provider value={setPlaying}>
-            <CrewButtonContext.Provider value={setCrewButton}>
-              <Game />
-            </CrewButtonContext.Provider>
-          </PlayingContext.Provider>
+          <CrewButtonContext.Provider value={setCrewButton}>
+            <Game />
+          </CrewButtonContext.Provider>
         </TurnContext.Provider>
       </CrewContext.Provider>
 

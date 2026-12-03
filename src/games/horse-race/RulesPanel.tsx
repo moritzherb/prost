@@ -48,7 +48,7 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
       )}
 
       <RulesBlock title={t('Race settings')} feature="horse-race.settings" locked={t('3 to 12 rows, fewer side cards, saved races')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ rules, id })}>
-        <div className="panel nf-opts no-rounds">
+        <div className="panel nf-opts">
           <Stepper label={t('Rows')} value={r.rows} min={ROWS.min} max={ROWS.max} name={String} onChange={(rows) => set({ rows, sides: r.sides === r.rows ? rows : Math.min(r.sides, rows) })} />
           <Stepper label={t('Side cards')} value={r.sides} min={0} max={r.rows} name={(n) => (n ? String(n) : t('None'))} onChange={(sides) => set({ sides })} />
         </div>
@@ -93,7 +93,7 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
                 </button>
               ))}
             </div>
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <Stepper label={t('Highest stake')} value={r.maxStake} min={1} max={CLASSIC_RACE.maxStake} name={String} onChange={(maxStake) => set({ maxStake })} />
             </div>
             <p className="nf-opt-note on">{shown.mode === 'championship' ? t('A Championship is always played for points, nobody drinks.') : shown.rows > FREE_MAX_ROWS ? t('A track of more than {n} rows is played for points, nobody drinks.', { n: FREE_MAX_ROWS }) : shown.betting === 'points' ? t('Points instead of sips: nobody drinks.') : t('Never more than {n} sips on a horse.', { n: r.maxStake })}</p>

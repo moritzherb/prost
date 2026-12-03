@@ -61,7 +61,7 @@ export default function DeckEditor({ initial, onDone }: { initial: { id: string 
         <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
 
         <h3 className="section-title">{t('The cards')}</h3>
-        <div className="panel nf-opts no-rounds">
+        <div className="panel nf-opts">
           {CARDS.map((c) => (
             <Stepper
               key={c.id}

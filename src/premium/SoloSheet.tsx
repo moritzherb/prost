@@ -118,7 +118,7 @@ export default function SoloSheet<R>({
         <section className="section">
           <h3 className="section-title">{t('Personal records')}</h3>
           {may(features.stats) ? (
-            <div className="panel nf-opts no-rounds solo-stats">
+            <div className="panel nf-opts solo-stats">
               <span>{t('Games: {n}', { n: stats.plays })}</span>
               <span>{t('Wins: {n} ({rate}%)', { n: stats.wins, rate: stats.rate })}</span>
               <span>{stats.best == null ? t('Best: –') : t('Best: {n} cards left', { n: stats.best })}</span>

@@ -33,33 +33,25 @@ describe('house rules', () => {
   });
 });
 
-describe('points, lives and tournaments', () => {
+describe('points and lives', () => {
   const ids = ['a', 'b', 'c'];
   it('points: penalty points add up; reaching the limit ends it, the fewest win', () => {
     const s: Scoring = { kind: 'points', limit: 3 };
     let tally = loss({}, 'a', 2, s);
     tally = loss(tally, 'b', 1, s);
-    expect(standing(tally, ids, s, 2)).toEqual({ over: false, winners: [], out: [] });
+    expect(standing(tally, ids, s)).toEqual({ over: false, winners: [], out: [] });
     tally = loss(tally, 'a', 1, s);
-    expect(standing(tally, ids, s, 3)).toEqual({ over: true, winners: ['c'], out: ['a'] });
+    expect(standing(tally, ids, s)).toEqual({ over: true, winners: ['c'], out: ['a'] });
   });
   it('lives: a lost round costs one; the last one standing wins', () => {
     const s: Scoring = { kind: 'lives', lives: 1 };
     let tally = loss({}, 'a', 2, s);
     expect(tally.a).toBe(1); // a Mäxchen still costs one life only
-    expect(standing(tally, ids, s, 1)).toEqual({ over: false, winners: [], out: ['a'] });
+    expect(standing(tally, ids, s)).toEqual({ over: false, winners: [], out: ['a'] });
     tally = loss(tally, 'b', 1, s);
-    expect(standing(tally, ids, s, 2)).toEqual({ over: true, winners: ['c'], out: ['a', 'b'] });
-  });
-  it('tournament: after its rounds the fewest penalty points win (ties share)', () => {
-    const s: Scoring = { kind: 'tournament', rounds: 3 };
-    let tally = loss({}, 'a', 1, s);
-    tally = loss(tally, 'b', 2, s);
-    expect(standing(tally, ids, s, 2).over).toBe(false);
-    tally = loss(tally, 'a', 1, s);
-    expect(standing(tally, ids, s, 3)).toEqual({ over: true, winners: ['c'], out: [] });
+    expect(standing(tally, ids, s)).toEqual({ over: true, winners: ['c'], out: ['a', 'b'] });
   });
   it('sips: never over', () => {
-    expect(standing(loss({}, 'a', 2, { kind: 'sips' }), ids, { kind: 'sips' }, 50).over).toBe(false);
+    expect(standing(loss({}, 'a', 2, { kind: 'sips' }), ids, { kind: 'sips' }).over).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from '../../lib/cards';
-import { canPlay, hasPlay, newGame, nextRound, play, tournamentOver, type Game } from './logic';
+import { canPlay, hasPlay, newGame, nextRound, play, type Game } from './logic';
 import { allowedPresident, CLASSIC_PRESIDENT, cleanPresident, type PresidentRules } from './premium';
 
 const c = (value: number, suit: Card['suit'] = 'spades'): Card => ({ value, suit });
@@ -47,18 +47,6 @@ describe('President custom rules', () => {
     expect(none.phase).toBe('play');
   });
 
-  it('a tournament counts places each round and ends after the set number', () => {
-    const rules = { ...CLASSIC_PRESIDENT, rounds: 3 };
-    const g = play(playing(rules, [[c(14)], [c(8), c(9)], [], []], { out: [2, 3] }), 0, [c(14)]);
-    expect(g.phase).toBe('done');
-    // Places 2, 3, 0, 1 of four: 3, 2, 1, 0 points.
-    expect(g.points).toEqual([1, 0, 3, 2]);
-    expect(nextRound(g).round).toBe(2);
-    const last = { ...g, round: 3 };
-    expect(tournamentOver(last)).toBe(true);
-    expect(nextRound(last)).toBe(last);
-  });
-
   it('Chaos: four Aces still close the trick (and start the revolution)', () => {
     const rules = { ...CLASSIC_PRESIDENT, mode: 'chaos' as const };
     const aces = [c(14), c(14, 'hearts'), c(14, 'clubs'), c(14, 'diamonds')];
@@ -74,10 +62,10 @@ describe('President custom rules', () => {
   });
 
   it('only real values; without Premium the classic game', () => {
-    expect(cleanPresident({ exchange: 9, mode: 'x', rounds: 4 })).toEqual({ ...CLASSIC_PRESIDENT, exchange: 3 });
-    const custom = { exchange: 1, mode: 'reverse', rounds: 5 };
+    expect(cleanPresident({ exchange: 9, mode: 'x' })).toEqual({ ...CLASSIC_PRESIDENT, exchange: 3 });
+    const custom = { exchange: 1, mode: 'reverse' };
     expect(allowedPresident(custom, () => false)).toEqual(CLASSIC_PRESIDENT);
-    expect(allowedPresident(custom, (id) => id === 'president.rules')).toEqual({ exchange: 1, mode: 'classic', rounds: 0 });
+    expect(allowedPresident(custom, (id) => id === 'president.rules')).toEqual({ exchange: 1, mode: 'classic' });
     expect(allowedPresident(custom, () => true)).toEqual(custom);
   });
 });

@@ -29,10 +29,8 @@ export interface PresidentRules {
   exchange: number;
   /** Chaos: four of a kind starts a revolution (low beats high) until the round ends. Reverse: low beats high. */
   mode: 'classic' | 'chaos' | 'reverse';
-  /** Tournament: rounds to play (0: no tournament, play on as long as you like). */
-  rounds: number;
 }
-export const CLASSIC_PRESIDENT: PresidentRules = { exchange: 2, mode: 'classic', rounds: 0 };
+export const CLASSIC_PRESIDENT: PresidentRules = { exchange: 2, mode: 'classic' };
 const LOW = 7;
 
 export type Rank = 'president' | 'vice' | 'citizen' | 'vice-arschloch' | 'arschloch';
@@ -95,12 +93,7 @@ export interface Game {
   rules?: PresidentRules;
   /** Chaos: a revolution is on this round. */
   flipped?: boolean;
-  /** Tournament points so far, by seat. */
-  points?: number[];
 }
-
-/** A tournament's last round is done: no next round. */
-export const tournamentOver = (g: Game) => !!g.rules?.rounds && g.phase === 'done' && g.round >= g.rules.rounds;
 
 /** Does low beat high right now (Reverse, or a revolution; both together cancel out)? */
 export const lowWins = (g: Pick<Game, 'rules' | 'flipped'>) => (g.rules?.mode === 'reverse') !== !!g.flipped;
@@ -140,7 +133,6 @@ export function newGame(players: number, deck: Card[] = shuffle(shortDeck()), ru
   const start = Math.max(0, hands.findIndex((h) => h.some((c) => c.value === 7 && c.suit === 'clubs')));
   return {
     ...(rules ? { rules } : {}),
-    ...(rules?.rounds ? { points: Array<number>(players).fill(0) } : {}),
     phase: 'play',
     round: 1,
     hands,
@@ -171,7 +163,7 @@ export function ranksFrom(order: number[]): Rank[] {
  * cards go to the President and the Vice Arschloch's best to the Vice; those two then owe cards back.
  */
 export function nextRound(g: Game, deck: Card[] = shuffle(shortDeck())): Game {
-  if (g.phase !== 'done' || tournamentOver(g)) return g;
+  if (g.phase !== 'done') return g;
   const n = g.hands.length;
   const ranks = ranksFrom(g.out);
   const seatOf = (r: Rank) => ranks.indexOf(r);
@@ -261,9 +253,7 @@ function finish(g: Game): Game {
   const out = [...g.out, ...left];
   const ranks = ranksFrom(out);
   const sips = g.sips.map((x, s) => ({ drunk: x.drunk + ROUND_SIPS[ranks[s]].drink, given: x.given + ROUND_SIPS[ranks[s]].give }));
-  // Tournament: places become points (first of four: 3, … last: 0).
-  const points = g.rules?.rounds ? (g.points ?? g.hands.map(() => 0)).map((p, s) => p + (out.length - 1 - out.indexOf(s))) : undefined;
-  return { ...g, phase: 'done', out, sips, ...(points ? { points } : {}) };
+  return { ...g, phase: 'done', out, sips };
 }
 
 /** The trick is closed: whoever played last hands out a sip and leads (or the next one with cards). */

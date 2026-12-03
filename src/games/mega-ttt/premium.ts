@@ -3,14 +3,14 @@ import { CLASSIC_TTT, fromPosition, lineOf, type Mark, type TttRules } from './l
 
 /*
  * Mega Tic Tac Toe's Premium options (master spec 6.23): Blitz (a clock per move), best of 3 or 5,
- * Ultimate Challenge (drawn boards count for both), win conditions and time limits, a tournament,
+ * Ultimate Challenge (drawn boards count for both), win conditions and time limits,
  * start positions of your own (saved, shared), and board designs. The board stays 3×3 of 3×3:
  * the only size the sending rule is fair and playable on here (see the open issues).
  */
 
 export { CLASSIC_TTT, type TttRules };
 export const BLITZ = [5, 10, 20];
-const MATCHES = ['single', 'best3', 'best5', 'tour3', 'tour5', 'tour7'] as const;
+const MATCHES = ['single', 'best3', 'best5'] as const;
 
 export function cleanTtt(raw: unknown): TttRules {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof TttRules, unknown>>;
@@ -22,23 +22,22 @@ export function cleanTtt(raw: unknown): TttRules {
   };
 }
 
-/** Board settings (win), modes (Blitz, best of, Ultimate) and the tournament, each with its feature. */
+/** Board settings (win), modes (Blitz, best of, Ultimate), each with its feature. */
 export function allowedTtt(raw: unknown, unlocked: (id: FeatureId) => boolean): TttRules {
   const r = cleanTtt(raw);
   const modes = unlocked('mega-ttt.modes');
-  const tour = r.match.startsWith('tour');
   return {
     win: unlocked('mega-ttt.board') ? r.win : 'line',
     ultimate: modes && r.ultimate,
     blitz: modes ? r.blitz : 0,
-    match: r.match === 'single' ? 'single' : tour ? 'single' : modes ? r.match : 'single',
+    match: modes ? r.match : 'single',
   };
 }
 
 export const isClassic = (r: TttRules) => JSON.stringify(r) === JSON.stringify(CLASSIC_TTT);
 
-/** How many games a match has (1, best of 3/5, a tournament of 3/5/7), and whether it ends early (best of). */
-export const matchGames = (m: TttRules['match']) => ({ single: 1, best3: 3, best5: 5, tour3: 3, tour5: 5, tour7: 7 })[m];
+/** How many games a match has (1, best of 3/5), and whether it ends early. */
+export const matchGames = (m: TttRules['match']) => ({ single: 1, best3: 3, best5: 5 })[m];
 
 export interface Position {
   cells: (Mark | null)[][];

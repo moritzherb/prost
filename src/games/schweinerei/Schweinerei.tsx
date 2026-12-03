@@ -6,7 +6,7 @@ import Tap from '../../components/Tap';
 import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
-import { useCrewButton, usePlaying, useTurnBubble } from '../../lib/turn';
+import { useCrewButton, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Pig from './Pigs';
@@ -18,7 +18,7 @@ import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
 import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
-import { allowedRules, cleanRules, tournamentWinner } from './premium';
+import { allowedRules, cleanRules } from './premium';
 import RulesEditor from './RulesEditor';
 
 const RULES_SPEC = { game: 'schweinerei', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && cleanRules(raw).bonuses ? cleanRules(raw) : null) };
@@ -62,9 +62,8 @@ export default function Schweinerei({ players, exit }: GameProps) {
   const known = useApp().knows('schweinerei');
   const [starterId, setStarterId] = useState(() => pick(players).id);
   const [g, setG] = useState<Game | null>(null);
-  usePlaying(!!g);
   useCrewButton(g ? null : 'crew');
-  // Premium: risk mode, your own challenges, tournaments (kept for next time; checked again at the start).
+  // Premium: risk mode, your own challenges, (kept for next time; checked again at the start).
   const [rules, setRules] = useState<Rules>(() => cleanRules(load<unknown>('schweinerei-rules', {})));
   const [challenge, setChallengeId] = useState<string | undefined>(() => load<string | undefined>('schweinerei-challenge', undefined));
   const setChallenge = (id: string | undefined) => {
@@ -78,17 +77,14 @@ export default function Schweinerei({ players, exit }: GameProps) {
   const [looks, setLooks] = useState(false);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
-  const [cup, setCup] = useState<{ bestOf: number; wins: Record<string, number>; rules: Rules } | null>(null);
   const changeRules = (r: Rules) => {
     setRules(r);
     save('schweinerei-rules', r);
   };
-  const tourney = 0; // tournaments are off in every game
   const starterIndex = Math.max(0, players.findIndex((p) => p.id === starterId));
   const begin = () => {
     // Premium rules only with Premium (checked again here, not only in the buttons).
     const r = allowedRules(active, may);
-    setCup(tourney ? { bestOf: tourney, wins: {}, rules: r } : null);
     setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined));
   };
 
@@ -176,20 +172,11 @@ export default function Schweinerei({ players, exit }: GameProps) {
   }
 
   if (g.winner != null) {
-    // A tournament: the game's winner gets a win; the cup goes on until someone has most of them.
-    const wins = cup ? { ...cup.wins, [players[g.winner].id]: (cup.wins[players[g.winner].id] ?? 0) + 1 } : null;
-    const champion = cup && wins ? tournamentWinner(wins, cup.bestOf) : null;
     return (
       <Finish
         g={g}
         players={players}
-        cup={cup && wins ? { bestOf: cup.bestOf, wins, champion } : null}
-        onAgain={() => {
-          if (cup && wins && !champion) {
-            setCup({ ...cup, wins });
-            setG(newGame(players.length, (g.winner! + 1) % players.length, Math.random, Object.keys(cup.rules).length ? cup.rules : undefined));
-          } else setG(null);
-        }}
+        onAgain={() => setG(null)}
         exit={exit}
       />
     );
@@ -759,14 +746,11 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
 function Finish({
   g,
   players,
-  cup,
   onAgain,
   exit,
 }: {
   g: Game;
   players: GameProps['players'];
-  /** A tournament: the wins so far (this game's included) and its winner, once there is one. */
-  cup: { bestOf: number; wins: Record<string, number>; champion: string | null } | null;
   onAgain: () => void;
   exit: () => void;
 }) {
@@ -774,23 +758,13 @@ function Finish({
   return (
     <div className="bd">
       <div className="bd-head center">
-        <span className="kicker">{cup ? t('Best of {n}', { n: cup.bestOf }) : t('{n} points', { n: targetOf(g) })}</span>
+        <span className="kicker">{t('{n} points', { n: targetOf(g) })}</span>
         <span className="sw-win-pigs" aria-hidden>
           {/* Two pigs on their feet, face to face (the poses of a throw lie about or tip over). */}
           <Pig pose="side-dot" />
           <Pig pose="side" />
         </span>
-        <h2 className="bd-title big">
-          {cup?.champion ? t('{name} wins the tournament', { name: players.find((p) => p.id === cup.champion)!.name }) : t('{name} wins', { name: winner.name })}
-        </h2>
-        {cup && (
-          <p className="lead">
-            {players
-              .filter((p) => cup.wins[p.id])
-              .map((p) => `${p.name} ${cup.wins[p.id]}`)
-              .join(' · ')}
-          </p>
-        )}
+        <h2 className="bd-title big">{t('{name} wins', { name: winner.name })}</h2>
         <p className="lead">{t('The others, by how close they came.')}</p>
       </div>
       <section className="panel">
@@ -815,7 +789,7 @@ function Finish({
       </section>
       <Finished game="schweinerei" end />
       <div className="sticky-action stack">
-        <BigButton onClick={onAgain}>{cup && !cup.champion ? t('Next game') : t('Play again')}</BigButton>
+        <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
         <BigButton variant="glass" onClick={exit}>
           {t('Back to games')}
         </BigButton>

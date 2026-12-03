@@ -193,7 +193,7 @@ export default function Accordion({ exit }: GameProps) {
         <section className="section">
           <h3 className="section-title">{t('Rules')}</h3>
           {mayNow('accordion.rules') ? (
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <div className="nf-opt wrap" role="radiogroup" aria-label={t('Piles match by')}>
                 <span className="nf-opt-label">{t('Piles match by')}</span>
                 {(['both', 'rank', 'suit'] as const).map((m) => (
@@ -212,7 +212,7 @@ export default function Accordion({ exit }: GameProps) {
         <section className="section">
           <h3 className="section-title">{t('Difficulty')}</h3>
           {mayNow('accordion.difficulty') ? (
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <div className="nf-opt wrap" role="radiogroup" aria-label={t('Moves')}>
                 <span className="nf-opt-label">{t('Moves')}</span>
                 {(['classic', 'easy', 'hard', 'far'] as const).map((r) => (

@@ -34,6 +34,7 @@ export default function DeckPanel({
   features,
   onChange,
   extra,
+  noCategories,
 }: {
   game: string;
   packs: readonly Pack[];
@@ -43,6 +44,8 @@ export default function DeckPanel({
   onChange: (d: Deck, presetId?: string) => void;
   /** More of the game's settings saved and shared with the deck (e.g. verdicts): its value, its check, and how to apply a loaded one. */
   extra?: { value: unknown; clean: (raw: unknown) => unknown; apply: (v: unknown) => void };
+  /** No on/off list of categories: the packs already say which cards are in. */
+  noCategories?: boolean;
 }) {
   const may = useMay();
   const [editing, setEditing] = useState<CustomCard | null>(null);
@@ -128,6 +131,7 @@ export default function DeckPanel({
         )}
       </section>
 
+      {!noCategories && (
       <section className="section">
         <h3 className="section-title">{t('Categories')}</h3>
         {may(features.filters) ? (
@@ -144,6 +148,7 @@ export default function DeckPanel({
           </Locked>
         )}
       </section>
+      )}
 
       <section className="section">
         {may(features.presets) ? (

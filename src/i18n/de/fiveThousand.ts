@@ -96,6 +96,9 @@ const fiveThousand: Record<string, string> = {
   'Over {n}': 'Über {n}',
   '{names} win': '{names} gewinnen',
   '{n} teams': '{n} Teams',
+  'Team {n}': 'Team {n}',
+  'Starts: {name}': 'Beginnt: {name}',
+  'Tap a player at the top to change their team.': 'Tippe oben auf einen Spieler, um sein Team zu ändern.',
   'Team mode needs equal teams of two or more: 4, 6, 8 … players.': 'Der Teammodus braucht gleich große Teams ab zwei: 4, 6, 8 … Spieler.',
   'Everyone rolls on their own phone, the others watch. First to exactly {n} wins.': 'Jeder würfelt auf seinem eigenen Handy, die anderen schauen zu. Wer zuerst genau {n} hat, gewinnt.',
 };

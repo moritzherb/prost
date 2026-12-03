@@ -76,7 +76,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
 
   return (
     <div className="bd pt-setup">
-      <section className="section">
+      <section className="section no-fold">
         <h3 className="section-title">{t('Board')}</h3>
         <div className="pt-boards">
           {boards.map((b) => (
@@ -247,7 +247,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
       <section className="section">
         <h3 className="section-title">{t('Game settings')}</h3>
         {maySettings ? (
-          <div className="panel nf-opts no-rounds">
+          <div className="panel nf-opts">
             <SettingPills label={t('Game')} options={['full', 'short'] as const} value={settings.length} names={{ full: t('Full board'), short: t('Short: start a third in') }} onPick={(length) => onSettings({ ...settings, length })} />
             <SettingPills label={t('Dice')} options={['one', 'two', 'small'] as const} value={settings.dice} names={{ one: t('One die'), two: t('Two dice'), small: t('Small die 1–3') }} onPick={(dice) => onSettings({ ...settings, dice })} />
             <SettingPills label={t('Finish')} options={['exact', 'pass'] as const} value={settings.finish} names={{ exact: t('Land on it exactly'), pass: t('Reach it') }} onPick={(finish) => onSettings({ ...settings, finish })} />
@@ -260,7 +260,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         )}
       </section>
 
-      <section className="section">
+      <section className="section no-fold">
         <h3 className="section-title">{t('Pawns')}</h3>
         <div className="pt-pawn-rows">
           {players.map((p) => (
