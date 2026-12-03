@@ -806,6 +806,8 @@ const app: Record<string, string> = {
   'Thanks, we’ll look at it. It’s also deleted from this phone.': 'Danke, wir sehen es uns an. Auf diesem Handy ist es auch gelöscht.',
   'Saved': 'Gespeichert',
   'Reporting…': 'Wird gemeldet …',
+  'Test: Premium for me': 'Test: Premium für mich',
+  'Only in this browser, for trying Premium. Will be removed.': 'Nur in diesem Browser, zum Ausprobieren von Premium. Wird wieder entfernt.',
 };
 
 export default app;
