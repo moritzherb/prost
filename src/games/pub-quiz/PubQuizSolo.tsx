@@ -7,7 +7,7 @@ import { useApp } from '../../state/AppState';
 import SoloEnd from '../solo/SoloEnd';
 import type { GameProps } from '../types';
 import { buzz, judge, questionAt, skip, type Quiz } from './logic';
-import { Board, COUNTS, End, LevelDots, ModeLine, QuestionText, SETUP_NAMES, textOf, topicOf, VerdictFlash } from './PubQuiz';
+import { Board, End, LevelDots, ModeLine, QuestionText, SETUP_NAMES, textOf, topicOf, VerdictFlash } from './PubQuiz';
 import { useQuizSetup } from './QuizSetup';
 
 /** How long a verdict shows (.pq-verdict in global.css): the buttons stay locked until it is gone. */
@@ -20,7 +20,6 @@ const VERDICT_MS = 1700;
 export default function PubQuizSolo({ players, exit }: GameProps) {
   const known = useApp().knows('pub-quiz');
   const quiz = useQuizSetup(SETUP_NAMES);
-  const { count, setCount } = quiz;
   const [q, setQ] = useState<Quiz | null>(null);
   const [shown, setShown] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -61,13 +60,6 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
         {quiz.pickView}
         <h3 className="section-title">{t('How hard?')}</h3>
         {quiz.levelsView}
-        <div className="seg three">
-          {COUNTS.map((n) => (
-            <button key={n} type="button" className={`seg-btn${count === n ? ' active' : ''}`} onClick={() => setCount(n)}>
-              <span className="seg-main">{t('{n} questions', { n })}</span>
-            </button>
-          ))}
-        </div>
         {quiz.premiumView}
         <div className="sticky-action">
           <BigButton size="xl" disabled={!quiz.available} onClick={start}>

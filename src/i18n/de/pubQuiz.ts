@@ -50,7 +50,6 @@ const pubQuiz: Record<string, string> = {
   Categories: 'Kategorien',
   'Classic questions': 'Klassische Fragen',
   'Categories only count for classic questions.': 'Kategorien zählen nur für klassische Fragen.',
-  '{n} questions': '{n} Fragen',
   'Everyone alone': 'Jeder für sich',
   'In teams': 'In Teams',
   'Tap a player to move them to the next team. Each team buzzes on any of its phones.': 'Tipp einen Spieler an, um ihn ins nächste Team zu schieben. Jedes Team buzzert auf jedem seiner Handys.',

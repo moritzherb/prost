@@ -57,7 +57,6 @@ export const LEVELS: { id: Level; label: string }[] = [
   { id: 3, label: tx('Hard') },
   { id: 4, label: tx('Impossible') },
 ];
-export const COUNTS = [10, 20, 30];
 /** The teams' colours to pick from, each with the name a team of that colour has until it's renamed. */
 const TEAM_COLORS = ['#ff5a5f', '#3da9fc', '#ffc93c', '#7ae582', '#b388ff', '#ff8a3d', '#2ec4b6', '#f15bb5'];
 const TEAM_NAMES = [tx('Team Red'), tx('Team Blue'), tx('Team Yellow'), tx('Team Green'), tx('Team Purple'), tx('Team Orange'), tx('Team Teal'), tx('Team Pink')];
@@ -170,7 +169,6 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
   const known = useApp().knows('pub-quiz');
   const players = room.members.filter((m) => !m.host);
   const quiz = useQuizSetup(SETUP_NAMES);
-  const { count, setCount } = quiz;
   const [teams, setTeams] = useState(false);
   // In teams: which team each player is in (by turns, changed with a tap).
   const [teamOf, setTeamOf] = useState<Record<string, number>>({});
@@ -206,13 +204,6 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
       {quiz.pickView}
       <h3 className="section-title">{t('How hard?')}</h3>
       {quiz.levelsView}
-      <div className="seg three">
-        {COUNTS.map((n) => (
-          <button key={n} type="button" className={`seg-btn${count === n ? ' active' : ''}`} onClick={() => setCount(n)}>
-            <span className="seg-main">{t('{n} questions', { n })}</span>
-          </button>
-        ))}
-      </div>
       <div className="seg two">
         <button type="button" className={`seg-btn${!teams ? ' active' : ''}`} onClick={() => setTeams(false)}>
           <span className="seg-main">{t('Everyone alone')}</span>
