@@ -16,12 +16,14 @@ export function useTableDark(on: boolean) {
     let release: (() => void) | null = null;
     const sync = () => {
       const want = 'table' in root.dataset;
-      if (want && !applied) {
+      if (want) {
+        // Also when the table changes while it is on: the strip takes the new one's colour.
+        if (!applied) setTheme('dark');
         applied = true;
-        setTheme('dark');
         const top = getComputedStyle(root).getPropertyValue('--table-top').trim();
-        if (top) release = tintTop(top);
-      } else if (!want && applied) {
+        release?.();
+        release = top ? tintTop(top) : null;
+      } else if (applied) {
         applied = false;
         release?.();
         release = null;
