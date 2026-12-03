@@ -1,34 +1,35 @@
-# prost! Premium: release readiness audit (batch 8)
+# prost! Premium: release readiness audit (batches 8–9)
 
-As of batch 8 (2026-12-03). The app has **not been released**. There are no existing users and no grandfathering. The Premium boundaries apply from the first release.
+As of batch 9 (2026-12-03). The app has **not been released**. There are no existing users and no grandfathering. The Premium boundaries apply from the first release.
 
 This audit adds no features and changes no boundaries. It sorts what is still open into three groups: what blocks the release, what should be fixed before it, and what can wait. The item numbers refer to `PREMIUM_OPEN_ISSUES.md`.
 
 ## Critical: release blockers
 
+Every code-side blocker is fixed. What is left needs real devices, or production actions that wait for the owner's approval.
+
 | # | Blocker | Why it blocks | Who / what is needed |
 |---|---|---|---|
-| C1 | **Real-device room test (#70) has not been run.** The plan is in `PREMIUM_ROOM_TEST_PLAN.md`. It covers 13 room games, free and Premium phones in one room, the older-app fallback, leave/rejoin, the host leaving, reconnects, turn order and scores. | Room code has only been tested in units and a desktop browser. A desync or crash in a room is the most likely real-world failure. | Owner, on real iOS and Android phones. |
-| C2 | **Supabase migrations are not applied:** `20261201000000_premium.sql` (entitlements, server-side Premium checks) and `20261202000000_party_premium.sql` (Premium-only sharing of Party boards). | Without them, the server can't record or check Premium. Sharing presets and boards, which needs a server-side Premium check, doesn't work. | Owner approval, after the backup requirement is confirmed (`PREMIUM_MIGRATION_REVIEW.md`). Rollbacks are in `supabase/rollbacks/`. |
-| C3 | **Edge functions are not deployed and have never run in Deno** (#12): `revenuecat-webhook`, `sync-entitlements`. Their secrets are not set. | Without them, no purchase reaches the server. | Owner approval. Run `supabase functions serve` locally first, then deploy (`PREMIUM_BILLING_SETUP.md`, step 5). |
-| C4 | **Live billing is not configured:** App Store Connect and Play products, the RevenueCat project, entitlements and offering, and the EAS public SDK keys. Also check RevenueCat's webhook and REST fields against the current docs (#1). | Without billing the paywall says "Not available yet", so Premium can't be bought. | Owner approval (`PREMIUM_BILLING_SETUP.md`, steps 1–4 and 6). |
-| C5 | **Rate limit for `sync-entitlements`** (#3): it calls the RevenueCat API on every request, with no limit per user. | It is marked "before billing" because it costs API calls and can be abused. | Code change, before C3 goes live. |
-| C6 | **Purchase flow has not been tested with sandbox and license testers:** buy, cancel, pending, restore on a second device, expiry, refund and Manage subscription (`PREMIUM_BILLING_SETUP.md`, step 7). | Store review tests restore and the subscription terms. | Owner, after C2–C4. |
-| C7 | **Store privacy declarations.** App Store privacy labels and the Play data-safety form name only AdMob and Supabase today (`STORE.md` §8–9). RevenueCat adds purchase history and an app user id. | A wrong declaration can get the app rejected or removed. | Owner: update the declarations and `public/privacy.html` for RevenueCat. |
+| C1 | **Real-device room test (#70) has not been run.** The plan is in `PREMIUM_ROOM_TEST_PLAN.md`. It covers 13 room games, free and Premium phones in one room, the older-app fallback, leave/rejoin, the host leaving, reconnects, turn order and scores. | Room code has only been tested in units and a desktop browser. | Owner, on real iOS and Android phones. **Stays open until that test has been run.** |
+| C2 | **Supabase migrations are not applied:** `20261201000000_premium.sql`, `20261202000000_party_premium.sql` and `20261203000000_sync_rate_limit.sql` (new in batch 9). | Without them, the server can't record or check Premium, and `sync-entitlements` refuses every call (503). | Owner approval, after the backup confirmation (`PREMIUM_MIGRATION_REVIEW.md`). Rollbacks are in `supabase/rollbacks/`. |
+| C3 | **Edge functions are not deployed and their secrets are not set.** Since batch 9, both have been type-checked and run in Deno against a local stand-in for the Supabase API. The Supabase Edge Runtime and real RevenueCat answers are still unverified (`PREMIUM_BILLING_SETUP.md`, "Edge Functions: what was verified"). | Without them, no purchase reaches the server. | Owner approval. Run `supabase functions serve` locally (needs Docker) with test secrets, then deploy. |
+| C4 | **Live billing is not configured:** store products, the RevenueCat project, entitlements, offering and webhook, and the EAS public SDK keys. RevenueCat's webhook and REST fields still need checking against the current docs (#1). | Without billing the paywall says "Not available yet". | Owner approval (`PREMIUM_BILLING_SETUP.md`, steps 1–4 and 6). |
+| C5 | **Purchase flow has not been tested with sandbox and license testers:** buy, cancel, pending, restore (also on a second phone, which checks the TRANSFER event), expiry, refund, and Manage subscription on both platforms. | Store review tests restore and the subscription terms. The new restore messages and the Manage destination need a real store. | Owner, after C2–C4. |
+| C6 | **Store privacy forms are not filled in.** The privacy policy and the forms' preparation now cover RevenueCat and purchases (`public/privacy.html`, `PREMIUM_STORE_PRIVACY.md`). The policy's `[ … ]` placeholders and the facts marked † still need the owner. | A wrong declaration can get the app rejected or removed. | Owner, in App Store Connect and Play Console. |
 
-**Owner decision connected to C2–C4:** if the first release ships before billing is live, every Premium lock leads to a paywall that says "Not available yet". Either release with billing, or decide that this state is acceptable for the first release.
+**Owner decision connected to C2–C4:** if the first release ships before billing is live, every Premium lock leads to a paywall that says "Not available yet". Either release with billing, or accept this state for the first release.
 
 ## Important: fix before release
 
-| # | Item | Where |
+| # | Item | Status |
 |---|---|---|
-| I1 | Restore failure shows the purchase-failure text (#6) | `Paywall.tsx` |
-| I2 | "Manage subscription" shows when there is no management URL (#7) | `Paywall.tsx` |
-| I3 | Report on a shared preset gives no confirmation, and the reported preset stays in the list (#13). Reporting user content is a store requirement, so it should visibly work. | `PresetShelf.tsx` |
-| I4 | Share has no busy state, so a double tap makes two codes. Share also shows while the backend is off (#14). | `PresetShelf.tsx` |
-| I5 | Accessibility: locked options inside radiogroups lack the radio role and arrow keys (#9, #15) | `NumberFlip.tsx`, `Collection.tsx`, `PresetShelf.tsx` |
-| I6 | A game's own help sheet describes the classic game. The lobby and the in-game rules line show the custom rules (#65). Fine for release if the room test (C1) confirms the rules line is always visible. | game help |
-| I7 | The store app trusts any UUID the page sends as identity (#2). This is low risk while the page renders no untrusted HTML. Re-check it before billing, because entitlements are tied to that id. | `mobile/App.tsx` |
+| I1 | Restore failure shows the purchase-failure text (#6) | **fixed (batch 9)**: its own message, plus one for "nothing found" |
+| I2 | "Manage subscription" shows when there is no management URL (#7) | **fixed (batch 9)**: shown only with a destination |
+| I3 | Reporting a shared preset gives no confirmation (#13) | **fixed (batch 9)**: confirmation or failure message; the preset is deleted from the phone |
+| I4 | A double tap on Share makes two codes; Share shows without a backend (#14) | **fixed (batch 9)** |
+| I5 | Radiogroup accessibility (#9, #15) | **fixed (batch 9)**: locked choices are radios; arrow keys, Home and End; the preset list is a list. The checks used `renderToStaticMarkup` tests and a browser keyboard run. A screen-reader run on real devices (VoiceOver, TalkBack) is still open: add it to C1. |
+| I6 | A game's own help sheet describes the classic game, while the lobby and the in-game rules line show the custom rules (#65) | open, acceptable if C1 confirms the rules line is always visible |
+| I7 | The store app trusts the identity the page sends (#2) | **reviewed (batch 9)**: lifecycle, login, logout and restore are documented (`PREMIUM_BILLING_SETUP.md`, "Identity lifecycle"). Low risk: the WebView loads only the bundled page, and ids are unguessable and never shown. Upgrade path documented. |
 
 ## Minor: can wait until after release
 
@@ -44,6 +45,16 @@ This audit adds no features and changes no boundaries. It sorts what is still op
 - **Tests (#55, #63):** no DOM screen tests (the repo has no DOM test setup); the logic is tested.
 - **Backend (#4, #5, #10, #11):** `SOLD_SEPARATELY` is unused, the listener is never removed, `get_content`/`get_board` have no rate limit, the share cap is not serialized.
 
+## Resolved in batch 9
+
+- **Billing UX:** see I1–I4 above.
+- **Accessibility:** see I5. **Identity review:** see I7.
+- **`sync-entitlements` per-user rate limit (#3):** at most 6 per 10 minutes, counted in Postgres by the verified user id, `service_role` only. Over the limit it answers 429; if the limiter can't be asked, 503.
+- **Both functions hardened:** body cap, users-per-event cap, required configuration, malformed RevenueCat answers never stored, 10 s timeout. Function-level tests; run in Deno (#12, partly: not the Edge Runtime, not deployed).
+- **Mystery Race drinking safety:** tested, and the code needed no change. The classic race always turns over every side card, so its side sips are exactly the sum of those rows. A Mystery Race turns each over at most once, so it never gives out more for the same deal. The stakes are settled the same way in both.
+- **Older apps:** the 5000 team-game crash only affects unreleased builds from before this branch. The compatibility boundary is documented in `PREMIUM_ROOM_TEST_PLAN.md`.
+- **Privacy:** the policy and the store-form preparation cover RevenueCat and purchases.
+
 ## Resolved in batch 8
 
 - Horse Race: the finish screen shows the picked figure (horse, car or dog), not an Ace (#114, part).
@@ -54,9 +65,12 @@ This audit adds no features and changes no boundaries. It sorts what is still op
 
 ## Production steps that need the owner's explicit approval
 
-None of these have been done. Each one waits for the owner's go-ahead:
+None of these have been done. Each one waits for the owner's go-ahead, in this order:
 
-1. Apply `20261201000000_premium.sql`, then `20261202000000_party_premium.sql`. This also needs the backup requirement confirmed first.
-2. Set the Supabase secrets and deploy `revenuecat-webhook` (`--no-verify-jwt`) and `sync-entitlements`.
-3. Configure App Store Connect, Google Play, RevenueCat (products, entitlements, offering, webhook) and the EAS public SDK keys.
-4. Build and submit the store apps, and publish them.
+1. Confirm the backup requirement. Then apply `20261201000000_premium.sql`, `20261202000000_party_premium.sql` and `20261203000000_sync_rate_limit.sql`, in that order.
+2. Set the Edge Function secrets (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`).
+3. Deploy `sync-entitlements` (JWT checks on) and `revenuecat-webhook` (`--no-verify-jwt`), after step 1.
+4. Configure App Store Connect, Google Play, RevenueCat (products, entitlements, offering, restore behavior "transfer", webhook URL and Authorization value) and the EAS public SDK keys.
+5. Run the sandbox and license-tester purchase tests (C5) and the real-device room test (C1).
+6. Fill in the privacy policy placeholders and publish it; complete the App Store privacy labels and the Play Data safety form (C6).
+7. Build, submit and publish the store apps.

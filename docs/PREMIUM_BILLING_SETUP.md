@@ -17,6 +17,31 @@ The owner authorized RevenueCat on 2026-12-01. No secrets belong in this file or
    Server rules that need Premium (for example `share_content`) check that table, never the phone.
 4. **App UI.** The page shows locks and features from the app's report. That report is display only. Ads are off for `premium` or `no_ads`.
 
+## Identity lifecycle (reviewed in batch 9)
+
+- **Who a buyer is.** The Supabase anonymous user id: a random UUID v4 with no e-mail or name. It is created the first time the app needs the backend, for example when the paywall opens. The session lives in `prost:cloud-auth`.
+  - The store app mirrors it like any other storage key, so it survives restarts.
+  - It is deleted with the app.
+  - It is never in a backup (`collectBackup` skips it).
+  - It is never shown and never sent to rooms. The friend code and room ids use a separate per-phone `clientId`.
+- **Login.** When the paywall opens, and at start for anyone who owns something, the page sends `identity { userId }`. The store app calls `Purchases.logIn(userId)`. Buy and Restore wait for that `logIn`.
+  - A purchase made before it sits under RevenueCat's anonymous id. `logIn` moves it to the user, and the page then asks `sync-entitlements` to re-read RevenueCat.
+- **Logout.** There is none. The app has no accounts to leave, and nothing calls `Purchases.logOut`. "Delete my data on the server" deletes backups, shares and reports. It keeps the id and the entitlements, so purchases are not lost.
+- **Restore on a new phone, or after a reinstall.** The new install has a new anonymous id. Restore asks the store. RevenueCat then moves the purchase from the old app user id to the new one and sends a `TRANSFER` event. The webhook re-reads **both** ids (`transferred_from` and `transferred_to`), so the old id loses the rows and the new one gains them.
+  - **Owner:** keep RevenueCat's "Restore behavior" set to transferring purchases to the new App User ID. That is the default; check it in the project settings.
+- **Trust.**
+  - The page-to-app `identity` message is not signed (`shortcut:` comment in `mobile/App.tsx`). The WebView loads only the bundled page. Any other navigation opens outside the app (`onShouldStart`), so only the app's own code can send it.
+  - RevenueCat's public SDK keys let any client `logIn` as any app user id; that is by design. Keeping the ids secret is the protection, and these ids are unguessable and never displayed.
+  - The server never trusts the phone. Entitlements are always re-read from RevenueCat with the secret key.
+  - **Upgrade path:** if a user id could ever be shown or sent to other phones, pass a server-signed token to the store app instead.
+- **Manage subscription.** The page shows the button only when the store app reports a destination (`manage { available }`, `mobile/src/manage.ts`):
+  - RevenueCat's `managementURL`;
+  - else, for a `premium` subscriber, `https://apps.apple.com/account/subscriptions` on iOS, or the Play subscriptions page for the app's package on Android.
+- **Restore messages.**
+  - A failed restore says to check the connection and the store account used to buy.
+  - A restore that finds nothing says so, and how to restore a purchase made with another account.
+  - The store app sends what is owned before the result, so the page can tell the two apart.
+
 ## Entitlements
 
 | App id | RevenueCat entitlement identifier | Unlocks |
@@ -48,7 +73,7 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
    - `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`
    Without them, the app sells nothing and says "Not available yet".
 5. **Supabase:**
-   - Apply `supabase/migrations/20261201000000_premium.sql`. This needs your go-ahead; it is not applied yet.
+   - Apply `supabase/migrations/20261201000000_premium.sql`, then `20261202000000_party_premium.sql` and `20261203000000_sync_rate_limit.sql`. This needs your go-ahead; none is applied yet. The rate-limit migration must be in place **before** `sync-entitlements` is deployed: without `claim_entitlement_sync`, the function refuses every call with 503.
    - Set the secrets:
      ```bash
      supabase secrets set REVENUECAT_WEBHOOK_AUTH='Bearer <long random value>' REVENUECAT_SECRET_API_KEY='<RevenueCat secret API key (v1)>'
@@ -84,3 +109,15 @@ These are taken from the SDK's own TypeScript types. Facts marked † are from m
 ## Development
 
 `setDevEntitlements` and the "DEV: simulate Premium" button exist only in `vite` dev builds. Neither is in `dist/`; this was checked by grepping the build. A development store build without RevenueCat keys sells nothing. It never fakes a purchase.
+
+## Edge Functions: what was verified (batch 9)
+
+- **Code:** `supabase/functions/_shared/handlers.ts` holds the request handling. Function-level tests are in `handlers.test.ts`, the database limit in `supabase/tests/premium.test.ts`.
+- **Deno:** both entry points type-check (`deno check`) and run in Deno 2.9.6, installed from npm into a scratch folder. Each was served locally against a stand-in for the Supabase API:
+  - webhook: 405 for GET; 401 without or with a wrong Authorization value; 400 for bad JSON; 413 above 64 KB; "nothing to sync" for anonymous ids; 500 when RevenueCat refuses the (fake) key.
+  - sync-entitlements: 204 for preflight; 405 for GET; 401 without a token, for a token not shaped like a JWT, and for one the auth API rejects; with a valid token, the limiter was asked for the token's user and a user id in the body was ignored; 429 with `Retry-After: 600` once the limiter refused.
+- **Not verified:**
+  - the Supabase Edge Runtime itself (`supabase functions serve` needs Docker, which is not available here);
+  - real RevenueCat answers (no real key, and revenuecat.com is not reachable from here);
+  - the real `set_entitlements` and `claim_entitlement_sync` on the project (no migration applied).
+- **Not deployed.** Neither function has been deployed, and no secrets have been set.

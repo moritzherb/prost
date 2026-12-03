@@ -10,6 +10,15 @@
 - **No host change.** When the host leaves (✕), every guest that is connected at that moment sees "The host closed the room." and the room ends. A guest that is locked or reconnecting at that moment misses the goodbye: it keeps retrying and, after 10 minutes with the app open, shows that the connection to the host was lost. There is no handover to another phone. If the host only locks the phone, guests keep retrying. A guest whose app is open gives up after 10 minutes (`GUEST_GIVE_UP_MS`).
 - **Premium is checked at each action boundary:** lobby start, next game, next round, rematch, next race. If Premium has ended, the next game is classic and the controls show as locked. Premium must never show as active while the classic rules are played.
 
+## Compatibility boundary
+
+- **Supported room clients:** the first store release and later. Every one of them reports all current capabilities (`rules-1` and every `ROOM_CAPS` entry): they shipped together, and no released version lacks one.
+- **Not supported:** builds from before this branch, such as `main` at `b148c7d`. They were never released, and nobody outside internal testing has one.
+  - They join rooms and play classic games, because the fallback treats them as phones without the capability.
+  - A late join into a 5000 **team** game crashes on that old phone's own screen: it expects one score per seat. The host and the other phones are unaffected, because the host refuses the old phone's moves.
+  - This is not a release risk, and nothing in the current code can change an old build.
+- **Future versions:** a change to a game's shared state must come with a new capability (for example `rules-5000-2`). Then today's release falls back to the classic game in rooms with the new state, instead of receiving a shape it doesn't know.
+
 ## Setup
 
 | Device | Build | Premium |
@@ -17,7 +26,7 @@
 | A (host) | current build (this branch, store or internal-test build) | yes |
 | B (guest) | current build | no (free) |
 | C (guest, for 3+ player games) | current build | yes, or free for a second free player |
-| D ("old app") | build from `main` at `b148c7d` (before Premium; it sends no `caps`) | – |
+| D ("old app") | build from `main` at `b148c7d` (before Premium; it sends no `caps`). An unreleased internal build, **outside the supported range** (see "Compatibility boundary"); it stands in for a future phone that lacks a capability. | – |
 
 - **Use real phones, iOS and Android mixed** (for example A = iPhone, B = Android). A browser on a computer doesn't count. Run each scenario once in the native app shell. Optionally also run it in a phone browser.
 - **Premium on a test phone.** Live billing is not set up (it needs the owner's approval). There are two ways to get Premium until then:
@@ -42,7 +51,7 @@
 | A5 | Preset: A loads a saved and a shared preset, then starts | Same as A4. The tournament length comes with the preset, if it was saved with one. |
 | A6 | **Old app.** D joins the lobby while A has custom rules. | The lobby names D as needing an update. Start plays the classic rules, with no crash and no wrong scores. D plays normally. |
 | A7 | D leaves the lobby | Custom rules can be started again. |
-| A8 | D joins **during** a custom game (late join) | D can't break the game for the others: in shared-state games the host refuses D's moves and sends its state back. The others play on. The next game is classic while D is in the room. Known exception: in a 5000 **team** game D's own app crashes on screen (it expects a score per seat); the host and the others are unaffected. |
+| A8 | D joins **during** a custom game (late join) | D can't break the game for the others: in shared-state games the host refuses D's moves and sends its state back. The others play on. The next game is classic while D is in the room. Known, outside the supported range: in a 5000 **team** game D's own app crashes on its screen (it expects a score per seat); the host and the others are unaffected. Record it, don't file it as a bug. |
 | A9 | Guest leaves (✕) during a game, then joins again with the code | The host's lobby drops the guest. On rejoin, the guest gets a seat (or watches) as the game allows, with no duplicate player and no crash. |
 | A10 | **Reconnect.** A guest locks the phone for 30 s, then for 3 min, then unlocks. | The guest is back in the same seat. The state catches up within about 5 s. Any move made just before locking is either in or clearly not in. |
 | A11 | Guest switches from Wi-Fi to mobile data mid-game | Same as A10. |
@@ -53,6 +62,7 @@
 | A16 | **Premium ends mid-session** (DEV toggle off, or a sandbox subscription expires) between two games | The next game, round, race or rematch is classic, and the lobby controls show as locked. The finished game's scores stay. Premium is never shown as active during a classic game. |
 | A17 | **Turn order** | The same player is highlighted on all phones. A move out of turn is refused. When two phones tap at the same moment (Speed, Rat Screw slaps, Color Clash throw-in, Pub Quiz buzzers), the game settles it the same way on every phone. |
 | A18 | **Scores and completion** | Final scores, rankings and tournament or series totals are the same on every phone. Next game, Rematch and Back to lobby work for everyone. |
+| A19 | **Screen reader** (VoiceOver on iPhone, TalkBack on Android), once in a lobby with Premium options locked | Each mode or option group is announced as a radio group. A locked choice is announced as one of its choices, "not checked", with "Premium feature, locked". With a keyboard attached, the arrow keys move between choices without picking a locked one. |
 
 ## B. Per game
 
@@ -76,7 +86,7 @@ Horse Race and the other one-phone games are not room games. They are not part o
 
 ## C. Exit criteria
 
-- A1–A18 pass for every room game with current + current. A6–A8 also pass with the old app (D).
+- A1–A19 pass for every room game (A19 once per platform) with current + current. A6–A8 also pass with the old app (D).
 - No crash, no desynced state, no rules applied that the lobby didn't show, and no Premium shown as active while the classic rules are played.
 - Any failure is logged in `PREMIUM_OPEN_ISSUES.md`. The release stays blocked until it is fixed or the owner accepts it in writing.
 

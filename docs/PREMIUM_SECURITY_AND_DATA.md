@@ -33,6 +33,16 @@
 - The webhook's secrets (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`) live only in Edge Function secrets. It never logs response bodies.
 - Shared presets are user content. Each game checks `data` with its own `importPreset` spec before use, so an unknown version, the wrong game or the wrong shape is refused with a reason. Text from shared presets must go through the store-safe rules in each game that renders it (Phase 3).
 
+## Edge Functions (batch 9 hardening; not deployed)
+
+| Function | Who may call | Limits and checks |
+|---|---|---|
+| `revenuecat-webhook` | Only with the exact `REVENUECAT_WEBHOOK_AUTH` value, compared in constant time. With no secret set, nobody gets in. | POST only. Body at most 64 KB (413). Invalid JSON gets 400. At most 10 backend users per event. Anonymous RevenueCat ids are skipped. Refuses to run without the RevenueCat key. The event only names whom to re-read: what they own always comes from RevenueCat's REST API. |
+| `sync-entitlements` | A signed-in user. JWT checks stay on at deploy. The function also needs a JWT-shaped bearer before it asks the auth server. | The user id comes only from the verified token; the request body is never read. Per-user limit in the database: `claim_entitlement_sync`, at most 6 per 10 minutes, `service_role` only (migration `20261203000000`). Over the limit: 429 with `Retry-After`. If the limiter can't be asked: 503, never unlimited. Another phone, a retry or a changed request can't get around it, because it counts per verified user id in Postgres. |
+| both | – | `syncUser` refuses a malformed RevenueCat answer instead of storing it, because an empty set would wipe the user's rows. RevenueCat has 10 s to answer. Only UUID user ids are accepted. Responses carry no purchase details, and nothing is logged. |
+
+- `private.entitlement_syncs` holds only a user id, a window start and a count. Phones can't read it, write it or call the claim function (tested).
+
 ## Party grandfathering (local compatibility, not security)
 
 - `prost:party-legacy` (`{ v: 2, boards, drafts }`) notes the boards and drafts that existed the first time a Premium-era version opened Party. Those stay free:

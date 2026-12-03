@@ -15,24 +15,24 @@ Fix anything marked **before billing** before live purchases are switched on.
 | # | Issue | Where | Severity |
 |---|---|---|---|
 | 1 | Check the RevenueCat webhook and REST fields, the entitlement id characters and the pricing against current docs (host blocked here) | `PREMIUM_BILLING_SETUP.md` | **before billing** |
-| 2 | The store app trusts any UUID the page sends as identity | `mobile/App.tsx` (`shortcut:` comment) | low while the page renders no untrusted HTML |
-| 3 | `sync-entitlements` has no per-user rate limit | `supabase/functions/sync-entitlements` | before billing (it costs RevenueCat API calls) |
+| 2 | ~~The store app trusts any UUID the page sends as identity~~ **Reviewed (batch 9):** documented in PREMIUM_BILLING_SETUP.md "Identity lifecycle"; low risk, upgrade path kept. | `mobile/App.tsx` (`shortcut:` comment) | low while the page renders no untrusted HTML |
+| 3 | ~~`sync-entitlements` has no per-user rate limit~~ **Fixed (batch 9):** `claim_entitlement_sync`, 6 per user per 10 minutes (migration 20261203000000, not applied). | `supabase/functions/sync-entitlements` | before billing (it costs RevenueCat API calls) |
 | 4 | `has_entitlement` ignores `SOLD_SEPARATELY` (empty today) | migration and `src/premium/entitlements.ts` | change both together when the list is used |
 | 5 | The RevenueCat customer-info listener is never removed. Harmless, because the app shell never remounts. | `mobile/src/revenuecat.ts` | low |
-| 6 | Restore failure shows the purchase-failure text | `src/premium/Paywall.tsx` | low |
-| 7 | "Manage subscription" is shown while there is no management URL | `src/premium/Paywall.tsx` | low |
-| 9 | Locked Number Flip modes and card backs sit inside radiogroups without the radio role, and there is no arrow-key navigation | `NumberFlip.tsx`, `Collection.tsx` | accessibility |
+| 6 | ~~Restore failure shows the purchase-failure text~~ **Fixed (batch 9):** own messages for a failed restore and a restore that finds nothing. | `src/premium/Paywall.tsx` | low |
+| 7 | ~~"Manage subscription" is shown while there is no management URL~~ **Fixed (batch 9):** shown only with a destination (`mobile/src/manage.ts`). | `src/premium/Paywall.tsx` | low |
+| 9 | ~~Locked Number Flip modes and card backs sit inside radiogroups without the radio role, and there is no arrow-key navigation~~ **Fixed (batch 9):** locked choices are radios; arrow keys app-wide (`lib/radioKeys.ts`). | `NumberFlip.tsx`, `Collection.tsx` | accessibility |
 | 10 | `get_content` and `get_board` have no rate limit against guessing codes | migration | low (887 million codes) |
 | 11 | The 200-per-owner share cap is not serialized | migration | low |
-| 12 | `revenuecat-webhook` and `sync-entitlements` were never type-checked or run in Deno | `supabase/functions` | before deploy (`supabase functions serve` locally) |
+| 12 | ~~`revenuecat-webhook` and `sync-entitlements` were never type-checked or run in Deno~~ **Partly (batch 9):** type-checked and run in Deno 2.9.6 against a local Supabase stand-in; the Edge Runtime and real RevenueCat are still unverified; not deployed. | `supabase/functions` | before deploy (`supabase functions serve` locally) |
 
 ## Phase 3 batch 1 (Number Flip) — deferred minor findings
 
 | # | Issue | Where |
 |---|---|---|
-| 13 | Report gives no confirmation, and the reported preset stays in the list | `PresetShelf.tsx` |
-| 14 | Share has no busy state, so a double tap creates two codes; Share also shows when the backend is off | `PresetShelf.tsx` |
-| 15 | Accessibility: the preset `radiogroup` has no label and mixes in other buttons; the Custom box lock sits inside a radiogroup (the stepper buttons now name their setting: shared `components/Stepper.tsx`) | `PresetShelf.tsx`, `NumberFlip.tsx` |
+| 13 | ~~Report gives no confirmation, and the reported preset stays in the list~~ **Fixed (batch 9):** confirmation (or failure) message; the reported preset is deleted from the phone. | `PresetShelf.tsx` |
+| 14 | ~~Share has no busy state, so a double tap creates two codes; Share also shows when the backend is off~~ **Fixed (batch 9):** one request and one code per content; Share disabled while sharing, hidden without a backend. | `PresetShelf.tsx` |
+| 15 | ~~Accessibility: the preset `radiogroup` has no label and mixes in other buttons; the Custom box lock sits inside a radiogroup (the stepper buttons now name their setting: shared `components/Stepper.tsx`)~~ **Fixed (batch 9):** the preset list is a labelled list with pressed buttons; the Custom box lock is a radio. | `PresetShelf.tsx`, `NumberFlip.tsx` |
 | 16 | The Time attack text still says 45 seconds when another limit is set | `NumberFlip.tsx` |
 | 17 | Play again on a challenge saves the challenge's box and level as the user's own setup | `NumberFlip.tsx` `start` |
 | 18 | The box built ahead uses the raw setup size, not a challenge's size, and isn't rebuilt after a new look is picked. The game is correct, just slower to start. | `NumberFlip.tsx` |
@@ -214,3 +214,14 @@ The app has not been released: there are no existing users, and the Premium boun
 | 115 | Horse Race: the mode names are "Championship" and "Mystery Race" (owner, 2026-12-03), one choice per row on a phone (`ModeSeg stack`); the Mystery Race line says the effects never add drinking. Horse Race bets points only, never chips; a Championship and a track over 8 rows always use points (owner, 2026-12-03). | Horse Race | done |
 | 116 | 5000 rooms: Premium is checked when the host deals (`roomGame` with `getEntitlements()`); every phone re-checks the shared game (`checkedGame`: rules cleaned; the teams must be the ones `teamSeats` deals for that many seats and teams; the game must fit the room's seat list and the turn must be a real seat; team target 5,000). A broken state sends the phone back to the lobby. A winner's teammates get the win sound and confetti on their own phones. Known: an app from before 5000 rooms (internal builds only) crashes on its own screen in a team game it joins late; the room is unaffected. The lobby's controls show locked without Premium, so Premium never shows as active while the classic game is played. | 5000 | done; part of #70 |
 | 117 | Pub Quiz: the free categories are General knowledge, Geography, History, Sports and Music & Movies (in the app: Film & TV and Music & stars), classic open questions, Easy and Medium. The other categories, the special question types and Hard/Impossible are Premium from the first release. The setup says so; no grandfathering code. | Pub Quiz | done |
+
+## Batch 9 (pre-release hardening)
+
+| # | Issue | Where | Status |
+|---|---|---|---|
+| 118 | Edge Functions hardened: the webhook caps the body (64 KB) and the users per event (10) and needs its configuration; `sync-entitlements` needs a JWT-shaped bearer, takes the user only from the verified token, is limited per user in Postgres (429), and refuses when the limiter can't be asked (503); `syncUser` never stores a malformed RevenueCat answer. Handlers in `_shared/handlers.ts` with tests. | `supabase/functions` | done; not deployed |
+| 119 | New migration `20261203000000_sync_rate_limit.sql`, **not applied**. It must be applied before `sync-entitlements` is deployed (without it, every call gets 503). Rollback tested. | `supabase/` | apply with 20261201 |
+| 120 | Mystery Race drinking safety: the classic race always turns every side card (side sips = the sum of those rows); a Mystery Race turns each at most once, so it never gives out more for the same deal; stakes are settled the same way. Tested over random deals and every effect; no code change needed. | Horse Race | done |
+| 121 | Older apps: only unreleased builds from before this branch (e.g. `main` at `b148c7d`) lack capabilities; a late join into a 5000 team game crashes on such a phone's own screen. Outside the supported range; the boundary and the rule for future shared-state changes (a new capability) are in `PREMIUM_ROOM_TEST_PLAN.md`. | rooms | documented |
+| 122 | Privacy: `public/privacy.html` covers purchases (RevenueCat) and shared presets and reports; `PREMIUM_STORE_PRIVACY.md` prepares the App Store labels and Play Data safety. Placeholders and facts marked † need the owner; nothing submitted. | docs | owner |
+| 123 | Screen-reader behaviour (VoiceOver, TalkBack) of the radiogroups is unverified on devices; added to the room test plan (A19). | a11y | part of #70 |
