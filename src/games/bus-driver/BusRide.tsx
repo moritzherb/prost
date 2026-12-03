@@ -192,7 +192,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
           {!known && <p className="lead">{t(LENGTH_INFO[drive.length].text)}</p>}
         </section>
 
-        <section className="section no-fold">
+        <section className="section">
           <h3 className="section-title">{t('Your rides')}</h3>
           <PresetShelf
             feature="bus-driver.custom-ride"
