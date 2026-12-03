@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import CrewSheet from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
@@ -9,7 +9,8 @@ import Sheet from '../components/Sheet';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
-import { BarContext, CrewButtonContext, EndedContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { BarContext, CrewButtonContext, EndedContext, PlayingContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
@@ -25,6 +26,10 @@ export default function Play({ game }: { game: GameDefinition }) {
   const [crewButton, setCrewButton] = useState<CrewButton>(null);
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
+  // Whether the game is past its setup screen (a game that doesn't say: always).
+  const [said, setPlaying] = useState<boolean | null>(null);
+  const screen = useRef<HTMLElement>(null);
+  const playing = usePlayingScreen(screen, said);
   useTableDark(!!game && hasTable(game.id));
   // Whether it shows its end screen (no rules and no clean-table switch in the bar then).
   const [ended, setEnded] = useState(false);
@@ -52,20 +57,22 @@ export default function Play({ game }: { game: GameDefinition }) {
   if (!playable) return null;
 
   return (
-    <main className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${ended ? ' ended' : ''}`}>
-      <GameBar game={game} turn={turn} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} options={bar.options} undo={bar.undo} />
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${ended ? ' ended' : ''}`}>
+      <GameBar game={game} turn={turn} playing={playing} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} options={bar.options} undo={bar.undo} />
 
       <CrewContext.Provider value={players}>
         <TurnContext.Provider value={setTurn}>
-          <EndedContext.Provider value={setEnded}>
-            <BarContext.Provider value={setBar}>
+          <PlayingContext.Provider value={setPlaying}>
+            <EndedContext.Provider value={setEnded}>
+              <BarContext.Provider value={setBar}>
               <ResetContext.Provider value={setResetFn}>
                 <CrewButtonContext.Provider value={setCrewButton}>
                   <Game players={players} exit={exit} />
                 </CrewButtonContext.Provider>
               </ResetContext.Provider>
-            </BarContext.Provider>
-          </EndedContext.Provider>
+              </BarContext.Provider>
+            </EndedContext.Provider>
+          </PlayingContext.Provider>
         </TurnContext.Provider>
       </CrewContext.Provider>
 

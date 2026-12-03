@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { useCrewButton } from '../../lib/turn';
+import { useCrewButton, usePlaying } from '../../lib/turn';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
 import DeckCount from '../../components/DeckCount';
@@ -72,6 +72,7 @@ export default function HorseRace({ players, exit }: GameProps) {
   };
   // A narrow list of bets puts the suits on a line of their own.
   const [betsBox, betsSize] = useBox<HTMLDivElement>();
+  usePlaying(!!race);
   useCrewButton(race ? null : 'crew');
   const [auto, setAuto] = useState(false);
 
