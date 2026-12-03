@@ -4,7 +4,6 @@ import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
-import { joinTour, splitTour, withTour } from '../../premium/tournament';
 import { ModeSeg, useMay } from '../../premium/RulesBits';
 import { SPECIALS, type Effect } from './logic';
 import { CLASSIC_PALACE, cleanPalace, EFFECTS, type PalaceRules } from './premium';
@@ -12,13 +11,11 @@ import { CLASSIC_PALACE, cleanPalace, EFFECTS, type PalaceRules } from './premiu
 export interface PalaceSetup {
   rules: PalaceRules;
   id?: string;
-  /** Tournament games (0: a single game). */
-  tour: number;
 }
 
 export const cleanSetup = (raw: unknown): PalaceSetup => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<PalaceSetup>;
-  return { rules: cleanPalace(r.rules), id: typeof r.id === 'string' ? r.id : undefined, tour: [3, 5, 7].includes(r.tour as number) ? (r.tour as number) : 0 };
+  return { rules: cleanPalace(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
 };
 
 const SPEC = { game: 'palace', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanPalace(raw) : null) };
@@ -30,13 +27,10 @@ const MODE_NAME = { classic: tx('Classic'), chaos: tx('Chaos'), hardcore: tx('Ha
 /** The rules in one line, for everyone at the table: "Chaos · 2: Start again · 3: Copy · …". */
 export const rulesText = (r: PalaceRules) => [t(MODE_NAME[r.mode]), ...SPECIALS.map((v) => `${v}: ${t(EFFECT_NAME[r.effects[v]])}`)].join(' · ');
 
-/** The host's Palace rules: mode, what the special cards do, presets, tournament and looks. */
+/** The host's Palace rules: mode, what the special cards do, presets and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; onChange: (s: PalaceSetup) => void }) {
   const may = useMay();
-  const pick = (data: Parameters<typeof splitTour>[0], id: string) => {
-    const x = splitTour(data);
-    onChange({ ...setup, rules: x.rules as typeof setup.rules, id, tour: x.tour ?? setup.tour });
-  };
+  const pick = (rules: typeof setup.rules, id: string) => onChange({ ...setup, rules, id });
   const [looks, setLooks] = useState(false);
   const rules = setup.rules;
   const set = (r: Partial<PalaceRules>) => onChange({ ...setup, id: undefined, rules: { ...rules, ...r } });
@@ -83,14 +77,14 @@ export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; on
             <p className="nf-opt-note on">{t('Start again, Copy and Clear go on anything. Lower: the next card must be that value or lower. Nothing: a plain card.')}</p>
             <PresetShelf
               feature="palace.rules"
-              spec={withTour(SPEC)}
+              spec={SPEC}
               picked={setup.id}
               title={t('Rule sets')}
               onPick={(p) => pick(p.data, p.id)}
               onEdit={(p) => {
                 if (p) return pick(p.data, p.id);
                 const id = `rules-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game: 'palace', kind: 'rules', name: t('Our rules'), data: joinTour(rules, setup.tour), updatedAt: Date.now() })) onChange({ ...setup, id });
+                if (savePreset({ v: 1, id, game: 'palace', kind: 'rules', name: t('Our rules'), data: rules, updatedAt: Date.now() })) onChange({ ...setup, id });
               }}
             />
             <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: { ...CLASSIC_PALACE, mode: rules.mode } })}>

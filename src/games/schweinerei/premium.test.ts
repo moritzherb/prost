@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bank, bonusOf, loserSips, newGame, play, score, targetOf, type Game } from './logic';
-import { allowedRules, cleanRules, tournamentWinner } from './premium';
+import { allowedRules, cleanRules } from './premium';
 
 const rand0 = () => 0;
 
@@ -50,14 +50,5 @@ describe('custom challenges and target', () => {
     expect(cleanRules({ target: 9999, bonuses: [] })).toEqual({ target: 300, risk: false });
     expect(allowedRules(raw, () => false)).toEqual({});
     expect(allowedRules(raw, (id) => id === 'schweinerei.risk')).toEqual({ risk: true });
-  });
-});
-
-describe('tournament', () => {
-  it('best of 3, 5 or 7: the first to win most of them', () => {
-    expect(tournamentWinner({ a: 1, b: 1 }, 3)).toBeNull();
-    expect(tournamentWinner({ a: 2, b: 1 }, 3)).toBe('a');
-    expect(tournamentWinner({ a: 2, b: 2, c: 0 }, 5)).toBeNull();
-    expect(tournamentWinner({ a: 3, b: 2 }, 5)).toBe('a');
   });
 });

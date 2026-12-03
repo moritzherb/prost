@@ -4,7 +4,7 @@ import { POSE_ODDS, type Bonus, type Pose, type Rules } from './logic';
 /*
  * Schweinerei's Premium options (master spec 6.8): risk mode (points only, never more drinks),
  * custom challenges (your own bonus throws, and the points to win) saved, shared and loaded as
- * presets, and tournaments: best of 3, 5 or 7 games. The pigs' look is a cosmetic
+ * presets. The pigs' look is a cosmetic
  * (premium/cosmetics.ts THROW_LOOKS): same shape, same odds.
  */
 
@@ -44,10 +44,4 @@ export function allowedRules(raw: unknown, unlocked: (id: FeatureId) => boolean)
     if (r.bonuses) out.bonuses = r.bonuses;
   }
   return out;
-}
-
-/** Best of n games: whoever has won more than half of them, else nobody yet. */
-export function tournamentWinner(wins: Record<string, number>, bestOf: number): string | null {
-  const need = Math.floor(bestOf / 2) + 1;
-  return Object.entries(wins).find(([, n]) => n >= need)?.[0] ?? null;
 }

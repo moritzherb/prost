@@ -59,8 +59,6 @@ const arschloch: Record<string, string> = {
   '{name} turns it over: it really is a {card}. {name} takes the pile.': '{name} deckt auf: Es ist wirklich {card}. {name} nimmt den Stapel.',
   '{name} lays down four {rank}s.': '{name} legt vier {rank} ab.',
   '{cards}. The game is over.': '{cards}. Das Spiel ist vorbei.',
-  '1 loss': '1 Niederlage',
-  '{n} losses': '{n} Niederlagen',
   'or': 'oder',
   'Double Trouble': 'Double Trouble',
   'No Mercy': 'No Mercy',

@@ -18,7 +18,7 @@ export const SET_TEXT = {
 };
 const KINDS: FlowKind[] = ['queens', 'king', 'tricks', 'jacks'];
 
-/** 4er's rules before a game: rule set, points, round sequence, teams, presets of all of it, tournament, looks. */
+/** 4er's rules before a game: rule set, points, round sequence, teams, presets of all of it, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; onChange: (s: ViererSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
@@ -41,7 +41,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
         <p className="nf-opt-note on">{t(SET_TEXT[may('vierer.sets') ? r.set : 'classic'])}</p>
       </section>
 
-      <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules, id, tour: tour ?? setup.tour })}>
+      <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
         <div className="panel nf-opts">
           <Stepper label={t('Each Queen')} value={p.queen} min={0} max={50} step={5} name={String} onChange={(queen) => set({ points: { ...p, queen } })} />
           <Stepper label={t('King of clubs')} value={p.king} min={0} max={100} step={10} name={String} onChange={(king) => set({ points: { ...p, king } })} />

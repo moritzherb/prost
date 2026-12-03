@@ -13,7 +13,7 @@ const SPEC = { game: 'mega-ttt', kind: 'position', data: cleanPosition };
 
 /**
  * Mega Tic Tac Toe's Premium settings before the first mark: modes (Blitz, best of, Ultimate),
- * how a game is won, a tournament, start positions of your own (saved, shared) and board designs.
+ * how a game is won, start positions of your own (saved, shared) and board designs.
  */
 export default function RulesSheet({
   open,

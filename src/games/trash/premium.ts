@@ -3,7 +3,7 @@ import { CLASSIC_TRASH, START_SIZE, type TrashRules } from './logic';
 
 /*
  * Trash's Premium options (master spec 6.14): Jack and King rules, Speed and Chaos Trash, the
- * starting setup (slots each), a tournament, and presets. Classic Trash stays free.
+ * starting setup (slots each), and presets. Classic Trash stays free.
  */
 
 export { CLASSIC_TRASH, type TrashRules };

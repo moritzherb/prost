@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { allowedSetup, cleanChallenge, standings, teamsOf, teamTotals, type NfSetup } from './premium';
+import { allowedSetup, cleanChallenge, teamsOf, teamTotals, type NfSetup } from './premium';
 
 const all = () => true;
 const none = () => false;
-const base: NfSetup = { mode: 'classic', size: 9, level: 'normal', rounds: 5 };
+const base: NfSetup = { mode: 'classic', size: 9, level: 'normal' };
 
 describe('allowedSetup', () => {
   it('keeps the free setup for everyone: 1–9 and 1–12, Normal and Hard, Classic', () => {
     expect(allowedSetup({ ...base, size: 12, level: 'hard' }, none)).toEqual({ ...base, size: 12, level: 'hard' });
   });
   it('turns Premium settings back into free ones when locked', () => {
-    const locked = allowedSetup({ mode: 'challenge', size: 7, level: 'hard', rounds: 13, timeLimit: 90, teams: true, scoring: 'wins', challenge: 'c1' }, none);
-    expect(locked).toEqual({ mode: 'classic', size: 9, level: 'hard', rounds: 5, timeLimit: 45, teams: false, scoring: 'total', challenge: undefined });
+    const locked = allowedSetup({ mode: 'challenge', size: 7, level: 'hard', timeLimit: 90, teams: true, challenge: 'c1' }, none);
+    expect(locked).toEqual({ mode: 'classic', size: 9, level: 'hard', timeLimit: 45, teams: false, challenge: undefined });
   });
   it('keeps them with Premium, within their limits', () => {
-    expect(allowedSetup({ ...base, mode: 'tournament', size: 6, rounds: 20, scoring: 'wins', teams: true }, all)).toMatchObject({ mode: 'tournament', size: 6, rounds: 20, scoring: 'wins', teams: true });
-    expect(allowedSetup({ ...base, size: 5 as never, rounds: 99, timeLimit: 3 }, all)).toMatchObject({ size: 9, rounds: 20, timeLimit: 15 });
+    expect(allowedSetup({ ...base, mode: 'survival', size: 6, teams: true }, all)).toMatchObject({ mode: 'survival', size: 6, teams: true });
+    expect(allowedSetup({ ...base, size: 5 as never, timeLimit: 3 }, all)).toMatchObject({ size: 9, timeLimit: 15 });
   });
   it('asks per feature', () => {
     const asked = new Set<string>();
@@ -31,25 +31,6 @@ describe('teams (2 v 2)', () => {
   });
   it('adds up each team; the lower total wins', () => {
     expect(teamTotals({ a: 3, b: 10, c: 4, d: 0 }, [['a', 'c'], ['b', 'd']])).toEqual([7, 10]);
-  });
-});
-
-describe('tournament standings', () => {
-  const rounds = [
-    { a: 5, b: 3, c: 9 },
-    { a: 2, b: 8, c: 9 },
-    { a: 4, b: 1, c: 0 },
-  ];
-  it('total: lowest sum first', () => {
-    expect(standings(rounds, 'total').map((s) => [s.id, s.value])).toEqual([['a', 11], ['b', 12], ['c', 18]]);
-  });
-  it('wins: most round wins first, ties by total', () => {
-    expect(standings(rounds, 'wins').map((s) => [s.id, s.value])).toEqual([['a', 1], ['b', 1], ['c', 1]]);
-    expect(standings([{ a: 1, b: 2 }, { a: 1, b: 2 }, { a: 5, b: 0 }], 'wins').map((s) => s.id)).toEqual(['a', 'b']);
-  });
-  it('ranks teams by their combined numbers', () => {
-    const r = standings([{ a: 1, b: 9, c: 2, d: 0 }], 'total', [['a', 'c'], ['b', 'd']]);
-    expect(r.map((s) => [s.id, s.value])).toEqual([['team-1', 3], ['team-2', 9]]);
   });
 });
 

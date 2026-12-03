@@ -13,10 +13,9 @@ import type { GameProps } from '../types';
 import { draw, fitsDown, newGame, nextRound, place, slotFor, swapsJack, takeDiscard, toss, usable, type Game, type Who } from './logic';
 import { allowedTrash, CLASSIC_TRASH, isClassic, type TrashRules } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
-import { Standings, useStored } from '../../premium/RulesBits';
+import { useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
-import { addGame, newTour, tourOver, type Tour } from '../../premium/tournament';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 import type { Member } from '../../net/protocol';
 import Finished from '../../components/Finished';
@@ -47,7 +46,6 @@ export default function Trash({ players, exit }: GameProps) {
   const [dealer, setDealer] = useState<Who>(() => pick([0, 1] as Who[]));
   const [g, setG] = useState<Game | null>(null);
   const [setup, setSetup] = useStored('trash:setup', cleanSetup);
-  const [tour, setTour] = useState<Tour | null>(null);
   const two = pair.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p);
   useCrewButton(!g || two.length < 2 ? 'crew' : null);
 
@@ -95,11 +93,7 @@ export default function Trash({ players, exit }: GameProps) {
           <BigButton
             size="xl"
             disabled={two.length < 2}
-            onClick={() => {
-              const m = startMatch(setup.rules, setup.tour, dealer);
-              setG(m.g);
-              setTour(m.tour);
-            }}
+            onClick={() => setG(startMatch(setup.rules, dealer))}
           >
             {two.length < 2 ? t('Pick two players') : t('Deal the cards')}
           </BigButton>
@@ -116,12 +110,6 @@ export default function Trash({ players, exit }: GameProps) {
       known={known}
       onAgain={() => setG(null)}
       exit={exit}
-      tour={tour ?? undefined}
-      onNextMatch={() => {
-        const m = nextMatch(g, tour);
-        setG(m.g);
-        setTour(m.tour);
-      }}
     />
   );
 }
@@ -129,18 +117,9 @@ export default function Trash({ players, exit }: GameProps) {
 const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
 
 /** A new match: Premium checked now (without it, or with an older app in the room, the classic game). */
-export function startMatch(rules: TrashRules, games: number, dealer: Who, members: Pick<Member, 'caps' | 'name'>[] = []) {
+export function startMatch(rules: TrashRules, dealer: Who, members: Pick<Member, 'caps' | 'name'>[] = []) {
   const r = outdated(members, ROOM_CAPS.trash).length ? CLASSIC_TRASH : allowedTrash(rules, may);
-  const n = may('trash.tournament') ? games : 0;
-  return { g: newGame(dealer, undefined, isClassic(r) ? undefined : r), tour: n ? newTour(n, 2) : null };
-}
-
-/** The next match of a tournament (the winner deals), Premium checked again; none once it's over. */
-export function nextMatch(g: Game, tour: Tour | null, members: Pick<Member, 'caps' | 'name'>[] = []): { g: Game | null; tour: Tour | null } {
-  if (!tour || g.winner == null || !may('trash.tournament')) return { g: null, tour: null };
-  const next = addGame(tour, [g.winner === 0 ? 1 : 0, g.winner === 1 ? 1 : 0]);
-  if (tourOver(next)) return { g: null, tour: null };
-  return { g: startMatch(g.rules ?? CLASSIC_TRASH, 0, g.winner, members).g, tour: next };
+  return newGame(dealer, undefined, isClassic(r) ? undefined : r);
 }
 
 /**
@@ -156,8 +135,6 @@ export function TrashTable({
   known,
   onAgain,
   exit,
-  tour,
-  onNextMatch,
 }: {
   g: Game;
   setG: (g: Game) => void;
@@ -167,11 +144,7 @@ export function TrashTable({
   /** Back to the start for a new game; left out on phones that can't start one. */
   onAgain?: () => void;
   exit?: () => void;
-  /** Premium: the tournament before this match, and the next match (left out on phones that can't deal it). */
-  tour?: Tour;
-  onNextMatch?: () => void;
 }) {
-  const after = tour && g.phase === 'game-over' && g.winner != null ? addGame(tour, [g.winner === 0 ? 1 : 0, g.winner === 1 ? 1 : 0]) : null;
   const local = me === undefined;
   const mine = local || me === g.turn;
   // Each on their own phone: it buzzes when it's yours.
@@ -427,12 +400,7 @@ export function TrashTable({
               ) : null
             ) : (
               <>
-                {after && <Standings names={two.map((p) => p.name)} score={after.score} best="high" played={after.played} games={after.games} unit={(n) => (n === 1 ? t('1 win') : t('{n} wins', { n }))} />}
-                {after && !tourOver(after) && onNextMatch ? (
-                  <BigButton onClick={onNextMatch}>{t('Next match')}</BigButton>
-                ) : (
-                  onAgain && <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-                )}
+                {onAgain && <BigButton onClick={onAgain}>{t('Play again')}</BigButton>}
                 {exit && (
                   <BigButton variant="glass" onClick={exit}>
                     {t('Back to games')}

@@ -16,10 +16,9 @@ import { useApp } from '../../state/AppState';
 import { call, canMove, canPlay, JACK, KING_OF_CLUBS, newGame, play, PLAYERS, POINTS, QUEEN, ROUNDS, same, skip, teamScores, winners, type FlowKind, type Game, type RoundKind } from './logic';
 import { allowedVierer, CLASSIC_VIERER, cleanVierer, isClassic, type ViererRules } from './premium';
 import RulesPanel, { cleanSetup, KIND_NAME, SET_TEXT } from './RulesPanel';
-import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
-import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 
 const CAP = ROOM_CAPS.vierer;
@@ -41,8 +40,6 @@ interface Seat {
 }
 
 interface Shared {
-  /** Premium: a tournament over several games (the totals before the game in play; lower is better). */
-  tour?: Tour;
   g: Game | null;
   seats: Seat[];
 }
@@ -107,10 +104,7 @@ export default function Vierer() {
           <BigButton
             size="xl"
             disabled={seats.length !== PLAYERS}
-            onClick={() => {
-              const games = may('vierer.tournament') ? setup.tour : 0;
-              set({ g: gameWith(setup.rules, room.members), seats, ...(games ? { tour: newTour(games, PLAYERS) } : {}) });
-            }}
+            onClick={() => set({ g: gameWith(setup.rules, room.members), seats })}
           >
             {seats.length !== PLAYERS ? t('Pick exactly 4 players') : t('Deal the cards')}
           </BigButton>
@@ -129,18 +123,7 @@ export default function Vierer() {
       photoOf={photoOf}
       isHost={isHost}
       act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
-      onNewGame={() => set((s) => ({ ...s, g: null, tour: undefined }))}
-      tour={state.tour ? (cleanTour(state.tour, PLAYERS) ?? undefined) : undefined}
-      // A tournament goes on with the next game: Premium, the rules and the room checked again.
-      onNextGame={() =>
-        set((s) => {
-          const before = s.g && s.tour ? cleanTour(s.tour, PLAYERS) : null;
-          if (!s.g || !before || !unlocked('vierer.tournament', getEntitlements())) return { ...s, g: null, tour: undefined };
-          const next = addGame(before, s.g.scores);
-          if (tourOver(next)) return { ...s, g: null, tour: undefined };
-          return { ...s, g: gameWith(s.g.rules ?? CLASSIC_VIERER, room.members), tour: next };
-        })
-      }
+      onNewGame={() => set((s) => ({ ...s, g: null }))}
     />
   );
 }
@@ -153,8 +136,6 @@ function Table({
   isHost,
   act,
   onNewGame,
-  tour: before,
-  onNextGame,
 }: {
   g: Game;
   seats: Seat[];
@@ -163,11 +144,7 @@ function Table({
   isHost: boolean;
   act: (next: (g: Game) => Game) => void;
   onNewGame: () => void;
-  tour?: Tour;
-  onNextGame: () => void;
 }) {
-  // The tournament with this game counted (stored once the next game is dealt).
-  const after = before && g.phase === 'over' ? addGame(before, g.scores) : null;
   const view = me >= 0 ? me : 0;
   const name = (i: number) => (i === me ? t('You') : (seats[i]?.name ?? ''));
   const myTurn = me >= 0 && g.turn === me && (g.phase === 'tricks' || g.phase === 'jacks');
@@ -238,16 +215,10 @@ function Table({
           ))}
         </ol>
         {g.rules?.teams && <p className="pl-rules center">{t('Team {a}: {x} · Team {b}: {y}', { a: `${seats[0].name} & ${seats[2].name}`, x: teamScores(g)[0], b: `${seats[1].name} & ${seats[3].name}`, y: teamScores(g)[1] })}</p>}
-        {after &&
-          (g.rules?.teams ? (
-            <Standings names={[`${seats[0].name} & ${seats[2].name}`, `${seats[1].name} & ${seats[3].name}`]} score={[after.score[0] + after.score[2], after.score[1] + after.score[3]]} best="low" played={after.played} games={after.games} unit={String} />
-          ) : (
-            <Standings names={seats.map((x) => x.name)} score={after.score} best="low" played={after.played} games={after.games} unit={String} />
-          ))}
         {isHost && (
           <div className="sticky-action">
-            <BigButton size="xl" onClick={after && !tourOver(after) ? onNextGame : onNewGame}>
-              {after && !tourOver(after) ? t('Next game') : t('New game')}
+            <BigButton size="xl" onClick={onNewGame}>
+              {t('New game')}
             </BigButton>
           </div>
         )}

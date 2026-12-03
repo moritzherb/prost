@@ -9,7 +9,7 @@ export const cleanSetup = setupCleaner(cleanTrash);
 const SPEC = { game: 'trash', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanTrash(raw) : null) };
 const JACK_NAME = { dead: tx('Dead card'), wild: tx('Wild'), keep: tx('Wild') };
 
-/** Trash's rules before a match: mode, Jack and King rules, starting slots, presets, tournament and looks. */
+/** Trash's rules before a match: mode, Jack and King rules, starting slots, presets and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onChange: (s: TrashSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
@@ -34,7 +34,7 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
         </p>
       </section>
 
-      <RulesBlock title={t('Rules')} feature="trash.rules" locked={t('Jacks and Kings your way')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules: tour === undefined ? { ...rules, start: r.start } : rules, id, tour: tour ?? setup.tour })}>
+      <RulesBlock title={t('Rules')} feature="trash.rules" locked={t('Jacks and Kings your way')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
         <div className="panel nf-opts">
           <div className="nf-opt wrap" role="radiogroup" aria-label={t('Jacks')}>
             <span className="nf-opt-label">{t('Jacks')}</span>

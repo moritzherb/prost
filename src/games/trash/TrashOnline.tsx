@@ -6,11 +6,10 @@ import { pick } from '../../lib/random';
 import { useShared } from '../../net/shared';
 import { useApp, type Player } from '../../state/AppState';
 import type { Game, Who } from './logic';
-import { nextMatch, startMatch, TrashTable } from './Trash';
+import { startMatch, TrashTable } from './Trash';
 import RulesPanel, { cleanSetup } from './RulesPanel';
 import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { allowedTrash, cleanTrash, isClassic } from './premium';
-import { cleanTour, type Tour } from '../../premium/tournament';
 import { ROOM_CAPS } from '../../net/protocol';
 const CAP = ROOM_CAPS.trash;
 import Avatar from '../../components/Avatar';
@@ -20,8 +19,6 @@ interface Shared {
   g: Game | null;
   /** The two who play, in seat order (seat 0, seat 1). */
   seats: Player[];
-  /** Premium: a tournament over several matches (the wins before the match in play). */
-  tour?: Tour;
 }
 
 /** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
@@ -107,8 +104,7 @@ export default function TrashOnline() {
             size="xl"
             disabled={seats.length < 2}
             onClick={() => {
-              const m = startMatch(setup.rules, setup.tour, dealer, room.members);
-              set({ g: m.g, seats, ...(m.tour ? { tour: m.tour } : {}) });
+              set({ g: startMatch(setup.rules, dealer, room.members), seats });
             }}
           >
             {people.length < 2 ? t('Waiting for players…') : seats.length < 2 ? t('Pick two players') : t('Deal the cards')}
@@ -126,17 +122,7 @@ export default function TrashOnline() {
       two={state.seats}
       me={seat >= 0 ? (seat as Who) : null}
       known={known}
-      onAgain={isHost ? () => set((s) => ({ ...s, g: null, tour: undefined })) : undefined}
-      tour={state.tour ? (cleanTour(state.tour, 2) ?? undefined) : undefined}
-      onNextMatch={
-        isHost
-          ? () =>
-              set((s) => {
-                const m = s.g ? nextMatch(s.g, s.tour ? cleanTour(s.tour, 2) : null, room.members) : { g: null, tour: null };
-                return { ...s, g: m.g, tour: m.tour ?? undefined };
-              })
-          : undefined
-      }
+      onAgain={isHost ? () => set((s) => ({ ...s, g: null })) : undefined}
     />
   );
 }

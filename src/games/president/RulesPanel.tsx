@@ -5,7 +5,6 @@ import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
-import { joinTour, splitTour, withTour } from '../../premium/tournament';
 import { ModeSeg, useMay } from '../../premium/RulesBits';
 import { cleanPresident, EXCHANGE, type PresidentRules } from './premium';
 
@@ -21,15 +20,10 @@ export const cleanSetup = (raw: unknown): PresidentSetup => {
 
 const SPEC = { game: 'president', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanPresident(raw) : null) };
 
-/** The host's President rules: mode, the card exchange, presets, tournament and looks. */
+/** The host's President rules: mode, the card exchange, presets and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup; onChange: (s: PresidentSetup) => void }) {
   const may = useMay();
-  // A rule set brings its tournament length (`tour`, saved since batch 7); an older one keeps the length picked now.
-  const pick = (data: Parameters<typeof splitTour>[0], id: string) => {
-    const x = splitTour(data);
-    const p = x.rules as PresidentRules;
-    onChange({ rules: { ...p, rounds: x.tour ?? setup.rules.rounds }, id });
-  };
+  const pick = (rules: PresidentRules, id: string) => onChange({ rules, id });
   const [looks, setLooks] = useState(false);
   const rules = setup.rules;
   const set = (r: Partial<PresidentRules>) => onChange({ id: undefined, rules: { ...rules, ...r } });
@@ -67,14 +61,14 @@ export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup;
             <p className="nf-opt-note on">{t('The worst-placed player hands over this many best cards, the second-worst one fewer; the best-placed give the same number back.')}</p>
             <PresetShelf
               feature="president.rules"
-              spec={withTour(SPEC)}
+              spec={SPEC}
               picked={setup.id}
               title={t('Rule sets')}
               onPick={(p) => pick(p.data, p.id)}
               onEdit={(p) => {
                 if (p) return pick(p.data, p.id);
                 const id = `rules-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game: 'president', kind: 'rules', name: t('Our rules'), data: joinTour(rules, rules.rounds), updatedAt: Date.now() })) onChange({ ...setup, id });
+                if (savePreset({ v: 1, id, game: 'president', kind: 'rules', name: t('Our rules'), data: rules, updatedAt: Date.now() })) onChange({ ...setup, id });
               }}
             />
           </>

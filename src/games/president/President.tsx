@@ -11,10 +11,10 @@ import { recordRank } from '../../lib/stats';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import { HandSpread } from '../palace/Palace';
-import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, tournamentOver, type Entry, type Game, type Rank } from './logic';
+import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, type Entry, type Game, type Rank } from './logic';
 import { allowedPresident, cleanPresident, isClassic } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
-import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { outdated } from '../../net/protocol';
 import { CLASSIC_PRESIDENT } from './logic';
 import { unlocked } from '../../premium/catalog';
@@ -59,10 +59,9 @@ const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 function checked(g: Game): Game {
-  if (!g.rules && !g.points && g.flipped === undefined) return g;
-  const { points, flipped, ...rest } = g;
-  const okPoints = Array.isArray(points) && points.length === g.hands.length && points.every((n) => Number.isInteger(n) && n >= 0);
-  return { ...rest, ...(g.rules ? { rules: cleanPresident(g.rules) } : {}), ...(okPoints ? { points } : {}), ...(flipped === true ? { flipped } : {}) };
+  if (!g.rules && g.flipped === undefined) return g;
+  const { flipped, ...rest } = g;
+  return { ...rest, ...(g.rules ? { rules: cleanPresident(g.rules) } : {}), ...(flipped === true ? { flipped } : {}) };
 }
 
 /** President: every player on their own phone. */
@@ -328,9 +327,7 @@ function Table({
           onNext={() =>
             act((x) => {
               if (!x.rules) return nextRound(x);
-              // An older app in the room: a tournament ends here, with its standings (counted so far);
-              // otherwise the classic game from here on (no rules left in the state).
-              if (oldPhones && x.rules.rounds) return { ...x, rules: { ...x.rules, rounds: x.round } };
+              // An older app in the room: the classic game from here on (no rules left in the state).
               if (oldPhones) return nextRound((({ rules: _dropped, ...rest }) => rest)(x));
               const rules = allowedPresident(x.rules, (id) => unlocked(id, getEntitlements()));
               // Premium ran out: the classic game, with no rules key (as a classic game starts).
@@ -438,17 +435,12 @@ function RoundOver({ g, seats, me, isHost, onNext, onNewGame }: { g: Game; seats
           );
         })}
       </ol>
-      {g.rules?.rounds && g.points ? (
-        <Standings names={seats.map((s) => s.name)} score={g.points} best="high" played={Math.min(g.round, g.rules.rounds)} games={g.rules.rounds} unit={(n) => (n === 1 ? t('1 point') : t('{n} points', { n }))} />
-      ) : null}
       <div className="sticky-action stack">
         {isHost ? (
           <>
-            {!tournamentOver(g) && (
-              <BigButton size="xl" onClick={onNext}>
-                {t('Next round')}
-              </BigButton>
-            )}
+            <BigButton size="xl" onClick={onNext}>
+              {t('Next round')}
+            </BigButton>
             <BigButton variant="glass" onClick={onNewGame}>
               {t('New players')}
             </BigButton>

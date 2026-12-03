@@ -12,10 +12,7 @@ import { useApp } from '../../state/AppState';
 import { isJoker, MAX_PLAYERS, MIN_PLAYERS, newGame, play, slap, slapRule, take, type Card, type Entry, type Game, type SlapRule } from './logic';
 import { allowedErs, CLASSIC_ERS, cleanErs, isClassic } from './premium';
 import RulesPanel, { cleanSetup, comboText, SLAP_NAME } from './RulesPanel';
-import { OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
-import { unlocked } from '../../premium/catalog';
-import { getEntitlements } from '../../premium/store';
-import { addGame, cleanTour, newTour, tourOver, type Tour } from '../../premium/tournament';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 const CAP = ROOM_CAPS['rat-screw'];
 
@@ -29,15 +26,12 @@ interface Seat {
 interface Shared {
   g: Game | null;
   seats: Seat[];
-  /** Premium: a tournament over several games (the wins before the game in play). */
-  tour?: Tour;
 }
 
 /** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
 const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanErs(g.rules) } : g);
-const winsOf = (g: Game) => g.piles.map((_, i) => (i === g.winner ? 1 : 0));
 /** A new game with these rules (the classic game keeps its shape: no rules in it). */
 const gameWith = (players: number, jokers: boolean, rules: typeof CLASSIC_ERS) => newGame(players, jokers, undefined, isClassic(rules) ? undefined : rules);
 
@@ -122,8 +116,7 @@ export default function RatScrew() {
             onClick={() => {
               // Premium is checked as the game starts: without it, or with an older app in the room, the classic game.
               const rules = outdated(room.members, CAP).length ? CLASSIC_ERS : allowedErs(setup.rules, may);
-              const games = may('rat-screw.tournament') ? setup.tour : 0;
-              set({ g: gameWith(seats.length, jokers, rules), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
+              set({ g: gameWith(seats.length, jokers, rules), seats });
             }}
           >
             {seats.length < MIN_PLAYERS ? t('At least 2 players') : t('Deal the cards')}
@@ -142,20 +135,7 @@ export default function RatScrew() {
       me={me}
       photoOf={photoOf}
       act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
-      onNewGame={() => set((s) => ({ ...s, g: null, tour: undefined }))}
-      tour={state.tour ? (cleanTour(state.tour, state.seats.length) ?? undefined) : undefined}
-      // A tournament goes on with the next game: Premium, the rules and the room checked again.
-      onNextGame={() =>
-        set((s) => {
-          const owned = getEntitlements();
-          const before = s.g && s.tour ? cleanTour(s.tour, s.seats.length) : null;
-          if (!s.g || !before || !unlocked('rat-screw.tournament', owned)) return { ...s, g: null, tour: undefined };
-          const next = addGame(before, winsOf(s.g));
-          if (tourOver(next)) return { ...s, g: null, tour: undefined };
-          const rules = outdated(room.members, CAP).length ? CLASSIC_ERS : allowedErs(s.g.rules ?? CLASSIC_ERS, (id) => unlocked(id, owned));
-          return { ...s, g: gameWith(s.seats.length, s.g.jokers, rules), tour: next };
-        })
-      }
+      onNewGame={() => set((s) => ({ ...s, g: null }))}
       isHost={isHost}
     />
   );
@@ -169,13 +149,9 @@ function Table({
   act,
   onNewGame,
   isHost,
-  tour: before,
-  onNextGame,
 }: {
   g: Game;
   seats: Seat[];
-  tour?: Tour;
-  onNextGame: () => void;
   me: number;
   photoOf: (id: string) => string | undefined;
   act: (next: (g: Game) => Game) => void;
@@ -200,8 +176,6 @@ function Table({
     return at >= 0 ? { key, get: at } : undefined;
   };
 
-  // The tournament with this game counted (stored once the next game is dealt).
-  const after = before && g.winner != null ? addGame(before, winsOf(g)) : null;
   if (g.winner != null) {
     return (
       <div className="bd rs-over">
@@ -209,18 +183,11 @@ function Table({
         <div className="bd-head center">
           <h2 className="bd-title big">{g.winner === me ? t('You have every card') : t('{name} has every card', { name: name(g.winner) })}</h2>
         </div>
-        {after && <Standings names={seats.map((s) => s.name)} score={after.score} best="high" played={after.played} games={after.games} unit={(n) => (n === 1 ? t('1 win') : t('{n} wins', { n }))} />}
         {isHost && (
           <div className="sticky-action">
-            {after && !tourOver(after) ? (
-              <BigButton size="xl" onClick={onNextGame}>
-                {t('Next game')}
-              </BigButton>
-            ) : (
-              <BigButton size="xl" onClick={onNewGame}>
+            <BigButton size="xl" onClick={onNewGame}>
                 {t('New game')}
               </BigButton>
-            )}
           </div>
         )}
       </div>

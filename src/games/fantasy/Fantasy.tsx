@@ -13,34 +13,27 @@ import { flyCopy, flyIn, reducedMotion, seatArc } from '../../lib/cardFly';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import { bid, chooseTrump, FACTIONS, forbiddenBid, handSize, legal, MAX_PLAYERS, maxRounds, MIN_PLAYERS, newGame, nextRound, playCard, QUICK_ROUNDS, sizeFor, takeTrick, type Card, type Faction, type Game } from './logic';
-import { allowedSpell, CLASSIC_SPELL, cleanSpell, isClassic, type SpellRules } from './premium';
+import { allowedSpell, cleanSpell, isClassic, type SpellRules } from './premium';
 import Stepper from '../../components/Stepper';
 import { Locked } from '../../premium/PremiumLock';
-import { LooksButton, OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
+import { LooksButton, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
-import { addGame, cleanTour, newTour, TOUR_GAMES, tourOver, type Tour } from '../../premium/tournament';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 
 const CAP = ROOM_CAPS.spellbound;
 interface SpellSetup {
   rules: SpellRules;
-  tour: number;
 }
 const cleanSetup = (raw: unknown): SpellSetup => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SpellSetup>;
   // Kept for up to 6 players: checked again for the table at the start.
-  return { rules: { ...cleanSpell(r.rules, 3), teams: (r.rules as SpellRules | undefined)?.teams === true, rounds: typeof r.rules?.rounds === 'number' && Number.isInteger(r.rules.rounds) ? Math.min(20, Math.max(0, r.rules.rounds)) : 0 }, tour: TOUR_GAMES.includes(r.tour as number) ? (r.tour as number) : 0 };
+  return { rules: { ...cleanSpell(r.rules, 3), teams: (r.rules as SpellRules | undefined)?.teams === true, rounds: typeof r.rules?.rounds === 'number' && Number.isInteger(r.rules.rounds) ? Math.min(20, Math.max(0, r.rules.rounds)) : 0 } };
 };
 /** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
 const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanSpell(g.rules, g.players) } : g);
-/** Tournament: a match won (the best score; a tie, every one of them). */
-const matchWins = (g: Game) => {
-  const top = Math.max(...g.scores);
-  return g.scores.map((x) => (x === top ? 1 : 0));
-};
 
 /** A new match: Premium and the room checked now (without it, or with an older app, the classic match). */
 function matchWith(players: number, quick: boolean, rules: SpellRules, members: { caps?: string[]; name: string }[]) {
@@ -58,8 +51,6 @@ interface Seat {
 }
 
 interface Shared {
-  /** Premium: a tournament over several matches (the wins before the match in play). */
-  tour?: Tour;
   g: Game | null;
   seats: Seat[];
 }
@@ -189,8 +180,7 @@ export default function Fantasy() {
             size="xl"
             disabled={seats.length < MIN_PLAYERS}
             onClick={() => {
-              const games = may('spellbound.tournament') ? setup.tour : 0;
-              set({ g: matchWith(seats.length, quick && !may('spellbound.match'), setup.rules, room.members), seats, ...(games ? { tour: newTour(games, seats.length) } : {}) });
+              set({ g: matchWith(seats.length, quick && !may('spellbound.match'), setup.rules, room.members), seats });
             }}
           >
             {seats.length < MIN_PLAYERS ? t('At least 3 players') : t('Deal the cards')}
@@ -210,18 +200,7 @@ export default function Fantasy() {
       photoOf={photoOf}
       isHost={isHost}
       act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
-      onNewGame={() => set((s) => ({ ...s, g: null, tour: undefined }))}
-      tour={state.tour ? (cleanTour(state.tour, state.seats.length) ?? undefined) : undefined}
-      // A tournament goes on with the next match: Premium, the rules and the room checked again.
-      onNextMatch={() =>
-        set((s) => {
-          const before = s.g && s.tour ? cleanTour(s.tour, s.seats.length) : null;
-          if (!s.g || !before || !unlocked('spellbound.tournament', getEntitlements())) return { ...s, g: null, tour: undefined };
-          const next = addGame(before, matchWins(s.g));
-          if (tourOver(next)) return { ...s, g: null, tour: undefined };
-          return { ...s, g: matchWith(s.seats.length, !s.g.rules && s.g.rounds < maxRounds(s.seats.length), s.g.rules ?? CLASSIC_SPELL, room.members), tour: next };
-        })
-      }
+      onNewGame={() => set((s) => ({ ...s, g: null }))}
     />
   );
 }
@@ -234,8 +213,6 @@ function Table({
   isHost,
   act,
   onNewGame,
-  tour: before,
-  onNextMatch,
 }: {
   g: Game;
   seats: Seat[];
@@ -244,8 +221,6 @@ function Table({
   isHost: boolean;
   act: (next: (g: Game) => Game) => void;
   onNewGame: () => void;
-  tour?: Tour;
-  onNextMatch: () => void;
 }) {
   // Team mode: partners every second seat.
   const teamOf = (i: number) => (g.rules?.teams ? (i % 2 === 0 ? t('Team A') : t('Team B')) : null);
@@ -376,8 +351,6 @@ function Table({
     t('No trump')
   );
 
-  // The tournament with this match counted (stored once the next match is dealt).
-  const after = before && g.phase === 'over' ? addGame(before, matchWins(g)) : null;
   if (g.phase === 'summary' || g.phase === 'over') {
     const order = seats.map((s, i) => ({ s, i })).sort((a, b) => (g.phase === 'over' ? g.scores[b.i] - g.scores[a.i] : 0));
     return (
@@ -403,11 +376,10 @@ function Table({
             </div>
           ))}
         </div>
-        {after && <Standings names={seats.map((x) => x.name)} score={after.score} best="high" played={after.played} games={after.games} unit={(n) => (n === 1 ? t('1 win') : t('{n} wins', { n }))} />}
         {isHost && (
           <div className="sticky-action">
-            <BigButton size="xl" onClick={g.phase === 'over' ? (after && !tourOver(after) ? onNextMatch : onNewGame) : () => act((x) => nextRound(x))}>
-              {g.phase === 'over' ? (after && !tourOver(after) ? t('Next match') : t('New game')) : t('Next round: {n} cards', { n: g.rules ? sizeFor(g.rules, g.round + 1, g.rounds) : g.round + 1 })}
+            <BigButton size="xl" onClick={g.phase === 'over' ? onNewGame : () => act((x) => nextRound(x))}>
+              {g.phase === 'over' ? t('New game') : t('Next round: {n} cards', { n: g.rules ? sizeFor(g.rules, g.round + 1, g.rounds) : g.round + 1 })}
             </BigButton>
           </div>
         )}

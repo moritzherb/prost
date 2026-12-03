@@ -10,7 +10,7 @@ export type ClashSetup = Setup<ClashRules>;
 export const cleanSetup = setupCleaner(cleanClash);
 const SPEC = { game: 'color-clash', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanClash(raw) : null) };
 
-/** Color Clash's rules before a game: mode, Dazwischen werfen, a deck of your own, presets, tournament, looks. */
+/** Color Clash's rules before a game: mode, Dazwischen werfen, a deck of your own, presets, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: ClashSetup; onChange: (s: ClashSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
@@ -63,7 +63,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ClashSetup; onC
         )}
       </section>
 
-      <RulesBlock title={t('Deck')} feature="color-clash.deck" locked={t('Colours and how many of each card')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules, id, tour: tour ?? setup.tour })}>
+      <RulesBlock title={t('Deck')} feature="color-clash.deck" locked={t('Colours and how many of each card')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
         <div className="panel nf-opts">
           <div className="nf-opt wrap" role="group" aria-label={t('Colours')}>
             <span className="nf-opt-label">{t('Colours')}</span>

@@ -96,7 +96,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
     return pos ? fromPosition(pos.cells, pos.turn, r) : { ...newGame(), ...(r ? { rules: r } : {}) };
   };
   const [g, setG] = useState<Game>(() => fresh());
-  // Best of / tournament: wins by player id (fixed with the match's first game).
+  // Best of: wins by player id (fixed with the match's first game).
   const [score, setScore] = useState<{ wins: Record<string, number>; played: number; match: TttRules['match'] }>(() => ({ wins: {}, played: 0, match: g.rules?.match ?? 'single' }));
   const counted = useRef<Game | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -115,8 +115,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
   }, [g.winner]);
   const games = matchGames(score.match);
   const need = Math.ceil(games / 2);
-  const best = score.match.startsWith('best');
-  const matchOver = score.match === 'single' || score.played >= games || (best && Object.values(score.wins).some((n) => n >= need));
+  const matchOver = score.match === 'single' || score.played >= games || Object.values(score.wins).some((n) => n >= need);
   // Blitz: seconds left for this move; time up, a legal move is made for the player.
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
@@ -166,7 +165,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
   };
   const scoreText =
     score.match !== 'single'
-      ? `${best ? t('Best of {n}', { n: games }) : t('Tournament: {n} of {of}', { n: score.played, of: games })} · ${pair.map((p) => `${p.name} ${score.wins[p.id] ?? 0}`).join(' – ')}`
+      ? `${t('Best of {n}', { n: games })} · ${pair.map((p) => `${p.name} ${score.wins[p.id] ?? 0}`).join(' – ')}`
       : null;
 
   const info = g.winner
