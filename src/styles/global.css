@@ -20506,3 +20506,21 @@ html.kb-open .screen {
   color: #111;
   box-shadow: none;
 }
+
+/* What is picked in a closed group, beside its title. */
+.fold-sum {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-body, inherit);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+.section.fold:not(.folded) > .section-title > .fold-sum {
+  display: none;
+}

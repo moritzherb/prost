@@ -12,14 +12,39 @@ function enhance() {
     // A group with nothing to choose (empty, or only locked Premium previews) is not shown at all.
     const rest = Array.from(section.children).filter((c) => c !== title);
     section.hidden = rest.every((c) => c.classList.contains('preset-locked') || (!c.textContent?.trim() && !c.querySelector('svg,img,button,input')));
-    if (section.dataset.fold) return;
+    if (section.dataset.fold) {
+      const sum = title.querySelector<HTMLElement>('.fold-sum');
+      const text = summary(section);
+      if (sum && sum.textContent !== text) sum.textContent = text;
+      return;
+    }
     section.dataset.fold = '1';
+    const sum = document.createElement('span');
+    sum.className = 'fold-sum';
+    sum.textContent = summary(section);
+    title.append(sum);
     section.classList.add('fold');
     section.classList.add('folded');
     title.setAttribute('role', 'button');
     title.setAttribute('tabindex', '0');
     title.setAttribute('aria-expanded', 'false');
   });
+}
+
+/** What is picked in a group, in a few words (shown beside its title while it is closed). */
+function summary(section: HTMLElement): string {
+  const out: string[] = [];
+  section.querySelectorAll<HTMLElement>('[role=radio][aria-checked=true], [role=switch][aria-checked=true]').forEach((el) => {
+    if (el.closest('.premium-locked')) return;
+    const text = (el.querySelector('.setting-label')?.textContent ?? el.textContent ?? '').trim();
+    if (text) out.push(text);
+  });
+  section.querySelectorAll<HTMLElement>('.nf-stepper').forEach((el) => {
+    const v = el.querySelector('output')?.textContent?.trim();
+    const l = el.querySelector('.nf-opt-label')?.textContent?.trim();
+    if (v && l) out.push(`${l} ${v}`);
+  });
+  return out.join(' · ');
 }
 
 function toggle(title: HTMLElement) {
@@ -40,7 +65,7 @@ export function watchFolds() {
       enhance();
     });
   };
-  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked'], characterData: true });
   document.addEventListener('click', (e) => {
     const title = (e.target as Element | null)?.closest<HTMLElement>('.section.fold > .section-title');
     if (title) toggle(title);

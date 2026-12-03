@@ -39,19 +39,21 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
           <div className="nf-opt wrap" role="radiogroup" aria-label={t('Jacks')}>
             <span className="nf-opt-label">{t('Jacks')}</span>
             {(['dead', 'wild'] as const).map((j) => (
-              <button key={j} type="button" role="radio" aria-checked={r.jack === j} className={`nf-pill${r.jack === j ? ' on' : ''}`} onClick={() => set({ jack: j })}>
+              <button key={j} type="button" role="radio" aria-checked={r.jack === j} className={`nf-pill${r.jack === j ? ' on' : ''}`} onClick={() => set({ jack: r.jack === j ? CLASSIC_TRASH.jack : j })}>
                 {t(JACK_NAME[j])}
               </button>
             ))}
           </div>
+          <p className="nf-opt-note on">{r.jack === 'dead' ? t('The Jack is a dead card: it can’t be placed.') : t('The Jack is the joker: it goes into any face-down slot.')}</p>
           <div className="nf-opt wrap" role="radiogroup" aria-label={t('Kings')}>
             <span className="nf-opt-label">{t('Kings')}</span>
             {(['dead', 'wild'] as const).map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={r.kings === k} className={`nf-pill${r.kings === k ? ' on' : ''}`} onClick={() => set({ kings: k })}>
+              <button key={k} type="button" role="radio" aria-checked={r.kings === k} className={`nf-pill${r.kings === k ? ' on' : ''}`} onClick={() => set({ kings: r.kings === k ? CLASSIC_TRASH.kings : k })}>
                 {k === 'wild' ? t('Wild') : t('Dead card')}
               </button>
             ))}
           </div>
+          <p className="nf-opt-note on">{r.kings === 'wild' ? t('Kings are jokers too, like the Jacks.') : t('Kings are dead cards: they can’t be placed.')}</p>
         </div>
         <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: { ...CLASSIC_TRASH, mode: r.mode, start: r.start } })}>
           {t('Back to the classic rules')}
