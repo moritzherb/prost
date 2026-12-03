@@ -118,7 +118,7 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
         )}
       </section>
 
-      <section className="section">
+      <section className="section" data-fold-sum={VALUES.every((v) => (setup.deck[v] ?? 0) === CLASSIC_COUNTS[v]) ? t('Classic') : t('Custom')}>
         <h3 className="section-title">{t('Deck')}</h3>
         {may('kings-cup.deck') ? (
           <>

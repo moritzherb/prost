@@ -33,6 +33,8 @@ function enhance() {
 
 /** What is picked in a group, in a few words (shown beside its title while it is closed). */
 function summary(section: HTMLElement): string {
+  // A section can say its own short summary (data-fold-sum) where its picks are too many to list.
+  if (section.dataset.foldSum != null) return section.dataset.foldSum;
   const out: string[] = [];
   section.querySelectorAll<HTMLElement>('[role=radio][aria-checked=true], [role=switch][aria-checked=true]').forEach((el) => {
     if (el.closest('.premium-locked')) return;
@@ -65,7 +67,7 @@ export function watchFolds() {
       enhance();
     });
   };
-  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked'], characterData: true });
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'data-fold-sum'], characterData: true });
   document.addEventListener('click', (e) => {
     const title = (e.target as Element | null)?.closest<HTMLElement>('.section.fold > .section-title');
     if (title) toggle(title);
