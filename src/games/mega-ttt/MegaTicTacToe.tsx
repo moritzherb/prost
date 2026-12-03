@@ -277,12 +277,12 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
         {!g.winner && (
           <div className={`mt-slot${blitz ? ' blitz' : ''}`}>
             {left != null && g.rules?.blitz ? (
-              <button type="button" className={`mt-clock${left <= 3 ? ' low' : ''}${paused ? ' paused' : ''}`} onClick={() => setPaused((p) => !p)} aria-pressed={paused} role="timer" aria-label={t('{n} s left', { n: Math.max(0, left) })}>
+              <button type="button" className={`mt-clock${left <= 3 ? ' low' : ''}${paused ? ' paused' : ''}${g.moves > first ? '' : ' idle'}`} onClick={() => g.moves > first && setPaused((p) => !p)} aria-pressed={paused} role="timer" aria-label={t('{n} s left', { n: Math.max(0, left) })}>
                 <svg viewBox="0 0 44 44" aria-hidden="true">
                   <circle className="mt-clock-track" cx="22" cy="22" r="19" />
                   <circle key={`${g.moves}-${score.played}`} className="mt-clock-ring" cx="22" cy="22" r="19" pathLength="100" style={{ animationDuration: `${g.rules.blitz}s`, animationPlayState: running ? 'running' : 'paused' }} />
                 </svg>
-                <span className="mt-clock-n">{Math.max(0, left)}</span>
+                <span className="mt-clock-n">{paused ? <span className="mt-pause" aria-hidden="true" /> : Math.max(0, left)}</span>
               </button>
             ) : null}
             {/* Kept (just not seen) once play has begun, so its room stays. */}

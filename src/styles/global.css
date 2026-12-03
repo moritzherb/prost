@@ -20478,8 +20478,11 @@ html.kb-open .screen {
   color: inherit;
   cursor: pointer;
 }
-.mt-clock.paused {
+.mt-clock.paused .mt-clock-ring {
   opacity: 0.55;
+}
+.mt-clock.idle {
+  cursor: default;
 }
 .mt-clock svg {
   width: 100%;
@@ -20501,6 +20504,13 @@ html.kb-open .screen {
 }
 .mt-clock.low .mt-clock-ring {
   stroke: var(--danger, #e5484d);
+}
+.mt-pause {
+  display: block;
+  width: 16px;
+  height: 20px;
+  background: linear-gradient(90deg, currentColor 0 36%, transparent 36% 64%, currentColor 64% 100%);
+  border-radius: 2px;
 }
 .mt-clock-n {
   position: absolute;
