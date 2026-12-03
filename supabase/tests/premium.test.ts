@@ -51,6 +51,7 @@ beforeAll(async () => {
   before = await snapshot();
   await db.exec(sql('20261201000000_premium.sql'));
   await db.exec(sql('20261202000000_party_premium.sql'));
+  await db.exec(sql('20261203000000_sync_rate_limit.sql'));
 }, 60_000);
 
 describe('the migration itself', () => {
@@ -194,6 +195,31 @@ describe('Party boards (Premium on the server)', () => {
   });
 });
 
+describe('sync rate limit (claim_entitlement_sync)', () => {
+  const claim = async (user: string) => (await service<{ ok: boolean }>('select public.claim_entitlement_sync($1) as ok', [user]))[0].ok;
+  it('lets each user through 6 times in a window, then refuses; other users are counted apart', async () => {
+    const CAROL = '33333333-3333-4333-8333-333333333333';
+    const DAVE = '44444444-4444-4444-8444-444444444444';
+    const got: boolean[] = [];
+    for (let i = 0; i < 8; i++) got.push(await claim(CAROL));
+    expect(got).toEqual([true, true, true, true, true, true, false, false]);
+    expect(await claim(DAVE)).toBe(true);
+    // The window ends: allowed again, counting from 1.
+    await db.query(`update private.entitlement_syncs set window_start = now() - interval '11 minutes' where user_id = $1`, [CAROL]);
+    expect(await claim(CAROL)).toBe(true);
+    expect((await db.query<{ calls: number }>('select calls from private.entitlement_syncs where user_id = $1', [CAROL])).rows[0].calls).toBe(1);
+  });
+  it('no user, no call', async () => {
+    expect((await service<{ ok: boolean }>('select public.claim_entitlement_sync(null) as ok'))[0].ok).toBe(false);
+  });
+  it('phones can neither call it nor read or reset the counters', async () => {
+    expect(await fails(as(ALICE, 'select public.claim_entitlement_sync($1)', [ALICE]))).toBe(true);
+    expect(await fails(as(null, 'select public.claim_entitlement_sync($1)', [ALICE]))).toBe(true);
+    expect(await fails(as(ALICE, 'select * from private.entitlement_syncs'))).toBe(true);
+    expect(await fails(as(ALICE, 'delete from private.entitlement_syncs'))).toBe(true);
+  });
+});
+
 describe('rollback', () => {
   it('undoes the migration and leaves the old data and functions as before', async () => {
     const fresh = new PGlite();
@@ -213,6 +239,8 @@ describe('rollback', () => {
     await fresh.query('select public.share_board($1, $2)', ['Kept', JSON.stringify({ id: 'k' })]);
     await fresh.exec(sql('20261201000000_premium.sql'));
     await fresh.exec(sql('20261202000000_party_premium.sql'));
+    await fresh.exec(sql('20261203000000_sync_rate_limit.sql'));
+    await fresh.exec(readFileSync(new URL('../rollbacks/20261203000000_sync_rate_limit_down.sql', import.meta.url), 'utf8'));
     await fresh.exec(readFileSync(new URL('../rollbacks/20261202000000_party_premium_down.sql', import.meta.url), 'utf8'));
     await fresh.exec(readFileSync(new URL('../rollbacks/20261201000000_premium_down.sql', import.meta.url), 'utf8'));
     expect(await def()).toBe(original);

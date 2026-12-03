@@ -55,17 +55,34 @@ export function activeRows(body: unknown, now: Date): { id: string; expires_at: 
 }
 
 /** Minimal shape of the supabase-js client used here (service role). */
-interface Db {
-  rpc(fn: 'set_entitlements', args: { p_user: string; p_rows: { id: string; expires_at: string | null }[] }): PromiseLike<{ error: unknown }>;
+export interface Db {
+  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data?: unknown; error: unknown }>;
 }
 
-/** Read the user's state from RevenueCat and store it; throws on any failure (the caller answers 500). */
-export async function syncUser(db: Db, user: string, revenueCatSecret: string, now = new Date()) {
-  const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(user)}`, {
+/** A REST v1 subscriber answer: anything else (an API change, an error page) is never stored. */
+const isSubscriber = (body: unknown) => {
+  const ents = (body as { subscriber?: { entitlements?: unknown } } | null)?.subscriber?.entitlements;
+  return !!ents && typeof ents === 'object' && !Array.isArray(ents);
+};
+
+/** RevenueCat gets this long to answer; then the sync fails (and is retried by its caller). */
+export const REVENUECAT_TIMEOUT_MS = 10_000;
+
+/**
+ * Read the user's state from RevenueCat and store it; throws on any failure (the caller answers
+ * 500). A malformed answer throws too: storing it would wipe what the user owns.
+ */
+export async function syncUser(db: Db, user: string, revenueCatSecret: string, now = new Date(), fetcher: typeof fetch = fetch) {
+  if (!UUID.test(user)) throw new Error('bad user');
+  if (!revenueCatSecret) throw new Error('not configured');
+  const res = await fetcher(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(user)}`, {
     headers: { Authorization: `Bearer ${revenueCatSecret}` },
+    signal: AbortSignal.timeout(REVENUECAT_TIMEOUT_MS),
   });
   // No details anywhere: they may hold purchase data.
   if (!res.ok) throw new Error('revenuecat unavailable');
-  const { error } = await db.rpc('set_entitlements', { p_user: user, p_rows: activeRows(await res.json(), now) });
+  const body: unknown = await res.json();
+  if (!isSubscriber(body)) throw new Error('revenuecat answer malformed');
+  const { error } = await db.rpc('set_entitlements', { p_user: user, p_rows: activeRows(body, now) });
   if (error) throw new Error('sync failed');
 }
