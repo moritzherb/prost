@@ -122,7 +122,7 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
         <h3 className="section-title">{t('Deck')}</h3>
         {may('kings-cup.deck') ? (
           <>
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               {VALUES.map((v) => (
                 <Stepper
                   key={v}

@@ -5,7 +5,7 @@ import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
 import { joinTour, splitTour, withTour } from '../../premium/tournament';
-import { ModeSeg, TourSeg, useMay } from '../../premium/RulesBits';
+import { ModeSeg, useMay } from '../../premium/RulesBits';
 import { SPECIALS, type Effect } from './logic';
 import { CLASSIC_PALACE, cleanPalace, EFFECTS, type PalaceRules } from './premium';
 
@@ -68,7 +68,7 @@ export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; on
         <h3 className="section-title">{t('Special cards')}</h3>
         {may('palace.rules') ? (
           <>
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               {SPECIALS.map((v) => (
                 <div key={v} className="nf-opt wrap" role="radiogroup" aria-label={t('What the {rank} does', { rank: String(v) })}>
                   <span className="nf-opt-label">{v}</span>
@@ -105,7 +105,6 @@ export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; on
       </section>
 
       <section className="section">
-        <TourSeg value={may('palace.tournament') ? setup.tour : 0} feature="palace.tournament" unit="games" onPick={(tour) => onChange({ ...setup, tour })} />
         <LooksRow categories={['card-back', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'table']} title={t('Cards & table')} />
       </section>

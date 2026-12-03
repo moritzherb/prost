@@ -1,6 +1,6 @@
 import { t, tx } from '../../i18n';
 import { rankLabel } from '../../lib/cards';
-import { LooksButton, ModeSeg, RulesBlock, setupCleaner, TourSeg, useMay, type Setup } from '../../premium/RulesBits';
+import { LooksButton, ModeSeg, RulesBlock, setupCleaner, useMay, type Setup } from '../../premium/RulesBits';
 import { SLAPS, type Combo } from './logic';
 import { CLASSIC_ERS, cleanErs, MAX_COMBOS, type ErsRules } from './premium';
 
@@ -68,7 +68,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ErsSetup; onCha
         </div>
         <h3 className="section-title">{t('Your own combinations ({n} of {max})', { n: r.custom.length, max: MAX_COMBOS })}</h3>
         {r.custom.map((c, i) => (
-          <div key={i} className="panel nf-opts no-rounds kl-own">
+          <div key={i} className="panel nf-opts kl-own">
             <div className="nf-opt" role="radiogroup" aria-label={t('Kind')}>
               <span className="nf-opt-label">{comboText(c)}</span>
               <button type="button" role="radio" aria-checked={c.kind === 'value'} className={`nf-pill sm${c.kind === 'value' ? ' on' : ''}`} onClick={() => setCombo(i, { kind: 'value', v: c.kind === 'value' ? c.v : c.a })}>
@@ -100,7 +100,6 @@ export default function RulesPanel({ setup, onChange }: { setup: ErsSetup; onCha
       </RulesBlock>
 
       <section className="section">
-        <TourSeg value={may('rat-screw.tournament') ? setup.tour : 0} feature="rat-screw.tournament" unit="games" onPick={(tour) => onChange({ ...setup, tour })} />
         <LooksButton />
       </section>
     </>

@@ -1,7 +1,7 @@
 import Stepper from '../../components/Stepper';
 import { Locked } from '../../premium/PremiumLock';
 import { t, tx } from '../../i18n';
-import { LooksButton, ModeSeg, RulesBlock, setupCleaner, TourSeg, useMay, type Setup } from '../../premium/RulesBits';
+import { LooksButton, ModeSeg, RulesBlock, setupCleaner, useMay, type Setup } from '../../premium/RulesBits';
 import { CLASSIC_TRASH, cleanTrash, START, type TrashRules } from './premium';
 
 export type TrashSetup = Setup<TrashRules>;
@@ -35,7 +35,7 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
       </section>
 
       <RulesBlock title={t('Rules')} feature="trash.rules" locked={t('Jacks and Kings your way')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules: tour === undefined ? { ...rules, start: r.start } : rules, id, tour: tour ?? setup.tour })}>
-        <div className="panel nf-opts no-rounds">
+        <div className="panel nf-opts">
           <div className="nf-opt wrap" role="radiogroup" aria-label={t('Jacks')}>
             <span className="nf-opt-label">{t('Jacks')}</span>
             {(['dead', 'wild'] as const).map((j) => (
@@ -63,7 +63,7 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
       <section className="section">
         <h3 className="section-title">{t('Starting setup')}</h3>
         {may('trash.setup') ? (
-          <div className="panel nf-opts no-rounds">
+          <div className="panel nf-opts">
             <Stepper label={t('Slots each')} value={r.start} min={START.min} max={START.max} name={String} onChange={(start) => set({ start })} />
           </div>
         ) : (
@@ -74,7 +74,6 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
       </section>
 
       <section className="section">
-        <TourSeg value={may('trash.tournament') ? setup.tour : 0} feature="trash.tournament" unit="games" onPick={(tour) => onChange({ ...setup, tour })} />
         <LooksButton />
       </section>
     </>

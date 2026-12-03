@@ -6,7 +6,7 @@ import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
 import { joinTour, splitTour, withTour } from '../../premium/tournament';
-import { ModeSeg, TourSeg, useMay } from '../../premium/RulesBits';
+import { ModeSeg, useMay } from '../../premium/RulesBits';
 import { cleanPresident, EXCHANGE, type PresidentRules } from './premium';
 
 export interface PresidentSetup {
@@ -61,7 +61,7 @@ export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup;
         <h3 className="section-title">{t('Card exchange')}</h3>
         {may('president.rules') ? (
           <>
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <Stepper label={t('Cards handed over')} value={rules.exchange} min={EXCHANGE.min} max={EXCHANGE.max} name={(n) => (n ? String(n) : t('No exchange'))} onChange={(exchange) => set({ exchange })} />
             </div>
             <p className="nf-opt-note on">{t('The worst-placed player hands over this many best cards, the second-worst one fewer; the best-placed give the same number back.')}</p>
@@ -86,7 +86,6 @@ export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup;
       </section>
 
       <section className="section">
-        <TourSeg value={may('president.tournament') ? rules.rounds : 0} feature="president.tournament" unit="rounds" onPick={(rounds) => set({ rounds })} />
         <LooksRow categories={['card-back', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'table']} title={t('Cards & table')} />
       </section>

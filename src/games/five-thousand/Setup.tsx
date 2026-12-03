@@ -52,7 +52,7 @@ export function useFkSetup(players: { name: string }[]) {
           <h3 className="section-title">{t('Teams')}</h3>
           {may('five-thousand.teams') ? (
             counts.length ? (
-              <div className="panel nf-opts no-rounds">
+              <div className="panel nf-opts">
                 <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Teams')}>
                   {[0, ...counts].map((n) => (
                     <button key={n} type="button" role="radio" aria-checked={teamCount === n} className={`nf-pill${teamCount === n ? ' on' : ''}`} onClick={() => (setTeams(n), setChosen(null), save('five-thousand-teams', n))}>
@@ -80,7 +80,7 @@ export function useFkSetup(players: { name: string }[]) {
           <h3 className="section-title">{t('Rules')}</h3>
           {may('five-thousand.rules') ? (
             <>
-              <div className="panel nf-opts no-rounds">
+              <div className="panel nf-opts">
                 <Stepper label={t('Target')} value={rules.target} min={LIMITS.target.min} max={LIMITS.target.max} step={LIMITS.target.step} name={fmt} onChange={(target) => changeRules({ ...rules, target })} />
                 <Stepper label={t('To get in')} value={rules.entry} min={LIMITS.entry.min} max={LIMITS.entry.max} step={LIMITS.entry.step} name={fmt} onChange={(entry) => changeRules({ ...rules, entry })} />
                 <Stepper label={t('Penalty')} value={rules.penalty} min={LIMITS.penalty.min} max={LIMITS.penalty.max} step={LIMITS.penalty.step} name={fmt} onChange={(penalty) => changeRules({ ...rules, penalty })} />

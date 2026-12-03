@@ -16,7 +16,7 @@ import { bid, chooseTrump, FACTIONS, forbiddenBid, handSize, legal, MAX_PLAYERS,
 import { allowedSpell, CLASSIC_SPELL, cleanSpell, isClassic, type SpellRules } from './premium';
 import Stepper from '../../components/Stepper';
 import { Locked } from '../../premium/PremiumLock';
-import { LooksButton, OldPhones, Standings, TourSeg, useMay, useStored } from '../../premium/RulesBits';
+import { LooksButton, OldPhones, Standings, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { addGame, cleanTour, newTour, TOUR_GAMES, tourOver, type Tour } from '../../premium/tournament';
@@ -135,7 +135,7 @@ export default function Fantasy() {
         <section className="section">
           <h3 className="section-title">{t('Match settings')}</h3>
           {may('spellbound.match') ? (
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <Stepper
                 label={t('Rounds')}
                 value={Math.min(setup.rules.rounds || full || 10, full || 20)}
@@ -181,7 +181,6 @@ export default function Fantasy() {
           )}
         </section>
         <section className="section">
-          <TourSeg value={may('spellbound.tournament') ? setup.tour : 0} feature="spellbound.tournament" unit="games" onPick={(tour) => setSetup({ ...setup, tour })} />
           <LooksButton categories={['fantasy', 'table']} />
         </section>
         <OldPhones members={room.members} cap={CAP} custom={may('spellbound.match') || (may('spellbound.teams') && setup.rules.teams)} />

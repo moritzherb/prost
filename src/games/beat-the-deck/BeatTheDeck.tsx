@@ -203,7 +203,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
         <section className="section">
           <h3 className="section-title">{t('Difficulty')}</h3>
           {mayNow('beat-the-deck.difficulty') ? (
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <div className="nf-opt" role="radiogroup" aria-label={t('Places')}>
                 <span className="nf-opt-label">{t('Places')}</span>
                 {PLACE_COUNTS.map((n) => (

@@ -7,7 +7,7 @@ import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
 import { joinTour, splitTour, withTour } from '../../premium/tournament';
-import { ModeSeg, TourSeg, useMay } from '../../premium/RulesBits';
+import { ModeSeg, useMay } from '../../premium/RulesBits';
 import { loserValues } from './logic';
 import { CLASSIC_ARSCH, cleanArsch, LIMITS, type ArschRules } from './premium';
 
@@ -66,7 +66,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
         <h3 className="section-title">{t('Rules')}</h3>
         {may('arschloch.rules') ? (
           <>
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <div className="nf-opt wrap" role="radiogroup" aria-label={t('Makes the Asshole')}>
                 <span className="nf-opt-label">{t('Makes the Asshole')}</span>
                 {VALUES.map((v) => (
@@ -110,7 +110,6 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
       </section>
 
       <section className="section">
-        <TourSeg value={may('arschloch.tournament') ? setup.tour : 0} feature="arschloch.tournament" unit="games" onPick={(tour) => onChange({ ...setup, tour })} />
         <LooksRow categories={['card-back', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'table']} title={t('Cards & table')} />
       </section>

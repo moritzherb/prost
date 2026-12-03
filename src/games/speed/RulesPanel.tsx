@@ -64,7 +64,7 @@ export default function RulesPanel({ setup, onChange }: { setup: SpeedSetup; onC
       </section>
 
       <RulesBlock title={t('Rules')} feature="speed.rules" locked={t('Hand limit and starting cards, saved as matches')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ rules, id })}>
-        <div className="panel nf-opts no-rounds">
+        <div className="panel nf-opts">
           <Stepper label={t('Hand limit')} value={r.hand} min={HAND.min} max={HAND.max} name={String} onChange={(hand) => set({ hand })} />
           {shown.mode !== 'sudden' && <Stepper label={t('Cards each')} value={r.pile} min={PILE.min} max={PILE.max} name={String} onChange={(pile) => set({ pile })} />}
         </div>

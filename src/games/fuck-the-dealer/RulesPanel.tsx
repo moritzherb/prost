@@ -77,7 +77,7 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
         <h3 className="section-title">{t('Rules')}</h3>
         {may('fuck-the-dealer.rules') ? (
           <>
-            <div className="panel nf-opts no-rounds">
+            <div className="panel nf-opts">
               <Stepper
                 label={t('Deck moves on after')}
                 value={rules.misses}

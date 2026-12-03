@@ -273,7 +273,7 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
 
       {/* The box and the level (a challenge brings its own). Rounds only for a tournament. */}
       {mode !== 'challenge' && (
-        <section className={`panel nf-opts${mode === 'tournament' ? '' : ' no-rounds'}`}>
+        <section className="panel nf-opts">
           <div className="nf-opt" role="radiogroup" aria-label={t('Box')}>
             <span className="nf-opt-label">{t('Box')}</span>
             {[9, 12].map((n) => (

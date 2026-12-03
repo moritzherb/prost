@@ -5,7 +5,7 @@ import Sheet from '../../components/Sheet';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { shuffle } from '../../lib/random';
-import { useCrewButton, usePlaying, useTurnBubble } from '../../lib/turn';
+import { useCrewButton, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import { GLASS_ID, STANDING_RULES, type TaskCard } from './cards';
@@ -81,7 +81,6 @@ export default function Klatschen({ players, exit }: GameProps) {
   const live = pick && may('klatschen.deck') && listPresets('klatschen', 'deck').some((p) => p.id === pick.id) ? pick : null;
   // Checked against Premium each time a game starts (Let's go and Play again).
   const start = () => setS(fresh(live ? allowedDeck(live.deck, may) : null));
-  usePlaying(!!s);
   useCrewButton(s ? null : 'crew');
 
   /* ---------- Before the game: the three standing rules ---------- */

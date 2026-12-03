@@ -6,7 +6,7 @@ import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
-import { useCrewButton, usePlaying, useYourTurn } from '../../lib/turn';
+import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Finished from '../../components/Finished';
@@ -51,7 +51,6 @@ export default function FiveThousand({ players, exit }: GameProps) {
   const [picked, setPicked] = useState<number[]>([]);
   // Premium: the rules played to, and team mode (kept for next time; checked again at the start).
   const setup = useFkSetup(players);
-  usePlaying(!!g);
   useCrewButton(g ? null : 'crew');
 
   /* ---------- Setup: who starts ---------- */

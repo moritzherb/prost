@@ -10,18 +10,6 @@ export interface TurnPlayer {
 }
 
 /**
- * Whether the game is being played (not its setup screen, where a clean table changes nothing, so
- * the bar has no switch for it). Set by the game; one that never says is always being played.
- */
-export const PlayingContext = createContext<(on: boolean | null) => void>(() => {});
-
-export function usePlaying(on: boolean) {
-  const set = useContext(PlayingContext);
-  useEffect(() => set(on), [set, on]);
-  useEffect(() => () => set(null), [set]);
-}
-
-/**
  * Whether the game shows its end screen: the bar then has neither the clean-table switch nor the
  * rules (nothing left to look up or clear away). Set by Finished (`end`) or a game's end screen.
  */

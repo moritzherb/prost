@@ -1,7 +1,7 @@
 import Stepper from '../../components/Stepper';
 import { t, tx } from '../../i18n';
 import { Locked } from '../../premium/PremiumLock';
-import { LooksButton, ModeSeg, RulesBlock, setupCleaner, TourSeg, useMay, type Setup } from '../../premium/RulesBits';
+import { LooksButton, ModeSeg, RulesBlock, setupCleaner, useMay, type Setup } from '../../premium/RulesBits';
 import { POINTS, type FlowKind } from './logic';
 import { CLASSIC_VIERER, cleanVierer, FLOW_MAX, type ViererRules } from './premium';
 
@@ -42,7 +42,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
       </section>
 
       <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')} spec={SPEC} picked={setup.id} current={r} tour={setup.tour} onPick={(rules, id, tour) => onChange({ ...setup, rules, id, tour: tour ?? setup.tour })}>
-        <div className="panel nf-opts no-rounds">
+        <div className="panel nf-opts">
           <Stepper label={t('Each Queen')} value={p.queen} min={0} max={50} step={5} name={String} onChange={(queen) => set({ points: { ...p, queen } })} />
           <Stepper label={t('King of clubs')} value={p.king} min={0} max={100} step={10} name={String} onChange={(king) => set({ points: { ...p, king } })} />
           <Stepper label={t('Each trick')} value={p.trick} min={0} max={20} name={String} onChange={(trick) => set({ points: { ...p, trick } })} />
@@ -118,7 +118,6 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
       </section>
 
       <section className="section">
-        <TourSeg value={may('vierer.tournament') ? setup.tour : 0} feature="vierer.tournament" unit="games" onPick={(tour) => onChange({ ...setup, tour })} />
         {JSON.stringify(r) !== JSON.stringify(CLASSIC_VIERER) && (
           <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: CLASSIC_VIERER })}>
             {t('Back to the classic rules')}

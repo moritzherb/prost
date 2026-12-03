@@ -44,7 +44,7 @@ export default function RulesSheet({
       <section className="section">
         <h3 className="section-title">{t('Modes')}</h3>
         {may('mega-ttt.modes') ? (
-          <div className="panel nf-opts no-rounds">
+          <div className="panel nf-opts">
             <div className="nf-opt wrap" role="radiogroup" aria-label={t('Blitz')}>
               <span className="nf-opt-label">{t('Blitz')}</span>
               {pill('blitz', 0, t('Off'))}

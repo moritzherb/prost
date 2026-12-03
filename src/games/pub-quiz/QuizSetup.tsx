@@ -194,7 +194,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
       <section className="section">
         <h3 className="section-title">{t('Advanced settings')}</h3>
         {may('pub-quiz.settings') ? (
-          <div className="panel nf-opts no-rounds">
+          <div className="panel nf-opts">
             <Stepper label={t('Questions')} value={setup.count} min={5} max={50} step={5} name={String} onChange={(n) => set({ count: n })} />
             <Stepper label={t('Points for a right answer')} value={r.points} min={1} max={3} name={String} onChange={(points) => setRules({ points })} />
             <Stepper label={t('Taken off for a wrong one')} value={r.penalty} min={0} max={2} name={String} onChange={(penalty) => setRules({ penalty })} />

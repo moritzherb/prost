@@ -153,13 +153,7 @@ html[data-look='pop'][data-os='android'] .big-btn {
    top corners (28dp), a 32 x 4dp drag handle, and comes up on the emphasized decelerate curve (400 ms)
    and goes down on the emphasized accelerate curve (200 ms). */
 html[data-os='android'] .sheet {
-  border-radius: 28px 28px 0 0;
-}
-
-html[data-os='android'] .sheet-grabber {
-  width: 32px;
-  height: 4px;
-  border-radius: 2px;
+  border-radius: 26px;
 }
 
 html[data-os='android'] .sheet.slide-up {
@@ -249,7 +243,7 @@ html[data-look='pop'] .setting-emoji {
 
 html[data-look='pop'] .sheet {
   background: var(--pop-tile);
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 -18px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
 html[data-look='pop'] .sheet-backdrop {
