@@ -309,11 +309,12 @@ export function TrashTable({
                 key={`${g.discard.length}${g.turn}`}
                 className="tr-discard-card"
                 card={g.discard[g.discard.length - 1]}
+                rotated={rotated}
                 onTap={(el) => tapDiscard(el)}
                 onDrop={dragDiscard}
               />
             ) : (
-              <CardFace card={g.discard[g.discard.length - 1]} />
+              <CardFace card={g.discard[g.discard.length - 1]} turned={rotated} />
             )
           ) : (
             <span className="tr-empty" />
@@ -566,7 +567,7 @@ function HeldCard({
       style={placed ? { visibility: 'hidden' } : dragStyle(drag)}
       {...(locked ? {} : handlers)}
     >
-      <CardFace card={card} />
+      <CardFace card={card} turned={rotated} />
     </span>
   );
 }
@@ -584,9 +585,8 @@ function ghostFly(el: HTMLElement, [from, to]: [string, string], timing: Keyfram
   ghost.style.setProperty('--cw', getComputedStyle(el).getPropertyValue('--cw'));
   (el.closest('.tr') ?? document.body).appendChild(ghost);
   el.style.visibility = 'hidden';
-  // Turned like the middle it stands for ('none' can't be combined with a turn: just the turn then).
-  const turned = (tf: string) => (tf === 'none' ? 'rotate(180deg)' : `${tf} rotate(180deg)`);
-  const a = ghost.animate([{ transform: turned(from) }, { transform: turned(to) }], timing);
+  // The card is turned inside (its face, see .pcard-front.turned), so the copy only moves.
+  const a = ghost.animate([{ transform: from }, { transform: to }], timing);
   // The card's own place can still shift by a pixel or two while the copy is on its way (the line of
   // text beside it settling): the copy follows it, so it lands exactly where the card is and the card
   // taking over never jumps.
@@ -619,18 +619,20 @@ const dragStyle = (drag: { dx: number; dy: number } | null) =>
 function DragCard({
   card,
   className,
+  rotated,
   onDrop,
   onTap,
 }: {
   card: Card;
   className: string;
+  rotated: boolean;
   onDrop: (target: Element | null) => boolean;
   onTap: (el: HTMLElement) => void;
 }) {
   const { ref, drag, placed, handlers } = useCardDrag({ rotated: false, onDrop, onTap });
   return (
     <span ref={ref} className={`${className}${drag ? ' dragging' : ''}`} style={placed ? { visibility: 'hidden' } : dragStyle(drag)} {...handlers}>
-      <CardFace card={card} />
+      <CardFace card={card} turned={rotated} />
     </span>
   );
 }

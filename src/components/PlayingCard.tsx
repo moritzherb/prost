@@ -85,9 +85,9 @@ function cardLabel(card: Card) {
 }
 
 /** The printed side of a card. Sized by the --cw of whatever it sits in. */
-export const CardFace = memo(function CardFace({ card }: { card?: Card | null }) {
+export const CardFace = memo(function CardFace({ card, turned }: { card?: Card | null; turned?: boolean }) {
   return (
-    <div className={`pcard-face pcard-front ${card ? cardColor(card) : ''}`}>
+    <div className={`pcard-face pcard-front ${card ? cardColor(card) : ''}${turned ? ' turned' : ''}`}>
       {card && (
         <>
           <span className="pcard-corner">
