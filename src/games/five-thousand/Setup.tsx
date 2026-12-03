@@ -3,13 +3,13 @@ import Stepper from '../../components/Stepper';
 import { getLang, t } from '../../i18n';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { Locked } from '../../premium/PremiumLock';
 import { listPresets, savePreset } from '../../premium/presets';
 import { useEntitlements } from '../../premium/store';
 import type { Rules } from './logic';
-import { allowedRules, cleanRules, DEFAULT_RULES, LIMITS, TEAM_TARGET, teamCounts } from './premium';
+import { allowedRules, cleanRules, DEFAULT_RULES, LIMITS, teamCounts } from './premium';
 
 const RULES_SPEC = { game: 'five-thousand', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanRules(raw) : null) };
 export const fmt = (n: number) => n.toLocaleString(getLang() === 'de' ? 'de-DE' : 'en-US');
@@ -37,69 +37,12 @@ export function useFkSetup(players: { name: string }[]) {
   const pickedSet = ruleSet ? listPresets('five-thousand', 'rules').find((p) => p.id === ruleSet) : undefined;
   const changed = !!pickedSet && JSON.stringify(cleanRules(pickedSet.data)) !== JSON.stringify(rules);
   /** What the game will be played to, Premium checked. */
-  const target = teamCount ? TEAM_TARGET : allowedRules(rules, may).target;
+  const target = allowedRules(rules, may).target;
   /** Anything but the classic game picked (and allowed). */
   const custom = teamCount > 0 || JSON.stringify(allowedRules(rules, may)) !== JSON.stringify(DEFAULT_RULES);
 
   const view = (
     <>
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Dice & table')}
-        </button>
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
-
-        <section className="section">
-          <h3 className="section-title">{t('Rules')}</h3>
-          {may('five-thousand.rules') ? (
-            <>
-              <div className="panel nf-opts no-rounds">
-                <Stepper label={t('Target')} value={teamCount ? TEAM_TARGET : rules.target} min={LIMITS.target.min} max={teamCount ? TEAM_TARGET : LIMITS.target.max} step={LIMITS.target.step} name={fmt} onChange={(target) => !teamCount && changeRules({ ...rules, target })} />
-                <Stepper label={t('To get in')} value={rules.entry} min={LIMITS.entry.min} max={LIMITS.entry.max} step={LIMITS.entry.step} name={fmt} onChange={(entry) => changeRules({ ...rules, entry })} />
-                <Stepper label={t('Penalty')} value={rules.penalty} min={LIMITS.penalty.min} max={LIMITS.penalty.max} step={LIMITS.penalty.step} name={fmt} onChange={(penalty) => changeRules({ ...rules, penalty })} />
-                {teamCount > 0 && <p className="nf-opt-note on">{t('Teams always play to 5,000.')}</p>}
-              </div>
-              {changed && pickedSet && (
-                <button
-                  type="button"
-                  className="text-btn"
-                  onClick={() => {
-                    savePreset({ ...pickedSet, data: rules });
-                    bump((n) => n + 1);
-                  }}
-                >
-                  {t('Save changes to “{name}”', { name: pickedSet.name })}
-                </button>
-              )}
-              <h3 className="section-title">{t('Your rule sets')}</h3>
-              <PresetShelf
-                feature="five-thousand.rules"
-                spec={RULES_SPEC}
-                picked={ruleSet}
-                title={t('Rule sets')}
-                onPick={(p) => {
-                  changeRules(p.data);
-                  setRuleSet(p.id);
-                }}
-                onEdit={(p) => {
-                  // A rule set is edited right here: pick it, change the numbers, save it again.
-                  if (p) {
-                    changeRules(p.data);
-                    setRuleSet(p.id);
-                  } else {
-                    const id = `rules-${Date.now().toString(36)}`;
-                    if (savePreset({ v: 1, id, game: 'five-thousand', kind: 'rules', name: t('{target} · in at {entry}', { target: fmt(rules.target), entry: fmt(rules.entry) }), data: rules, updatedAt: Date.now() })) setRuleSet(id);
-                  }
-                  bump((n) => n + 1);
-                }}
-              />
-            </>
-          ) : (
-            <Locked feature="five-thousand.rules" locked className="preset-locked">
-              <span className="preset-locked-title">{t('Target, entry and penalty')}</span>
-            </Locked>
-          )}
-        </section>
-
         <section className="section">
           <h3 className="section-title">{t('Teams')}</h3>
           {may('five-thousand.teams') ? (
@@ -127,6 +70,65 @@ export function useFkSetup(players: { name: string }[]) {
             </Locked>
           )}
         </section>
+
+        <section className="section">
+          <h3 className="section-title">{t('Rules')}</h3>
+          {may('five-thousand.rules') ? (
+            <>
+              <div className="panel nf-opts no-rounds">
+                <Stepper label={t('Target')} value={rules.target} min={LIMITS.target.min} max={LIMITS.target.max} step={LIMITS.target.step} name={fmt} onChange={(target) => changeRules({ ...rules, target })} />
+                <Stepper label={t('To get in')} value={rules.entry} min={LIMITS.entry.min} max={LIMITS.entry.max} step={LIMITS.entry.step} name={fmt} onChange={(entry) => changeRules({ ...rules, entry })} />
+                <Stepper label={t('Penalty')} value={rules.penalty} min={LIMITS.penalty.min} max={LIMITS.penalty.max} step={LIMITS.penalty.step} name={fmt} onChange={(penalty) => changeRules({ ...rules, penalty })} />
+              </div>
+              {changed && pickedSet && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={() => {
+                    savePreset({ ...pickedSet, data: rules });
+                    bump((n) => n + 1);
+                  }}
+                >
+                  {t('Save changes to “{name}”', { name: pickedSet.name })}
+                </button>
+              )}
+            </>
+          ) : (
+            <Locked feature="five-thousand.rules" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Target, entry and penalty')}</span>
+            </Locked>
+          )}
+        </section>
+
+        <LooksRow categories={['dice', 'table']} title={t('Dice & table')} onClick={() => setLooks(true)} />
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
+
+        {may('five-thousand.rules') && (
+          <section className="section">
+            <h3 className="section-title">{t('Your rule sets')}</h3>
+            <PresetShelf
+              feature="five-thousand.rules"
+              spec={RULES_SPEC}
+              picked={ruleSet}
+              title={t('Rule sets')}
+              onPick={(p) => {
+                changeRules(p.data);
+                setRuleSet(p.id);
+              }}
+              onEdit={(p) => {
+                // A rule set is edited right here: pick it, change the numbers, save it again.
+                if (p) {
+                  changeRules(p.data);
+                  setRuleSet(p.id);
+                } else {
+                  const id = `rules-${Date.now().toString(36)}`;
+                  if (savePreset({ v: 1, id, game: 'five-thousand', kind: 'rules', name: t('{target} · in at {entry}', { target: fmt(rules.target), entry: fmt(rules.entry) }), data: rules, updatedAt: Date.now() })) setRuleSet(id);
+                }
+                bump((n) => n + 1);
+              }}
+            />
+          </section>
+        )}
     </>
   );
   return { view, rules, teams: teamCount, target, custom };

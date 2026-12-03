@@ -1,0 +1,54 @@
+/*
+ * Setup screens: every settings group ("House rules", "Rules", "Teams" …) folds under its title and
+ * opens on a tap, so a setup shows a few quiet lines instead of every option at once. They all start closed. Done here, for all games alike: a title is
+ * marked up as a button (role, aria-expanded) and a class on its section does the folding (css).
+ */
+const SECTIONS = '.play-screen:has(.sticky-action) .section';
+
+function enhance() {
+  document.querySelectorAll<HTMLElement>(SECTIONS).forEach((section) => {
+    const title = section.querySelector<HTMLElement>(':scope > .section-title');
+    if (!title || section.classList.contains('no-fold')) return;
+    if (section.dataset.fold) return;
+    section.dataset.fold = '1';
+    section.classList.add('fold');
+    section.classList.add('folded');
+    title.setAttribute('role', 'button');
+    title.setAttribute('tabindex', '0');
+    title.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function toggle(title: HTMLElement) {
+  const section = title.closest<HTMLElement>('.section.fold');
+  if (!section) return;
+  const folded = section.classList.toggle('folded');
+  title.setAttribute('aria-expanded', String(!folded));
+}
+
+export function watchFolds() {
+  if (typeof document === 'undefined') return;
+  let queued = false;
+  const run = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      enhance();
+    });
+  };
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('click', (e) => {
+    const title = (e.target as Element | null)?.closest<HTMLElement>('.section.fold > .section-title');
+    if (title) toggle(title);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const title = (e.target as Element | null)?.closest<HTMLElement>('.section.fold > .section-title');
+    if (title && e.target === title) {
+      e.preventDefault();
+      toggle(title);
+    }
+  });
+  run();
+}

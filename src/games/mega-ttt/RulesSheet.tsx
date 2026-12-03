@@ -91,22 +91,6 @@ export default function RulesSheet({
       </section>
 
       <section className="section">
-        <h3 className="section-title">{t('Tournament')}</h3>
-        {may('mega-ttt.tournament') ? (
-          <div className="nf-opt wrap" role="radiogroup" aria-label={t('Tournament')}>
-            {pill('match', 'single', t('Off'))}
-            {pill('match', 'tour3', t('{n} games', { n: 3 }))}
-            {pill('match', 'tour5', t('{n} games', { n: 5 }))}
-            {pill('match', 'tour7', t('{n} games', { n: 7 }))}
-          </div>
-        ) : (
-          <Locked feature="mega-ttt.tournament" locked className="preset-locked">
-            <span className="preset-locked-title">{t('Tournament')}</span>
-          </Locked>
-        )}
-      </section>
-
-      <section className="section">
         <h3 className="section-title">{t('Start positions')}</h3>
         {position && (
           <button type="button" className="text-btn" onClick={() => onPosition(null)}>

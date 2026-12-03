@@ -8283,6 +8283,9 @@ html[data-look='pop'] .sheet-dim {
 
 .tr-board.flipped {
   transform: rotate(180deg);
+  /* Under the middle, always: a card dragged up to this board must not slip behind it (iPhones). */
+  position: relative;
+  z-index: 0;
 }
 
 .tr-board.active {
@@ -8454,6 +8457,8 @@ html[data-look='pop'] .sheet-dim {
   --mw: clamp(46px, 7.5dvh, 74px);
   position: relative;
   z-index: 5; /* a dragged card goes over both boards */
+  /* Its own layer above the turned board's: WebKit drew the turned board over a card dragged onto it. */
+  transform: translateZ(0);
   flex: none;
   /* Always this tall, whatever the line beside the cards says: it used to grow and shrink with
      its text (75 to 135px), and both boards changed size with it on every turn. */
@@ -17854,7 +17859,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 7px;
-  width: min(100%, calc(100dvh - 290px));
+  width: min(100%, calc(100dvh - 330px));
   aspect-ratio: 1;
   margin-inline: auto;
 }
@@ -20324,4 +20329,148 @@ html.table-phone .game-bar .top-bar-side.right {
   *::after {
     animation-iteration-count: 1 !important;
   }
+}
+
+/*
+ * A text field has the focus (lib/keyboard.ts): the page is only as tall as what the keyboard
+ * leaves, can't be panned or dragged about, and scrolls inside that height if it must.
+ */
+html.kb-open {
+  overflow: hidden;
+  height: var(--kb-h);
+}
+
+html.kb-open body {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--kb-h);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+html.kb-open .screen {
+  min-height: var(--kb-h);
+}
+
+/*
+ * Setup groups that fold (lib/fold.ts): the title is the button, a chevron shows which way it goes,
+ * and what is under it is only there while it is open.
+ */
+.section.fold > .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 1.25rem;
+  padding: 4px 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.section.fold > .section-title::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.section.fold:not(.folded) > .section-title::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.section.fold.folded > :not(.section-title) {
+  display: none;
+}
+
+/* Option rows never cut off: the name on top, the choices below, as wide as there is room. */
+.nf-opt.wrap {
+  flex-wrap: wrap;
+}
+
+.nf-opt.wrap > .nf-opt-label {
+  flex: 1 0 100%;
+  margin-right: 0;
+}
+
+/* Mega TTT: bigger names and score, a round clock that drains over the move. */
+.mt-player-name {
+  font-size: 1.15rem;
+}
+.mt-player-sub {
+  font-size: 13px;
+}
+.mt-score {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+}
+.mt-clock {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  margin-inline: auto;
+}
+.mt-clock svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.mt-clock circle {
+  fill: none;
+  stroke-width: 4;
+}
+.mt-clock-track {
+  stroke: var(--surface);
+}
+.mt-clock-ring {
+  stroke: var(--mt-turn);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: mt-drain linear forwards;
+}
+.mt-clock.low .mt-clock-ring {
+  stroke: var(--danger, #e5484d);
+}
+.mt-clock-n {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+@keyframes mt-drain {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mt-clock-ring {
+    animation-timing-function: steps(1, end);
+  }
+}
+
+/* Setup screens stay compact so they fit a phone without scrolling: tighter gaps, thinner rows. */
+.play-screen:has(.sticky-action) {
+  gap: 8px;
+}
+.play-screen .section.fold {
+  margin: 0;
+}
+.section.fold > .section-title {
+  font-size: 1.1rem;
+  padding: 0;
+}
+.hs-bet-row {
+  padding-block: 4px;
 }

@@ -1,14 +1,18 @@
 import type { CSSProperties } from 'react';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
-import type { TurnPlayer } from '../lib/turn';
-import { useApp } from '../state/AppState';
+import type { BarButton, TurnPlayer } from '../lib/turn';
 import Avatar from './Avatar';
-import { CleanIcon, HelpIcon, PeopleIcon, ResetIcon, UncleanIcon } from './Icons';
+import { HelpIcon, OptionsIcon, PeopleIcon, ResetIcon, UndoIcon } from './Icons';
 import TopBar, { RoundButton } from './TopBar';
 
 /** Whether a game shows with a clean table: always, never, or as the players' switch says. */
-export const isClean = (game: GameDefinition, setting: boolean | undefined) => (game.table ? game.table === 'clean' : !!setting);
+/** Games with a table of their own look (a picked table covers the whole screen); the rest keep their own ground. */
+const OWN_GROUND = ['bus-driver', 'mega-ttt', 'number-flip', 'party', 'horse-race'];
+export const hasTable = (id: string) => !OWN_GROUND.includes(id);
+
+/** Only a game that is clean by its own nature (the old "Clean table" button is gone for good). */
+export const isClean = (game: GameDefinition, _setting?: boolean | undefined) => game.table === 'clean';
 
 /**
  * The bar over every game: quit on the left, the game's name, the rules and the clean-table switch.
@@ -20,16 +24,16 @@ export const isClean = (game: GameDefinition, setting: boolean | undefined) => (
 export default function GameBar({
   game,
   turn,
-  playing,
   ended = false,
   onReset,
   onExit,
   onRules,
   onCrew,
+  options,
+  undo,
 }: {
   game: GameDefinition;
   turn: TurnPlayer | null;
-  playing: boolean;
   /** The end screen: neither the rules nor the clean-table switch. */
   ended?: boolean;
   /** Start over (a game that has it), left of the rules. */
@@ -38,10 +42,22 @@ export default function GameBar({
   onRules: () => void;
   /** The crew, to add someone mid-game (one-phone games; a room has its own). */
   onCrew?: () => void;
+  /** The game's options, a button next to the quit button. */
+  options?: BarButton;
+  /** The game's undo, beside the rules. */
+  undo?: BarButton;
 }) {
-  const { settings, updateSettings } = useApp();
-  const clean = isClean(game, settings.clean);
-  const switchable = !game.table && playing;
+  const clean = isClean(game);
+  const optionsBtn = options && (
+    <RoundButton label={options.label} onClick={options.run}>
+      <OptionsIcon />
+    </RoundButton>
+  );
+  const undoBtn = undo && (
+    <RoundButton label={undo.label} onClick={undo.run}>
+      <UndoIcon />
+    </RoundButton>
+  );
   const rules = (
     <RoundButton label={t('Rules')} onClick={onRules}>
       <HelpIcon />
@@ -57,23 +73,21 @@ export default function GameBar({
       <ResetIcon />
     </RoundButton>
   );
-  const toggle = (
-    <RoundButton label={clean ? t('Show everything') : t('Clean table')} onClick={() => updateSettings({ clean: !clean })}>
-      {clean ? <UncleanIcon /> : <CleanIcon />}
-    </RoundButton>
-  );
+
   return (
     <TopBar
       className="game-bar"
       title={t(game.name)}
       left={
-        // Without a clean table the game names who's on itself.
-        clean &&
-        turn && (
-          <span key={turn.name} className="turn-chip" style={{ '--chip': turn.color } as CSSProperties} role="status" aria-label={t('{name}’s turn', { name: turn.name })}>
-            <Avatar name={turn.name} color={turn.color} photo={turn.photo} />
-          </span>
-        )
+        <>
+          {!ended && optionsBtn}
+          {/* Without a clean table the game names who's on itself. */}
+          {clean && turn && (
+            <span key={turn.name} className="turn-chip" style={{ '--chip': turn.color } as CSSProperties} role="status" aria-label={t('{name}’s turn', { name: turn.name })}>
+              <Avatar name={turn.name} color={turn.color} photo={turn.photo} />
+            </span>
+          )}
+        </>
       }
       onBack={onExit}
       icon="close"
@@ -83,13 +97,14 @@ export default function GameBar({
         ) : clean ? (
           <>
             {crew}
+            {undoBtn}
             {reset}
-            {switchable ? toggle : rules}
+            {rules}
           </>
         ) : (
           <>
             {crew}
-            {switchable && toggle}
+            {undoBtn}
             {reset}
             {rules}
           </>

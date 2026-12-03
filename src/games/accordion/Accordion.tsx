@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BigButton from '../../components/BigButton';
 import { t, tx } from '../../i18n';
+import { useBarButton } from '../../lib/turn';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { load, save } from '../../lib/storage';
 import type { GameProps } from '../types';
@@ -47,6 +48,14 @@ export default function Accordion({ exit }: GameProps) {
   const [moves, setMoves] = useState<string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [touched, setTouched] = useState(false);
+  const undo = () => {
+    setG(past[past.length - 1]);
+    setPast(past.slice(0, -1));
+    setMoves(moves.slice(0, -1));
+    setPick(null);
+  };
+  useBarButton('options', !touched ? { label: t('Modes & challenges'), icon: 'options', run: () => setSheet(true) } : null);
+  useBarButton('undo', undoOn && past.length ? { label: t('Undo'), icon: 'undo', run: undo } : null);
   const step = (next: Game, text: string) => {
     setTouched(true);
     if (undoOn) {
@@ -156,33 +165,13 @@ export default function Accordion({ exit }: GameProps) {
             .join(' · ')}
         </p>
       )}
-      <div className="preset-actions acc-tools">
-        {!touched && (
-          <button type="button" className="text-btn" onClick={() => setSheet(true)}>
-            {t('Modes & challenges')}
+      {undoOn && moves.length > 0 && (
+        <div className="preset-actions acc-tools">
+          <button type="button" className="text-btn" onClick={() => setHistoryOpen(true)}>
+            {t('History')}
           </button>
-        )}
-        {undoOn && (
-          <>
-            <button
-              type="button"
-              className="text-btn"
-              disabled={!past.length}
-              onClick={() => {
-                setG(past[past.length - 1]);
-                setPast(past.slice(0, -1));
-                setMoves(moves.slice(0, -1));
-                setPick(null);
-              }}
-            >
-              {t('Undo')}
-            </button>
-            <button type="button" className="text-btn" disabled={!moves.length} onClick={() => setHistoryOpen(true)}>
-              {t('History')}
-            </button>
-          </>
-        )}
-      </div>
+        </div>
+      )}
       <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} title={t('History')} closeLabel={t('Done')}>
         <ol className="acc-history">
           {moves.map((m, i) => (

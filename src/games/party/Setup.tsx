@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
 import { cloudOn } from '../../net/cloud';
 import type { Player } from '../../state/AppState';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import type { PartySettings } from './premium';
 import { PawnIcon } from './bits';
@@ -241,9 +241,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         />
       )}
 
-      <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-        {t('World & dice')}
-      </button>
+      <LooksRow categories={['party-world', 'dice']} title={t('World & dice')} onClick={() => setLooks(true)} />
       <Collection open={looks} onClose={() => setLooks(false)} categories={['party-world', 'dice']} title={t('World & dice')} />
 
       <section className="section">

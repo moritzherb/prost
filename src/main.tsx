@@ -11,6 +11,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { watchAppHeight } from './lib/appHeight';
+import { watchFolds } from './lib/fold';
+import { watchKeyboard } from './lib/keyboard';
 import { watchCosmetics } from './premium/cosmetics';
 import { watchBoxes } from './lib/boxes';
 import { watchTyping } from './lib/forgetTyping';
@@ -71,6 +73,8 @@ if (document.getElementById('boot')) coverTop(BOOT_GROUND);
 
 // The window's real height for the CSS (an iPhone home-screen app gets 100dvh wrong).
 watchAppHeight();
+watchKeyboard();
+watchFolds();
 watchCosmetics();
 
 // The game tables' sizes for the CSS (instead of container queries, see lib/boxes.ts): watching

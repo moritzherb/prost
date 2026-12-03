@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 import { rankLabel } from '../../lib/cards';
 import Alert from '../../components/Alert';
 import { buzz, celebrate, sfx } from '../../lib/fx';
-import { useResetButton } from '../../lib/turn';
+import { useBarButton, useResetButton } from '../../lib/turn';
 import type { GameProps } from '../types';
 import { flyIn } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
@@ -107,6 +107,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
     recordPlay('beat-the-deck', { won: won(g), score: g.deck.length });
   }, [done, g]);
   // Start over, in the bar (asked first; not once the end shows, which has its own).
+  useBarButton('options', g.deck.length === 52 - g.places.length && !g.last ? { label: t('Modes & challenges'), icon: 'options', run: () => setSheet(true) } : null);
   useResetButton(done ? null : () => g.last && setAsking(true));
   useEffect(() => {
     // A moment after the end screen is up, once its own entrance has run: both together stuttered.
@@ -173,11 +174,6 @@ export default function BeatTheDeck({ exit }: GameProps) {
             .filter(Boolean)
             .join(' · ')}
         </p>
-      )}
-      {g.deck.length === 52 - g.places.length && !g.last && (
-        <button type="button" className="text-btn nf-looks" onClick={() => setSheet(true)}>
-          {t('Modes & challenges')}
-        </button>
       )}
       <SoloSheet
         game="beat-the-deck"

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Stepper from '../../components/Stepper';
 import { t } from '../../i18n';
 import { rankLabel } from '../../lib/cards';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
@@ -111,9 +111,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
 
       <section className="section">
         <TourSeg value={may('arschloch.tournament') ? setup.tour : 0} feature="arschloch.tournament" unit="games" onPick={(tour) => onChange({ ...setup, tour })} />
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Cards & table')}
-        </button>
+        <LooksRow categories={['card-back', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'table']} title={t('Cards & table')} />
       </section>
     </>

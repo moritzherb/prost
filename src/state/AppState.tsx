@@ -216,7 +216,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setPlayers((list) => refreshed(list, people)),
       settings,
       updateSettings: (patch) => setSettings((s) => ({ ...s, ...patch })),
-      knows: (gameId) => !!settings.clean || !!settings.knowAll || !!settings.known?.includes(gameId),
+      knows: (gameId) => !!settings.knowAll || !!settings.known?.includes(gameId),
       ageConfirmed,
       confirmAge: () => setAgeConfirmed(true),
     }),

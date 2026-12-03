@@ -3,7 +3,7 @@ import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { Locked } from '../../premium/PremiumLock';
 import { savePreset } from '../../premium/presets';
@@ -139,9 +139,7 @@ export default function Maexchen({ players }: GameProps) {
           {t('Random pick')}
         </button>
 
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Dice & table')}
-        </button>
+        <LooksRow categories={['dice', 'table']} title={t('Dice & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
 
         <section className="section">
@@ -150,7 +148,7 @@ export default function Maexchen({ players }: GameProps) {
             <>
               <div className="panel nf-opts no-rounds">
                 <Pills label={t('Shake once more, blind')} options={[true, false]} value={house.blindShake} names={{ true: t('Allowed'), false: t('Not allowed') }} onPick={(blindShake) => changeHouse({ ...house, blindShake })} />
-                <Pills label={t('The same value again')} options={[false, true]} value={house.equalAllowed} names={{ false: t('Has to be higher'), true: t('Allowed') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
+                <Pills label={t('The same value again')} options={[true, false]} value={house.equalAllowed} names={{ true: t('Allowed'), false: t('Has to be higher') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
                 <Pills label={t('A lost Mäxchen')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
               </div>
               <PresetShelf
@@ -186,10 +184,10 @@ export default function Maexchen({ players }: GameProps) {
             <button type="button" role="radio" aria-checked={shownScoring.kind === 'sips'} className={`seg-btn${shownScoring.kind === 'sips' ? ' active' : ''}`} onClick={() => changeScoring({ kind: 'sips' })}>
               <span className="seg-main">{t('Classic')}</span>
             </button>
-            {(['points', 'lives', 'tournament'] as const).map((kind) => {
-              const feature = kind === 'tournament' ? 'maexchen.tournament' : 'maexchen.scoring';
-              const name = { points: t('Points'), lives: t('Lives'), tournament: t('Tournament') }[kind];
-              const pickIt = () => changeScoring(kind === 'points' ? { kind, limit: 10 } : kind === 'lives' ? { kind, lives: 3 } : { kind, rounds: 10 });
+            {(['points', 'lives'] as const).map((kind) => {
+              const feature = 'maexchen.scoring';
+              const name = { points: t('Points'), lives: t('Lives') }[kind];
+              const pickIt = () => changeScoring(kind === 'points' ? { kind, limit: 10 } : { kind, lives: 3 });
               return may(feature) ? (
                 <button key={kind} type="button" role="radio" aria-checked={shownScoring.kind === kind} className={`seg-btn${shownScoring.kind === kind ? ' active' : ''}`} onClick={pickIt}>
                   <span className="seg-main">{name}</span>

@@ -13,7 +13,7 @@ import Pig from './Pigs';
 import { bank, bonusOf, newGame, nextPlayer, play, TARGET, targetOf, throwPigs, type Bonus, type Game, type Pose, type Rules, type Throw } from './logic';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
 import { Locked } from '../../premium/PremiumLock';
@@ -75,7 +75,6 @@ export default function Schweinerei({ players, exit }: GameProps) {
   const picked = challenge ? listPresets('schweinerei', 'rules').some((p) => p.id === challenge) : false;
   const active: Rules = picked ? rules : { risk: rules.risk };
   const [editing, setEditing] = useState<{ id: string | null; name: string; rules: Rules } | null>(null);
-  const [bestOf, setBestOf] = useState(() => load<number>('schweinerei-best-of', 0));
   const [looks, setLooks] = useState(false);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
@@ -84,7 +83,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
     setRules(r);
     save('schweinerei-rules', r);
   };
-  const tourney = may('schweinerei.tournament') && [3, 5, 7].includes(bestOf) ? bestOf : 0;
+  const tourney = 0; // tournaments are off in every game
   const starterIndex = Math.max(0, players.findIndex((p) => p.id === starterId));
   const begin = () => {
     // Premium rules only with Premium (checked again here, not only in the buttons).
@@ -152,26 +151,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
           />
         </section>
 
-        <section className="section">
-          <h3 className="section-title">{t('Tournament')}</h3>
-          {may('schweinerei.tournament') ? (
-            <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Tournament')}>
-              {[0, 3, 5, 7].map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={tourney === n} className={`nf-pill${tourney === n ? ' on' : ''}`} onClick={() => (setBestOf(n), save('schweinerei-best-of', n))}>
-                  {n ? t('Best of {n}', { n }) : t('One game')}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Locked feature="schweinerei.tournament" locked className="preset-locked">
-              <span className="preset-locked-title">{t('Best of 3, 5 or 7 games')}</span>
-            </Locked>
-          )}
-        </section>
-
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Pigs & table')}
-        </button>
+        <LooksRow categories={['throw', 'table']} title={t('Pigs & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['throw', 'table']} title={t('Pigs & table')} />
         {editing && (
           <RulesEditor

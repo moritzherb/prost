@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Stepper from '../../components/Stepper';
 import { t } from '../../i18n';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
@@ -87,9 +87,7 @@ export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup;
 
       <section className="section">
         <TourSeg value={may('president.tournament') ? rules.rounds : 0} feature="president.tournament" unit="rounds" onPick={(rounds) => set({ rounds })} />
-        <button type="button" className="text-btn nf-looks" onClick={() => setLooks(true)}>
-          {t('Cards & table')}
-        </button>
+        <LooksRow categories={['card-back', 'table']} title={t('Cards & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['card-back', 'table']} title={t('Cards & table')} />
       </section>
     </>

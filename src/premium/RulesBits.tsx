@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import Collection from './Collection';
+import Collection, { LooksRow } from './Collection';
 import PresetShelf from './PresetShelf';
 import { savePreset, type PresetSpec } from './presets';
 import type { CosmeticCategory } from './cosmetics';
@@ -50,9 +50,14 @@ export function ModeSeg<M extends string>({ value, modes, feature, onPick, stack
   );
 }
 
+/** Tournaments are switched off in every game. */
+export const TOURNAMENTS_OFF = true;
+
 /** A tournament over 3, 5 or 7 games (0: a single game). Premium. */
 export function TourSeg({ value, feature, unit, onPick }: { value: number; feature: FeatureId; unit: 'games' | 'rounds'; onPick: (n: number) => void }) {
   const may = useMay();
+  // Tournaments are off in every game (owner's decision): the control is not shown, and setups never carry one.
+  if (TOURNAMENTS_OFF) return null;
   if (!may(feature))
     return (
       <Locked feature={feature} locked className="preset-locked">
@@ -165,9 +170,7 @@ export function LooksButton({ categories = ['card-back', 'table'], title }: { ca
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="text-btn nf-looks" onClick={() => setOpen(true)}>
-        {title ?? t('Cards & table')}
-      </button>
+      <LooksRow categories={categories} title={title ?? t('Cards & table')} onClick={() => setOpen(true)} />
       <Collection open={open} onClose={() => setOpen(false)} categories={categories} title={title ?? t('Cards & table')} />
     </>
   );
@@ -185,5 +188,5 @@ export const setupCleaner =
   <R,>(clean: (raw: unknown) => R) =>
   (raw: unknown): Setup<R> => {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Setup<unknown>>;
-    return { rules: clean(r.rules), id: typeof r.id === 'string' ? r.id : undefined, tour: TOUR_GAMES.includes(r.tour as number) ? (r.tour as number) : 0 };
+    return { rules: clean(r.rules), id: typeof r.id === 'string' ? r.id : undefined, tour: !TOURNAMENTS_OFF && TOUR_GAMES.includes(r.tour as number) ? (r.tour as number) : 0 };
   };

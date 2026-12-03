@@ -19,7 +19,8 @@ interface TttSetup {
 const cleanSetup = (raw: unknown): TttSetup => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<{ rules: unknown; position: { id?: unknown; p?: unknown } | null }>;
   const p = cleanPosition(r.position?.p);
-  return { rules: cleanTtt(r.rules), position: p && typeof r.position?.id === 'string' ? { id: r.position.id, p } : null };
+  // The mode (blitz, best of, …) is picked per match and never kept for the next one.
+  return { rules: cleanTtt(null), position: p && typeof r.position?.id === 'string' ? { id: r.position.id, p } : null };
 };
 import { useCrewButton, useResetButton } from '../../lib/turn';
 
@@ -260,11 +261,16 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
             })()}
           </p>
         )}
-        {(scoreText || left != null) && (
-          <p className="pl-rules center">
-            {[scoreText, left != null ? t('{n} s left', { n: Math.max(0, left) }) : null].filter(Boolean).join(' · ')}
-          </p>
-        )}
+        {scoreText && <p className="mt-score">{scoreText}</p>}
+        {left != null && g.rules?.blitz ? (
+          <div className={`mt-clock${left <= 3 ? ' low' : ''}`} role="timer" aria-label={t('{n} s left', { n: Math.max(0, left) })}>
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle className="mt-clock-track" cx="22" cy="22" r="19" />
+              <circle key={`${g.moves}-${score.played}`} className="mt-clock-ring" cx="22" cy="22" r="19" pathLength="100" style={{ animationDuration: `${g.rules.blitz}s` }} />
+            </svg>
+            <span className="mt-clock-n">{Math.max(0, left)}</span>
+          </div>
+        ) : null}
         {g.winner && (
           <BigButton size="xl" onClick={() => restart(g.winner === 'X', matchOver)}>
             {matchOver ? t('Play again') : t('Next game')}

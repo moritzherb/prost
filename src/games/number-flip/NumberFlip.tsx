@@ -9,7 +9,7 @@ import Bump from '../../components/Bump';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import Stepper from '../../components/Stepper';
-import Collection from '../../premium/Collection';
+import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
 import { allowedSetup, challengeKey, cleanChallenge, teamsActive, FREE_TIME, ROUNDS, SIZES, standings, teamsOf, teamTotals, TIME, type Challenge, type NfSetup } from './premium';
@@ -84,7 +84,7 @@ const squareFor = (setup: Setup, players: number) => !!setup.square && players =
 
 /** The 4 players mode sits with the modes in the setup, but is a box rather than a rule set: it plays classic. */
 type Pick = Mode | 'four';
-const PICKS: Pick[] = [...MODES, 'four'];
+const PICKS: Pick[] = [...MODES.filter((m) => m !== 'tournament'), 'four'];
 
 const MODE_INFO: Record<Pick, { name: string; text: string; icon: GlyphName }> = {
   four: { name: tx('4 players'), text: tx('One square box, a row of flaps on each side. It turns to whoever is up. Lowest score wins the round.'), icon: 'group' },
@@ -337,9 +337,7 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
           {t('Let’s go')}
         </BigButton>
       </div>
-      <button type="button" className="text-btn nf-looks" onClick={() => setLooksOpen(true)}>
-        {t('Dice & box')}
-      </button>
+      <LooksRow categories={['dice', 'box']} title={t('Dice & box')} onClick={() => setLooksOpen(true)} />
       <Collection open={looksOpen} onClose={() => setLooksOpen(false)} categories={['dice', 'box']} title={t('Dice & box')} />
       {editing && (
         <ChallengeEditor
