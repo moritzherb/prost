@@ -221,6 +221,9 @@ const busDriver: Record<string, string> = {
   'Diamond and Zigzag roads': 'Diamant- und Zickzack-Strecke',
   'Drive the bus over a diamond or a zigzag of cards instead of the classic road.': 'Fahr den Bus über einen Diamanten oder ein Zickzack aus Karten statt über die klassische Strecke.',
   'Ride length': 'Fahrtlänge',
+  'Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.': 'Die Karten von heute, für alle gleich, die heute Bus fahren. Die klassische Fahrt: je weniger Karten, desto besser.',
+  'Your best today: {n} cards.': 'Dein Bestwert heute: {n} Karten.',
+  '{n} cards. Your best today: {best} cards.': '{n} Karten. Dein Bestwert heute: {best} Karten.',
 };
 
 export default busDriver;

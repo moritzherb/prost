@@ -12,13 +12,22 @@ import { pick, shuffle } from '../../lib/random';
  * - Turns start left of the dealer: swap one card with the middle, swap all three, or (not in the
  *   first round of turns) say Stop. After a Stop everyone else gets one more turn.
  *   Optional house rule for big groups: pass ("schieben") instead of swapping.
- * - Lowest score loses a life (all tied lowest do). 5 lives. The first player to hit 0 gets one
+ * - Lowest score loses a life (all tied lowest do). 5 lives (the host can pick 1–10 before dealing). The first player to hit 0 gets one
  *   extra life (all of them if several hit 0 together); anyone after that is out. If everyone left
  *   would go out at once (a tie at the end), nobody goes out and a decider round is played.
  *   Last one standing wins.
  */
 
 export const START_LIVES = 5;
+/** What the host can pick before dealing (a free setting, master spec 6.2). */
+export const MIN_LIVES = 1;
+export const MAX_LIVES = 10;
+
+/** Starting lives as picked (or saved): a whole number from MIN_LIVES to MAX_LIVES, else the classic 5. */
+export function cleanLives(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isInteger(raw)) return START_LIVES;
+  return Math.min(MAX_LIVES, Math.max(MIN_LIVES, raw));
+}
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8; // 8 × 3 + 3 middle + 3 for the dealer's swap = 30 of 32 cards
 
@@ -134,9 +143,10 @@ export function canStop(s: GameState, id: string) {
 export function newGame(
   players: Omit<Seat, 'lives' | 'out'>[],
   deck: Card[] = shuffle(hoseDeck()),
-  options: { allowPass?: boolean } = {},
+  options: { allowPass?: boolean; lives?: number } = {},
 ): GameState {
-  const seats = players.map((p) => ({ ...p, lives: START_LIVES, out: false }));
+  const lives = cleanLives(options.lives ?? START_LIVES);
+  const seats = players.map((p) => ({ ...p, lives, out: false }));
   const base: GameState = {
     seats,
     round: 1,

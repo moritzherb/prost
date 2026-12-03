@@ -5,7 +5,8 @@ import { PAWNS, type PawnDef } from './pawns';
 /*
  * Party's Premium extras (master spec 6.18) besides boards of your own (boards.ts): the pawn
  * collection, and game settings: how long a game is, which dice, how the finish is won, and a 6
- * rolling again. Free: the ten classic pawns, the classic game.
+ * rolling again. Free: the twenty classic pawns, the classic game. Premium: Gold, Disco and the ten
+ * figures (twelve pawns).
  */
 
 export type GameLength = 'full' | 'short';

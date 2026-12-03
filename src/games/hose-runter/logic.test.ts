@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Suit } from '../../lib/cards';
-import { applyAction, canStop, deal, endRound, hoseDeck, newGame, scoreHand, viewFor, type GameState } from './logic';
+import { applyAction, canStop, cleanLives, deal, endRound, hoseDeck, MAX_LIVES, MIN_LIVES, newGame, scoreHand, START_LIVES, viewFor, type GameState } from './logic';
 
 const c = (value: number, suit: Suit = 'spades'): Card => ({ value, suit });
 const players = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), avatar: '🙂', color: '#fff' }));
@@ -261,5 +261,46 @@ describe('what each phone sees', () => {
     expect(viewFor(g, 'b').hand).toEqual(g.hands.b);
     expect(JSON.stringify(viewFor(g, 'b'))).not.toContain(JSON.stringify(g.hands.c));
     expect(viewFor(g, 'spectator').hand).toEqual([]);
+  });
+});
+
+describe('starting lives (a free setting)', () => {
+  it('keeps a whole number from 1 to 10, clamps out-of-range numbers, else the classic 5', () => {
+    expect([MIN_LIVES, START_LIVES, MAX_LIVES]).toEqual([1, 5, 10]);
+    expect(cleanLives(1)).toBe(1);
+    expect(cleanLives(7)).toBe(7);
+    expect(cleanLives(10)).toBe(10);
+    expect(cleanLives(0)).toBe(1);
+    expect(cleanLives(-3)).toBe(1);
+    expect(cleanLives(99)).toBe(10);
+    for (const bad of [2.5, Number.NaN, Infinity, '7', null, undefined, {}, [3]]) expect(cleanLives(bad)).toBe(5);
+  });
+
+  it('every player starts with the lives picked; without a pick, with 5', () => {
+    expect(newGame(players, stacked()).seats.map((x) => x.lives)).toEqual([5, 5, 5]);
+    expect(newGame(players, stacked(), { lives: 1 }).seats.map((x) => x.lives)).toEqual([1, 1, 1]);
+    expect(newGame(players, stacked(), { lives: 10 }).seats.map((x) => x.lives)).toEqual([10, 10, 10]);
+  });
+
+  it('an invalid pick never starts a broken game', () => {
+    expect(newGame(players, stacked(), { lives: 0 }).seats.every((x) => x.lives === 1 && !x.out)).toBe(true);
+    expect(newGame(players, stacked(), { lives: 1000 }).seats.every((x) => x.lives === 10)).toBe(true);
+    expect(newGame(players, stacked(), { lives: Number.NaN }).seats.every((x) => x.lives === 5)).toBe(true);
+  });
+
+  it('every phone sees the picked lives, and losing counts down from them', () => {
+    const g = newGame(players, stacked(), { lives: 3 });
+    expect(viewFor(g, 'b').seats.map((x) => x.lives)).toEqual([3, 3, 3]);
+    const low = { ...g, hands: { a: [c(7, 'hearts'), c(8, 'clubs'), c(9, 'spades')], b: [c(14), c(13), c(12)], c: [c(14, 'hearts'), c(13, 'hearts'), c(12, 'hearts')] } };
+    expect(endRound(low, null).seats.find((x) => x.id === 'a')?.lives).toBe(2);
+  });
+
+  it('with 1 life the extra-life rule still applies: the first to hit 0 gets one more', () => {
+    const g = newGame(players, stacked(), { lives: 1 });
+    const hands = { a: [c(7, 'hearts'), c(8, 'clubs'), c(9, 'spades')], b: [c(14), c(13), c(12)], c: [c(14, 'hearts'), c(13, 'hearts'), c(12, 'hearts')] };
+    const once = endRound({ ...g, hands }, null);
+    expect(once.seats.find((x) => x.id === 'a')).toMatchObject({ lives: 1, out: false });
+    const twice = endRound({ ...once, phase: 'turns', result: null, hands }, null);
+    expect(twice.seats.find((x) => x.id === 'a')).toMatchObject({ lives: 0, out: true });
   });
 });

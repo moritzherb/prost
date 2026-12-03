@@ -22,7 +22,9 @@ import {
   MIN_PLAYERS,
   newGame,
   scoreHand,
-  START_LIVES,
+  cleanLives,
+  MAX_LIVES,
+  MIN_LIVES,
   viewFor,
   type Action,
   type GameState,
@@ -34,6 +36,8 @@ import {
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
 import Glyph from '../../components/Glyph';
+import Stepper from '../../components/Stepper';
+import { useStored } from '../../premium/RulesBits';
 
 /* ---------------- Messages between phones ---------------- */
 
@@ -170,6 +174,8 @@ export default function HoseRunter() {
   // Each phone follows its own setting: whoever knows the game skips the explanations.
   const known = useApp().knows('hose-runter');
   const [allowPass, setAllowPass] = useState(false);
+  // Free for everyone (master spec 6.2): how many lives each player starts with, kept for next time.
+  const [lives, setLives] = useStored('hose-runter:lives', cleanLives);
   const [tableless, setTableless] = useState(false);
   useFeedback(view, myId);
   // Setting up: new players join the room (its code is in the crew sheet).
@@ -203,7 +209,7 @@ export default function HoseRunter() {
           <h2 className="bd-title big">{t('Pants Down')}</h2>
           {!known && (
             <p className="lead">
-              {t('Everyone sees only their own cards. Collect points in one suit, don’t end up lowest. {lives} lives each.', { lives: START_LIVES })}
+              {t('Everyone sees only their own cards. Collect points in one suit, don’t end up lowest. {lives} lives each.', { lives })}
             </p>
           )}
         </div>
@@ -224,7 +230,7 @@ export default function HoseRunter() {
                   </span>
                 ) : (
                   <span className="hr-lives">
-                    <Hearts n={START_LIVES} />
+                    <Hearts n={lives} />
                   </span>
                 )}
               </li>
@@ -233,6 +239,9 @@ export default function HoseRunter() {
         </ul>
         {people.length > MAX_PLAYERS && <p className="notice">{t('Max {max} players. The first {max} play.', { max: MAX_PLAYERS })}</p>}
         {!known && <p className="fine-print">{t('Turn order is the order above. A random player deals first.')}</p>}
+        <div className="panel nf-opts">
+          <Stepper label={t('Lives')} value={lives} min={MIN_LIVES} max={MAX_LIVES} name={String} onChange={setLives} />
+        </div>
         <div className="settings-list">
           <Tap className={`setting-row${tableless ? '' : ' on'}`} onClick={() => setTableless(!tableless)} ariaLabel={t('Table phone in the middle')}>
             <span className="setting-emoji" aria-hidden="true">
@@ -264,7 +273,7 @@ export default function HoseRunter() {
             size="xl"
             disabled={ready.length < MIN_PLAYERS}
             onClick={() =>
-              setState(newGame(ready.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color })), undefined, { allowPass }))
+              setState(newGame(ready.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color })), undefined, { allowPass, lives }))
             }
           >
             {ready.length < MIN_PLAYERS ? t('Waiting for players…') : t('Deal the cards')}
@@ -637,8 +646,15 @@ function Seats({ view, myId }: { view: PlayerView; myId: string }) {
   );
 }
 
-/** Lives as hearts. */
+/** Lives as hearts (more than five: one heart and the number, so a seat never overflows). */
 function Hearts({ n }: { n: number }) {
+  if (n > 5)
+    return (
+      <>
+        <Glyph name="heart" fill="currentColor" />
+        {n}
+      </>
+    );
   return (
     <>
       {Array.from({ length: Math.max(0, n) }, (_, i) => (

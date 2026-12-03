@@ -16,6 +16,8 @@ import ClassicRide from './ClassicRide';
 import RideFinish, { type RideStats } from './RideFinish';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
+import { dayKey } from '../../premium/solo';
+import { recordDaily } from './daily';
 
 type RideMode = Road;
 
@@ -69,8 +71,13 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
   const [editing, setEditing] = useState<{ id: string | null; name: string; ride: CustomRide } | null>(null);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
+  // The daily challenge (free for everyone): the classic ride on today's cards.
+  const [daily, setDaily] = useState(false);
   // What will be driven: Premium choices only with Premium (checked again here, not only in the buttons).
-  const choice = allowedRide({ road: mode, length, ride: custom?.ride }, may);
+  const choice = daily ? allowedRide({ road: 'classic', length: 'classic' }, may) : allowedRide({ road: mode, length, ride: custom?.ride }, may);
+  // The day is fixed when the bus sets off (a ride past midnight keeps its deck).
+  const [day, setDay] = useState<string | null>(null);
+  const [dailyResult, setDailyResult] = useState<{ best: number; isBest: boolean } | null>(null);
   // Fixed when the bus sets off: Premium ending mid-ride never changes or ends the ride.
   const [driving, setDriving] = useState<typeof choice | null>(null);
   const drive = driving ?? choice;
@@ -82,7 +89,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
   const boarded = useCallback(() => setBoarding(false), []);
   const [stats, setStats] = useState<RideStats | null>(null);
 
-  if (stats) return <RideFinish driver={driver} stats={stats} onPlayAgain={onPlayAgain} onExit={onExit} />;
+  if (stats) return <RideFinish driver={driver} stats={stats} daily={dailyResult} onPlayAgain={onPlayAgain} onExit={onExit} />;
 
   const current = MODES.find((m) => m.id === drive.road)!;
   // In the same place either way, so the bus doesn't start over when the ride appears under it.
@@ -91,7 +98,16 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
     return (
       <>
         {drive.road === 'classic' ? (
-          <ClassicRide driver={driver} onFinish={setStats} ids={drive.ride?.questions ?? classicQuestions(drive.length)} onWrong={drive.ride?.onWrong} />
+          <ClassicRide
+            driver={driver}
+            onFinish={(s) => {
+              if (day) setDailyResult(recordDaily(s.drawn, day));
+              setStats(s);
+            }}
+            ids={drive.ride?.questions ?? classicQuestions(drive.length)}
+            onWrong={drive.ride?.onWrong}
+            daily={day ?? undefined}
+          />
         ) : (
           <BoardRide key={drive.road} driver={driver} mode={drive.road} length={drive.length} onFinish={setStats} />
         )}
@@ -116,6 +132,23 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
           <h2 className="bd-title big">{t('{name} drives the bus', { name: driver.name })}</h2>
         </div>
 
+        <div className="settings-list">
+          <Tap className={`setting-row${daily ? ' on' : ''}`} onClick={() => setDaily(!daily)} ariaLabel={t('Daily challenge')}>
+            <span className="setting-emoji" aria-hidden="true">
+              <Glyph name="calendar" />
+            </span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Daily challenge')}</span>
+              <span className="setting-hint">{t('Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.')}</span>
+            </span>
+            <span className="switch">
+              <span className="switch-knob" />
+            </span>
+          </Tap>
+        </div>
+
+        {!daily && (
+        <>
         <section className="section">
           <h3 className="section-title">{t('Which road?')}</h3>
           <div className="seg three">
@@ -170,10 +203,13 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
             onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, ride: p.data } : { id: null, name: '', ride: { road: drive.road, length: drive.length, onWrong: 'start' } })}
           />
         </section>
+        </>
+        )}
 
         <div className="sticky-action">
           <BigButton size="xl" onClick={() => {
             setDriving(choice);
+            setDay(daily ? dayKey() : null);
             setBoarding(true);
           }}>
             {t('Start the ride')}

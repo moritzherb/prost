@@ -10,7 +10,7 @@ Every game's base game is free. Premium adds rules, modes, editors, presets, pac
 |---|---|---|
 | Pub Quiz | Categories: General Knowledge, Geography, History, Sports, Music & Movies (in the app: Film & TV, Music & stars). Classic open questions. Easy and Medium. Room quiz and one-phone quiz, 10/20/30 questions, the buzzers. | All other categories (Science, Food & drink, Gaming, Art & fashion, Mythology, Reality TV, Decades). The special question types (True or false, Estimate, What came first, Two truths and a lie, Odd one out, Wordplay & logic, Badly explained, Connections). Hard and Impossible. Quiz packs (Couples, Party & Pop Culture), questions of your own, advanced settings, Sudden Death/Speed/Wager/Survival, saved quizzes, quiz designs. |
 | Number Flip | Classic, the 1–9 and 1–12 boxes, Normal/Hard | Tournament, Survival, Daily challenge, Time attack, advanced settings, teams, challenges |
-| Bus Driver | The Classic route | Diamond and Zigzag routes, the ride editor |
+| Bus Driver | The Classic route, the Daily challenge (today's cards, the same for everyone) | Diamond and Zigzag routes, ride lengths, the ride editor |
 | Party | The free boards, the classic pawns (20 colours), deleting your own boards | Making, editing, saving and sharing boards, loading boards by code, board packs, the 12 special pawns, game settings |
 | Horse Race | The classic race: 5–8 rows, a side card in every row, sips | 3–12 rows, fewer side cards, Championship (3 or 5 races), Mystery Race, points instead of sips, highest stake, presets, race looks. A Championship and a track over 8 rows are always played for points. Mystery effects only move Aces and never add drinking. |
 | Room games | Every classic game | The host's Premium sets the room's rules. Free players in the room play them. |
@@ -29,6 +29,8 @@ Every game's base game is free. Premium adds rules, modes, editors, presets, pac
 ## Always free
 
 - Every game's base game.
+- Hose Runter's starting lives (1 to 10, set by the host before dealing).
+- Bus Driver's Daily challenge.
 - Deleting your own Party boards and drafts, from the ⋯ menu on each one.
 - Settings → Cards: the classic card backs and the classic flip.
 - Achievements (when they ship).

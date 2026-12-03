@@ -20,7 +20,7 @@ Update the counts as you go. A failed row marked 🔴 counts as a **release-bloc
 
 | Section | Tests | Passed | Failed | Blocked | Not tested | Release-blocking failures |
 |---|---|---|---|---|---|---|
-| 1. Games (27) | 282 | 0 | 0 | 25 | 257 | 0 |
+| 1. Games (27) | 289 | 0 | 0 | 25 | 264 | 0 |
 | 2. Locks, labels, paywall | 14 | 0 | 0 | 0 | 14 | 0 |
 | 3. Shared presets and share codes | 14 | 0 | 0 | 11 | 3 | 0 |
 | 4. Cosmetics and collections | 11 | 0 | 0 | 1 | 10 | 0 |
@@ -30,9 +30,9 @@ Update the counts as you go. A failed row marked 🔴 counts as a **release-bloc
 | 8. Cloud Sync and identity | 9 | 0 | 0 | 6 | 3 | 0 |
 | 9. Purchases, restore, expiry, refund, subscription (sandbox) | 20 | 0 | 0 | 18 | 2 | 0 |
 | 10. Accessibility and mobile UI | 12 | 0 | 0 | 0 | 12 | 0 |
-| **Total** | **392** | **0** | **0** | **78** | **314** | **0** |
+| **Total** | **399** | **0** | **0** | **78** | **321** | **0** |
 
-Release-blocking tests (🔴): 137 of 392.
+Release-blocking tests (🔴): 139 of 399. (Was 392; seven tests were added on 2026-12-03 for the Hose Runter lives setting and the Bus Driver Daily challenge.)
 
 **Blocked at the start (78):**
 - 59 need the Supabase Premium migrations on a test project, RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
@@ -95,9 +95,13 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 
 ### 1.1 Bus Driver (one phone)
 
-- **Free:** the Classic road at the classic length, and the base game (parts 1–3).
+- **Free:** the Classic road at the classic length, the base game (parts 1–3), and the **Daily challenge** (spec §6.1).
 - **Premium:** Diamond and Zigzag roads; Short, Classic and Long ride lengths to choose from; the Custom Ride Editor; saved rides with save, rename, edit and delete; sharing and loading by code.
-- **Spec note:** §6.1 says "Daily Challenge remains free", but Bus Driver never had a Daily Challenge and none was built (feature matrix). There is nothing to test.
+- **Daily challenge (free, added 2026-12-03):**
+  - The "Daily challenge" switch at the top of "Part 3 · The bus ride" plays the classic ride (classic road, all five questions, a miss back to question 1) on today's deck.
+  - The deck is shuffled by the phone's date, so everyone who drives today gets the same cards.
+  - The phone keeps its fewest cards of the day.
+  - There is no server and no shared leaderboard (`bus-driver/daily.ts`).
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -109,16 +113,26 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | BUS-05 | Saved rides: rename, edit, delete | L · P | 1. In "Your rides", rename a ride (40 characters at most). 2. Edit it and save. 3. Delete it. 4. Reload the page. | Each change is kept after the reload. A deleted ride is gone. | Free: the list is locked and nothing can be saved. | Not tested | |
 | BUS-06 | Share a ride / load a ride by code | SB+RC · P | 1. Share a saved ride and note the 6-letter code. 2. On a second Premium phone, "Load a code" with it, then play it. | The code loads the same ride. | A Free phone can't load (locked). | Blocked (SB+RC) | |
 | 🔴 BUS-07 | Premium lapse | L · P→F | Premium lapse with a Diamond Long custom ride selected. | The next ride is Classic road, classic length, with a notice. The saved ride is kept. | – | Not tested | |
+| 🔴 BUS-08 | Daily challenge is free | L, N · F | 1. Play parts 1 and 2. 2. In "Part 3 · The bus ride", turn on "Daily challenge". 3. Tap "Start the ride" and finish the ride. | No lock, no Premium label and no paywall anywhere. While the switch is on, "Which road?", "How long?" and "Your rides" are hidden. The ride is the classic one (five questions; a miss costs the question number, at most 5 sips, and sends you back to question 1). The finish screen's kicker says "Daily challenge". | This is the Free-user test: everything works without Premium. | Not tested | |
+| BUS-09 | Same cards for everyone today | L (two browsers or phones, same date) · F | 1. On phone A and phone B, start the daily ride. 2. Make the same guesses in the same order on both. 3. Turn the switch off and start a normal ride on A. 4. Repeat on the next day (or set the phone's date to tomorrow). | Steps 1–2: both phones flip the same cards in the same order, also after the deck runs out. Step 3: the normal ride has a different, random order. Step 4: tomorrow's deck differs from today's. | – | Not tested | |
+| BUS-10 | Best of the day | L · F | 1. Finish a daily ride and note "Cards flipped". 2. Play again and finish the daily ride with more cards. 3. Then with fewer cards. 4. On the next day, finish one. | 1: "Your best today: {n} cards." 2: "{n} cards. Your best today: {best} cards." (the best stays the lower number). 3: the new lower number is the best. 4: the best starts again. | – | Not tested | |
+| BUS-11 | Daily challenge with Premium | L · P | 1. Pick Diamond, Long and a custom ride. 2. Turn on "Daily challenge" and start. 3. Turn it off again. | 2: the classic daily ride is played, not the Premium choices. 3: the Premium choices are back as they were. | – | Not tested | |
 
 ### 1.2 Hose Runter (one phone and rooms)
 
 - **No Premium feature was approved** (§6.2). The global benefits (No Ads, cosmetics where they apply) still apply.
-- **Spec note:** §6.2 says "the existing ability to adjust starting lives remains free", but the app has no such setting: every player starts with 5 lives (`START_LIVES = 5`), both before and after Premium. See section 12, finding D1.
+- **Free:**
+  - The whole game.
+  - The **starting lives**, added 2026-12-03 (spec §6.2): in the lobby, the host sets "Lives" with − and + from 1 to 10 before "Deal the cards" (default 5). The setting is remembered on the host's phone.
+  - More than five lives show as one heart and the number.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
-| 🔴 HOSE-00 | Classic regression, one phone and room | L, D · F | 1. Open Hose Runter and play a full game on one phone. 2. Play one in a room with 3 phones. | 5 lives each. Turn order, losing lives and the end of the game work, and the room stays in sync. | – | Not tested | |
-| 🔴 HOSE-01 | No Premium anywhere in Hose Runter | L · F | Look through the setup, the in-game menus and the end screen. | No lock, no Premium label, no rules editor and no presets (they were rejected). | Free gets the whole game. | Not tested | |
+| 🔴 HOSE-00 | Classic regression, one phone and room | L, D · F | 1. Open Hose Runter, leave "Lives" at 5, and play a full game on one phone. 2. Play one in a room with 3 phones. | 5 lives each. Turn order, losing lives and the end of the game work, and the room stays in sync. | – | Not tested | |
+| 🔴 HOSE-01 | No Premium anywhere in Hose Runter | L · F | Look through the setup (including "Lives"), the in-game menus and the end screen. | No lock, no Premium label, no rules editor and no presets (they were rejected). | Free gets the whole game, starting lives included. | Not tested | |
+| HOSE-02 | Starting lives setting | L, D · F | 1. As the host, in the lobby, press − on "Lives" until it stops. 2. Press + until it stops. 3. Set 7. 4. Look at the lobby's rows and, with the game not known yet, the intro text. 5. Look at a guest phone's lobby. | 1: it stops at 1 and − is disabled. 2: it stops at 10 and + is disabled. 4: every row shows 7 lives (one heart and "7"); the intro says "7 lives each." 5: the guest sees "Waiting for … to deal…" and can't change the setting. | No lock and no paywall (it is free). | Not tested | |
+| 🔴 HOSE-03 | Lives applied through the whole game | D · F | 1. Set 2 lives and deal (3 phones). 2. Play rounds until someone loses twice. 3. Repeat with 1 life. 4. Repeat with 10. | Every phone shows the same starting lives on every seat. Each loss takes one. The extra-life rule still applies: the first player to hit 0 gets one more life, anyone after that is out. The game ends with one player left. Nothing differs between phones. | – | Not tested | |
+| HOSE-04 | Setting remembered | L · F | Set 3, leave the game, open Hose Runter again (also after a reload). | "Lives" shows 3. The next game deals 3 lives each. | – | Not tested | |
 
 ### 1.3 Kings Cup (one phone)
 
@@ -921,9 +935,14 @@ Rows: COS-11, HUB-03–10, PASS-02–08, ROOM-11–12, SYNC-09.
 
 ---
 
-## 12. Findings while preparing this plan (not fixed; your decision)
+## 12. Findings while preparing this plan (resolved 2026-12-03)
 
-No application code was changed. These are discrepancies between the specification, the docs and the code:
+These were discrepancies between the specification, the docs and the code. The owner decided each one on 2026-12-03, and all three are resolved:
+- **D1:** a free starting-lives setting (1–10) was built; tests HOSE-02–04.
+- **D2:** the matrix and the code comment now say 20 classic pawns (free) and 12 Premium pawns. No pawn changed.
+- **D3:** a free Bus Driver Daily challenge was built; tests BUS-08–11.
+
+The table keeps the original findings for the record:
 
 | # | Finding | Where | Effect | Suggested action (needs your OK) |
 |---|---|---|---|---|

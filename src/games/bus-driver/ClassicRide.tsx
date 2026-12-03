@@ -13,6 +13,7 @@ import type { RideStats } from './RideFinish';
 import { QUESTIONS, type Guess, type QuestionId, type Result } from './logic';
 import type { OnWrong } from './premium';
 import { answerRide, startRide, type RideState } from './ride';
+import { dailyDeck } from './daily';
 import Avatar from '../../components/Avatar';
 
 
@@ -30,15 +31,19 @@ export default function ClassicRide({
   onFinish,
   ids = QUESTIONS.map((q) => q.id),
   onWrong = 'start',
+  daily,
 }: {
   driver: Player;
   onFinish: (stats: RideStats) => void;
   /** The questions in order (Premium: by the ride's length, or a custom ride's own). */
   ids?: QuestionId[];
   onWrong?: OnWrong;
+  /** The daily challenge's day: today's deck (and today's fresh decks), the same for everyone. */
+  daily?: string;
 }) {
   useTurnBubble(driver);
-  const [ride, setRide] = useState<RideState>(() => startRide());
+  const [ride, setRide] = useState<RideState>(() => startRide(daily ? dailyDeck(daily) : undefined));
+  const decks = useRef(0);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const answered = useRef(false);
 
@@ -49,7 +54,7 @@ export default function ClassicRide({
   const answer = (guess: Guess) => {
     if (reveal || answered.current) return;
     answered.current = true;
-    const step = answerRide(ride, guess, questions.length, undefined, onWrong);
+    const step = answerRide(ride, guess, questions.length, daily ? () => dailyDeck(daily, ++decks.current) : undefined, onWrong);
     setReveal({ card: step.card, result: step.result, shown: step.shown, reshuffled: step.reshuffled, index: ride.drawn });
     setRide(step.state);
     window.setTimeout(() => {
