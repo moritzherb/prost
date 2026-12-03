@@ -3,19 +3,19 @@ import SuitIcon from '../../components/Suit';
 import { t } from '../../i18n';
 import { SUIT_NAME, type Suit } from '../../lib/cards';
 import { RACE_FIGURES } from '../../premium/cosmetics';
+import RaceFigure from './RaceFigures';
 
 const RED = (s: Suit) => s === 'hearts' || s === 'diamonds';
 
 /** One racer in its lane: the picked figure (horse, car, dog) in its suit, or the classic Ace. */
 export function Racer({ suit, look }: { suit: Suit; look: string }) {
-  const figure = RACE_FIGURES[look];
-  if (!figure) return <CardFace card={{ value: 14, suit }} />;
+  if (!RACE_FIGURES[look]) return <CardFace card={{ value: 14, suit }} />;
   return (
-    <span className={`hs-fig${RED(suit) ? ' red' : ''}`}>
-      <span className="hs-fig-body" aria-hidden>
-        {figure}
+    <span className={`hs-fig${RED(suit) ? ' red' : ''}`} data-figure={look}>
+      <RaceFigure kind={look} suit={suit} />
+      <span className="hs-fig-suit">
+        <SuitIcon suit={suit} />
       </span>
-      <SuitIcon suit={suit} />
     </span>
   );
 }

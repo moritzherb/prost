@@ -3,6 +3,7 @@ import Sheet from '../components/Sheet';
 import { t, tx } from '../i18n';
 import type { FeatureId } from './catalog';
 import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, RACE_FIGURES, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
+import RaceFigure from '../games/horse-race/RaceFigures';
 import Pig from '../games/schweinerei/Pigs';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
@@ -69,7 +70,7 @@ const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; pr
   'race-figure': {
     title: tx('Race figures'),
     feature: 'cosmetics.race',
-    preview: (c) => <span className="cos-race-fig" aria-hidden="true">{RACE_FIGURES[c.id] ?? 'A'}</span>,
+    preview: (c) => (RACE_FIGURES[c.id] ? <RaceFigure kind={c.id} suit="hearts" className="cos-race-pic" /> : <span className="cos-race-fig" aria-hidden="true">A</span>),
   },
   'race-track': {
     title: tx('Race tracks'),

@@ -1325,34 +1325,48 @@ html[data-quiz] .pq-buzzer:not(:disabled):active .pq-buzzer-cap {
 }
 .hs-fig {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   width: 100%;
   height: 100%;
-  border-radius: calc(var(--cw) * 0.14);
+  color: #f4f1ea;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
+}
+.hs-fig.red .hs-fig-suit {
+  color: #ff5a4e;
+}
+.hs-pic {
+  display: block;
+  width: calc(var(--cw) * 1.4);
+  max-width: none;
+  height: auto;
+  flex: none;
+}
+.hs-fig-suit {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cw) * 0.42);
+  height: calc(var(--cw) * 0.42);
+  margin-top: 2px;
+  border-radius: 50%;
   background: #fff;
   color: #1a1a1a;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
 }
-.hs-fig.red {
+.hs-fig.red .hs-fig-suit {
   color: #c8102e;
 }
-.hs-fig-body {
-  font-size: calc(var(--cw) * 0.72);
-  line-height: 1;
+.hs-fig-suit svg {
+  width: 62%;
+  height: 62%;
 }
 .hs-finish-fig {
   --cw: clamp(120px, 36vw, 150px);
   display: block;
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
-}
-.hs-fig svg {
-  position: absolute;
-  right: 6%;
-  bottom: 5%;
-  width: 34%;
-  height: auto;
 }
 
 html[data-race-track='turf'] .hs-track,
@@ -1564,4 +1578,10 @@ html[data-table] .play-screen.tabled .kc-ring::before {
   display: block;
   width: 64px;
   height: 46px;
+}
+
+.cos-race-pic {
+  display: block;
+  width: 72px;
+  height: auto;
 }
