@@ -38,6 +38,22 @@
   white-space: nowrap;
 }
 
+/* A full-width locked row: the lock and "Premium" at its end, in the row's own line, never over its text. */
+.preset-locked.premium-locked > .premium-badge {
+  position: static;
+  margin-left: auto;
+  padding: 3px 8px 3px 6px;
+  font-size: 0.6875rem;
+  gap: 3px;
+  flex: none;
+}
+.preset-locked.premium-locked > .premium-muted {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding-right: 10px;
+}
+
 /* On a locked control: just the small lock, inside its top right corner, so it never covers the feature's name
    or the lines around it (the control's label says it is Premium). */
 .premium-locked > .premium-badge {
@@ -450,7 +466,7 @@ html[data-card-back='night'],
   align-items: center;
   width: 100%;
   min-height: 56px;
-  padding: 6px 34px 6px 16px;
+  padding: 6px 16px;
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);

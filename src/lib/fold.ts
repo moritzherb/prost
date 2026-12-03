@@ -9,9 +9,9 @@ function enhance() {
   document.querySelectorAll<HTMLElement>(SECTIONS).forEach((section) => {
     const title = section.querySelector<HTMLElement>(':scope > .section-title');
     if (!title || section.classList.contains('no-fold')) return;
-    // A group with nothing to choose (empty, or only locked Premium previews) is not shown at all.
+    // A group with nothing in it is not shown (locked Premium options still are: free players see what they miss).
     const rest = Array.from(section.children).filter((c) => c !== title);
-    section.hidden = rest.every((c) => c.classList.contains('preset-locked') || (!c.textContent?.trim() && !c.querySelector('svg,img,button,input')));
+    section.hidden = rest.every((c) => !c.textContent?.trim() && !c.querySelector('svg,img,button,input'));
     if (section.dataset.fold) {
       const sum = title.querySelector<HTMLElement>('.fold-sum');
       const text = summary(section);
@@ -69,7 +69,8 @@ export function watchFolds() {
   document.addEventListener('click', (e) => {
     const title = (e.target as Element | null)?.closest<HTMLElement>('.section.fold > .section-title');
     if (title) toggle(title);
-  });
+    // Capture phase: a sheet that stops clicks reaching the page must not stop its own groups opening.
+  }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const title = (e.target as Element | null)?.closest<HTMLElement>('.section.fold > .section-title');
