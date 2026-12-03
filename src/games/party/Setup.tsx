@@ -76,7 +76,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
 
   return (
     <div className="bd pt-setup">
-      <section className="section">
+      <section className="section no-fold">
         <h3 className="section-title">{t('Board')}</h3>
         <div className="pt-boards">
           {boards.map((b) => (
@@ -260,7 +260,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
         )}
       </section>
 
-      <section className="section">
+      <section className="section no-fold">
         <h3 className="section-title">{t('Pawns')}</h3>
         <div className="pt-pawn-rows">
           {players.map((p) => (
