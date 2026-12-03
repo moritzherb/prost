@@ -38,13 +38,20 @@
   white-space: nowrap;
 }
 
-/* On a locked control: a tag on its top edge, so it never squeezes the feature's own name. */
+/* On a locked control: just the small lock, inside its top right corner, so it never covers the feature's name
+   or the lines around it (the control's label says it is Premium). */
 .premium-locked > .premium-badge {
   position: absolute;
-  top: -8px;
-  right: 10px;
+  top: 6px;
+  right: 6px;
   margin: 0;
-  box-shadow: 0 0 0 2px var(--bg);
+  padding: 4px;
+  font-size: 0;
+  gap: 0;
+}
+.premium-locked > .premium-badge .glyph {
+  width: 12px;
+  height: 12px;
 }
 
 .premium-badge .glyph {
@@ -288,9 +295,8 @@ html[data-card-back='night'],
 }
 
 .cos-tile.premium-locked > .premium-badge {
-  top: -6px;
-  right: 50%;
-  transform: translateX(50%);
+  top: 4px;
+  right: 4px;
 }
 
 .cos-tile.premium-locked > .premium-muted > .cos-card {
@@ -444,7 +450,7 @@ html[data-card-back='night'],
   align-items: center;
   width: 100%;
   min-height: 56px;
-  padding: 0 16px;
+  padding: 6px 34px 6px 16px;
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
