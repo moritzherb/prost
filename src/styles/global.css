@@ -18037,6 +18037,18 @@ html[data-look] .play-screen > .top-bar .round-btn {
   min-height: 2.7em;
 }
 
+.mt-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Room for the clock from the start, so it arriving moves nothing. */
+.mt-slot.blitz {
+  min-height: 76px;
+}
+
 .mt-foot .big-btn {
   align-self: stretch;
 }
