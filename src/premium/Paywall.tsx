@@ -1,16 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
 import { t, tx } from '../i18n';
 import { cloudOn, cloudUserId } from '../net/cloud';
 import { openLegal } from '../lib/legal';
-import { isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
+import { canManage, isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { FEATURES, type FeatureId } from './catalog';
 import { closePaywall, usePaywall } from './paywallStore';
-import { setDevEntitlements, useEntitlements } from './store';
+import { getEntitlements, setDevEntitlements, useEntitlements } from './store';
 
-export type PaywallState = 'idle' | 'loading' | 'busy' | PurchaseResult;
+/** The store's answer, and two the page works out after a restore: it failed, or found nothing. */
+export type PaywallState = 'idle' | 'loading' | 'busy' | PurchaseResult | 'restore-error' | 'restored-none';
+
+/** What to tell the user after the store answered a purchase or a restore. */
+export function purchaseState(result: PurchaseResult, action: 'buy' | 'restore', owned: number): PaywallState {
+  if (action !== 'restore') return result;
+  if (result === 'error') return 'restore-error';
+  if (result === 'restored' && owned === 0) return 'restored-none';
+  return result;
+}
 
 export interface PaywallProps {
   feature?: FeatureId;
@@ -21,6 +30,8 @@ export interface PaywallProps {
   native: boolean;
   onBuy: (id: string) => void;
   onRestore: () => void;
+  /** Where "Manage subscription" can go (a store page for this user's subscription); else no button. */
+  manage?: boolean;
   onManage: () => void;
 }
 
@@ -48,9 +59,11 @@ const STATUS: Partial<Record<PaywallState, string>> = {
   restored: tx('Purchases restored.'),
   cancelled: tx('Purchase cancelled. Nothing was charged.'),
   error: tx('The purchase didn’t go through. Check your connection and try again.'),
+  'restore-error': tx('Restoring didn’t work. Check your connection, make sure you’re signed in to the App Store or Google Play account you bought with, and try again.'),
+  'restored-none': tx('No purchases found for this store account. Bought with another account? Sign in to it in the App Store or Google Play, then restore again.'),
 };
 
-export function PaywallBody({ feature, products, state, native, onBuy, onRestore, onManage }: PaywallProps) {
+export function PaywallBody({ feature, products, state, native, onBuy, onRestore, manage, onManage }: PaywallProps) {
   const f = feature ? FEATURES[feature] : null;
   const busy = state === 'busy' || state === 'loading';
   const status = STATUS[state];
@@ -105,9 +118,11 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
             <button type="button" className="text-btn" disabled={busy} onClick={onRestore}>
               {t('Restore purchases')}
             </button>
-            <button type="button" className="text-btn" onClick={onManage}>
-              {t('Manage subscription')}
-            </button>
+            {manage && (
+              <button type="button" className="text-btn" onClick={onManage}>
+                {t('Manage subscription')}
+              </button>
+            )}
           </div>
           {products !== null && products.length > 0 && (
             <p className="paywall-legal">{t('Payment goes through your App Store or Google Play account. A subscription renews on its own until you cancel it in your store account.')}</p>
@@ -131,6 +146,9 @@ export default function Paywall() {
   const { open, feature } = usePaywall();
   const [products, setProducts] = useState<StoreProduct[] | null>(storeProducts ?? null);
   const [state, setState] = useState<PaywallState>('idle');
+  const [manage, setManage] = useState(canManage);
+  // Which the store's next `purchase` answer is for (a restore's failure reads differently).
+  const action = useRef<'buy' | 'restore'>('buy');
   // Buying waits until the store app knows who buys (so the server can see the purchase).
   const [linked, setLinked] = useState(!cloudOn);
 
@@ -143,8 +161,11 @@ export default function Paywall() {
         setProducts(productsFrom(msg.items));
         setState((s) => (s === 'loading' ? 'idle' : s));
       }
-      if (msg.type === 'purchase') setState(msg.result);
+      // The store app sends what is owned first, then the answer: the count is current here.
+      if (msg.type === 'purchase') setState(purchaseState(msg.result, action.current, getEntitlements().size));
+      if (msg.type === 'manage') setManage(msg.available === true);
     });
+    setManage(canManage);
     toNative({ type: 'products' });
     // Purchases are made under this phone's backend id, so the server learns about them. Without
     // a backend (offline), buying still works: the purchase is linked on a later start.
@@ -162,11 +183,14 @@ export default function Paywall() {
         products={products}
         state={linked ? state : 'loading'}
         native={isNative}
+        manage={manage}
         onBuy={(product) => {
+          action.current = 'buy';
           setState('busy');
           toNative({ type: 'buy', product });
         }}
         onRestore={() => {
+          action.current = 'restore';
           setState('busy');
           toNative({ type: 'restore' });
         }}

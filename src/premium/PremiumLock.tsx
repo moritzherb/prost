@@ -24,6 +24,7 @@ export function Locked({
   locked,
   className = '',
   label,
+  radio,
   children,
 }: {
   feature: FeatureId;
@@ -31,12 +32,15 @@ export function Locked({
   className?: string;
   /** What this one is, when several items share one feature (translated); else the feature's name. */
   label?: string;
+  /** One choice of a radiogroup (screen readers count it among the choices; never the checked one). */
+  radio?: boolean;
   children: ReactNode;
 }) {
   if (!locked) return <>{children}</>;
   return (
     <button
       type="button"
+      {...(radio ? { role: 'radio', 'aria-checked': false } : {})}
       className={`${className} premium-locked`.trim()}
       aria-label={`${label ?? t(FEATURES[feature].name)}. ${t('Premium feature, locked. Tap to learn more.')}`}
       onClick={() => openPaywall(feature)}

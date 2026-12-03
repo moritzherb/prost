@@ -40,7 +40,9 @@ export type ToPage =
   | { type: 'entitlements'; active: string[] }
   | { type: 'products'; items: StoreProduct[] | null }
   | { type: 'purchase'; product: string | null; result: PurchaseResult }
-  | { type: 'identified' };
+  | { type: 'identified' }
+  /** Whether "Manage subscription" has somewhere to go (see manage.ts). */
+  | { type: 'manage'; available: boolean };
 
 /** A message from the page, checked: anything else is ignored. */
 export function parseMessage(data: string): FromPage | null {

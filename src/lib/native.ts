@@ -82,7 +82,9 @@ export type FromNative =
   | { type: 'products'; items: StoreProduct[] | null }
   | { type: 'purchase'; product: string | null; result: PurchaseResult }
   /** The store app now buys as the user sent with `identity`. */
-  | { type: 'identified' };
+  | { type: 'identified' }
+  /** Whether "Manage subscription" has somewhere to go (a store page for this user's subscription). */
+  | { type: 'manage'; available: boolean };
 
 declare global {
   interface Window {
@@ -146,12 +148,16 @@ export let storeProducts: StoreProduct[] | null | undefined;
 
 export let appIcon: { supported: boolean; current: string | null } = { supported: false, current: null };
 
+/** "Manage subscription" has somewhere to go (as last heard from the store app). */
+export let canManage = false;
+
 if (isNative) {
   window.__prostNative = (msg) => {
     if (msg.type === 'ads') privacyOptions = msg.privacyOptions;
     if (msg.type === 'icon') appIcon = { supported: msg.supported, current: msg.current };
     if (msg.type === 'entitlements') applyNative(msg);
     if (msg.type === 'products') storeProducts = productsFrom(msg.items);
+    if (msg.type === 'manage') canManage = msg.available === true;
     if (msg.type === 'back') {
       const hash = window.location.hash.replace(/^#/, '');
       goBack(hash === '' || hash === '/');

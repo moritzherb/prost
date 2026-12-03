@@ -41,7 +41,7 @@ export function ModeSeg<M extends string>({ value, modes, feature, onPick, stack
             <span className="seg-main">{m.name}</span>
           </button>
         ) : (
-          <Locked key={m.id} feature={feature} locked className="seg-btn" label={m.name}>
+          <Locked key={m.id} feature={feature} locked radio className="seg-btn" label={m.name}>
             <span className="seg-main">{m.name}</span>
           </Locked>
         ),

@@ -16,6 +16,7 @@ import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } 
 import { ADS, WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
 import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
+import { manageTarget } from './src/manage';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
@@ -56,6 +57,7 @@ function Shell() {
   const [playing, setPlaying] = useState(false);
   // What this user owns (from the purchase provider): Premium or No Ads means no ads at all.
   const [owned, setOwned] = useState<string[]>([]);
+  const ownedRef = useRef<string[]>([]);
   const noAds = adFree(owned);
   const noAdsRef = useRef(noAds);
   noAdsRef.current = noAds;
@@ -79,15 +81,24 @@ function Shell() {
 
   const send = useCallback((msg: ToPage) => web.current?.injectJavaScript(toPageScript(msg)), []);
 
-  /** Ask the provider what this user owns, and tell the page. */
+  /** Where "Manage subscription" goes for this user now, if anywhere (manage.ts). */
+  const manageLink = useCallback(async (active: string[]) => {
+    const url = await (store.current ?? notConfigured).manageUrl().catch(() => null);
+    return manageTarget(url, Platform.OS, active, Constants.expoConfig?.android?.package);
+  }, []);
+
+  /** Ask the provider what this user owns, and tell the page (and whether there's a subscription to manage). */
   const refreshOwned = useCallback(async () => {
     const purchases = store.current ?? notConfigured;
     const active = await purchases.entitlements().catch(() => null);
     // Unreachable: keep what was known (the provider's own offline copy answers when it can).
     if (!active) return;
     setOwned(active);
+    ownedRef.current = active;
     if (pageReady.current) send({ type: 'entitlements', active });
-  }, [send]);
+    const link = await manageLink(active);
+    if (pageReady.current) send({ type: 'manage', available: link != null });
+  }, [send, manageLink]);
 
   // The purchase provider, set up once (RevenueCat with its key; else nothing for sale). Its own
   // updates (a renewal, an expiry, a purchase approved later) are told to the page.
@@ -176,18 +187,21 @@ function Shell() {
             });
           break;
         case 'restore':
+          // What is owned now first, then the result: the page tells "restored" from "nothing found".
           void identified.current
             .then(() => purchases.restore())
             .catch(() => 'error' as const)
-            .then((result) => {
+            .then(async (result) => {
+              await refreshOwned().catch(() => {});
               send({ type: 'purchase', product: null, result });
-              return refreshOwned();
             });
           break;
         case 'manage':
-          void purchases
-            .manageUrl()
-            .then((url) => (url ? Linking.openURL(url) : undefined))
+          void manageLink(ownedRef.current)
+            .then((url) => {
+              if (url) return Linking.openURL(url);
+              send({ type: 'manage', available: false });
+            })
             .catch(() => {});
           break;
         case 'identity':

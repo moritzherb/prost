@@ -799,6 +799,13 @@ const app: Record<string, string> = {
   'You’re out of this quiz.': 'Du bist raus aus diesem Quiz.',
   '{name} buzzed, stake {n}': '{name} hat gebuzzert, Einsatz {n}',
   '{n} questions of your own': '{n} eigene Fragen',
+  'Restoring didn’t work. Check your connection, make sure you’re signed in to the App Store or Google Play account you bought with, and try again.': 'Wiederherstellen hat nicht geklappt. Prüf deine Verbindung und ob du mit dem App-Store- oder Google-Play-Konto angemeldet bist, mit dem du gekauft hast, und versuch es noch mal.',
+  'No purchases found for this store account. Bought with another account? Sign in to it in the App Store or Google Play, then restore again.': 'Für dieses Store-Konto wurden keine Käufe gefunden. Mit einem anderen Konto gekauft? Melde dich im App Store oder bei Google Play damit an und stell dann noch mal wieder her.',
+  'Not reported': 'Nicht gemeldet',
+  'Reported': 'Gemeldet',
+  'Thanks, we’ll look at it. It’s also deleted from this phone.': 'Danke, wir sehen es uns an. Auf diesem Handy ist es auch gelöscht.',
+  'Saved': 'Gespeichert',
+  'Reporting…': 'Wird gemeldet …',
 };
 
 export default app;

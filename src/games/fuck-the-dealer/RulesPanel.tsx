@@ -58,7 +58,7 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
                 <span className="seg-main">{name}</span>
               </button>
             ) : (
-              <Locked key={m} feature="fuck-the-dealer.modes" locked className="seg-btn" label={name}>
+              <Locked key={m} feature="fuck-the-dealer.modes" locked radio className="seg-btn" label={name}>
                 <span className="seg-main">{name}</span>
               </Locked>
             );

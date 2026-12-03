@@ -132,7 +132,7 @@ export default function Collection({ open, onClose, categories, title }: { open:
                 );
                 if (!owns(c, owned))
                   return (
-                    <Locked key={c.id} feature={section.feature} locked className="cos-tile" label={t(c.name)}>
+                    <Locked key={c.id} feature={section.feature} locked radio className="cos-tile" label={t(c.name)}>
                       {inner}
                     </Locked>
                   );

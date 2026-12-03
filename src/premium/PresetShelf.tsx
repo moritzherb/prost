@@ -12,28 +12,53 @@ import type { FeatureId } from './catalog';
 import { useFeature } from './catalog';
 import { Locked } from './PremiumLock';
 import { deletePreset, importPreset, listPresets, PresetError, renamePreset, savePreset, type Preset, type PresetSpec } from './presets';
+import { shareOnce } from './shareOnce';
 
 /** A name someone typed, as this app may show it (the store app's wording rules apply to it too). */
 const shown = (name: string) => userText(name, t('A preset'), storeSafe);
 
+type Shared = Parameters<typeof shareContent>[0];
+/** One code per preset content this session: a double tap on Share never makes two. */
+const shareCode = shareOnce((p: Shared) => shareContent(p), (p) => JSON.stringify([p.game, p.kind, p.v, p.name, p.data]));
+
+/**
+ * Report a preset loaded from a code: on success it is also deleted from this phone, and the
+ * message says both; on failure nothing is deleted and the message says why.
+ */
+export async function reportPreset(code: string, id: string, report: (code: string, reason: string) => Promise<void> = reportContent, remove: (id: string) => void = deletePreset) {
+  try {
+    await report(code, 'inappropriate');
+  } catch (e) {
+    return { ok: false, title: t('Not reported'), text: cloudMessage(e) };
+  }
+  remove(id);
+  return { ok: true, title: t('Reported'), text: t('Thanks, we’ll look at it. It’s also deleted from this phone.') };
+}
+
 interface ListProps {
   items: Preset<unknown>[];
+  /** What the list holds, for screen readers (translated). */
+  label?: string;
   picked?: string;
+  /** A share is running: Share waits. */
+  sharing?: boolean;
   onPick: (p: Preset<unknown>) => void;
   onEdit: (p: Preset<unknown>) => void;
   onRename: (p: Preset<unknown>) => void;
   onDelete: (p: Preset<unknown>) => void;
-  onShare: (p: Preset<unknown>) => void;
+  /** Absent: no sharing (no backend). */
+  onShare?: (p: Preset<unknown>) => void;
 }
 
 /** The saved presets, one row each: pick it, or change, rename, delete, share it. */
-export function PresetList({ items, picked, onPick, onEdit, onRename, onDelete, onShare }: ListProps) {
+export function PresetList({ items, label, picked, sharing, onPick, onEdit, onRename, onDelete, onShare }: ListProps) {
   if (!items.length) return <p className="preset-empty">{t('Nothing saved yet. Make one, or load one a friend shared.')}</p>;
+  // A list of rows (each with its own buttons), not a radiogroup: the picked one is a pressed button.
   return (
-    <div className="preset-list" role="radiogroup">
+    <ul className="preset-list" aria-label={label ?? t('Saved')}>
       {items.map((p) => (
-        <div key={p.id} className={`preset-row${picked === p.id ? ' on' : ''}`}>
-          <button type="button" role="radio" aria-checked={picked === p.id} className="preset-pick" onClick={() => onPick(p)}>
+        <li key={p.id} className={`preset-row${picked === p.id ? ' on' : ''}`}>
+          <button type="button" aria-pressed={picked === p.id} className="preset-pick" onClick={() => onPick(p)}>
             {shown(p.name)}
           </button>
           <button type="button" className="preset-act" aria-label={t('Edit {name}', { name: shown(p.name) })} onClick={() => onEdit(p)}>
@@ -42,15 +67,17 @@ export function PresetList({ items, picked, onPick, onEdit, onRename, onDelete, 
           <button type="button" className="preset-act" aria-label={t('Rename {name}', { name: shown(p.name) })} onClick={() => onRename(p)}>
             <Glyph name="text" />
           </button>
-          <button type="button" className="preset-act" aria-label={t('Share {name}', { name: shown(p.name) })} onClick={() => onShare(p)}>
-            <Glyph name="share" />
-          </button>
+          {onShare && (
+            <button type="button" className="preset-act" aria-label={t('Share {name}', { name: shown(p.name) })} disabled={sharing} onClick={() => onShare(p)}>
+              <Glyph name="share" />
+            </button>
+          )}
           <button type="button" className="preset-act" aria-label={t('Delete {name}', { name: shown(p.name) })} onClick={() => onDelete(p)}>
             <Glyph name="trash" />
           </button>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -89,7 +116,7 @@ export default function PresetShelf<T>({
   const [loadOpen, setLoadOpen] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ title: string; text: string; code?: string; report?: string } | null>(null);
+  const [message, setMessage] = useState<{ title: string; text: string; code?: string; report?: { code: string; id: string } } | null>(null);
   const items = listPresets(spec.game, spec.kind);
   const usable = (p: Preset<unknown>) => importPreset(p, spec);
 
@@ -103,7 +130,7 @@ export default function PresetShelf<T>({
   const share = async (p: Preset<unknown>) => {
     setBusy(true);
     try {
-      const shared = await shareContent({ game: p.game, kind: p.kind, v: p.v, name: p.name, data: p.data as object });
+      const shared = await shareCode({ game: p.game, kind: p.kind, v: p.v, name: p.name, data: p.data as object });
       setMessage({ title: t('Shared'), text: t('Friends load it with this code.'), code: shared });
     } catch (e) {
       setMessage({ title: t('Not shared'), text: cloudMessage(e) });
@@ -124,7 +151,7 @@ export default function PresetShelf<T>({
       setCode('');
       refresh((n) => n + 1);
       onPick(p);
-      setMessage({ title: t('Loaded'), text: t('“{name}” is saved on this phone.', { name: shown(p.name) }), report: code });
+      setMessage({ title: t('Loaded'), text: t('“{name}” is saved on this phone.', { name: shown(p.name) }), report: { code, id: p.id } });
     } catch (e) {
       setMessage({ title: t('Not loaded'), text: e instanceof PresetError ? t(PRESET_ERROR[e.kind]) : cloudMessage(e) });
     } finally {
@@ -136,7 +163,9 @@ export default function PresetShelf<T>({
     <div className="preset-shelf">
       <PresetList
         items={items}
+        label={title}
         picked={picked}
+        sharing={busy}
         onPick={(p) => {
           try {
             onPick(usable(p));
@@ -156,7 +185,7 @@ export default function PresetShelf<T>({
           setRenaming(p);
         }}
         onDelete={setDeleting}
-        onShare={(p) => void share(p)}
+        onShare={cloudOn ? (p) => void share(p) : undefined}
       />
       <div className="preset-actions">
         <BigButton variant="light" onClick={() => onEdit(null)}>
@@ -211,13 +240,19 @@ export default function PresetShelf<T>({
           <button
             type="button"
             className="text-btn bad"
+            disabled={busy}
             onClick={() => {
-              const reported = message.report!;
-              setMessage(null);
-              void reportContent(reported, 'inappropriate').catch(() => {});
+              const { code: reported, id } = message.report!;
+              setBusy(true);
+              void reportPreset(reported, id)
+                .then(({ title, text }) => {
+                  refresh((n) => n + 1);
+                  setMessage({ title, text });
+                })
+                .finally(() => setBusy(false));
             }}
           >
-            {t('Report as inappropriate')}
+            {busy ? t('Reporting…') : t('Report as inappropriate')}
           </button>
         )}
       </Sheet>

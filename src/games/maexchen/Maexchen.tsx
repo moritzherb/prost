@@ -195,7 +195,7 @@ export default function Maexchen({ players }: GameProps) {
                   <span className="seg-main">{name}</span>
                 </button>
               ) : (
-                <Locked key={kind} feature={feature} locked className="seg-btn" label={name}>
+                <Locked key={kind} feature={feature} locked radio className="seg-btn" label={name}>
                   <span className="seg-main">{name}</span>
                 </Locked>
               );

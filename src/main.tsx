@@ -22,6 +22,7 @@ import { coverTop } from './lib/themeColor';
 import { watchForUpdates } from './lib/update';
 import { wakeAudio } from './lib/fx';
 import { watchRipples } from './lib/ripple';
+import { installRadioKeys } from './lib/radioKeys';
 import ErrorBoundary from './components/ErrorBoundary';
 import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
@@ -79,6 +80,7 @@ watchTyping();
 
 // Android's touch ripple on the app's buttons (lib/ripple.ts).
 watchRipples();
+installRadioKeys();
 
 void fontsReady().then(() => {
   createRoot(document.getElementById('root')!).render(

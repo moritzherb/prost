@@ -224,7 +224,7 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
             );
             if (feature && !may(feature))
               return (
-                <Locked key={id} feature={feature} locked className="nf-mode">
+                <Locked key={id} feature={feature} locked radio className="nf-mode" label={t(MODE_INFO[id].name)}>
                   {inner}
                 </Locked>
               );
@@ -286,7 +286,7 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
                 {t('Custom')}
               </button>
             ) : (
-              <Locked feature="number-flip.advanced" locked className="nf-pill" label={t('Custom box')}>
+              <Locked feature="number-flip.advanced" locked radio className="nf-pill" label={t('Custom box')}>
                 {t('Custom')}
               </Locked>
             )}

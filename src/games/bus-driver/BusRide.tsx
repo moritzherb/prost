@@ -146,7 +146,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
           <div className="seg three" role="radiogroup" aria-label={t('How long?')}>
             {(['short', 'classic', 'long'] as const).map((l) =>
               l !== 'classic' && !may('bus-driver.length') ? (
-                <Locked key={l} feature="bus-driver.length" locked className="seg-btn" label={t(LENGTH_INFO[l].name)}>
+                <Locked key={l} feature="bus-driver.length" locked radio className="seg-btn" label={t(LENGTH_INFO[l].name)}>
                   <span className="seg-main">{t(LENGTH_INFO[l].name)}</span>
                 </Locked>
               ) : (
