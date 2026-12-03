@@ -7,6 +7,10 @@ import { HelpIcon, PeopleIcon, ResetIcon } from './Icons';
 import TopBar, { RoundButton } from './TopBar';
 
 /** Whether a game shows with a clean table: always, never, or as the players' switch says. */
+/** Games with a table of their own look (a picked table covers the whole screen); the rest keep their own ground. */
+const OWN_GROUND = ['bus-driver', 'mega-ttt', 'number-flip', 'party', 'horse-race'];
+export const hasTable = (id: string) => !OWN_GROUND.includes(id);
+
 /** Only a game that is clean by its own nature (the old "Clean table" button is gone for good). */
 export const isClean = (game: GameDefinition, _setting?: boolean | undefined) => game.table === 'clean';
 
