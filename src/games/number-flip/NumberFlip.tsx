@@ -332,13 +332,13 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
         </section>
       )}
 
+      <LooksRow categories={['dice', 'box']} title={t('Dice & box')} onClick={() => setLooksOpen(true)} />
+      <Collection open={looksOpen} onClose={() => setLooksOpen(false)} categories={['dice', 'box']} title={t('Dice & box')} />
       <div className="sticky-action">
         <BigButton size="xl" disabled={mode === 'challenge' && !challengeById(setup.challenge)} onClick={() => onStart({ ...setup, mode })}>
           {t('Let’s go')}
         </BigButton>
       </div>
-      <LooksRow categories={['dice', 'box']} title={t('Dice & box')} onClick={() => setLooksOpen(true)} />
-      <Collection open={looksOpen} onClose={() => setLooksOpen(false)} categories={['dice', 'box']} title={t('Dice & box')} />
       {editing && (
         <ChallengeEditor
           initial={editing}
