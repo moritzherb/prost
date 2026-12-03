@@ -20490,3 +20490,10 @@ html.kb-open .screen {
 .section[hidden] {
   display: none;
 }
+
+/* 5000 team mode: each player's chip in their team's colour. */
+.pick-chip.teamed {
+  background: var(--chip);
+  color: #111;
+  box-shadow: none;
+}

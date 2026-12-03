@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canStop, newGame, roll, rulesOf, setAside, sideOf, type Face, type Game } from './logic';
 import { acceptsGuest } from '../../net/shared';
 import { ROOM_CAPS } from '../../net/protocol';
-import { allowedRules, checkedGame, cleanRules, DEFAULT_RULES, roomGame, roomRulesOf, teamSeats } from './premium';
+import { allowedRules, checkedGame, cleanRules, DEFAULT_RULES, nextTeam, roomGame, roomRulesOf, teamSeats } from './premium';
 
 /** A fixed roll: rand values picking these faces in order. */
 const dice = (...faces: Face[]) => {
@@ -63,6 +63,12 @@ describe('team mode', () => {
     g = setAside(g, [0, 1, 2], 'stop');
     expect(g.scores).toEqual([1000, 0]);
     expect(g.opened).toEqual([true, false]);
+  });
+  it('a tap moves a player to the next team and swaps one back, so teams stay equal', () => {
+    expect(nextTeam([0, 1, 0, 1], 0, 2)).toEqual([1, 0, 0, 1]);
+    expect(nextTeam([0, 1, 0, 1, 2, 2], 4, 3)).toEqual([2, 1, 0, 1, 0, 2]);
+    expect(teamSeats(4, 2, [1, 1, 0, 0])).toEqual([1, 1, 0, 0]);
+    expect(teamSeats(4, 2, [1, 1, 1, 0])).toEqual([0, 1, 0, 1]); // unequal: back to turn by turn
   });
   it('a game from before teams (no rules, no sides) plays as always', () => {
     const old = { ...newGame(2, 0), rules: undefined, side: undefined } as unknown as Game;
