@@ -7,6 +7,8 @@ import Sheet from '../components/Sheet';
 import Glyph from '../components/Glyph';
 import Collection from '../premium/Collection';
 import { openPaywall } from '../premium/paywallStore';
+import { useEntitlements } from '../premium/store';
+import { setTesterPremium, testerAvailable } from '../premium/tester';
 import { ChevronIcon, PlusIcon, RowIcon, type RowGlyph } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { getLang, LANGS, t, tx } from '../i18n';
@@ -331,6 +333,8 @@ export default function Settings() {
               <span className="setting-hint">{t('No ads, Premium modes, restore purchases')}</span>
             </span>
           </button>
+          {/* TEMPORARY (premium/tester.ts): try Premium in the website. */}
+          {testerAvailable && <TesterPremiumRow />}
           <button type="button" className="setting-row" onClick={() => setBacksOpen(true)}>
             <span className="setting-emoji" aria-hidden="true"><Glyph name="cards" /></span>
             <span className="setting-text">
@@ -449,5 +453,19 @@ export default function Settings() {
         </ul>
       </section>
     </main>
+  );
+}
+
+/** TEMPORARY: owner's switch to try Premium in the browser (premium/tester.ts). */
+function TesterPremiumRow() {
+  const on = useEntitlements().has('premium');
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`setting-row${on ? ' on' : ''}`} onClick={() => setTesterPremium(!on)}>
+      <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
+      <span className="setting-text">
+        <span className="setting-label">{t('Test: Premium for me')}</span>
+        <span className="setting-hint">{t('Only in this browser, for trying Premium. Will be removed.')}</span>
+      </span>
+    </button>
   );
 }

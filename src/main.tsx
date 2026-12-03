@@ -17,6 +17,7 @@ import { watchTyping } from './lib/forgetTyping';
 import { isNative, onNative, toNative, watchScreens } from './lib/native';
 import { cloudOn, cloudUserId, syncEntitlements } from './net/cloud';
 import { linker } from './premium/serverSync';
+import { restoreTesterPremium } from './premium/tester';
 import { BOOT_GROUND, SPLASH_MS, fadeBoot } from './lib/launch';
 import { coverTop } from './lib/themeColor';
 import { watchForUpdates } from './lib/update';
@@ -113,6 +114,7 @@ function hideBoot() {
   window.setTimeout(() => fadeBoot(boot), wait);
 }
 
+restoreTesterPremium(); // TEMPORARY: see premium/tester.ts
 // The store app brings its own copy of the app (and its updates come through the store).
 if (isNative) watchScreens();
 // Store purchases reach the server under this phone's backend user (premium/serverSync.ts).
