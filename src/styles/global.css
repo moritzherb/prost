@@ -17642,16 +17642,26 @@ html[data-look] .play-screen > .top-bar .round-btn {
   gap: 10px;
 }
 
-/* Room for the circle, so the hint and the turn button stay clear of it. */
-.nf-play.sideways .nf-stage-felt,
+/* Room for the circle (left) and the turn button (right), so the hint stays clear of both. */
+.nf-play.sideways .nf-stage-felt {
+  margin: 0 64px 0 96px;
+}
+
+/* The turn button stands in the bottom right corner, its label read along the box like the numbers. */
 .nf-play.sideways .nf-turn-box {
-  margin-right: 88px;
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 14px 8px;
+  writing-mode: vertical-rl;
+  z-index: 5;
 }
 
 /* Box turned sideways: the button is a small circle in the bottom right corner, the box gets the room. */
 .nf-play.sideways .nf-actions {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
   margin: 0 !important;
   padding: 0;
