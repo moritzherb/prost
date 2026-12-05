@@ -17642,6 +17642,32 @@ html[data-look] .play-screen > .top-bar .round-btn {
   gap: 10px;
 }
 
+/* Room for the circle, so the hint and the turn button stay clear of it. */
+.nf-play.sideways .nf-stage-felt,
+.nf-play.sideways .nf-turn-box {
+  margin-right: 88px;
+}
+
+/* Box turned sideways: the button is a small circle in the bottom right corner, the box gets the room. */
+.nf-play.sideways .nf-actions {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  margin: 0 !important;
+  padding: 0;
+  background: none;
+}
+
+.nf-play.sideways .nf-actions .big-btn {
+  width: 84px;
+  height: 84px;
+  padding: 6px;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1.1;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
 .nf-table {
   gap: 4px;
   padding: 8px 12px;
