@@ -57,6 +57,7 @@ export default function Box3DView({
   dice,
   rolls,
   square,
+  sideways,
   onTap,
   onFail,
   children,
@@ -67,6 +68,7 @@ export default function Box3DView({
   rolls: number;
   /** The square box: each side's colour and flaps (null: nobody's), the side on now, and how far it's turned (in quarters). */
   square?: { sides: ({ color: string; open: number[] } | null)[]; live: number; turn: number };
+  sideways?: boolean;
   onTap: (n: number) => void;
   onFail: () => void;
   children?: ReactNode;
@@ -75,6 +77,8 @@ export default function Box3DView({
   const box = useRef<Box3D | null>(null);
   const tap = useRef(onTap);
   tap.current = onTap;
+  const sidewaysRef = useRef(sideways);
+  sidewaysRef.current = sideways;
   const last = useRef<number[]>([1, 1]);
   if (dice) last.current = dice;
 
@@ -95,6 +99,7 @@ export default function Box3DView({
     b.canvas.className = 'nf-canvas';
     el.appendChild(b.canvas);
     box.current = b;
+    b.setSideways(!!sidewaysRef.current);
     const fit = () => b.resize(el.clientWidth, el.clientHeight);
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -126,11 +131,15 @@ export default function Box3DView({
   }, [square?.turn]);
 
   useEffect(() => {
+    box.current?.setSideways(!!sideways);
+  }, [sideways]);
+
+  useEffect(() => {
     box.current?.setDice(dice, rolls, last.current);
   }, [dice, rolls]);
 
   return (
-    <div className={`nf-stage ${size > 9 ? 'size-12' : 'size-9'}${square ? ' square' : ''}`}>
+    <div className={`nf-stage ${size > 9 ? 'size-12' : 'size-9'}${square ? ' square' : ''}${sideways ? ' sideways' : ''}`}>
       <div ref={host} className="nf-canvas-host" />
       <div className="nf-stage-felt">{children}</div>
     </div>

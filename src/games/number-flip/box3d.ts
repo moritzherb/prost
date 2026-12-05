@@ -250,6 +250,7 @@ export class Box3D {
   private scene = new THREE.Scene();
   // A long lens: the flaps at the back nearly as big as the front of the box.
   private camera = new THREE.PerspectiveCamera(18, 1, 1, 500);
+  private sideways = false;
   /** Everything of the box (not the lights): the square one turns as a whole. */
   private root = new THREE.Group();
   /** The rows of flaps: one, or one a side (front, right, back, left) for the square box. */
@@ -515,6 +516,14 @@ export class Box3D {
 
   /* ---------- Size and camera ---------- */
 
+  /** The box turned a quarter, the camera rolled with it: the long way up the screen. */
+  setSideways(on: boolean) {
+    if (this.sideways === on) return;
+    this.sideways = on;
+    this.fit();
+    this.render();
+  }
+
   /** The canvas's size: the camera fits the box to it. */
   resize(w: number, h: number) {
     if (!w || !h || this.disposed) return;
@@ -531,6 +540,7 @@ export class Box3D {
    */
   private fit() {
     if (!this.w) return;
+    const side = this.sideways;
     const cam = this.camera;
     const elev = (39 * Math.PI) / 180;
     const target = new THREE.Vector3(0, 1.2, this.square ? 0 : 0.6);
@@ -541,18 +551,23 @@ export class Box3D {
     const place = (dist: number) => {
       cam.position.set(target.x, target.y + Math.sin(elev) * dist, target.z + Math.cos(elev) * dist);
       cam.lookAt(target);
+      if (side) cam.rotateZ(Math.PI / 2);
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
       let minY = 1;
       let maxY = -1;
       let maxX = 0;
+      let minX = 1;
+      let maxXs = -1;
       for (const c of corners) {
         const p = c.clone().project(cam);
         minY = Math.min(minY, p.y);
         maxY = Math.max(maxY, p.y);
         maxX = Math.max(maxX, Math.abs(p.x));
+        minX = Math.min(minX, p.x);
+        maxXs = Math.max(maxXs, p.x);
       }
-      return { minY, maxY, maxX };
+      return { minY, maxY, maxX, offX: (minX + maxXs) / 2 };
     };
     // Centre it up and down, then the nearest distance at which it still fits.
     for (let pass = 0; pass < 2; pass++) {
@@ -566,9 +581,10 @@ export class Box3D {
       }
       const e = place(hi);
       // Shift the target so the box sits in the middle of the canvas.
-      const off = (e.maxY + e.minY) / 2;
+      // Sideways it's the screen's left-right that the depth moves.
+      const off = side ? e.offX : (e.maxY + e.minY) / 2;
       if (Math.abs(off) < 0.005) break;
-      target.z -= off * 6;
+      target.z -= (side ? -off : off) * 6;
     }
   }
 

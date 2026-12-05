@@ -18235,6 +18235,24 @@ html[data-look] .play-screen > .top-bar .round-btn {
   aspect-ratio: 2.1;
 }
 
+/* Turned a quarter: tall instead of wide, so the box gets the phone's height. */
+.nf-stage.sideways .nf-canvas-host {
+  aspect-ratio: 0.8;
+  max-height: 60dvh;
+}
+
+.nf-turn-box {
+  display: block;
+  margin: 6px auto 0;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
 /* The square box: seen as the one box is, so a little deeper than it. */
 .nf-stage.square .nf-canvas-host {
   aspect-ratio: 1.3;

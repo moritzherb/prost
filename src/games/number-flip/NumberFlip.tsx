@@ -6,7 +6,7 @@ import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { shake } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
-import { load, save } from '../../lib/storage';
+import { load, save, usePersistentState } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import Stepper from '../../components/Stepper';
 import Collection, { LooksRow } from '../../premium/Collection';
@@ -380,6 +380,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
   const [falling, setFalling] = useState<number[]>([]);
   // The box in 3D where the phone can; else the flat one. Already loaded (in the setup): straight in.
   const [three, setThree] = useState(canDraw3D);
+  const [sideways, setSideways] = usePersistentState('number-flip-sideways', false);
   const [Box3DView] = useState(() => box3d?.default ?? Box3DLazy);
   const [now, setNow] = useState(() => Date.now());
 
@@ -659,11 +660,17 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
             dice={feltDice}
             rolls={box.rolls}
             square={square ? squareSides : undefined}
+            sideways={sideways && !square}
             onTap={tap}
             onFail={() => setThree(false)}
           >
             {feltWriting(false)}
           </Box3DView>
+          {!square && (
+          <button type="button" className="nf-turn-box" aria-pressed={sideways} onClick={() => setSideways(!sideways)}>
+            {sideways ? t('Box upright') : t('Turn box sideways')}
+          </button>
+          )}
           {/* The flaps as buttons too, for screen readers (the canvas has none). */}
           <div className="sr-only">
             {flaps(setup.size).map((n) => (
