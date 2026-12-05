@@ -17666,6 +17666,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
   font-size: 15px;
   line-height: 1.1;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  /* The label turns with the box: read along it. */
+  writing-mode: vertical-rl;
 }
 
 .nf-table {
