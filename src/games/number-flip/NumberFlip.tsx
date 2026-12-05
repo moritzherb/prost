@@ -626,7 +626,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
   );
 
   return (
-    <div className="bd nf-play">
+    <div className={`bd nf-play${sideways && three && !square ? ' sideways' : ''}`}>
       <TurnTitle {...{ m, who, setup }} />
       <div className="nf-players" aria-label={t('Players')}>
         {m.order.map((id, i) => {
