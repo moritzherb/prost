@@ -26,18 +26,18 @@ Update the counts as you go. A failed row marked 🔴 counts as a **release-bloc
 | 2. Locks, labels, paywall | 14 | 0 | 0 | 0 | 14 | 0 |
 | 3. Shared presets and share codes | 14 | 0 | 0 | 11 | 3 | 0 |
 | 4. Cosmetics and collections | 11 | 0 | 0 | 1 | 10 | 0 |
-| 5. Hub and social | 15 | 0 | 0 | 6 | 9 | 0 |
-| 6. Battle Pass and progression | 10 | 0 | 0 | 7 | 3 | 0 |
+| 5. Hub and social | 21 | 0 | 0 | 9 | 12 | 0 |
+| 6. Battle Pass and progression | 12 | 0 | 0 | 9 | 3 | 0 |
 | 7. Host Mode and multiplayer | 12 | 0 | 0 | 1 | 11 | 0 |
-| 8. Cloud Sync and identity | 10 | 0 | 0 | 7 | 3 | 0 |
+| 8. Cloud Sync and identity | 15 | 0 | 0 | 11 | 4 | 0 |
 | 9. Purchases, restore, expiry, refund, subscription (sandbox) | 20 | 0 | 0 | 18 | 2 | 0 |
 | 10. Accessibility and mobile UI | 12 | 0 | 0 | 0 | 12 | 0 |
-| **Total** | **407** | **0** | **0** | **76** | **331** | **0** |
+| **Total** | **420** | **0** | **0** | **85** | **335** | **0** |
 
-Release-blocking tests (🔴): 143 of 407. (Was 139 of 399; on 2026-12-08 sections 5, 6 and 8 were rewritten for the built Hub, progression and Cloud Sync.)
+Release-blocking tests (🔴): 148 of 420. (Was 139 of 399; on 2026-12-08 sections 5, 6 and 8 were rewritten for the built Hub, progression and Cloud Sync, giving 143 of 407; the release audit the same day added 13 cases: HUB-16–21, PASS-11–12, SYNC-11–15.)
 
-**Blocked at the start (76):**
-- 72 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
+**Blocked at the start (85):**
+- 81 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
 - 4 test features that the master specification approves but that are **not built** (iOS widgets, Premium profile styling, Advanced Host Mode, extra cosmetic packs). See section 11.
 
 ---
@@ -64,8 +64,19 @@ Write one of these in each row's **Status** cell:
 | **L** | Local dev build in a browser: `npm install`, then `npm run dev`. Use a desktop browser, or a phone browser via `npx vite --host`. Premium comes from the DEV simulator. | yes |
 | **D** | Two to eight real phones, each opening the dev build from `npx vite --host` in its browser (same Wi-Fi). Used for rooms. Room traffic goes over the relay servers. | yes |
 | **N** | The store app (Expo internal/development build) on a real iPhone and a real Android phone. Live billing is not configured, so the paywall says "Not available yet". | yes, once you have built it |
-| **SB** | A Supabase project where `20261201000000_premium.sql`, `20261202000000_party_premium.sql` and `20261203000000_sync_rate_limit.sql` are applied, with the Edge Functions deployed. **Use a test project, not production,** until you approve production. | **no** (owner approval) |
+| **SB** | A Supabase project where every migration after `20261103000000_init.sql` is applied, in the order of `PREMIUM_MIGRATION_REVIEW.md` ("Full apply order", ending with `20261209000000_hub_hardening.sql`), with the Edge Functions deployed. **Use a test project, not production,** until you approve production. | **no** (owner approval) |
 | **RC** | RevenueCat configured, with App Store sandbox testers and Google Play license testers. | **no** (owner approval) |
+
+### Kinds of test, and what is not a test
+
+| Kind | Where | Counted in this plan? |
+|---|---|---|
+| Automated | Vitest (web, `supabase/tests` in PGlite, `mobile/`), TypeScript, builds, `expo export`. Run by `npm test`, `npm run test:mobile` and CI. | No. Passing them never marks a row here. |
+| Manual, local | Env **L** and **D** (dev build in browsers and phone browsers). | Yes |
+| Real device | Env **N** (store-app builds on a real iPhone and Android phone), including shortcuts, the widget and deep links. | Yes |
+| Backend-dependent | Env **SB** (migrations and functions on a test project). | Yes, blocked until SB exists |
+| Store sandbox | Env **RC** (RevenueCat with sandbox and license testers). | Yes, blocked until RC exists |
+| Production configuration | Applying migrations, deploying functions, secrets, store products, RevenueCat, a season row, privacy forms (`PREMIUM_RELEASE_READINESS.md`, "Production steps"). | No: these are owner tasks, not tests. |
 
 ### Account states (State)
 
@@ -800,6 +811,12 @@ The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My P
 | HUB-13 | Android shortcuts and widget | N (Android) · F | Long-press the app icon; add the "prost! Hub" widget; tap each entry, in English and German. | Each opens its Hub area. | – | Not tested | |
 | HUB-14 | iOS widgets and Quick Actions | – | – | Spec §10. | – | Blocked (not built) | |
 | HUB-15 | Premium profile styling | – | – | Spec §7.2 (2). | – | Blocked (not built) | |
+| HUB-16 | Code lookup limit | SB · F | Enter 101 wrong friend or group codes within 24 hours (friend add and group join count together). | Up to 100: "No one with that code." / "No group with that code." The 101st: "That’s the limit for now. Try again tomorrow, or remove some first." The next day it works again. | Free. | Blocked (SB) | |
+| 🔴 HUB-17 | Failed actions keep what you typed | SB · F | Add a friend with a wrong code; turn on flight mode and remove a friend, leave a group, block someone. | A clear message each time. The code stays in the field; the sheet stays open; nothing disappears from the list until the server confirms. | – | Blocked (SB) | |
+| HUB-18 | Group join messages | SB · F | Join with a wrong group code; join a group with 30 members. | "No group with that code." / "That group is full (30 people)." | Free. | Blocked (SB) | |
+| HUB-19 | Editing a running Game Night | L · P (DEV) | Start a planned night. Edit it: reorder, remove the game being played, then remove every game. | The running night follows the edit (the next game is the new order's). With no games left the night ends. | – | Not tested | |
+| HUB-20 | Hub look at phone and tablet width | L, N · F | Every Hub screen at phone width and on a tablet (or a wide browser), in English and German, light and dark. | Nothing cut off or overlapping; locked rows muted with the lock badge; each opens the paywall for its own feature. | Locks as HUB-04. | Not tested | Automated screenshots were taken on 2026-12-08 (not a manual pass). |
+| 🔴 HUB-21 | A shortcut, widget or link never skips the age gate | N · F, fresh install | On a fresh install, open `prost://hub/friends` (or an Android shortcut) before answering the age gate. | The age gate shows first; the Hub area opens only after it. | – | Not tested | |
 
 ---
 
@@ -819,6 +836,8 @@ Achievements are free and local. The Season Pass needs `20261208000200_progress.
 | PASS-08 | Individually bought item unlocks only that item | RC | – | Spec §4.2, §15. | – | Blocked (RC) | |
 | PASS-09 | Store page | L, N · F, P | Hub → Discover → Store. | Shows Premium and No Ads as active or not, looks unlocked, and "See what's on offer" opens the paywall. No price appears outside the store's list. | – | Not tested | |
 | PASS-10 | Claimed rewards stay owned, never in a backup | SB · F | Claim a reward, restart the app; make a backup and restore it on a second phone. | The look stays unlocked after the restart; the second phone does not own it. | – | Blocked (SB) | |
+| 🔴 PASS-11 | XP queue: offline games and games in quick succession | SB · F | In a test season: finish a game in flight mode, then go online and finish two games quickly one after the other. Reopen the pass. | Every game counts exactly once; the offline game arrives when the phone is back online. | – | Blocked (SB) | |
+| PASS-12 | "Claim all" when one claim fails | SB+RC · P→F | Reach levels with free and Premium rewards; let Premium lapse (or remove the row), then "Claim all". | The free rewards are claimed, the error names the problem, and the list shows the true state. | – | Blocked (SB+RC) | |
 
 ---
 
@@ -869,6 +888,11 @@ What exists:
 | SYNC-08 | Rate limit doesn't hurt normal use | SB+RC · F→P | Open the paywall 7 times in 10 minutes, then buy. | Premium reaches the server (the share works right after). No 429 shows anywhere. | – | Blocked (SB+RC) | |
 | SYNC-09 | Cloud Sync keeps the backup up to date | SB · F | Make a backup code, turn on "Keep my backup up to date", change your name, send the app to the background, wait 10 minutes and repeat; bring the code in on a second phone. | The second phone gets the newer name with the same code. The hint shows the last update time. | Free. | Blocked (SB) | |
 | SYNC-10 | Cloud Sync after a restore or delete | SB · F | On the second phone (restored), look at the switch; on the first, "Delete my data on the server". | Second phone: "This phone has no backup on the server. Make a backup code first." First: the switch is off. Nothing fails silently. | – | Blocked (SB) | |
+| 🔴 SYNC-11 | A restore keeps the new phone's own Hub state | N/L · F | Phone A: join the Hub (friend code), open the Season Pass, turn on Cloud Sync, make a backup code. Phone B: bring the backup in. | Phone B keeps its own friend code (or none), its own season state and its own Cloud Sync switch; nothing from A's account appears. Players, boards and settings arrive. | – | Not tested | |
+| 🔴 SYNC-12 | "Delete my data" also clears the phone's Hub state | SB · F | With friends, a season joined and Cloud Sync on: Settings → "Delete my data on the server". | Cloud Sync is off; Friends asks to "Get my friend code" again; the pass joins afresh; claimed season looks are gone. | – | Blocked (SB) | |
+| SYNC-13 | Updates less than a minute apart | SB · F | Make a backup code and turn "Keep my backup up to date" on straight away; turn it off and on again within a minute. | No error is shown (the server accepts one update a minute and the app waits at least 10 minutes between background updates). A later change arrives with the next update. | – | Blocked (SB) | |
+| SYNC-14 | iOS: upload when the app goes to the background | N (iPhone) + SB · F | With Cloud Sync on, change something and lock the phone right away. Check the backup on a second phone. | **Known limit:** iOS may stop the upload. If it did, the next time the app opens it sends the change. Note which happened. | – | Blocked (SB) | |
+| SYNC-15 | A friend code does not follow a backup (known limit) | SB · F | Restore A's backup on phone B. | B does not get A's friend code, friends or groups. This is documented; check that nothing claims otherwise. | – | Blocked (SB) | |
 
 ---
 
