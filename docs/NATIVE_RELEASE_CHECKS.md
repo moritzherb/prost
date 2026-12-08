@@ -51,7 +51,18 @@ Needs an Expo account with access to the project. A `preview` build is an intern
 - **No private data**: no name, stats, friends or account. **No network**: the widget has no timeline and fetches nothing. The app writes one snapshot (`updateSnapshot({ lang })`) at launch and when the language setting changes, and only when the language actually changed (`mobile/src/hubWidget.ts`). Nothing else ever needs a refresh.
 - Android is untouched: `android: null` for this widget; Android keeps its own widget from `withHubLinks`.
 
-**Identifiers.** The plugin derives the App Group `group.<bundle id>` and the extension bundle id `<bundle id>.ExpoWidgetsTarget` from `IOS_BUNDLE_ID` (prebuild prints a "using fallback" note for each; that is expected). EAS must be able to create both: the App Group capability and a provisioning profile for the extension. Deployment target: iOS 16.4 (app and extension).
+**Identifiers.** Set explicitly in `app.config.ts` from one constant, `IOS_BUNDLE_ID` (env, default `com.moritzherb.prost`), so app, extension and App Group cannot drift apart:
+
+| What | Value | Where it ends up (checked in the scratch prebuild) |
+|---|---|---|
+| App bundle id | `IOS_BUNDLE_ID` | app target `PRODUCT_BUNDLE_IDENTIFIER` |
+| Widget extension bundle id | `<IOS_BUNDLE_ID>.ExpoWidgetsTarget` | extension target `PRODUCT_BUNDLE_IDENTIFIER` |
+| App Group | `group.<IOS_BUNDLE_ID>` | `application-groups` in both `prost.entitlements` and `ExpoWidgetsTarget.entitlements`; `ExpoWidgetsAppGroupIdentifier` in both Info.plists |
+| EAS extension config | written by the plugin | `extra.eas.build.experimental.ios.appExtensions` (target, bundle id, App Group entitlement), so EAS managed credentials know about the second target |
+
+Before this change the plugin fell back to the same values and printed "using fallback"; its extension-id fallback is built from `ios.bundleIdentifier` without a check, so it could silently become `undefined.ExpoWidgetsTarget`. Prebuild now prints no fallback note. Overriding `IOS_BUNDLE_ID` moves all three together (checked with `IOS_BUNDLE_ID=com.example.x npx expo config`).
+
+**Provisioning (owner, Apple account).** Two App IDs (app and `.ExpoWidgetsTarget`), both with the App Groups capability and the group `group.<IOS_BUNDLE_ID>`, and one provisioning profile per App ID and build type. With EAS managed credentials, `eas build` offers to create all of this on the first iOS build; with manual credentials, create them by hand first. Deployment target: iOS 16.4 (app and extension).
 
 ### Quick Actions: own plugin, no dependency
 
@@ -71,12 +82,15 @@ Needs an Expo account with access to the project. A `preview` build is an intern
 | Check | How | Result |
 |---|---|---|
 | Static config | `npx expo prebuild --no-install` (iOS + Android) in a scratch copy, not committed | Passed |
-| Widget target | Generated `ios/ExpoWidgetsTarget/` (`HubWidget.swift` with `.systemSmall`, `.systemMedium`), App Group entitlement on the app | Present |
+| Widget target | Generated `ios/ExpoWidgetsTarget/` (`HubWidget.swift` with `.systemSmall`, `.systemMedium`); the same App Group entitlement on app and extension; explicit ids, no fallback notes | Present |
 | Quick Actions | Generated Info.plist items, `de.lproj/InfoPlist.strings` in the Xcode project, patched `SceneDelegate.swift` | Present |
 | Android unchanged | Generated shortcuts XML, widget receiver, manifest entries | Present |
 | JS bundles | `npm run check` (`expo export` iOS + Android) | Passed |
 | Swift compiles | – | **Not run** (no Xcode) |
 | Simulator / device | – | **Not run** |
+| EAS build | – | **Not started** (paid build resources; needs the owner's approval) |
+
+The generated `ios/` and `android/` folders stay out of git (`mobile/.gitignore`); every EAS build runs a fresh prebuild.
 
 ## iOS: build and device test (owner)
 

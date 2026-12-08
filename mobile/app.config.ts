@@ -13,6 +13,9 @@ const TEST_APP_ID = { ios: 'ca-app-pub-3940256099942544~1458002511', android: 'c
 const DARK = '#20211c';
 const LIGHT = '#f1ede3';
 
+// One id drives the app, the widget extension and their shared App Group, so they cannot drift apart.
+const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.moritzherb.prost';
+
 const config: ExpoConfig = {
   name: 'prost!',
   slug: 'prost',
@@ -23,7 +26,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   backgroundColor: DARK,
   ios: {
-    bundleIdentifier: process.env.IOS_BUNDLE_ID ?? 'com.moritzherb.prost',
+    bundleIdentifier: IOS_BUNDLE_ID,
     buildNumber: '1',
     // iPhone only: the games are made for a phone passed around the table.
     supportsTablet: false,
@@ -66,6 +69,9 @@ const config: ExpoConfig = {
     [
       'expo-widgets',
       {
+        // Both need their own App ID / provisioning profile in the Apple account (docs/NATIVE_RELEASE_CHECKS.md).
+        bundleIdentifier: `${IOS_BUNDLE_ID}.ExpoWidgetsTarget`,
+        groupIdentifier: `group.${IOS_BUNDLE_ID}`,
         widgets: [
           {
             name: 'HubWidget',
