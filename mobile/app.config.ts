@@ -55,6 +55,8 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: false,
   },
   plugins: [
+    // Android launcher shortcuts and the Hub widget (prost://hub/<area>).
+    './plugins/withHubLinks',
     [
       'react-native-google-mobile-ads',
       {

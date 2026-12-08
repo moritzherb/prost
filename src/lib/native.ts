@@ -85,7 +85,9 @@ export type FromNative =
   /** The store app now buys as the user sent with `identity`. */
   | { type: 'identified' }
   /** Whether "Manage subscription" has somewhere to go (a store page for this user's subscription). */
-  | { type: 'manage'; available: boolean };
+  | { type: 'manage'; available: boolean }
+  /** A prost:// link opened the app (widget, launcher shortcut): its page route. */
+  | { type: 'route'; path: string };
 
 declare global {
   interface Window {
@@ -159,6 +161,7 @@ if (isNative) {
     if (msg.type === 'entitlements') applyNative(msg);
     if (msg.type === 'products') storeProducts = productsFrom(msg.items);
     if (msg.type === 'manage') canManage = msg.available === true;
+    if (msg.type === 'route' && isLinkRoute(msg.path)) window.location.hash = msg.path;
     if (msg.type === 'back') {
       const hash = window.location.hash.replace(/^#/, '');
       goBack(hash === '' || hash === '/');
@@ -167,6 +170,9 @@ if (isNative) {
   };
   document.documentElement.classList.add('native', `native-${native!.platform}`);
 }
+
+/** Routes a prost:// link may open: the Hub and its pages (the Hub shows itself for an unknown one). */
+export const isLinkRoute = (path: unknown): path is string => typeof path === 'string' && /^\/hub(\/[a-z-]{1,24})?$/.test(path);
 
 const playing = (hash: string) => /^#\/(play|online)\//.test(hash);
 

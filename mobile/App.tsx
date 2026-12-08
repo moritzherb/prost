@@ -16,6 +16,7 @@ import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } 
 import { ADS, WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
 import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
+import { linkRoute } from './src/links';
 import { manageTarget } from './src/manage';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
@@ -128,6 +129,23 @@ function Shell() {
     });
   }, [shown, adult, send]);
 
+  // prost://hub/… links (widgets, launcher shortcuts): opened once the page is ready.
+  const pendingRoute = useRef<string | null>(null);
+  const openLink = useCallback(
+    (url: string | null | undefined) => {
+      const path = linkRoute(url);
+      if (!path) return;
+      if (pageReady.current) send({ type: 'route', path });
+      else pendingRoute.current = path;
+    },
+    [send],
+  );
+  useEffect(() => {
+    void Linking.getInitialURL().then(openLink, () => {});
+    const sub = Linking.addEventListener('url', (e) => openLink(e.url));
+    return () => sub.remove();
+  }, [openLink]);
+
   // Android's back button: the page decides (close a sheet, the escape button, or leave the app).
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -172,6 +190,8 @@ function Shell() {
           setShown(true);
           send({ type: 'ads', privacyOptions: ads.privacyOptions });
           send({ type: 'icon', supported: supportsAlternateIcons, current: getAppIconName() });
+          if (pendingRoute.current) send({ type: 'route', path: pendingRoute.current });
+          pendingRoute.current = null;
           void refreshOwned();
           break;
         case 'products':
