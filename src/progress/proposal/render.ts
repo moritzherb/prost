@@ -1,5 +1,6 @@
-import { PROPOSED_ACHIEVEMENTS, achievementXp } from './achievementsProposal';
-import { GAME_PROFILES, MIX, MODELS, PLAYERS, expectedGameXp, farmer, gameXp, levelTable, model, seasonTotal, simulate, type Model, type Rarity } from './economy';
+import { PROPOSED_ACHIEVEMENTS, TIERS, achievementXp } from './achievementsProposal';
+import { SEASON_ASSETS } from './assets';
+import { GAME_PROFILES, MIX, MODELS, PLAYERS, expectedGameXp, farmer, fastestFrom, gameXp, levelTable, maxDay, mostIn, model, seasonTotal, simulate, type Model, type Rarity } from './economy';
 
 /*
  * PROPOSAL ONLY: writes the computed tables of docs/SEASON_ECONOMY_PROPOSAL.md (between its
@@ -12,6 +13,7 @@ const pct = (x: number) => `${Math.round(x * 100)} %`;
 const table = (head: string[], rows: (string | number)[][]) =>
   [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
+const reached = (track: Record<number, Rarity>, level: number) => Object.keys(track).filter((l) => Number(l) <= level).length;
 const count = (track: Record<number, Rarity>, r: Rarity) => Object.values(track).filter((x) => x === r).length;
 const levelsOf = (track: Record<number, Rarity>, r: Rarity) =>
   Object.entries(track)
@@ -56,9 +58,12 @@ function modelSection(m: Model) {
         ['Catch-up', m.catchUp ? `the week's first ${m.catchUp.games} games × ${m.catchUp.factor}` : 'none'],
         ['Repeats', `from the ${m.repeat.from}th finish of the same game on one game day: × ${m.repeat.factor}`],
         ['Daily cap (games)', `${n(m.dailyCap)} XP per game day (≈ ${Math.round(m.dailyCap / expectedGameXp(m))} normal games)`],
-        ['Achievement XP', `common ${m.achievementXp.common} · rare ${m.achievementXp.rare} · legendary ${m.achievementXp.legendary}; at most ${m.achievementRelease} a game day reaches the season, the rest waits`],
+        ['Weekly limit (games + achievements)', `${n(m.weeklyLimit)} XP per season week (≈ ${Math.round(m.weeklyLimit / expectedGameXp(m))} normal games); ${pct(m.weeklyLimit / seasonTotal(m))} of the season`],
+        ['Achievement XP', `common ${m.achievementXp.common} · rare ${m.achievementXp.rare} · legendary ${m.achievementXp.legendary}; up to ${n(m.achievementWeekly)} a season week reaches the season first, inside the weekly limit; the rest waits in the bank`],
         ['Expected XP of a normal game', expectedGameXp(m).toFixed(1)],
-        ['Fastest possible season (cap every day)', `${farm.days} game days`],
+        ['Most XP in one game day', `${n(maxDay(m))} (${pct(maxDay(m) / seasonTotal(m))} of the season)`],
+        ['Most XP in any 10 days', `${n(mostIn(m, 10))} (${pct(mostIn(m, 10) / seasonTotal(m))} of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next`],
+        ['Fastest possible season', `${farm.fastest.days} days (starting on day ${farm.fastest.startDay + 1}, done in week ${farm.fastest.week}); from day 1: ${fastestFrom(m, 0).days} days; games only: ${farm.fastestGamesOnly.days} days`],
         ['Free track', `${Object.keys(m.free).length} rewards: ${count(m.free, 'common')} common, ${count(m.free, 'rare')} rare (levels ${levelsOf(m.free, 'rare')}), ${count(m.free, 'legendary')} legendary (level ${levelsOf(m.free, 'legendary')})`],
         ['Premium track', `${Object.keys(m.premium).length} rewards: ${count(m.premium, 'common')} common, ${count(m.premium, 'rare')} rare (levels ${levelsOf(m.premium, 'rare')}), ${count(m.premium, 'legendary')} legendary (levels ${levelsOf(m.premium, 'legendary')})`],
         ['Season assets needed', `${Object.keys(m.free).length + Object.keys(m.premium).length}`],
@@ -72,13 +77,16 @@ function modelSection(m: Model) {
     '**Eight weeks** (level reached at the end; "done" is the week the last level is reached)',
     '',
     table(
-      ['Player', 'Without achievements', 'With achievements', 'Achievement XP in the season', 'Share of XP from achievements'],
+      ['Player', 'Without achievements', 'With achievements', 'Achievement XP in the season', 'Share from achievements', 'Weeks at the limit', 'Bank at the end', 'Rewards reached (free / premium)'],
       sims.map(([a, b]) => [
         b.player.label,
         `level ${a.weeks[7].level} (${pct(a.share)})${a.completedWeek ? `, done in week ${a.completedWeek}` : ''}`,
         `level ${b.weeks[7].level} (${pct(b.share)})${b.completedWeek ? `, done in week ${b.completedWeek}` : ''}`,
         n(b.weeks[7].achievementXp),
         pct(b.weeks[7].achievementXp / b.weeks[7].total),
+        `${b.limitedWeeks} of 8`,
+        n(b.bank),
+        `${reached(m.free, b.weeks[7].level)} of ${Object.keys(m.free).length} / ${reached(m.premium, b.weeks[7].level)} of ${Object.keys(m.premium).length}`,
       ]),
     ),
     '',
@@ -107,14 +115,17 @@ export function renderGenerated() {
       ['Last level needs', ...MODELS.map((m) => levelTable(m).at(-1)!.need)],
       ['Short / medium / long game', ...MODELS.map((m) => `${m.base.short} / ${m.base.medium} / ${m.base.long}`)],
       ['Win bonus', ...MODELS.map((m) => `+${pct(m.winBonus)}`)],
-      ['Daily cap', ...MODELS.map((m) => n(m.dailyCap))],
-      ['Fastest season', ...MODELS.map((m) => `${farmer(m).days} days`)],
+      ['Daily cap (games)', ...MODELS.map((m) => n(m.dailyCap))],
+      ['Weekly limit (all XP)', ...MODELS.map((m) => n(m.weeklyLimit))],
+      ['Achievement XP per week', ...MODELS.map((m) => n(m.achievementWeekly))],
+      ['Fastest season, any start day', ...MODELS.map((m) => `${farmer(m).fastest.days} days (week ${farmer(m).fastest.week})`)],
+      ['Most XP in any 10 days', ...MODELS.map((m) => pct(mostIn(m, 10) / seasonTotal(m)))],
       ['Rewards free / premium', ...MODELS.map((m) => `${Object.keys(m.free).length} / ${Object.keys(m.premium).length}`)],
       ...PLAYERS.map((p) => [
-        `${p.label}, with achievements`,
+        `${p.label}: with / without achievements`,
         ...MODELS.map((m) => {
-          const s = simulate(m, p, achievementXp(m));
-          return s.completedWeek ? `done in week ${s.completedWeek}` : `level ${s.weeks[7].level} of ${m.levels}`;
+          const f = (s: ReturnType<typeof simulate>) => (s.completedWeek ? `week ${s.completedWeek}` : `L${s.weeks[7].level}`);
+          return `${f(simulate(m, p, achievementXp(m)))} / ${f(simulate(m, p, null))}`;
         }),
       ]),
     ],
@@ -125,22 +136,30 @@ export function renderGenerated() {
   );
   const a = model('A');
   const catalog = table(
-    ['Id', 'Name', 'Rarity', 'Condition', 'Real accounts', 'Kind', 'Needs', `XP (A / B / C)`],
+    ['Id', 'Name', 'Rarity', 'Condition', 'Multiplayer', 'Tier', 'Guard', 'Attacks and what stops them', 'Risk left', 'Today', `XP (A / B / C)`],
     PROPOSED_ACHIEVEMENTS.map((x) => [
       `\`${x.id}\`${x.existing ? ' (existing)' : ''}${x.secret ? ' (hidden)' : ''}`,
       x.name,
       x.rarity,
-      x.condition,
+      `${x.condition} (${x.kind})`,
       x.accounts ? 'yes' : 'no',
-      x.kind,
-      x.needs === 'sessions' ? 'verified sessions' : 'sessions + room ledger',
+      TIERS[x.tier].name,
+      x.guard,
+      x.exploits,
+      x.risk,
+      x.today,
       MODELS.map((m) => m.achievementXp[x.rarity]).join(' / '),
     ]),
+  );
+  const tiers = table(
+    ['Tier', 'Rule', 'Achievements'],
+    (Object.keys(TIERS) as (keyof typeof TIERS)[]).map((t) => [TIERS[t].name, TIERS[t].rule, PROPOSED_ACHIEVEMENTS.filter((x) => x.tier === t).map((x) => `\`${x.id}\``).join(', ')]),
   );
   const totals = (['common', 'rare', 'legendary'] as const).map((r) => `${PROPOSED_ACHIEVEMENTS.filter((x) => x.rarity === r).length} ${r}`).join(', ');
   const farm = MODELS.map((m) => {
     const f = farmer(m);
-    return [m.id, f.perGame, f.gamesPerDay, `${f.minutesPerDay} min`, `${f.days} days`];
+    const day1 = fastestFrom(m, 0);
+    return [m.id, f.perGame, f.gamesPerDay, `${f.minutesPerDay} min`, `${day1.days} days (week ${day1.week})`, `${f.fastest.days} days (start day ${f.fastest.startDay + 1})`, `${f.fastestGamesOnly.days} days`];
   });
   return [
     '### Comparison',
@@ -152,13 +171,26 @@ export function renderGenerated() {
     ...MODELS.map(modelSection).flatMap((s) => [s, '']),
     '### Farming, by model',
     '',
-    'Best case for a farmer: Speed, the shortest game, at exactly its full length and with no win bonus, alternating games so the repeat rule never applies.',
+    'Best case for a farmer: plays every day of the season, reaches the daily cap every day (Speed, the shortest game, at exactly its full length, alternating games so the repeat rule never applies), and has an unlimited achievement bank releasing the full weekly amount. Only the daily cap and the weekly limit stop them. "Any start day" tries every day of the season as the first day: starting on the last day of a season week uses that week\'s limit in one or two days.',
     '',
-    table(['Model', 'XP per game', 'Games to hit the cap', 'Real time per day', 'Fastest season'], farm),
+    table(['Model', 'XP per game', 'Games to hit the daily cap', 'Real time per day', 'Fastest, from day 1', 'Fastest, any start day', 'Fastest, no achievement XP'], farm),
     '',
     '### Game lengths',
     '',
     games,
+    '',
+    `### Season asset checklist (model ${a.id})`,
+    '',
+    `${SEASON_ASSETS.length} placeholders, none designed yet: ${SEASON_ASSETS.filter((x) => x.track === 'free').length} free, ${SEASON_ASSETS.filter((x) => x.track === 'premium').length} premium; ${(['common', 'rare', 'legendary'] as const).map((r) => `${SEASON_ASSETS.filter((x) => x.rarity === r).length} ${r}`).join(', ')}. Each uses a Collection category the app already renders.`,
+    '',
+    table(
+      ['Track', 'Level', 'Rarity', 'Placeholder', 'Collection category', 'Purpose'],
+      SEASON_ASSETS.map((x) => [x.track, x.level, x.rarity, x.name, `\`${x.category}\``, x.purpose]),
+    ),
+    '',
+    '### Verification tiers',
+    '',
+    tiers,
     '',
     '### Achievement catalog',
     '',

@@ -1,9 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../achievements';
-import { MIN_ACCOUNT_AGE_MS, PROPOSED_ACHIEVEMENTS, achievementXp, verifiedParticipants, type AccountInfo, type SeatReport } from './achievementsProposal';
-import { GAME_PROFILES, MODELS, PLAYERS, farmer, gameDay, gameXp, levelAt, levelTable, seasonTotal, simulate, underCap } from './economy';
+import { MIN_ACCOUNT_AGE_MS, PROPOSED_ACHIEVEMENTS, TIERS, achievementXp, verifiedParticipants, type AccountInfo, type SeatReport } from './achievementsProposal';
+import { GAME_PROFILES, MODELS, PLAYERS, SEASON_WEEKS, fastest, fastestFrom, gameDay, mostIn, gameXp, levelAt, levelTable, maxDay, seasonTotal, seasonWeek, simulate, underCap } from './economy';
 import { renderGenerated } from './render';
+import { SEASON_ASSETS } from './assets';
+import { COSMETICS } from '../../premium/cosmetics';
+import { grants, type Entitlement } from '../../premium/entitlements';
 
 const profile = (id: string) => GAME_PROFILES.find((g) => g.id === id)!;
 const A = MODELS[0];
@@ -39,9 +42,28 @@ describe('season economy proposal', () => {
     for (const l of [...Object.keys(m.free), ...Object.keys(m.premium)].map(Number)) expect(l >= 1 && l <= m.levels).toBe(true);
   });
 
-  it.each(MODELS)('model $id: the season cannot be finished in one evening or one week', (m) => {
-    expect(m.dailyCap + m.achievementRelease).toBeLessThan(seasonTotal(m) / 7);
-    expect(farmer(m).days).toBeGreaterThanOrEqual(9);
+  it.each(MODELS)('model $id: nobody can finish in under four weeks, from any start day', (m) => {
+    // The owner rejected a 10-day season. Any 10 days touch at most three season weeks
+    // (the last day of one, a whole one, the first two of the next), and three weeks' limits stay under the season.
+    expect(3 * m.weeklyLimit).toBeLessThan(seasonTotal(m));
+    expect(mostIn(m, 10)).toBeLessThanOrEqual(3 * m.weeklyLimit);
+    expect(mostIn(m, 10)).toBeLessThan(0.6 * seasonTotal(m));
+    // One evening: under a fifth of the season.
+    expect(maxDay(m)).toBeLessThan(seasonTotal(m) / 5);
+    for (let day = 0; day < SEASON_WEEKS * 7; day++) {
+      const f = fastestFrom(m, day);
+      if (f.days !== null) expect(f.days).toBeGreaterThanOrEqual(28);
+    }
+    expect(fastest(m).days).toBeGreaterThanOrEqual(28);
+    expect(fastest(m, false).days).toBeGreaterThanOrEqual(fastest(m).days!);
+  });
+
+  it.each(MODELS)('model $id: no week ever adds more than the weekly limit, achievements included', (m) => {
+    for (const p of PLAYERS) {
+      const s = simulate(m, p, achievementXp(m));
+      s.weeks.forEach((w, i) => expect(w.total - (i ? s.weeks[i - 1].total : 0)).toBeLessThanOrEqual(m.weeklyLimit));
+      expect(s.weeks.at(-1)!.achievementXp).toBeLessThanOrEqual(SEASON_WEEKS * m.achievementWeekly);
+    }
   });
 
   it('a skipped, rushed or abandoned game earns nothing', () => {
@@ -104,13 +126,28 @@ describe('season economy proposal', () => {
 
   it('simulations: the recommended model A asks a regular player for the whole season', () => {
     const [p5, p10, p20, p40] = PLAYERS.map((p) => simulate(A, p, achievementXp(A)));
+    // 5 a week: meaningful progress (over half the levels), not the whole season.
     expect(p5.completedWeek).toBeNull();
+    expect(p5.weeks[7].level).toBeGreaterThan(A.levels / 2);
+    // 10 a week: done in the last week with achievements; close without them.
     expect(p10.completedWeek).toBe(8);
     expect(simulate(A, PLAYERS[1], null).completedWeek).toBeNull();
-    expect(p20.completedWeek).toBeGreaterThanOrEqual(4);
-    expect(p40.completedWeek).toBeGreaterThanOrEqual(2);
-    // Achievements help, but games stay the main source.
-    for (const s of [p5, p10, p20, p40]) expect(s.weeks[7].achievementXp / s.weeks[7].total).toBeLessThan(0.25);
+    expect(simulate(A, PLAYERS[1], null).share).toBeGreaterThan(0.8);
+    // 20 and 40 a week: faster, but at least five weeks.
+    expect(p20.completedWeek).toBeGreaterThanOrEqual(5);
+    expect(p40.completedWeek).toBeGreaterThanOrEqual(5);
+    // Achievements help, but games stay the main source for players under the limit.
+    for (const s of [p5, p10]) expect(s.weeks[7].achievementXp / s.weeks[7].total).toBeLessThan(0.25);
+    // Nobody's achievement XP is left stuck in the bank by the end.
+    for (const s of [p5, p10, p20, p40]) expect(s.bank).toBe(0);
+  });
+
+  it('season weeks count from the season start, the same instant for everyone', () => {
+    const start = Date.parse('2027-01-04T10:00:00Z');
+    expect(seasonWeek(start, start)).toBe(0);
+    expect(seasonWeek(start + 7 * 86_400_000 - 1, start)).toBe(0);
+    expect(seasonWeek(start + 7 * 86_400_000, start)).toBe(1);
+    expect(seasonWeek(Date.parse('2027-03-01T09:59:59Z'), start)).toBe(7);
   });
 });
 
@@ -132,6 +169,20 @@ describe('achievement proposal', () => {
 
   it('every multiplayer achievement needs real accounts and the room ledger', () => {
     for (const a of PROPOSED_ACHIEVEMENTS.filter((x) => x.accounts)) expect(a.needs).toBe('room-ledger');
+  });
+
+  it('verification gets stricter with the stakes', () => {
+    for (const a of PROPOSED_ACHIEVEMENTS) {
+      // Solo tier only for solo achievements, and every multiplayer one names a room tier.
+      expect(a.tier === 'solo').toBe(!a.accounts);
+      // Legendary multiplayer: strong; rare multiplayer: at least established.
+      if (a.accounts && a.rarity === 'legendary') expect(a.tier).toBe('strong');
+      if (a.accounts && a.rarity === 'rare') expect(['established', 'strong']).toContain(a.tier);
+      // A high remaining risk is only accepted with the strongest tier.
+      if (a.risk === 'high') expect(a.tier).toBe('strong');
+    }
+    expect(TIERS.strong.minAgeDays).toBeGreaterThan(TIERS.established.minAgeDays);
+    expect(TIERS.strong.minPriorGames).toBeGreaterThan(TIERS.established.minPriorGames);
   });
 
   it('pays each achievement once, however often its condition is met again', () => {
@@ -175,9 +226,49 @@ describe('achievement proposal', () => {
       expect(verifiedParticipants(session, seats, accounts)).toHaveLength(6);
     });
 
+    it('the basic room tier counts fresh accounts, but never typed-in crew or one account twice', () => {
+      const fresh = new Map([['f1', { createdAt: start - 60_000, verifiedGames: 0 }], ['f2', { createdAt: start - 60_000, verifiedGames: 0 }]]);
+      const seats = [seat('f1'), seat('f2'), seat('f2'), seat(null), seat(null)];
+      expect(verifiedParticipants(session, seats, fresh, 'room').sort()).toEqual(['f1', 'f2']);
+      expect(verifiedParticipants(session, seats, fresh, 'established')).toEqual([]);
+    });
+
+    it('the strong tier also needs 14 days and 10 games on 3 different game days', () => {
+      const day = 86_400_000;
+      const list = new Map<string, AccountInfo>([
+        ['ok', { createdAt: start - 20 * day, verifiedGames: 12, gameDays: 3 }],
+        ['one-day', { createdAt: start - 20 * day, verifiedGames: 40, gameDays: 1 }],
+        ['young', { createdAt: start - 10 * day, verifiedGames: 40, gameDays: 9 }],
+        ['few', { createdAt: start - 60 * day, verifiedGames: 9, gameDays: 9 }],
+      ]);
+      const seats = [...list.keys()].map((k) => seat(k));
+      expect(verifiedParticipants(session, seats, list, 'strong')).toEqual(['ok']);
+      expect(verifiedParticipants(session, seats, list, 'established').sort()).toEqual(['few', 'ok', 'one-day', 'young']);
+    });
+
     it('a skipped or rushed game counts nobody', () => {
       expect(verifiedParticipants({ ...session, finishedAt: start + 2 * 60_000 }, eight, accounts)).toEqual([]);
     });
+  });
+});
+
+describe('season rewards', () => {
+  it('the asset checklist is exactly model A\'s two tracks, in existing Collection categories', () => {
+    const track = (t: 'free' | 'premium') => Object.fromEntries(SEASON_ASSETS.filter((a) => a.track === t).map((a) => [a.level, a.rarity]));
+    expect(track('free')).toEqual(Object.fromEntries(Object.entries(A.free)));
+    expect(track('premium')).toEqual(Object.fromEntries(Object.entries(A.premium)));
+    expect(SEASON_ASSETS).toHaveLength(34);
+    const categories = new Set(COSMETICS.map((c) => c.category));
+    for (const a of SEASON_ASSETS) expect(categories).toContain(a.category);
+  });
+
+  it('Premium grants every item: today (the leak), but never a season_item: (the proposed namespace)', () => {
+    const premium = new Set<Entitlement>(['premium']);
+    // Today a season reward is stored as item:<id>, so every Premium user owns it without the season.
+    expect(grants(premium, 'item:season-card-back')).toBe(true);
+    const seasonItem = 'season_item:s1:card-back' as Entitlement;
+    expect(grants(premium, seasonItem)).toBe(false);
+    expect(grants(new Set([seasonItem]), seasonItem)).toBe(true);
   });
 });
 

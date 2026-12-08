@@ -80,8 +80,13 @@ export interface Model {
   repeat: { from: number; factor: number };
   /** Gameplay XP per game day (server-enforced). */
   dailyCap: number;
-  /** Achievement XP released into the season per game day; the rest waits, nothing is lost. */
-  achievementRelease: number;
+  /**
+   * Season XP per season week, games and achievements together (server-enforced). This is what
+   * paces the season: nobody can be more than `weeklyLimit` × weeks into it, however much they play.
+   */
+  weeklyLimit: number;
+  /** Achievement XP released into the season per season week, inside the weekly limit; the rest waits in the bank. */
+  achievementWeekly: number;
   achievementXp: Record<Rarity, number>;
   /** Level → rarity of that level's reward, per track. */
   free: Record<number, Rarity>;
@@ -97,13 +102,14 @@ export const MODELS: Model[] = [
     id: 'A',
     name: 'Balanced',
     levels: 40,
-    curve: { first: 150, step: 5 },
+    curve: { first: 120, step: 6 },
     base: { short: 60, medium: 100, long: 150, session: 80 },
     winBonus: 0.25,
     solvedBonus: 0.25,
     repeat: { from: 7, factor: 0.5 },
     dailyCap: 1000,
-    achievementRelease: 400,
+    weeklyLimit: 1800,
+    achievementWeekly: 600,
     achievementXp: { common: 75, rare: 200, legendary: 500 },
     free: track(every(4, 40), [40], [16, 28]),
     premium: track([...every(2, 40), 5, 15, 25, 35].sort((a, b) => a - b), [10, 20, 30, 35, 40], [5, 8, 15, 16, 25, 28, 32, 36]),
@@ -112,14 +118,15 @@ export const MODELS: Model[] = [
     id: 'B',
     name: 'Casual-friendly',
     levels: 30,
-    curve: { first: 165, step: 6 },
+    curve: { first: 150, step: 8 },
     base: { short: 70, medium: 100, long: 130, session: 90 },
     winBonus: 0.15,
     solvedBonus: 0.15,
     catchUp: { games: 4, factor: 1.5 },
     repeat: { from: 7, factor: 0.5 },
     dailyCap: 700,
-    achievementRelease: 300,
+    weeklyLimit: 1550,
+    achievementWeekly: 400,
     achievementXp: { common: 75, rare: 200, legendary: 500 },
     free: track(every(3, 30), [30], [12, 21]),
     premium: track([...every(2, 30), 5, 15, 25].sort((a, b) => a - b), [10, 20, 25, 30], [5, 8, 14, 15, 22, 26]),
@@ -128,13 +135,14 @@ export const MODELS: Model[] = [
     id: 'C',
     name: 'Challenging',
     levels: 50,
-    curve: { first: 160, step: 6 },
+    curve: { first: 140, step: 8 },
     base: { short: 50, medium: 100, long: 170, session: 70 },
     winBonus: 0.3,
     solvedBonus: 0.3,
     repeat: { from: 6, factor: 0.5 },
     dailyCap: 1200,
-    achievementRelease: 500,
+    weeklyLimit: 2600,
+    achievementWeekly: 700,
     achievementXp: { common: 100, rare: 250, legendary: 650 },
     free: track(every(5, 50), [50], [20, 35]),
     premium: track([...every(2, 50), 15, 25, 35, 45].sort((a, b) => a - b), [10, 20, 30, 40, 45, 50], [6, 15, 16, 24, 25, 28, 35, 36, 44]),
@@ -228,6 +236,13 @@ export const underCap = (m: Model, earnedToday: number, xp: number) => Math.max(
 export const GAME_DAY_RESET_UTC_HOUR = 10;
 export const gameDay = (ms: number) => Math.floor((ms - GAME_DAY_RESET_UTC_HOUR * 3_600_000) / 86_400_000);
 
+/**
+ * Season weeks count from the season's start (which must fall on a game-day reset, 10:00 UTC), so
+ * "week 3 of 8" means the same instant for everyone. 0 is the first week.
+ */
+export const seasonWeek = (ms: number, seasonStartMs: number) => Math.floor((ms - seasonStartMs) / (7 * 86_400_000));
+export const SEASON_WEEKS = 8;
+
 /* ---------------- Eight-week simulations ---------------- */
 
 /**
@@ -317,12 +332,18 @@ export interface Simulation {
   completedWeek: number | null;
   /** Share of the season's total reached after 8 weeks (can exceed 1). */
   share: number;
+  /** Achievement XP still in the bank at the season's end (carried into the next season). */
+  bank: number;
+  /** Weeks in which the weekly limit stopped some XP. */
+  limitedWeeks: number;
 }
 
 /**
- * Week by week: each game night's game XP (with catch-up and repeats) under the daily cap; then the
- * achievements unlocked by then put their XP in the bank, released up to the daily amount on each
- * game night. `unlocked(stats)` returns the XP of every achievement unlocked by those stats.
+ * Week by week: the achievements unlocked by the week's end put their XP in the bank, which releases
+ * up to the weekly achievement amount first; each game night's game XP (with catch-up) under the
+ * daily cap then fills the rest of the weekly limit. The server computes it the same way, when
+ * reading (supabase/proposals/season_sessions.sql).
+ * `unlocked(stats)` returns the XP of every achievement unlocked by those stats.
  */
 export function simulate(m: Model, p: Player, unlocked: ((s: PlayStats) => number) | null): Simulation {
   const perNight = p.gamesPerWeek / p.nights;
@@ -331,41 +352,108 @@ export function simulate(m: Model, p: Player, unlocked: ((s: PlayStats) => numbe
   let achievementTotal = 0;
   let bank = 0;
   let banked = 0;
+  let limitedWeeks = 0;
   const weeks: WeekRow[] = [];
   let completedWeek: number | null = null;
-  for (let week = 1; week <= 8; week++) {
-    let weekGames = 0;
+  for (let week = 1; week <= SEASON_WEEKS; week++) {
+    let games = 0;
     for (let night = 0; night < p.nights; night++) {
-      let tonight = 0;
-      for (let i = 1; i <= perNight; i++) {
-        weekGames++;
-        // Genuine players change games during a night, so the repeat rule never applies here.
-        tonight += g * (m.catchUp && weekGames <= m.catchUp.games ? m.catchUp.factor : 1);
-      }
-      gameTotal += Math.min(tonight, m.dailyCap);
-      if (unlocked) {
-        const progress = statsAfter(p, week - 1 + (night + 1) / p.nights);
-        const earned = unlocked(progress);
-        bank += earned - banked;
-        banked = earned;
-        const out = Math.min(bank, m.achievementRelease);
-        bank -= out;
-        achievementTotal += out;
-      }
+      // Genuine players change games during a night, so the repeat rule never applies here.
+      let tonight = perNight * g;
+      if (m.catchUp) tonight += Math.max(0, Math.min(perNight, m.catchUp.games - night * perNight)) * g * (m.catchUp.factor - 1);
+      games += Math.min(tonight, m.dailyCap);
     }
+    let out = 0;
+    if (unlocked) {
+      const earned = unlocked(statsAfter(p, week));
+      bank += earned - banked;
+      banked = earned;
+      // Achievement XP goes first, so an unlock always shows; games fill the rest of the limit.
+      out = Math.min(bank, m.achievementWeekly);
+      bank -= out;
+    }
+    const counted = Math.min(games, m.weeklyLimit - out);
+    if (counted < games) limitedWeeks++;
+    gameTotal += counted;
+    achievementTotal += out;
     const total = Math.round(gameTotal + achievementTotal);
     const level = levelAt(m, total);
     if (completedWeek === null && level === m.levels) completedWeek = week;
     weeks.push({ week, gameXp: Math.round(gameTotal), achievementXp: Math.round(achievementTotal), total, level });
   }
-  return { player: p, withAchievements: !!unlocked, weeks, completedWeek, share: weeks[7].total / seasonTotal(m) };
+  return { player: p, withAchievements: !!unlocked, weeks, completedWeek, share: weeks.at(-1)!.total / seasonTotal(m), bank: Math.round(bank), limitedWeeks };
 }
 
-/** Someone farming: as many of the shortest game as the cap allows, every day of the season. */
+export interface Fastest {
+  /** Game days needed from the start day (null: not possible before the season ends). */
+  days: number | null;
+  /** The season week it is done in (1–8). */
+  week: number | null;
+  startDay: number;
+}
+
+/**
+ * Someone playing as much as the rules allow, every single day from `startDay` (0 = the season's
+ * first day): the daily cap of game XP each day, and (worst case) an unlimited achievement bank that
+ * releases the full weekly amount. Only the weekly limit and the daily cap stop them.
+ */
+export function fastestFrom(m: Model, startDay: number, achievements = true): Fastest {
+  const total = seasonTotal(m);
+  let sum = 0;
+  let used = 0;
+  let released = 0;
+  for (let day = startDay; day < SEASON_WEEKS * 7; day++) {
+    if (day % 7 === 0) {
+      used = 0;
+      released = 0;
+    }
+    const ach = achievements ? Math.min(m.achievementWeekly - released, m.weeklyLimit - used) : 0;
+    used += ach;
+    released += ach;
+    const game = Math.min(m.dailyCap, m.weeklyLimit - used);
+    used += game;
+    sum += game + ach;
+    if (sum >= total) return { days: day - startDay + 1, week: Math.floor(day / 7) + 1, startDay };
+  }
+  return { days: null, week: null, startDay };
+}
+
+/** The fastest completion over every possible start day: the shortest run of days anyone can finish in. */
+export function fastest(m: Model, achievements = true): Fastest {
+  const runs = Array.from({ length: SEASON_WEEKS * 7 }, (_, d) => fastestFrom(m, d, achievements)).filter((f) => f.days !== null);
+  return runs.reduce((best, f) => (f.days! < best.days! ? f : best), runs[0] ?? { days: null, week: null, startDay: 0 });
+}
+
+/** The most season XP anyone can earn in `days` consecutive days, over every start day (maximal play each day). */
+export function mostIn(m: Model, days: number): number {
+  let best = 0;
+  for (let start = 0; start + days <= SEASON_WEEKS * 7; start++) {
+    let sum = 0;
+    let used = 0;
+    let released = 0;
+    for (let day = start; day < start + days; day++) {
+      // A run starting mid-week finds that week untouched: the maximal case.
+      if (day === start || day % 7 === 0) [used, released] = [0, 0];
+      const ach = Math.min(m.achievementWeekly - released, m.weeklyLimit - used);
+      used += ach;
+      released += ach;
+      const game = Math.min(m.dailyCap, m.weeklyLimit - used);
+      used += game;
+      sum += game + ach;
+    }
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+
+/** The most season XP one game day can add (games at the daily cap plus a week's achievement release). */
+export const maxDay = (m: Model) => Math.min(m.weeklyLimit, m.dailyCap + m.achievementWeekly);
+
+/** Someone farming the shortest game: what reaching the daily cap costs in real time. */
 export function farmer(m: Model) {
   const speed = GAME_PROFILES.find((g) => g.id === 'speed')!;
   const perGame = gameXp(m, speed, { minutes: speed.full, completed: true, nthToday: 1 }).xp;
   // Repeats of one game earn less: alternate the short games instead (best case for the farmer).
-  const days = Math.ceil(seasonTotal(m) / m.dailyCap);
-  return { perGame, gamesPerDay: Math.ceil(m.dailyCap / perGame), minutesPerDay: Math.ceil(m.dailyCap / perGame) * speed.full, days };
+  const gamesPerDay = Math.ceil(m.dailyCap / perGame);
+  return { perGame, gamesPerDay, minutesPerDay: gamesPerDay * speed.full, fastest: fastest(m), fastestGamesOnly: fastest(m, false) };
 }
