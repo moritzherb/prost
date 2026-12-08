@@ -20649,3 +20649,165 @@ html.kb-open .screen {
 .section.fold:not(.folded) > .section-title > .fold-sum {
   display: none;
 }
+
+/* ---------- The prost! Hub (src/hub): five areas as apps, then each area's own page ---------- */
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 22px;
+  column-gap: 12px;
+  justify-items: center;
+  margin-top: 8px;
+  --ic: 72px;
+}
+
+.hub-grid .app-label {
+  font-size: 13px;
+  white-space: normal;
+  text-align: center;
+}
+
+.hub-grid .app-emoji .glyph {
+  color: #fff;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+
+.hub-section .setting-emoji .app-duo,
+.hub-section .setting-emoji > svg:not(.glyph) {
+  font-size: 0.9em;
+}
+
+.hub-section .setting-emoji {
+  font-size: 20px;
+}
+
+/* A locked row: what it is stays readable, muted; the lock and "Premium" at its end, in its own line. */
+.hub-muted {
+  opacity: 0.58;
+  filter: saturate(0.3);
+}
+
+.hub-section .setting-row.premium-locked > .premium-badge {
+  position: static;
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 3px 8px 3px 6px;
+  font-size: 0.6875rem;
+  gap: 3px;
+}
+
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* A game night: the games in their order, the one up now marked, the ones played ticked. */
+.gn-steps,
+.gn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gn-steps li,
+.gn-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.gn-steps li.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.gn-steps li.done {
+  opacity: 0.6;
+}
+
+.gn-glyph {
+  flex: none;
+  width: 28px;
+  font-size: 22px;
+  text-align: center;
+}
+
+.gn-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.gn-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gn-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.gn-btn:disabled {
+  opacity: 0.35;
+}
+
+.gn-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gn-editor .section-title {
+  margin: 8px 0 0;
+}
+
+.gn-add {
+  align-self: flex-start;
+}
+
+.gn-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.gn-repeat .seg-btn {
+  min-height: 48px;
+}
+
+.gn-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.gn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}

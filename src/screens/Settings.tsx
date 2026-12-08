@@ -219,7 +219,7 @@ function useAppIcon() {
 }
 
 /** Friends get a link to prost!: the share sheet, or the link copied where there's none. */
-async function invite() {
+export async function invite() {
   const url = `${window.location.origin}${window.location.pathname}`;
   const text = t('Let’s play prost. together:');
   try {

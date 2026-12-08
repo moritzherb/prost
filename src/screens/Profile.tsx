@@ -22,7 +22,7 @@ import Glyph from '../components/Glyph';
 const RANKS: Rank[] = ['president', 'vice', 'citizen', 'vice-arschloch', 'arschloch'];
 
 /** This phone's own profile: name, photo or emoji, colour (what the others see in a room), and its numbers. */
-export default function Profile() {
+export default function Profile({ onBack = () => navigate(paths.home) }: { onBack?: () => void } = {}) {
   const { profile, setName, setColor, setPhoto } = useProfile();
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -70,7 +70,7 @@ export default function Profile() {
     <main className="screen profile-page">
       {/* Back and title stay at the top while the page scrolls under them. */}
       <div className="screen-head">
-        <TopBar onBack={() => navigate(paths.home)} />
+        <TopBar onBack={onBack} />
         <h1 className="large-title">{t('Your profile')}</h1>
       </div>
       <p className="lead">{t('What the others see when you play together in a room. It stays on this phone.')}</p>

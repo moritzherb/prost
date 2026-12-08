@@ -171,6 +171,11 @@ export const FEATURES = {
     offline: true,
     cloud: false,
   },
+  'game-nights.planner': local(
+    'game-nights',
+    tx('Game Night Planner'),
+    tx('Plan a night of several games: their order, how long it should take, and a day it comes round again. Save, copy and change your plans.'),
+  ),
 } satisfies Record<string, Feature>;
 
 export type FeatureId = keyof typeof FEATURES;
