@@ -30,6 +30,7 @@ import {
   type Repeat,
 } from './gameNights';
 import { HubPage, HubRow, HubSection } from './HubPage';
+import { shareGameNight } from '../net/social';
 
 const REPEAT_NAME: Record<Repeat, string> = { none: tx('Once'), weekly: tx('Every week'), fortnightly: tx('Every 2 weeks'), monthly: tx('Every month') };
 
@@ -99,7 +100,15 @@ export default function GameNights() {
                   {t('Next game')}
                 </button>
               )}
-              <button type="button" className="chip" onClick={() => setActive(null)}>
+              <button
+                type="button"
+                className="chip"
+                onClick={() => {
+                  // Played to its last game: friends see the night in their feed.
+                  if (active.at === running.games.length - 1) shareGameNight(running.games.length);
+                  setActive(null);
+                }}
+              >
                 {t('End the night')}
               </button>
             </div>

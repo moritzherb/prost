@@ -45,8 +45,9 @@ const update = (fn: (s: Stats) => Stats) => save(KEY, fn(loadStats()));
 /**
  * A game was played to its end on this phone (or, in a game without an end, a first round was).
  * `crew`: who played it, when it was a one-phone game (their keys, see crewKey): it counts for them too.
+ * Returns whether it counted (false: the same end shown again).
  */
-export function recordFinished(id: string, now = Date.now(), crew: string[] = []) {
+export function recordFinished(id: string, now = Date.now(), crew: string[] = []): boolean {
   let counted = false;
   update((s) => {
     // The end screen shown again a moment later (a reload): the same game.
@@ -63,6 +64,7 @@ export function recordFinished(id: string, now = Date.now(), crew: string[] = []
     }
     save(CREW_KEY, all);
   }
+  return counted;
 }
 
 /* ---- The crew's numbers: everyone who played the one-phone games on this phone. ---- */

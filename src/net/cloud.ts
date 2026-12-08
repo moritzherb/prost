@@ -39,7 +39,7 @@ export class CloudError extends Error {
   }
 }
 
-async function signedIn() {
+export async function signedIn() {
   const sb = db();
   const { data } = await sb.auth.getSession();
   if (data.session) return sb;

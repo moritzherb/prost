@@ -181,6 +181,15 @@ export const FEATURES = {
     tx('Long-term stats'),
     tx('Every game night on this phone: the games you tried, your busiest night, your favourite night of the week, trends game by game and your recent games.'),
   ),
+  'friends.boards': {
+    area: 'friends',
+    name: tx('Leaderboards and head-to-head'),
+    description: tx('Who of your friends and groups played most, game by game, and you against each friend. Only games finished: never anything about drinking.'),
+    requires: 'premium',
+    preview: false,
+    offline: false,
+    cloud: true,
+  },
 } satisfies Record<string, Feature>;
 
 export type FeatureId = keyof typeof FEATURES;

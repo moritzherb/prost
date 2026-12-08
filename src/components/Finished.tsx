@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { load } from '../lib/storage';
-import { crewKey, recordFinished } from '../lib/stats';
+import { crewKey, loadStats, recordFinished } from '../lib/stats';
+import { shareFinished } from '../net/social';
 import { useEnded } from '../lib/turn';
 import type { Profile } from '../net/protocol';
 import type { Player } from '../state/AppState';
@@ -30,6 +31,9 @@ export default function Finished({ game, players, end = false }: { game: string;
     .map(crewKey)
     // This phone's owner, in the crew: their profile's numbers already count it.
     .filter((k) => k !== load<Profile | null>('me', null)?.clientId);
-  useEffect(() => recordFinished(game, Date.now(), keys.current), [game]);
+  useEffect(() => {
+    // Friends see it in their feed when this phone joined the Hub's social part (net/social.ts).
+    if (recordFinished(game, Date.now(), keys.current)) shareFinished(game, loadStats().played);
+  }, [game]);
   return null;
 }

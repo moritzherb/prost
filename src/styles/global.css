@@ -20830,3 +20830,111 @@ html.kb-open .screen {
 .stat-trend.down {
   color: var(--ink-3, #8a8a8e);
 }
+
+/* The Hub's Friends (hub/Social.tsx): people with their actions, the leaderboard, head-to-head. */
+.hub-loading {
+  padding: 12px 4px;
+}
+
+.hub-person {
+  gap: 10px;
+}
+
+.hub-person-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.hub-person-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.hub-add {
+  margin-top: 12px;
+}
+
+.hub-inline {
+  gap: 8px;
+}
+
+.hub-inline .friends-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+
+.hub-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hub-board {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.hub-board li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.hub-board li.mine {
+  background: var(--fill);
+}
+
+.hub-rank {
+  width: 20px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-h2h {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-h2h th,
+.hub-h2h td {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--fill);
+  text-align: right;
+}
+
+.hub-h2h th[scope='row'],
+.hub-h2h thead th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+
+.hub-h2h th[scope='row'] .gn-glyph {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 18px;
+}
+
+.hub-h2h td.lead {
+  font-weight: 800;
+  color: var(--accent-ink, var(--ink));
+}

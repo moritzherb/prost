@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { Fragment } from 'react';
 
 /*
  * Each game's picture for its app icon, its splash and wherever the game shows as a little picture:
@@ -567,7 +568,7 @@ const ART: Record<string, Art> = {
     ];
     return (
       <>
-        <defs>{cards.map(([a, b], i) => lin(`ga-cc${i}`, a, b))}</defs>
+        <defs>{cards.map(([a, b], i) => <Fragment key={i}>{lin(`ga-cc${i}`, a, b)}</Fragment>)}</defs>
         {cards.map(([, , turn], i) => (
           <g key={i} transform={`rotate(${turn} 32 60)`}>
             <rect x="20" y="13.5" width="24" height="36" rx="4.5" fill="#000" opacity="0.18" />

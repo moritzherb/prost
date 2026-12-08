@@ -1,0 +1,216 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+/*
+ * The social migration (Hub: friends, groups, feed, leaderboards) on top of the others, in a real
+ * Postgres (PGlite) set up like Supabase: anon / authenticated / service_role, auth.uid() from the token.
+ */
+
+const sql = (name: string) => readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
+const user = (n: number) => `${String(n).repeat(8)}-${String(n).repeat(4)}-4${String(n).repeat(3)}-8${String(n).repeat(3)}-${String(n).repeat(12)}`;
+const [ALICE, BOB, CARL, DORA, EVE] = [1, 2, 3, 4, 5].map(user);
+let db: PGlite;
+
+type Role = 'anon' | 'authenticated' | 'service_role';
+async function run<T>(role: Role, who: string | null, query: string, params: unknown[] = []): Promise<T[]> {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [who ?? '']);
+    await tx.exec(`set local role ${role}`);
+    return (await tx.query<T>(query, params)).rows;
+  });
+}
+const as = <T>(who: string | null, query: string, params: unknown[] = []) => run<T>(who ? 'authenticated' : 'anon', who, query, params);
+const one = async <T>(who: string, query: string, params: unknown[] = []) => Object.values((await as<Record<string, T>>(who, query, params))[0])[0];
+const fails = async (p: Promise<unknown>) => p.then(() => null, (e: { code?: string }) => e.code ?? 'error');
+const handles: Record<string, string> = {};
+const join = async (who: string, name: string) => (handles[who] = await one<string>(who, 'select public.social_join($1, $2)', [name, '#6b95ff']));
+const add = (who: string, to: string) => one<string>(who, 'select public.friend_add($1)', [handles[to]]);
+const friends = (who: string) => as<{ name: string; state: string }>(who, 'select name, state from public.social_friends() order by name');
+const premium = (who: string) => run('service_role', null, 'select public.set_entitlements($1, $2)', [who, '[{"id":"premium","expires_at":null}]']);
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(`
+    create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+    create schema auth;
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth to anon, authenticated, service_role;
+    grant execute on function auth.uid() to anon, authenticated, service_role;
+    grant usage on schema public to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  `);
+  for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql', '20261208000000_social.sql']) await db.exec(sql(m));
+  await join(ALICE, 'Alice');
+  await join(BOB, 'Bob');
+  await join(CARL, 'Carl');
+  await join(DORA, 'Dora');
+}, 60_000);
+
+describe('profiles', () => {
+  it('gives each user an 8-letter code, kept when the name changes', async () => {
+    expect(handles[ALICE]).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+    expect(await join(ALICE, '  Ali  ')).toBe(handles[ALICE]);
+    expect(await as(ALICE, 'select name from public.social_me()')).toEqual([{ name: 'Ali' }]);
+    await join(ALICE, 'Alice');
+  });
+
+  it('keeps every table closed to phones', async () => {
+    for (const t of ['social_profiles', 'friend_requests', 'friendships', 'blocks', 'social_groups', 'group_members', 'social_activity']) {
+      expect(await fails(as(ALICE, `select * from public.${t}`))).toBeTruthy();
+      expect(await fails(as(null, `select * from public.${t}`))).toBeTruthy();
+      expect(await fails(as(ALICE, `delete from public.${t}`))).toBeTruthy();
+    }
+    expect(await fails(as(null, 'select public.social_friends()'))).toBeTruthy();
+    expect(await fails(as(null, `select public.social_join('x', '#000000')`))).toBeTruthy();
+  });
+
+  it('needs a profile before anything social', async () => {
+    expect(await fails(as(EVE, 'select public.social_friends()'))).toBe('P0002');
+  });
+
+  it('takes only counts of games as stats', async () => {
+    await as(ALICE, 'select public.social_publish($1)', [JSON.stringify({ 'kings-cup': 3, speed: 1 })]);
+    expect(await fails(as(ALICE, 'select public.social_publish($1)', [JSON.stringify({ 'kings-cup': -1 })]))).toBe('22023');
+    expect(await fails(as(ALICE, 'select public.social_publish($1)', [JSON.stringify({ '<b>': 1 })]))).toBe('22023');
+    expect(await fails(as(ALICE, 'select public.social_publish($1)', [JSON.stringify({ speed: 1.5 })]))).toBe('22023');
+    expect(await fails(as(ALICE, 'select public.social_publish($1)', ['[1]']))).toBe('22023');
+  });
+});
+
+describe('friends', () => {
+  it('is a request, then friends once the other one agrees', async () => {
+    expect(await one(ALICE, 'select public.friend_add($1)', ['NOSUCH23'])).toBe('not-found');
+    expect(await one(ALICE, 'select public.friend_add($1)', [handles[ALICE]])).toBe('not-found');
+    expect(await add(ALICE, BOB)).toBe('requested');
+    expect(await add(ALICE, BOB)).toBe('requested');
+    expect(await friends(ALICE)).toEqual([{ name: 'Bob', state: 'outgoing' }]);
+    expect(await friends(BOB)).toEqual([{ name: 'Alice', state: 'incoming' }]);
+    await as(BOB, 'select public.friend_answer($1, true)', [handles[ALICE]]);
+    expect(await friends(ALICE)).toEqual([{ name: 'Bob', state: 'friend' }]);
+    expect(await friends(BOB)).toEqual([{ name: 'Alice', state: 'friend' }]);
+  });
+
+  it('becomes friends at once when both asked', async () => {
+    expect(await add(CARL, ALICE)).toBe('requested');
+    expect(await add(ALICE, CARL)).toBe('friends');
+    expect((await friends(CARL)).map((f) => f.state)).toEqual(['friend']);
+  });
+
+  it('can turn a request down, and unfriend', async () => {
+    await add(DORA, BOB);
+    await as(BOB, 'select public.friend_answer($1, false)', [handles[DORA]]);
+    expect(await friends(DORA)).toEqual([]);
+    await as(CARL, 'select public.friend_remove($1)', [handles[ALICE]]);
+    expect(await friends(CARL)).toEqual([]);
+    expect(await add(CARL, ALICE)).toBe('requested');
+    await as(CARL, 'select public.friend_remove($1)', [handles[ALICE]]);
+    expect((await friends(ALICE)).map((f) => f.name)).toEqual(['Bob']);
+  });
+
+  it('hides a blocked user both ways', async () => {
+    await add(DORA, CARL);
+    await as(CARL, 'select public.friend_block($1)', [handles[DORA]]);
+    expect(await friends(DORA)).toEqual([]);
+    expect(await friends(CARL)).toEqual([{ name: 'Dora', state: 'blocked' }]);
+    expect(await add(DORA, CARL)).toBe('not-found');
+    await as(CARL, 'select public.friend_unblock($1)', [handles[DORA]]);
+    expect(await friends(CARL)).toEqual([]);
+  });
+
+  it('limits requests a day', async () => {
+    await join(EVE, 'Eve');
+    let last = '';
+    for (let i = 0; i < 31; i++) {
+      await as(EVE, 'select public.friend_remove($1)', [handles[ALICE]]);
+      last = (await fails(as(EVE, 'select public.friend_add($1)', [handles[ALICE]]))) ?? 'ok';
+    }
+    expect(last).toBe('54000');
+    await as(EVE, 'select public.friend_remove($1)', [handles[ALICE]]);
+  });
+});
+
+describe('groups', () => {
+  let group = { id: '', code: '' };
+
+  it('are created and joined with their code, members only', async () => {
+    group = (await as<{ id: string; code: string }>(ALICE, `select * from public.group_create('Friday crew')`))[0];
+    expect(group.code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+    expect(await one(DORA, 'select public.group_join($1)', ['NOPE22'])).toBe('not-found');
+    expect(await one(DORA, 'select public.group_join($1)', [group.code.toLowerCase()])).toBe('joined');
+    const mine = await as<{ name: string; mine: boolean; members: { name: string }[] }>(DORA, 'select name, mine, members from public.social_groups_mine()');
+    expect(mine).toEqual([{ name: 'Friday crew', mine: false, members: [{ name: 'Alice', handle: handles[ALICE], color: '#6b95ff' }, { name: 'Dora', handle: handles[DORA], color: '#6b95ff' }] }]);
+    expect(await as(CARL, 'select * from public.social_groups_mine()')).toEqual([]);
+  });
+
+  it('only the owner deletes; the owner leaving hands it on', async () => {
+    await as(DORA, 'select public.group_delete($1)', [group.id]);
+    expect(await as(DORA, 'select name from public.social_groups_mine()')).toHaveLength(1);
+    await as(ALICE, 'select public.group_leave($1)', [group.id]);
+    expect(await as(DORA, 'select mine from public.social_groups_mine()')).toEqual([{ mine: true }]);
+    await as(DORA, 'select public.group_delete($1)', [group.id]);
+    expect(await as(DORA, 'select * from public.social_groups_mine()')).toEqual([]);
+  });
+});
+
+describe('the feed', () => {
+  it('shows friends and yourself, never strangers, and respects privacy', async () => {
+    await as(ALICE, `select public.activity_post('result', 'kings-cup', null)`);
+    await as(BOB, `select public.activity_post('record', 'number-flip', 12)`);
+    await as(DORA, `select public.activity_post('result', 'speed', null)`);
+    const feed = async (who: string) => (await as<{ name: string; game: string }>(who, 'select name, game from public.social_feed()')).map((r) => `${r.name}:${r.game}`).sort();
+    expect(await feed(ALICE)).toEqual(['Alice:kings-cup', 'Bob:number-flip']);
+    expect(await feed(DORA)).toEqual(['Dora:speed']);
+    await as(BOB, 'select public.social_privacy(false, null)');
+    expect(await feed(ALICE)).toEqual(['Alice:kings-cup']);
+    // Not shared while it's off: nothing new is even kept.
+    await as(BOB, `select public.activity_post('result', 'trash', null)`);
+    expect(await feed(BOB)).toEqual(['Alice:kings-cup', 'Bob:number-flip']);
+    await as(BOB, 'select public.social_privacy(true, null)');
+  });
+
+  it('takes only known kinds and plain values', async () => {
+    expect(await fails(as(ALICE, `select public.activity_post('hack', 'kings-cup', null)`))).toBeTruthy();
+    expect(await fails(as(ALICE, `select public.activity_post('result', '<script>', null)`))).toBeTruthy();
+  });
+});
+
+describe('leaderboards', () => {
+  it('are Premium, checked on the server', async () => {
+    expect(await fails(as(ALICE, 'select * from public.friends_board()'))).toBe('42501');
+  });
+
+  it('show you and the friends who share their stats', async () => {
+    await premium(ALICE);
+    await as(BOB, 'select public.social_publish($1)', [JSON.stringify({ speed: 4 })]);
+    const board = async () => (await as<{ name: string; mine: boolean; played: Record<string, number> }>(ALICE, 'select name, mine, played from public.friends_board() order by name'));
+    expect(await board()).toEqual([
+      { name: 'Alice', mine: true, played: { 'kings-cup': 3, speed: 1 } },
+      { name: 'Bob', mine: false, played: { speed: 4 } },
+    ]);
+    await as(BOB, 'select public.social_privacy(null, false)');
+    expect((await board()).map((r) => r.name)).toEqual(['Alice']);
+  });
+
+  it('a group board is for its members only', async () => {
+    const g = (await as<{ id: string; code: string }>(ALICE, `select * from public.group_create('Board')`))[0];
+    await as(CARL, 'select public.group_join($1)', [g.code]);
+    await premium(DORA);
+    expect(await as(DORA, 'select * from public.group_board($1)', [g.id])).toEqual([]);
+    expect((await as<{ name: string }>(ALICE, 'select name from public.group_board($1) order by name', [g.id])).map((r) => r.name)).toEqual(['Alice', 'Carl']);
+  });
+});
+
+describe('delete my data', () => {
+  it('takes the profile, friendships, requests, groups and activity with it', async () => {
+    await add(DORA, ALICE);
+    await as(ALICE, 'select public.delete_my_data()');
+    expect(await as(ALICE, 'select * from public.social_me()')).toEqual([]);
+    expect(await friends(BOB)).toEqual([]);
+    expect(await friends(DORA)).toEqual([]);
+    expect((await as<{ name: string }>(BOB, 'select name from public.social_feed()')).map((r) => r.name)).not.toContain('Alice');
+    expect(await as<{ mine: boolean }>(CARL, 'select mine from public.social_groups_mine()')).toEqual([{ mine: true }]);
+  });
+});
