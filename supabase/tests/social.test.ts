@@ -42,7 +42,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   `);
-  for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql', '20261208000000_social.sql']) await db.exec(sql(m));
+  for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql', '20261208000000_social.sql', '20261208000100_backup_sync.sql']) await db.exec(sql(m));
   await join(ALICE, 'Alice');
   await join(BOB, 'Bob');
   await join(CARL, 'Carl');
@@ -212,5 +212,15 @@ describe('delete my data', () => {
     expect(await friends(DORA)).toEqual([]);
     expect((await as<{ name: string }>(BOB, 'select name from public.social_feed()')).map((r) => r.name)).not.toContain('Alice');
     expect(await as<{ mine: boolean }>(CARL, 'select mine from public.social_groups_mine()')).toEqual([{ mine: true }]);
+  });
+});
+
+describe('cloud sync', () => {
+  it('updates the backup under the same code, only for its owner', async () => {
+    expect(await one(EVE, 'select public.sync_backup($1)', [{ 'prost:a': '1' }])).toBe(false);
+    const code = await one<string>(EVE, 'select public.save_backup($1)', [{ 'prost:a': '1' }]);
+    expect(await one(EVE, 'select public.sync_backup($1)', [{ 'prost:a': '2' }])).toBe(true);
+    expect(await as(null, 'select public.load_backup($1) as d', [code])).toEqual([{ d: { 'prost:a': '2' } }]);
+    expect(await fails(as(null, 'select public.sync_backup($1)', [{}]))).not.toBeNull();
   });
 });

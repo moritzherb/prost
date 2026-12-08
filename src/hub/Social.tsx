@@ -39,7 +39,7 @@ import {
   type SocialMe,
 } from '../net/social';
 import { useFeature } from '../premium/catalog';
-import { HubRow, HubSection } from './HubPage';
+import { HubRow, HubSection, Switch } from './HubPage';
 
 /** What went wrong, in words. */
 const problem = (e: unknown) =>
@@ -288,20 +288,6 @@ function PersonRow({ f, children, onClick }: { f: { name: string; color: string;
       )}
       {children && <span className="hub-person-actions">{children}</span>}
     </div>
-  );
-}
-
-function Switch({ label, hint, on, disabled, onToggle }: { label: string; hint: string; on: boolean; disabled?: boolean; onToggle: () => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} disabled={disabled} className={`setting-row${on ? ' on' : ''}`} onClick={onToggle}>
-      <span className="setting-text">
-        <span className="setting-label">{label}</span>
-        <span className="setting-hint">{hint}</span>
-      </span>
-      <span className="switch">
-        <span className="switch-knob" />
-      </span>
-    </button>
   );
 }
 

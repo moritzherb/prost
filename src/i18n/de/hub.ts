@@ -139,6 +139,11 @@ const hub: Record<string, string> = {
   "Leave the group": "Gruppe verlassen",
   "Leaderboards and head-to-head": "Bestenlisten und direkter Vergleich",
   "Who of your friends and groups played most, game by game, and you against each friend. Only games finished: never anything about drinking.": "Wer von deinen Freunden und Gruppen am meisten gespielt hat, Spiel für Spiel, und du gegen jeden Freund. Nur beendete Spiele: nie etwas übers Trinken.",
+  // Cloud Sync (src/components/CloudBackup.tsx)
+  "This phone has no backup on the server. Make a backup code first.": "Dieses Handy hat kein Backup auf dem Server. Mach zuerst einen Backup-Code.",
+  "Same code. Last updated {when}.": "Gleicher Code. Zuletzt aktualisiert {when}.",
+  "Same code, updated when you leave the app": "Gleicher Code, aktualisiert, wenn du die App verlässt",
+  "Keep my backup up to date": "Mein Backup aktuell halten",
 };
 
 export default hub;
