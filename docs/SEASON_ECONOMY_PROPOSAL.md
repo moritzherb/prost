@@ -97,7 +97,9 @@ A modified app can still lie about **its own** one-phone game ending. The most i
 
 ## 4. Verified sessions and real participants (server proposal)
 
-Needed for everything above. The tables are only a proposal (`supabase/proposals/`); none of it is in `supabase/migrations`.
+Needed for everything above. The tables are only a proposal: `supabase/proposals/season_sessions.sql`, tested in PGlite by `supabase/tests/seasonSessions.test.ts` (19 tests, with model A's numbers as test data). None of it is in `supabase/migrations`, and no season values are stored anywhere.
+
+The tests cover: XP once per session (repeat reports, two identical reports at once), rushed and abandoned games, the partial time factor, the repeat rule, the daily cap, reports from phones without a seat, late joiners, duplicate seats, a crew typed into one phone, fresh accounts, split votes, a winner who is not a real participant, achievements paid once, the achievement release, phones kept away from the tables, the 10:00 UTC game day through daylight saving, and an expired season. PGlite has a single connection, so "at the same time" there means one call after another: it proves the unique keys and idempotency, not the advisory locks under real parallel load. That needs a test on a Supabase branch.
 
 1. **`session_start(game)`** opens a session for the signed-in account and returns its id. The server stores `started_at` (server time). An earlier open session of the same account is abandoned.
 2. **Room games:**
@@ -109,6 +111,7 @@ Needed for everything above. The tables are only a proposal (`supabase/proposals
    - a session can be finished once;
    - for rooms, the reports of the room's phones.
    It then computes the XP itself, writes one ledger row per session (`unique (owner, source)`), applies the cap, and re-evaluates the achievements.
+   - **Room win:** paid once (`win:<session>`) when more than half of the room's eligible accounts report the same winner. The count is against everyone eligible in the lobby, not only the reports so far, so the first two reports can't decide it; the winner and every counted report must be real participants (below), and the lobby needs at least 3 of them.
 4. **A real participant** in a room session must be all of these:
    - a distinct signed-in account, counted once even with several seats;
    - in the lobby before the start, and reporting the same finish;
