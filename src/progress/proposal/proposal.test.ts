@@ -1,0 +1,194 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS } from '../achievements';
+import { MIN_ACCOUNT_AGE_MS, PROPOSED_ACHIEVEMENTS, achievementXp, verifiedParticipants, type AccountInfo, type SeatReport } from './achievementsProposal';
+import { GAME_PROFILES, MODELS, PLAYERS, farmer, gameDay, gameXp, levelAt, levelTable, seasonTotal, simulate, underCap } from './economy';
+import { renderGenerated } from './render';
+
+const profile = (id: string) => GAME_PROFILES.find((g) => g.id === id)!;
+const A = MODELS[0];
+
+describe('season economy proposal', () => {
+  it('has a profile for every game in the registry, and only those', async () => {
+    const { GAMES } = await import('../../games/registry');
+    expect(GAME_PROFILES.map((g) => g.id).sort()).toEqual(GAMES.map((g) => g.id).sort());
+    for (const g of GAME_PROFILES) expect(g.floor).toBeLessThan(g.full);
+  });
+
+  it.each(MODELS)('model $id: every level needs more XP than the one before', (m) => {
+    const rows = levelTable(m);
+    expect(rows).toHaveLength(m.levels);
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i].need).toBeGreaterThan(rows[i - 1].need);
+      expect(rows[i].increase).toBe(rows[i].need - rows[i - 1].need);
+      expect(rows[i].cumulative).toBe(rows[i - 1].cumulative + rows[i].need);
+    }
+    // Closed form of the arithmetic curve.
+    expect(seasonTotal(m)).toBe(m.levels * m.curve.first + (m.curve.step * m.levels * (m.levels - 1)) / 2);
+    expect(levelAt(m, seasonTotal(m))).toBe(m.levels);
+    expect(levelAt(m, seasonTotal(m) - 1)).toBe(m.levels - 1);
+  });
+
+  it.each(MODELS)('model $id: free track ends on a legendary; premium has more rares and legendaries', (m) => {
+    const count = (t: Record<number, string>, r: string) => Object.values(t).filter((x) => x === r).length;
+    expect(m.free[m.levels]).toBe('legendary');
+    expect(count(m.free, 'legendary')).toBe(1);
+    expect(count(m.free, 'rare')).toBeGreaterThanOrEqual(2);
+    expect(count(m.premium, 'rare')).toBeGreaterThan(count(m.free, 'rare'));
+    expect(count(m.premium, 'legendary')).toBeGreaterThanOrEqual(4);
+    for (const l of [...Object.keys(m.free), ...Object.keys(m.premium)].map(Number)) expect(l >= 1 && l <= m.levels).toBe(true);
+  });
+
+  it.each(MODELS)('model $id: the season cannot be finished in one evening or one week', (m) => {
+    expect(m.dailyCap + m.achievementRelease).toBeLessThan(seasonTotal(m) / 7);
+    expect(farmer(m).days).toBeGreaterThanOrEqual(9);
+  });
+
+  it('a skipped, rushed or abandoned game earns nothing', () => {
+    expect(gameXp(A, profile('speed'), { minutes: 1, completed: true }).xp).toBe(0);
+    expect(gameXp(A, profile('spellbound'), { minutes: 40, completed: false }).xp).toBe(0);
+    expect(gameXp(A, profile('who-drinks'), { minutes: 4.9, completed: true }).xp).toBe(0);
+  });
+
+  it('short games are worth less than long ones, but not nothing', () => {
+    const short = gameXp(A, profile('accordion'), { minutes: 6, completed: true }).xp;
+    const medium = gameXp(A, profile('trash'), { minutes: 15, completed: true }).xp;
+    const long = gameXp(A, profile('vierer'), { minutes: 35, completed: true }).xp;
+    expect(short).toBeGreaterThan(0);
+    expect(short).toBeLessThan(medium);
+    expect(medium).toBeLessThan(long);
+    // Staying longer than the full length adds nothing.
+    expect(gameXp(A, profile('vierer'), { minutes: 300, completed: true }).xp).toBe(long);
+  });
+
+  it('a cut-short game earns between half and all of its XP', () => {
+    const x = gameXp(A, profile('maexchen'), { minutes: 7, completed: true });
+    expect(x.time).toBeCloseTo(0.75);
+    expect(x.xp).toBe(75);
+  });
+
+  it('the win bonus needs at least two other verified players, and stays small', () => {
+    const p = profile('trash');
+    const lost = gameXp(A, p, { minutes: 15, completed: true, won: false, verifiedOthers: 3 }).xp;
+    expect(gameXp(A, p, { minutes: 15, completed: true, won: true, verifiedOthers: 3 }).xp).toBe(Math.round(lost * 1.25));
+    expect(gameXp(A, p, { minutes: 15, completed: true, won: true, verifiedOthers: 1 }).xp).toBe(lost);
+    // One-phone games have no winner that maps to an account.
+    expect(gameXp(A, profile('maexchen'), { minutes: 15, completed: true, won: true, verifiedOthers: 5 }).bonus).toBe(0);
+    for (const m of MODELS) expect(m.winBonus).toBeLessThanOrEqual(0.3);
+  });
+
+  it('repeating the same game earns less from the repeat limit on, and the cap stops the rest', () => {
+    const p = profile('trash');
+    expect(gameXp(A, p, { minutes: 15, completed: true, nthToday: A.repeat.from - 1 }).xp).toBe(100);
+    expect(gameXp(A, p, { minutes: 15, completed: true, nthToday: A.repeat.from }).xp).toBe(50);
+    expect(underCap(A, A.dailyCap - 30, 100)).toBe(30);
+    expect(underCap(A, A.dailyCap, 100)).toBe(0);
+  });
+
+  it('catch-up (model B) only helps the week’s first games', () => {
+    const B = MODELS[1];
+    const p = profile('trash');
+    expect(gameXp(B, p, { minutes: 15, completed: true, nthThisWeek: 1 }).xp).toBe(150);
+    expect(gameXp(B, p, { minutes: 15, completed: true, nthThisWeek: 5 }).xp).toBe(100);
+  });
+
+  it('the game day resets at 10:00 UTC, whatever the time zone or daylight saving', () => {
+    const at = (iso: string) => Date.parse(iso);
+    // A Saturday night in Berlin, winter (UTC+1) and summer (UTC+2): one game day each.
+    expect(gameDay(at('2026-12-12T19:00:00Z'))).toBe(gameDay(at('2026-12-13T03:00:00Z')));
+    expect(gameDay(at('2026-07-11T18:00:00Z'))).toBe(gameDay(at('2026-07-12T02:00:00Z')));
+    expect(gameDay(at('2026-12-13T09:59:59Z'))).toBe(gameDay(at('2026-12-13T10:00:00Z')) - 1);
+    // The night the clocks go back (Europe, 2026-10-25) is still one game day.
+    expect(gameDay(at('2026-10-24T22:00:00Z'))).toBe(gameDay(at('2026-10-25T04:00:00Z')));
+  });
+
+  it('simulations: the recommended model A asks a regular player for the whole season', () => {
+    const [p5, p10, p20, p40] = PLAYERS.map((p) => simulate(A, p, achievementXp(A)));
+    expect(p5.completedWeek).toBeNull();
+    expect(p10.completedWeek).toBe(8);
+    expect(simulate(A, PLAYERS[1], null).completedWeek).toBeNull();
+    expect(p20.completedWeek).toBeGreaterThanOrEqual(4);
+    expect(p40.completedWeek).toBeGreaterThanOrEqual(2);
+    // Achievements help, but games stay the main source.
+    for (const s of [p5, p10, p20, p40]) expect(s.weeks[7].achievementXp / s.weeks[7].total).toBeLessThan(0.25);
+  });
+});
+
+describe('achievement proposal', () => {
+  it('keeps the nine existing achievement ids', () => {
+    const ids = PROPOSED_ACHIEVEMENTS.map((a) => a.id);
+    for (const a of ACHIEVEMENTS) expect(ids).toContain(a.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(PROPOSED_ACHIEVEMENTS.filter((a) => a.existing).map((a) => a.id).sort()).toEqual(ACHIEVEMENTS.map((a) => a.id).sort());
+  });
+
+  it('has every difficulty, and nothing about drinking', () => {
+    const by = (r: string) => PROPOSED_ACHIEVEMENTS.filter((a) => a.rarity === r).length;
+    expect(by('common')).toBeGreaterThanOrEqual(8);
+    expect(by('rare')).toBeGreaterThanOrEqual(8);
+    expect(by('legendary')).toBeGreaterThanOrEqual(5);
+    for (const a of PROPOSED_ACHIEVEMENTS) expect(`${a.name} ${a.desc} ${a.condition}`).not.toMatch(/drink|sip|shot|schluck|alcohol/i);
+  });
+
+  it('every multiplayer achievement needs real accounts and the room ledger', () => {
+    for (const a of PROPOSED_ACHIEVEMENTS.filter((x) => x.accounts)) expect(a.needs).toBe('room-ledger');
+  });
+
+  it('pays each achievement once, however often its condition is met again', () => {
+    const xp = achievementXp(A);
+    const stats = { games: 1, gameDays: 1, weekStreak: 0, roomGames: 0, roomWins: 0, longGames: 0, tried: 1, categories: 1, maxCrew: 0, people: 0, bestDay: 1, friends: 0 };
+    expect(xp(stats)).toBe(A.achievementXp.common);
+    expect(xp({ ...stats, games: 9 })).toBe(xp(stats));
+  });
+
+  describe('who counts as a real participant', () => {
+    const start = Date.parse('2026-12-12T20:00:00Z');
+    const session = { startedAt: start, finishedAt: start + 20 * 60_000, floorMinutes: 5 };
+    const old: AccountInfo = { createdAt: start - 30 * 86_400_000, verifiedGames: 20 };
+    const accounts = new Map<string, AccountInfo>(Array.from({ length: 8 }, (_, i) => [`acc-${i}`, old]));
+    const seat = (account: string | null, more: Partial<SeatReport> = {}): SeatReport => ({ account, joinedAt: start - 60_000, finishedAt: session.finishedAt, ...more });
+    const eight = Array.from({ length: 8 }, (_, i) => seat(`acc-${i}`));
+
+    it('eight real, distinct, established accounts that played it through count', () => {
+      expect(verifiedParticipants(session, eight, accounts)).toHaveLength(8);
+    });
+
+    it('crew entries typed into one phone never count', () => {
+      const fake = [seat('acc-0'), ...Array.from({ length: 7 }, () => seat(null))];
+      expect(verifiedParticipants(session, fake, accounts)).toEqual(['acc-0']);
+    });
+
+    it('one account in several seats counts once', () => {
+      expect(verifiedParticipants(session, Array.from({ length: 8 }, () => seat('acc-0')), accounts)).toEqual(['acc-0']);
+    });
+
+    it('accounts the server does not know, or made just for this, do not count', () => {
+      const fresh = new Map(accounts);
+      fresh.set('new-1', { createdAt: start - MIN_ACCOUNT_AGE_MS + 1, verifiedGames: 50 });
+      fresh.set('new-2', { createdAt: start - 60 * 86_400_000, verifiedGames: 2 });
+      const seats = [...eight.slice(0, 5), seat('new-1'), seat('new-2'), seat('ghost')];
+      expect(verifiedParticipants(session, seats, fresh)).toHaveLength(5);
+    });
+
+    it('late joiners and players who never reported the finish do not count', () => {
+      const seats = [...eight.slice(0, 6), seat('acc-6', { joinedAt: start + 60_000 }), seat('acc-7', { finishedAt: undefined })];
+      expect(verifiedParticipants(session, seats, accounts)).toHaveLength(6);
+    });
+
+    it('a skipped or rushed game counts nobody', () => {
+      expect(verifiedParticipants({ ...session, finishedAt: start + 2 * 60_000 }, eight, accounts)).toEqual([]);
+    });
+  });
+});
+
+describe('proposal document', () => {
+  it('matches the computed tables', () => {
+    const path = new URL('../../../docs/SEASON_ECONOMY_PROPOSAL.md', import.meta.url);
+    const doc = readFileSync(path, 'utf8');
+    const [head, rest] = doc.split('<!-- generated:start -->');
+    const tail = rest.split('<!-- generated:end -->')[1];
+    const next = `${head}<!-- generated:start -->\n${renderGenerated()}\n<!-- generated:end -->${tail}`;
+    if (process.env.UPDATE_PROPOSAL) writeFileSync(path, next);
+    expect(doc).toBe(next);
+  });
+});
