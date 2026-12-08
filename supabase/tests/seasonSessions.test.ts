@@ -51,6 +51,15 @@ const finish = (who: string, session: string, completed = true, winner: string |
   one<number>(who, 'select public.session_finish($1, $2, $3, $4)', [session, completed, winner, solved]);
 const ledger = async (who: string, kind?: string) =>
   (await admin(`select source, kind, xp from private.xp_ledger where owner = $1 and game_day >= current_date - 1 ${kind ? `and kind = '${kind}'` : ''} order by created_at`, [who])).rows as { source: string; kind: string; xp: number }[];
+const xpOf = (who: string) => one<number>(who, 'select public.season_xp()');
+const progress = async (who: string) => (await admin(`select * from private.season_progress($1, 's1')`, [who])).rows[0];
+/** A ledger row on the season's nth game day (written directly, to set up earlier days). */
+const row = (who: string, kind: string, source: string, xp: number, day: number) =>
+  admin(
+    `insert into private.xp_ledger (owner, season, source, kind, game, xp, game_day)
+     select $1, 's1', $2, $3, case when $3 = 'game' then 'trash' end, $4, private.game_day(starts_at) + $5::int from public.seasons where id = 's1'`,
+    [who, source, kind, xp, day],
+  );
 async function play(who: string, game: string, seconds: number, opts: { solved?: boolean; completed?: boolean } = {}) {
   const s = await open(who, game);
   await ran(s, seconds);
@@ -79,8 +88,8 @@ beforeAll(async () => {
   await db.exec(`
     insert into public.seasons (id, name, starts_at, ends_at, xp_per_game, levels)
     values ('s1', 'Test season', now() - interval '30 days', now() + interval '26 days', 100, '[{"xp": 150, "free": null, "premium": null}]');
-    insert into private.season_rules (season, daily_cap, achievement_release, repeat_from, repeat_factor, win_bonus)
-    values ('s1', 1000, 400, 7, 0.5, 0.25);
+    insert into private.season_rules (season, daily_cap, weekly_limit, achievement_weekly, repeat_from, repeat_factor, win_bonus)
+    values ('s1', 1000, 1800, 600, 7, 0.5, 0.25);
     insert into private.season_games (season, game, base, floor_s, full_s, win) values
       ('s1', 'speed', 60, 120, 240, 'room'), ('s1', 'accordion', 60, 120, 300, 'solved'),
       ('s1', 'trash', 100, 300, 720, 'room'), ('s1', 'spellbound', 150, 600, 1500, 'room'),
@@ -120,12 +129,35 @@ describe('one-phone games', () => {
     expect(xp).toEqual([60, 60, 60, 60, 60, 60, 30, 30]);
   });
 
-  it('stops game XP at the daily cap', async () => {
+  it('counts game XP up to the daily cap', async () => {
     const me = await account();
-    const xp: number[] = [];
-    for (let i = 0; i < 8; i++) xp.push(await play(me, i % 2 ? 'pub-quiz' : 'spellbound', 2000));
-    expect(xp).toEqual([150, 150, 150, 150, 150, 150, 100, 0]);
-    expect((await ledger(me)).reduce((a, r) => a + r.xp, 0)).toBe(1000);
+    for (let i = 0; i < 8; i++) expect(await play(me, i % 2 ? 'pub-quiz' : 'spellbound', 2000)).toBe(150);
+    // 1,200 earned, 1,000 counted: the cap is applied when reading, so parallel writes can't pass it.
+    expect((await ledger(me)).reduce((a, r) => a + r.xp, 0)).toBe(1200);
+    expect(await xpOf(me)).toBe(1000);
+  });
+
+  it('counts at most the weekly limit, achievements first', async () => {
+    const me = await account();
+    // Three full game days in one earlier season week: 3,000 earned, 1,800 counted.
+    for (const d of [7, 8, 9]) await row(me, 'game', `game:w-${d}`, 1000, d);
+    expect(await xpOf(me)).toBe(1800);
+    // A Legendary unlocked that week takes its share first; the week stays at the limit.
+    await row(me, 'achievement', 'ach:big-crew', 500, 8);
+    expect(await progress(me)).toEqual({ game_xp: 1300, achievement_xp: 500, bank: 0 });
+  });
+
+  it('releases at most the weekly achievement amount, and only in weeks with a game', async () => {
+    const me = await account(false);
+    await row(me, 'achievement', 'ach:big-crew', 500, 3);
+    await row(me, 'achievement', 'ach:tried-15', 200, 3);
+    await row(me, 'achievement', 'ach:first-game', 75, 3);
+    // No game yet: everything waits in the bank.
+    expect(await progress(me)).toEqual({ game_xp: 0, achievement_xp: 0, bank: 775 });
+    await row(me, 'game', 'game:a', 100, 3);
+    expect(await progress(me)).toEqual({ game_xp: 100, achievement_xp: 600, bank: 175 });
+    await row(me, 'game', 'game:b', 100, 10);
+    expect(await progress(me)).toEqual({ game_xp: 200, achievement_xp: 775, bank: 0 });
   });
 
   it('pays once when the same report arrives twice at the same time', async () => {
@@ -143,6 +175,23 @@ describe('one-phone games', () => {
     await ran(s, 900);
     expect(await finish(other, s)).toBe(0);
     expect(await ledger(other)).toEqual([]);
+  });
+
+  it('never lets one account play two sessions at once', async () => {
+    const [me, host] = [await account(), await account()];
+    const solo = await open(me, 'spellbound');
+    await ran(solo, 2000);
+    const lobby = await open(host, 'trash', true);
+    await as(me, 'select public.session_join($1)', [lobby]);
+    // Joining the room ended the solo game: its report earns nothing.
+    expect(await finish(me, solo)).toBe(0);
+    expect(await ledger(me)).toEqual([]);
+  });
+
+  it('refuses a script opening sessions all day', async () => {
+    const me = await account();
+    await admin(`insert into private.game_sessions (host, season, game, room, started_at, abandoned) select $1, 's1', 'speed', false, now(), true from generate_series(1, 100)`, [me]);
+    expect(await fails(open(me, 'speed'))).toBe('54000');
   });
 
   it('abandons an open session when the same account opens another', async () => {
@@ -210,6 +259,26 @@ describe('room games and real participants', () => {
     expect(await fails(as(b, 'select public.session_begin($1)', [s]))).toBe('P0002');
   });
 
+  it('lets seats that never report block a win only until the room is settled', async () => {
+    const [a, b, c, q1, q2, q3] = [await account(), await account(), await account(), await account(), await account(), await account()];
+    const s = await room(a, [b, c, q1, q2, q3]);
+    for (const p of [a, b, c]) await finish(p, s, true, a);
+    // 3 of 6 established accounts: not more than half.
+    expect(await ledger(a, 'win')).toEqual([]);
+    expect(await fails(as(b, 'select public.session_settle($1)', [s]))).toBe('55000');
+    expect(await fails(as(randomUUID(), 'select public.session_settle($1)', [s]))).toBe('P0002');
+    // 31 minutes later (the whole session moved back in time).
+    await db.exec(`
+      update private.game_sessions set opened_at = opened_at - interval '31 minutes', started_at = started_at - interval '31 minutes',
+        finished_at = finished_at - interval '31 minutes' where id = '${s}';
+      update private.session_seats set joined_at = joined_at - interval '31 minutes', finished_at = finished_at - interval '31 minutes' where session = '${s}';
+    `);
+    await as(b, 'select public.session_settle($1)', [s]);
+    expect(await ledger(a, 'win')).toEqual([{ source: `win:${s}`, kind: 'win', xp: 25 }]);
+    await as(c, 'select public.session_settle($1)', [s]);
+    expect(await ledger(a, 'win')).toHaveLength(1);
+  });
+
   it('pays no win for a room finished faster than the game can be played', async () => {
     const [a, b, c] = [await account(), await account(), await account()];
     const s = await open(a, 'trash', true);
@@ -229,12 +298,42 @@ describe('achievements', () => {
     expect(await ledger(me, 'achievement')).toEqual([{ source: 'ach:big-crew', kind: 'achievement', xp: 500 }]);
   });
 
-  it('releases achievement XP into the season at most 400 a game day', async () => {
+  it('puts awarded achievement XP in the bank until a game is played', async () => {
     const me = await account();
     await admin(`select private.achievement_award($1, 'big-crew'), private.achievement_award($1, 'tried-15')`, [me]);
-    expect(await one<number>(me, 'select public.season_xp()')).toBe(0);
+    expect(await xpOf(me)).toBe(0);
     await play(me, 'trash', 900);
-    expect(await one<number>(me, 'select public.season_xp()')).toBe(100 + 400);
+    expect(await xpOf(me)).toBe(100 + 600);
+  });
+
+  it('carries unreleased achievement XP into the next season, once, and never while a season runs', async () => {
+    const me = await account();
+    await db.exec(`
+      insert into public.seasons (id, name, starts_at, ends_at, xp_per_game, levels)
+      values ('s0', 'Last season', now() - interval '100 days', now() - interval '44 days', 100, '[{"xp": 150, "free": null, "premium": null}]');
+      insert into private.season_rules (season, daily_cap, weekly_limit, achievement_weekly, repeat_from, repeat_factor, win_bonus)
+      values ('s0', 1000, 1800, 600, 7, 0.5, 0.25);`);
+    const day = (await admin(`select (private.game_day(now() - interval '99 days') - current_date)::int as d`)).rows[0] as { d: number };
+    for (const [source, kind, xp] of [['ach:people-25', 'achievement', 1000], ['game:old', 'game', 100]]) {
+      await admin(`insert into private.xp_ledger (owner, season, source, kind, xp, game_day) values ($1, 's0', $2, $3, $4, current_date + $5::int)`, [me, source, kind, xp, day.d]);
+    }
+    expect(await fails(admin(`select private.carry_over('s1', 's0')`))).toBe('55000');
+    expect((await admin(`select private.carry_over('s0', 's1') as n`)).rows).toEqual([{ n: 1 }]);
+    expect((await admin(`select private.carry_over('s0', 's1') as n`)).rows).toEqual([{ n: 0 }]);
+    expect((await admin(`select source, xp from private.xp_ledger where owner = $1 and season = 's1' and kind = 'achievement'`, [me])).rows).toEqual([{ source: 'carry:s0', xp: 400 }]);
+    // In the new season it is released like any achievement XP: in weeks with a game, 600 a week at most.
+    expect(await progress(me)).toMatchObject({ achievement_xp: 400, bank: 0 });
+  });
+});
+
+describe('season rewards', () => {
+  it('the server gives Premium every item: (today\'s leak) but no season_item:', async () => {
+    const me = await account();
+    await admin(`select public.set_entitlements($1, '[{"id":"premium","expires_at":null}]')`, [me]);
+    const has = async (e: string) => ((await admin(`select private.has_entitlement($1, $2) as ok`, [me, e])).rows[0] as { ok: boolean }).ok;
+    expect(await has('item:season-card-back')).toBe(true);
+    expect(await has('season_pass:s1')).toBe(true);
+    expect(await has('season_item:s1:card-back')).toBe(false);
   });
 });
 
