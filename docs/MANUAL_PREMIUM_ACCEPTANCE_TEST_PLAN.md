@@ -38,7 +38,7 @@ Release-blocking tests (🔴): 148 of 420. (Was 139 of 399; on 2026-12-08 sectio
 
 **Blocked at the start (85):**
 - 81 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
-- 4 test features that the master specification approves but that are **not built** (iOS widgets, Premium profile styling, Advanced Host Mode, extra cosmetic packs). See section 11.
+- 3 test features that the master specification approves but that are **not built** (Premium profile styling, Advanced Host Mode, extra cosmetic packs). iOS widgets and Quick Actions are now built in code but not yet compiled (HUB-14). See section 11.
 
 ---
 
@@ -792,7 +792,7 @@ The shelf ("Rule sets", "Decks", "Your rides", "Saved quizzes", …) is the same
 
 ## 5. Global Premium Hub and social features
 
-The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My Profile, Friends, Game Nights, Collection & Studio. Friends, groups, the feed and leaderboards need the social migration `20261208000000_social.sql` on a test project (SB); without a backend the Friends area shows the phone's own friend list. **Not built:** iOS widgets and Quick Actions, Premium profile styling.
+The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My Profile, Friends, Game Nights, Collection & Studio. Friends, groups, the feed and leaderboards need the social migration `20261208000000_social.sql` on a test project (SB); without a backend the Friends area shows the phone's own friend list. **Not built:** Premium profile styling. iOS widgets and Quick Actions: built in code, first compiled by an EAS build (HUB-14).
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -809,7 +809,7 @@ The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My P
 | HUB-11 | Game Night planner | L · F, then P (DEV) | Game Nights: Play now (free). As P: new night, add/reorder games, duration, date, repeat, start, next game, end, duplicate, delete. | F: Play now works, the planner is locked. P: every step works and survives a reload. | Planner locked for F. | Not tested | |
 | HUB-12 | Deep links `prost://hub/<area>` | N · F | From Notes or Safari, open `prost://hub/friends`, `prost://hub/game-nights`, `prost://hub/nope`, with the app closed and running. | The area opens (an unknown one opens the Hub). Nothing else opens from a link. | – | Not tested | |
 | HUB-13 | Android shortcuts and widget | N (Android) · F | Long-press the app icon; add the "prost! Hub" widget; tap each entry, in English and German. | Each opens its Hub area. | – | Not tested | |
-| HUB-14 | iOS widgets and Quick Actions | – | – | Spec §10. | – | Blocked (not built) | |
+| HUB-14 | iOS widget and Quick Actions (spec §10) | N (iOS EAS build) · F | Follow `docs/NATIVE_RELEASE_CHECKS.md`, "iOS: build and device test": widget small and medium, the four Quick Actions, app killed and running, light/dark, English and German. | Each opens its Hub area; the age gate comes first on a fresh install. | – | Not tested | |
 | HUB-15 | Premium profile styling | – | – | Spec §7.2 (2). | – | Blocked (not built) | |
 | HUB-16 | Code lookup limit | SB · F | Enter 101 wrong friend or group codes within 24 hours (friend add and group join count together). | Up to 100: "No one with that code." / "No group with that code." The 101st: "That’s the limit for now. Try again tomorrow, or remove some first." The next day it works again. | Free. | Blocked (SB) | |
 | 🔴 HUB-17 | Failed actions keep what you typed | SB · F | Add a friend with a wrong code; turn on flight mode and remove a friend, leave a group, block someone. | A clear message each time. The code stays in the field; the sheet stays open; nothing disappears from the list until the server confirms. | – | Blocked (SB) | |
@@ -960,7 +960,7 @@ Until then, Premium on a test phone comes only from the DEV simulator (L and D).
 These are not missing setup: the code does not exist yet.
 - **Advanced Host Mode** (room protocol; must pass the real-device room test).
 - **Premium profile styling.**
-- **iOS widgets and Quick Actions** (need a widget extension target; a new build tool needs the owner's approval).
+- **iOS widgets and Quick Actions**: built in code, not yet compiled or run (HUB-14).
 - **Cosmetics:** app icons, avatars, frames and sound packs; achievement rewards (no content).
 
 Rows: COS-11, HUB-14, HUB-15, ROOM-11.

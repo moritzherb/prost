@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
+import { AREAS } from './plugins/withHubLinks';
 
 /*
  * The store app. Everything account-specific comes from the environment (EAS → Environment
@@ -54,9 +55,28 @@ const config: ExpoConfig = {
     blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW'],
     predictiveBackGestureEnabled: false,
   },
+  // German iOS strings (InfoPlist.strings): the Quick Action titles are looked up by their English title.
+  locales: {
+    de: { ios: { NSCameraUsageDescription: 'Mach ein Foto für dein Profil.', ...Object.fromEntries(AREAS.map((a: { en: string; de: string }) => [a.en, a.de])) } },
+  },
   plugins: [
-    // Android launcher shortcuts and the Hub widget (prost://hub/<area>).
+    // Android launcher shortcuts and the Hub widget, iOS Quick Actions (prost://hub/<area>).
     './plugins/withHubLinks',
+    // The iOS Hub widget (widgets/HubWidget.tsx), the same links. Android keeps its own widget above.
+    [
+      'expo-widgets',
+      {
+        widgets: [
+          {
+            name: 'HubWidget',
+            displayName: 'prost! Hub',
+            description: 'The Hub and its areas, one tap away.',
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: './widgets/HubWidget.tsx' },
+            android: null,
+          },
+        ],
+      },
+    ],
     [
       'react-native-google-mobile-ads',
       {

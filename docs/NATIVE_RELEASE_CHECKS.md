@@ -1,6 +1,6 @@
-# Native checks: Android shortcuts and widget, iOS widget options
+# Native checks: Android shortcuts and widget, iOS widget and Quick Actions
 
-As of 2026-12-08. Nothing here has been run on a phone. No dependency has been installed for iOS widgets.
+As of 2026-12-08. Nothing here has been run on a phone, a simulator or through Xcode: this environment has no macOS, Xcode or Swift compiler.
 
 ## Android: what is built
 
@@ -36,44 +36,57 @@ Needs an Expo account with access to the project. A `preview` build is an intern
 6. **First launch:** tap a shortcut on a fresh install. The age gate must come first, and the Hub area after it.
 7. Record each result in `MANUAL_PREMIUM_ACCEPTANCE_TEST_PLAN.md` §5 (cases HUB-W*).
 
-## iOS: what is missing
+## iOS: what is built
 
-Neither home-screen Quick Actions nor a widget exist on iOS. Deep links (`prost://hub/<area>`) do work on iOS: they use the same code as on Android.
+### Widget: official `expo-widgets`
 
-- A **widget** needs a WidgetKit app-extension target (Swift/SwiftUI, its own bundle id, signing, and usually an App Group). Expo's prebuild does not create extension targets by itself.
-- **Quick Actions** need no extension, but iOS delivers them to the app delegate, so they need native handling. This is a config-plugin change, not a new target.
+**Compatibility check (before installing).** The Expo SDK 58 docs page for `expo-widgets` (read from the docs source, `expo/expo` → `docs/pages/versions/v58.0.0/sdk/widgets.mdx`, because `docs.expo.dev` is not reachable from here) documents it as an SDK 58 package with no alpha or beta label. `npm view` gives `expo-widgets@58.0.31`, which depends on `@expo/ui ~58.1.0`. It is part of the SDK, so it follows SDK upgrades; `@bacons/apple-targets` (5.0.0, community) is not needed. Installed: `expo-widgets ~58.0.31`, `@expo/ui ~58.1.0` (`mobile/package.json`).
 
-## iOS: options compared
+**What it is.** `mobile/widgets/HubWidget.tsx`: a home-screen widget written with `@expo/ui/swift-ui` components and the `'widget'` directive; the `expo-widgets` config plugin (`app.config.ts`) generates the WidgetKit extension target at prebuild.
 
-Sources read on 2026-12-08:
-- the README of `EvanBacon/expo-apple-targets` (`@bacons/apple-targets`);
-- the README of `EvanBacon/expo-quick-actions`.
+- **Small:** "prost!", "Your Hub", three area tiles; tapping anywhere opens `prost://hub`.
+- **Medium:** "prost! Hub" and five tiles (Discover, Profile, Friends, Game Nights, Collection), each a `Link` to `prost://hub/<area>`; the rest of the widget opens `prost://hub`.
+- Same area colors and SF Symbols as the Hub. The ground follows light/dark. Colors only in full-color mode, so tinted and clear Home Screens stay readable.
+- English or German: the app's language setting, else the phone's language (`mobile/src/widgetLang.ts`, unit-tested).
+- **No private data**: no name, stats, friends or account. **No network**: the widget has no timeline and fetches nothing. The app writes one snapshot (`updateSnapshot({ lang })`) at launch and when the language setting changes, and only when the language actually changed (`mobile/src/hubWidget.ts`). Nothing else ever needs a refresh.
+- Android is untouched: `android: null` for this widget; Android keeps its own widget from `withHubLinks`.
 
-The official Expo docs (`docs.expo.dev`) could not be reached from this environment, so it is **unverified** whether an official Expo widgets package exists for SDK 58. Check that first.
+**Identifiers.** The plugin derives the App Group `group.<bundle id>` and the extension bundle id `<bundle id>.ExpoWidgetsTarget` from `IOS_BUNDLE_ID` (prebuild prints a "using fallback" note for each; that is expected). EAS must be able to create both: the App Group capability and a provisioning profile for the extension. Deployment target: iOS 16.4 (app and extension).
 
-| | A. `@bacons/apple-targets` | B. Own config plugin adding the target | C. Commit the `ios/` folder (bare) | D. Official Expo widgets package, if there is one |
-|---|---|---|---|---|
-| What it is | Config plugin; widget Swift code lives in `targets/<name>/` with an `expo-target.config.js`; prebuild links it into the Xcode project | Our own plugin edits the `.pbxproj` through `@expo/config-plugins` (`withXcodeProject`) | Run prebuild once, then edit in Xcode and commit `ios/` | Unknown here (docs unreachable) |
-| New dependency | Yes, one dev dependency (needs approval) | None | None | Yes |
-| Stated requirements | "at least CocoaPods 1.16.2 (ruby 3.2.0), Xcode 16 (macOS 15 Sequoia), and Expo SDK +53". **SDK 58 is not mentioned.** | Xcode only | Xcode only | Unknown |
-| Maturity | Community package by an Expo team member. No "experimental" label. The author has "only tested this end-to-end with my Pillar Valley Widget". EAS signing is "theoretically handled entirely by EAS Build". | All ours: pbxproj editing is fragile and poorly documented | Standard Xcode | Unknown |
-| Build complexity | Low: prebuild and EAS as today, plus an App Group in `app.config.ts` | High: target, build phases, signing, entitlements and Info.plist written by hand in a plugin | Medium: every Expo upgrade means redoing native changes by hand, and CNG is lost for iOS | Unknown |
-| Data to the widget | Built in: `ExtensionStorage` (App Group `UserDefaults`) and `reloadWidget()` | Write it ourselves | Write it ourselves | Unknown |
-| Update effort | Bump the package with each SDK; risk that it lags behind a new SDK | Re-test the plugin with every SDK and Xcode | Highest | Follows the SDK |
-| App Store | A widget extension is normal. It needs its own bundle id (`<app id>.widget`) and a provisioning profile, which EAS can create. It changes nothing in the privacy forms as long as it only shows static links. | Same | Same | Same |
+### Quick Actions: own plugin, no dependency
 
-**Quick Actions:** `expo-quick-actions` ("This is not an official Expo SDK package") has static actions through its config plugin (`iosActions`) and a JS hook. Its table lists Expo 57 → 6.1.0 and has **no SDK 58 row**. The alternative is a few lines in our own `withHubLinks` plugin: `UIApplicationShortcutItems` in Info.plist, plus an app-delegate subscriber that turns the action into `prost://hub/<area>`. That adds no dependency, but it is native code that also needs a device test.
+`expo-quick-actions` (6.0.2, not an official SDK package) has no SDK 58 row, so Quick Actions live in `mobile/plugins/withHubLinks.js`, next to the Android shortcuts:
 
-## Recommendation (needs your approval before anything is installed)
+- `UIApplicationShortcutItems` in Info.plist: Discover, Friends, Game Nights, My Profile (the same `AREAS` as the Android shortcuts), SF Symbol icons. Each item's type is its link, `prost://hub/<area>`.
+- German titles through `locales.de` in `app.config.ts` (generates `de.lproj/InfoPlist.strings`, keyed by the English title). It also adds the German camera permission text.
+- `SceneDelegate.swift` (Expo's SDK 58 template is scene-based) gets a patch at its "Extension point for config plugins" line:
+  - **Cold start:** the item arrives before JS listens, so it is passed to the app as the root prop `quickAction`; `App.tsx` treats it like an initial link.
+  - **While running:** the app opens its own `prost://` link, which takes the normal URL path (`Linking` `url` event).
+  - Other item types fall through to Expo's default handling.
+  - The patch is idempotent, and prebuild fails loudly if the template line ever disappears (unit-tested).
+- **Signed out / first launch:** links only route inside the page, and the page's age gate wraps every screen, so a Quick Action can never skip it. Hub areas that need an account show their own sign-in state, as for any deep link.
 
-1. **First**, check on `docs.expo.dev` whether Expo SDK 58 has an official widgets package. If it does, and it is at least beta and supports a plain static-link widget, prefer it (option D): it follows the SDK.
-2. **Otherwise, option A (`@bacons/apple-targets`)** for the widget:
-   - least of our own native glue;
-   - keeps CNG and EAS as they are;
-   - a static 5-button widget needs no data sharing, so the riskiest parts (App Groups, `ExtensionStorage`) can be left out at first.
-   - Condition: install the version that names SDK 58 support, and do a test EAS build before relying on it.
-   - Fallback if it lags behind SDK 58: option B, limited to a static widget.
-3. **Quick Actions:** add them to our own `withHubLinks` plugin (no dependency), the same way as the Android shortcuts. Use `expo-quick-actions` only if it lists SDK 58 and the own-plugin route turns out to be fragile.
-4. Do not use option C: it gives up CNG for iOS for one widget.
+### Verified here
 
-Nothing is installed until you approve. Each step then needs an EAS iOS build and a device test, like the Android steps above.
+| Check | How | Result |
+|---|---|---|
+| Static config | `npx expo prebuild --no-install` (iOS + Android) in a scratch copy, not committed | Passed |
+| Widget target | Generated `ios/ExpoWidgetsTarget/` (`HubWidget.swift` with `.systemSmall`, `.systemMedium`), App Group entitlement on the app | Present |
+| Quick Actions | Generated Info.plist items, `de.lproj/InfoPlist.strings` in the Xcode project, patched `SceneDelegate.swift` | Present |
+| Android unchanged | Generated shortcuts XML, widget receiver, manifest entries | Present |
+| JS bundles | `npm run check` (`expo export` iOS + Android) | Passed |
+| Swift compiles | – | **Not run** (no Xcode) |
+| Simulator / device | – | **Not run** |
+
+## iOS: build and device test (owner)
+
+1. EAS development build for iOS (`eas build --profile development --platform ios`). Let EAS create the App Group and the extension's profile when asked. **This is the first time the Swift is compiled.**
+2. **Widget:** long-press the Home Screen → + → prost! → add Small and Medium.
+   - Light, dark, tinted and clear Home Screens: everything readable.
+   - Tap Small → Hub. Tap each Medium tile → its area; tap the title → Hub.
+   - Switch the app language to Deutsch, return to the Home Screen: the widget shows German.
+3. **Quick Actions:** long-press the app icon: four actions with icons, German titles on a German phone.
+   - With the app killed: tap each action → app starts → the area opens (after the age gate on a fresh install).
+   - With the app in the background: tap each action → the area opens.
+4. **Signed out:** sign out, then use a Quick Action and a widget tile: no crash; areas that need an account show their sign-in state.
+5. Android: repeat the Android steps above once, to confirm nothing changed there.
