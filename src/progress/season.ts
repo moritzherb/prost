@@ -126,21 +126,25 @@ export async function claim(level: number, track: Track, season: string) {
 /** A game finished on this phone: its XP, when a joined season runs. Kept until sent (offline). */
 export function earnXp(at: number) {
   if (!cloudOn || Date.now() >= joinedUntil()) return;
-  const pending = load<unknown[]>(PENDING, []).filter((e): e is string => typeof e === 'string');
-  save(PENDING, [...pending, `game:${at}`].slice(-PENDING_MAX));
+  save(PENDING, [...pendingXp(), `game:${at}`].slice(-PENDING_MAX));
   void flushXp().catch(() => undefined);
 }
 
 let flushing: Promise<void> | null = null;
+const pendingXp = () => load<unknown[]>(PENDING, []).filter((e): e is string => typeof e === 'string');
+/** Send the queued games, the ones added while sending too. */
 function flushXp(): Promise<void> {
   flushing ??= (async () => {
     try {
       const sb = await signedIn();
-      for (const event of load<unknown[]>(PENDING, []).filter((e): e is string => typeof e === 'string')) {
+      const sent = new Set<string>();
+      for (let event = pendingXp()[0]; event !== undefined && !sent.has(event); event = pendingXp()[0]) {
+        sent.add(event);
         const { error } = await sb.rpc('xp_game', { p_event: event });
         // Over the day's limit: keep the rest for tomorrow.
         if (error) return error.code === '54000' ? undefined : cloudFail(error);
-        save(PENDING, load<unknown[]>(PENDING, []).filter((e) => e !== event));
+        // Counted (or no season runs any more, which counts nothing): off the queue.
+        save(PENDING, pendingXp().filter((e) => e !== event));
       }
     } finally {
       flushing = null;
@@ -152,4 +156,14 @@ function flushXp(): Promise<void> {
 /** Started with the app: rewards claimed earlier are owned again (only once something was claimed). */
 export function loadRewards() {
   if (cloudOn && load<unknown>(CLAIMED, false) === true) void fetchRewards().catch(() => undefined);
+  // Games finished offline (or while a send failed) go out now.
+  if (cloudOn && pendingXp().length) void flushXp().catch(() => undefined);
+}
+
+/** The server forgot this user's XP and claims (Delete my data): so does this phone. */
+export function forgetProgress() {
+  setRewards([]);
+  save(CLAIMED, false);
+  save(JOINED, null);
+  save(PENDING, []);
 }

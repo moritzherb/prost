@@ -64,6 +64,9 @@ export const joinedHandle = () => {
   return typeof v === 'string' && /^[A-HJKMNP-Z2-9]{8}$/.test(v) ? v : null;
 };
 
+/** The server's social data is gone (Delete my data): this phone isn't joined any more. */
+export const forgetJoined = () => save(JOINED_KEY, null);
+
 /** A friend code typed in: 8 letters, in two groups of four to read out. */
 export const handleText = (h: string) => `${h.slice(0, 4)}-${h.slice(4)}`;
 export const cleanHandle = (typed: string) => cleanCode(typed).slice(0, 8);

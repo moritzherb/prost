@@ -55,17 +55,21 @@ export default function SeasonPass() {
 
   const premiumTrack = !!season && (season.premium || grants(owned, `season_pass:${season.id}`));
   const open = season ? claimable(season, premiumTrack) : [];
+  /** Claim each reward on its own (free ones first): one refused claim doesn't stop the others. */
   const take = async (list: { level: number; track: Track }[]) => {
-    if (!season) return;
+    if (!season || busy) return;
     setBusy(true);
-    try {
-      for (const c of list) await claim(c.level, c.track, season.id);
-      await refresh();
-    } catch (e) {
-      setError(e instanceof CloudError && e.kind === 'premium' ? t('Your Premium isn’t confirmed by the server yet. Try Restore purchases.') : t('That didn’t work. Try again.'));
-    } finally {
-      setBusy(false);
+    let failed: unknown = null;
+    for (const c of [...list].sort((a, b) => Number(a.track === 'premium') - Number(b.track === 'premium'))) {
+      try {
+        await claim(c.level, c.track, season.id);
+      } catch (e) {
+        failed ??= e;
+      }
     }
+    await refresh();
+    if (failed) setError(failed instanceof CloudError && failed.kind === 'premium' ? t('Your Premium isn’t confirmed by the server yet. Try Restore purchases.') : t('That didn’t work. Try again.'));
+    setBusy(false);
   };
 
   return (

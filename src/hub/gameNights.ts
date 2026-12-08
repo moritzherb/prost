@@ -122,3 +122,15 @@ export function nextDate(n: Pick<GameNight, 'date' | 'repeat'>, today: string): 
 }
 
 export const todayString = (now = new Date()) => ymd(now);
+
+/**
+ * The night being played was edited: stay on the game that was up (its new place), else on the
+ * same step as far as the night still goes. A night left without games ends (null).
+ */
+export function followEdit(active: ActiveNight, before: string[], after: string[]): ActiveNight | null {
+  if (!after.length) return null;
+  const current = before[active.at];
+  const same = after.indexOf(current, Math.min(active.at, after.length - 1));
+  const at = same >= 0 ? same : after.indexOf(current) >= 0 ? after.indexOf(current) : Math.min(active.at, after.length - 1);
+  return { id: active.id, at };
+}

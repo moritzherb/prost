@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanActive, cleanNight, cleanNights, duplicate, MAX_GAMES, move, newNight, nextDate } from './gameNights';
+import { cleanActive, cleanNight, cleanNights, duplicate, MAX_GAMES, move, newNight, nextDate, followEdit } from './gameNights';
 
 describe('game night plans', () => {
   it('keeps what a stored plan can keep', () => {
@@ -43,5 +43,19 @@ describe('game night plans', () => {
     expect(nextDate({ date: '2026-01-31', repeat: 'monthly' }, '2026-02-02')).toBe('2026-02-28');
     expect(nextDate({ date: '2026-01-31', repeat: 'monthly' }, '2026-03-01')).toBe('2026-03-31');
     expect(nextDate({ date: null, repeat: 'weekly' }, '2026-12-08')).toBeNull();
+  });
+});
+
+describe('editing the night being played', () => {
+  const a = { id: 'n', at: 2 };
+  it('stays on the game that was up', () => {
+    expect(followEdit(a, ['x', 'y', 'z', 'w'], ['y', 'z', 'w'])).toEqual({ id: 'n', at: 1 });
+    expect(followEdit(a, ['x', 'y', 'z', 'w'], ['z', 'x', 'y', 'w'])).toEqual({ id: 'n', at: 0 });
+    expect(followEdit(a, ['x', 'y', 'z', 'z'], ['x', 'y', 'z', 'z'])).toEqual({ id: 'n', at: 2 });
+  });
+  it('keeps the step when that game is gone, and ends a night with no games left', () => {
+    expect(followEdit(a, ['x', 'y', 'z', 'w'], ['x', 'y', 'w'])).toEqual({ id: 'n', at: 2 });
+    expect(followEdit(a, ['x', 'y', 'z'], ['x'])).toEqual({ id: 'n', at: 0 });
+    expect(followEdit(a, ['x', 'y', 'z'], [])).toBeNull();
   });
 });

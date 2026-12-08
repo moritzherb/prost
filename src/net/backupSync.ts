@@ -51,9 +51,8 @@ export function syncNow(): Promise<void> {
   running ??= (async () => {
     try {
       const sb = await signedIn();
-      // Saved first, so the backup carries the time of this sync.
       const at = Date.now();
-      const { data, error } = await sb.rpc('sync_backup', { p_data: { ...collectBackup(), [`prost:${KEY}`]: JSON.stringify({ ...current, at }) } });
+      const { data, error } = await sb.rpc('sync_backup', { p_data: collectBackup() });
       if (error) cloudFail(error);
       set(data === true ? { ...current, at, lost: false } : { ...current, lost: true });
       if (data !== true) throw new CloudError('not-found');

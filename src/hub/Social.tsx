@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Avatar from '../components/Avatar';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
@@ -41,9 +41,14 @@ import {
 import { useFeature } from '../premium/catalog';
 import { HubRow, HubSection, Switch } from './HubPage';
 
+/** An answer to show as it is (a wrong code, a full group): the action didn't happen. */
+class Answer extends Error {}
+
 /** What went wrong, in words. */
 const problem = (e: unknown) =>
-  e instanceof CloudError && e.kind === 'offline'
+  e instanceof Answer
+    ? e.message
+    : e instanceof CloudError && e.kind === 'offline'
     ? t('You’re offline. Friends and groups need a connection; playing doesn’t.')
     : e instanceof CloudError && e.kind === 'too-big'
       ? t('That’s the limit for now. Try again tomorrow, or remove some first.')
@@ -58,6 +63,9 @@ async function share(text: string) {
     /* cancelled */
   }
 }
+
+/** A leaderboard that didn't load: the server's own Premium check says no, or the usual. */
+const boardProblem = (e: unknown) => (e instanceof CloudError && e.kind === 'premium' ? t('Your Premium isn’t confirmed by the server yet. Try Restore purchases.') : problem(e));
 
 /** "2 h ago" / "vor 2 Std." */
 function ago(at: number, now = Date.now()) {
@@ -108,6 +116,7 @@ export default function Social() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const published = useRef(false);
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -124,7 +133,11 @@ export default function Social() {
       setFriends(f);
       setGroups(g);
       setActivity(a);
-      void publishStats(loadStats().played).catch(() => undefined);
+      // Once per visit to the screen: the counts only change by playing.
+      if (!published.current) {
+        published.current = true;
+        void publishStats(loadStats().played).catch(() => undefined);
+      }
     } catch (e) {
       setMe((m) => (m === undefined ? null : m));
       setError(problem(e));
@@ -135,16 +148,19 @@ export default function Social() {
     void refresh();
   }, [refresh]);
 
-  /** Run a change, then show the lists as the server has them now. */
-  const act = async (fn: () => Promise<unknown>, done?: string) => {
+  /** Run a change, then show the lists as the server has them now. True: it worked. */
+  const act: Act = async (fn, done) => {
+    if (busy) return false;
     setBusy(true);
     setNote(null);
     try {
       await fn();
       if (done) setNote(done);
       await refresh();
+      return true;
     } catch (e) {
       setNote(problem(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -186,7 +202,8 @@ export default function Social() {
         </div>
         <AddFriend busy={busy} onAdd={(code) => act(async () => {
           const r = await addFriend(code);
-          setNote(r === 'friends' ? t('You’re friends now.') : r === 'requested' ? t('Asked. You’re friends once they say yes.') : t('No one with that code.'));
+          if (r === 'not-found') throw new Answer(t('No one with that code.'));
+          setNote(r === 'friends' ? t('You’re friends now.') : t('Asked. You’re friends once they say yes.'));
         })} />
       </section>
 
@@ -265,7 +282,7 @@ export default function Social() {
   );
 }
 
-type Act = (fn: () => Promise<unknown>, done?: string) => Promise<void>;
+type Act = (fn: () => Promise<unknown>, done?: string) => Promise<boolean>;
 
 function PersonRow({ f, children, onClick }: { f: { name: string; color: string; handle: string }; children?: ReactNode; onClick?: () => void }) {
   const inner = (
@@ -291,7 +308,7 @@ function PersonRow({ f, children, onClick }: { f: { name: string; color: string;
   );
 }
 
-function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (code: string) => Promise<void> }) {
+function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (code: string) => Promise<boolean> }) {
   const [code, setCode] = useState('');
   const clean = cleanHandle(code);
   return (
@@ -299,7 +316,7 @@ function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (code: string) => Pr
       className="friends-add hub-add"
       onSubmit={(e) => {
         e.preventDefault();
-        if (clean.length === 8) void onAdd(clean).then(() => setCode(''));
+        if (!busy && clean.length === 8) void onAdd(clean).then((ok) => ok && setCode(''));
       }}
     >
       <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Their friend code')} aria-label={t('Their friend code')} maxLength={9} autoCapitalize="characters" autoComplete="off" />
@@ -318,7 +335,8 @@ function FriendList({ friends, busy, act }: { friends: Friend[]; busy: boolean; 
 
   useEffect(() => {
     if (!boards.unlocked) return;
-    friendsBoard().then(setBoard, (e) => setBoardError(e instanceof CloudError && e.kind === 'premium' ? t('Your Premium isn’t confirmed by the server yet. Try Restore purchases.') : problem(e)));
+    setBoardError(null);
+    friendsBoard().then(setBoard, (e) => setBoardError(boardProblem(e)));
   }, [boards.unlocked, friends.length]);
 
   const mine = board?.find((r) => r.mine);
@@ -366,7 +384,7 @@ function FriendList({ friends, busy, act }: { friends: Friend[]; busy: boolean; 
                 type="button"
                 className="chip chip-remove"
                 disabled={busy}
-                onClick={() => (confirm === 'remove' ? void act(() => removeFriend(open.handle)).then(() => setOpen(null)) : setConfirm('remove'))}
+                onClick={() => (confirm === 'remove' ? void act(() => removeFriend(open.handle)).then((ok) => ok && setOpen(null)) : setConfirm('remove'))}
               >
                 {confirm === 'remove' ? t('Tap again to remove') : t('Remove friend')}
               </button>
@@ -374,7 +392,7 @@ function FriendList({ friends, busy, act }: { friends: Friend[]; busy: boolean; 
                 type="button"
                 className="chip chip-remove"
                 disabled={busy}
-                onClick={() => (confirm === 'block' ? void act(() => blockFriend(open.handle)).then(() => setOpen(null)) : setConfirm('block'))}
+                onClick={() => (confirm === 'block' ? void act(() => blockFriend(open.handle)).then((ok) => ok && setOpen(null)) : setConfirm('block'))}
               >
                 {confirm === 'block' ? t('Tap again to block') : t('Block')}
               </button>
@@ -442,9 +460,11 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
   const [confirm, setConfirm] = useState(false);
   const open = groups.find((g) => g.id === openId) ?? null;
 
+  const [boardError, setBoardError] = useState<string | null>(null);
   useEffect(() => {
     setBoard(null);
-    if (open && stats.unlocked) groupBoard(open.id).then(setBoard, () => setBoard([]));
+    setBoardError(null);
+    if (open && stats.unlocked) groupBoard(open.id).then(setBoard, (e) => setBoardError(boardProblem(e)));
   }, [openId, stats.unlocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -465,7 +485,7 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
         className="setting-row hub-inline"
         onSubmit={(e) => {
           e.preventDefault();
-          if (name.trim()) void act(() => createGroup(name.trim()), t('Group made. Share its code to invite people.')).then(() => setName(''));
+          if (!busy && name.trim()) void act(() => createGroup(name.trim()), t('Group made. Share its code to invite people.')).then((ok) => ok && setName(''));
         }}
       >
         <input className="friends-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder={t('New group’s name')} aria-label={t('New group’s name')} />
@@ -477,10 +497,11 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
         className="setting-row hub-inline"
         onSubmit={(e) => {
           e.preventDefault();
+          if (busy || code.replace(/\W/g, '').length < 6) return;
           void act(async () => {
             const r = await joinGroup(code);
-            if (r !== 'joined') throw new CloudError(r === 'full' ? 'too-big' : 'not-found');
-          }, t('You’re in.')).then(() => setCode(''));
+            if (r !== 'joined') throw new Answer(r === 'full' ? t('That group is full (30 people).') : t('No group with that code.'));
+          }, t('You’re in.')).then((ok) => ok && setCode(''));
         }}
       >
         <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={7} placeholder={t('Group code')} aria-label={t('Group code')} autoCapitalize="characters" autoComplete="off" />
@@ -511,17 +532,19 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
             <h3 className="section-title">{t('Group stats')}</h3>
             {!stats.unlocked ? (
               <HubRow icon="trophy" label={t('Group stats')} hint={t('Who played most in the group, game by game')} locked onClick={stats.gate(() => undefined)} />
+            ) : boardError ? (
+              <p className="notice bad">{boardError}</p>
             ) : board ? (
               board.length ? <Board rows={board} /> : <p className="fine-print">{t('No stats shared in this group yet.')}</p>
             ) : (
               <p className="fine-print hub-loading">{t('Loading…')}</p>
             )}
             <div className="gn-actions">
-              <button type="button" className="chip chip-remove" disabled={busy} onClick={() => (confirm ? void act(() => (open.mine ? deleteGroup(open.id) : leaveGroup(open.id))).then(() => setOpenId(null)) : setConfirm(true))}>
+              <button type="button" className="chip chip-remove" disabled={busy} onClick={() => (confirm ? void act(() => (open.mine ? deleteGroup(open.id) : leaveGroup(open.id))).then((ok) => ok && setOpenId(null)) : setConfirm(true))}>
                 {confirm ? t('Tap again') : open.mine ? t('Delete the group') : t('Leave the group')}
               </button>
               {open.mine && !confirm && (
-                <button type="button" className="chip" disabled={busy} onClick={() => void act(() => leaveGroup(open.id)).then(() => setOpenId(null))}>
+                <button type="button" className="chip" disabled={busy} onClick={() => void act(() => leaveGroup(open.id)).then((ok) => ok && setOpenId(null))}>
                   {t('Leave the group')}
                 </button>
               )}

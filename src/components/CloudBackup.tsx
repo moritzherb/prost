@@ -3,6 +3,8 @@ import { RowIcon, type RowGlyph } from './Icons';
 import { getLang, t } from '../i18n';
 import { backUp, deleteMyData, groupCode, restore } from '../net/cloud';
 import { backupMade, setSyncOn, useSync } from '../net/backupSync';
+import { forgetJoined } from '../net/social';
+import { forgetProgress } from '../progress/season';
 import { Switch } from '../hub/HubPage';
 import BigButton from './BigButton';
 import { CodeCard, CodeForm, cloudMessage, useCloud } from './CloudBits';
@@ -121,7 +123,13 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
             onClick={() => {
               setState('busy');
               deleteMyData().then(
-                () => (setSyncOn(false), setState('done')),
+                () => {
+                  // What came from the server is gone there: not owned or joined here either.
+                  setSyncOn(false);
+                  forgetJoined();
+                  forgetProgress();
+                  setState('done');
+                },
                 (e) => setState(cloudMessage(e)),
               );
             }}

@@ -213,6 +213,9 @@ const hub: Record<string, string> = {
   "Game night regular": "Spieleabend-Profi",
   "Play on 10 different nights.": "Spiel an 10 verschiedenen Abenden.",
   "Party starter": "Partystarter",
+  "That group is full (30 people).": "Die Gruppe ist voll (30 Leute).",
+  "No group with that code.": "Keine Gruppe hat diesen Code.",
+  "{n} packs": "{n} Pakete",
 };
 
 export default hub;

@@ -21,7 +21,7 @@ export default function Store() {
       <HubSection title={t('Yours')}>
         <HubRow icon="crown" label={t('prost! Premium')} hint={premium ? t('Active') : t('Not active')} />
         <HubRow icon="ban" label={t('No Ads')} hint={premium ? t('Included in Premium') : owned.has('no_ads') ? t('Active') : t('Not active')} />
-        <HubRow icon="gift" label={t('Packs and rewards')} hint={items.length || looks.length ? t('{n} looks unlocked', { n: looks.length }) : t('None yet')} onClick={() => navigate(paths.hub('collection'))} />
+        <HubRow icon="gift" label={t('Packs and rewards')} hint={looks.length ? t('{n} looks unlocked', { n: looks.length }) : items.length ? t('{n} packs', { n: items.length }) : t('None yet')} onClick={() => navigate(paths.hub('collection'))} />
       </HubSection>
       <HubSection title={t('Shop')} note={isNative ? undefined : t('Purchases are made in the prost! app from the App Store or Google Play.')}>
         <HubRow icon="cart" label={t('See what’s on offer')} hint={t('Premium, No Ads, season passes and packs, with Restore purchases')} onClick={() => openPaywall()} />

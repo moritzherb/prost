@@ -13,6 +13,7 @@ import { usePersistentState } from '../lib/storage';
 import { useFeature } from '../premium/catalog';
 import {
   cleanActive,
+  followEdit,
   cleanNights,
   duplicate,
   MAX_GAMES,
@@ -66,7 +67,12 @@ export default function GameNights() {
   const night = nights.find((n) => n.id === editing) ?? null;
   const running = active && nights.find((n) => n.id === active.id);
 
-  const update = (n: GameNight) => setNights(nights.map((x) => (x.id === n.id ? n : x)));
+  const update = (n: GameNight) => {
+    const before = nights.find((x) => x.id === n.id);
+    // The night being played: keep its place on the game that was up.
+    if (active?.id === n.id && before && before.games !== n.games) setActive(followEdit(active, before.games, n.games));
+    setNights(nights.map((x) => (x.id === n.id ? n : x)));
+  };
   const start = (n: GameNight) => {
     setActive({ id: n.id, at: 0 });
     setEditing(null);
@@ -150,6 +156,7 @@ export default function GameNights() {
       <Sheet open={!!night && planner.unlocked} onClose={() => setEditing(null)} title={night?.name || t('Game night')} closeLabel={t('Done')} tall>
         {night && (
           <NightEditor
+            key={night.id}
             night={night}
             canCopy={nights.length < MAX_NIGHTS}
             onChange={update}
