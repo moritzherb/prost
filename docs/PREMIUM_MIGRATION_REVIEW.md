@@ -107,3 +107,24 @@ I could not confirm a database backup: the MCP tools here don't show backups or 
 - `get_content` has no rate limit against guessing codes. There are 31⁶ ≈ 887 million codes, and the same holds for `get_board`.
 - The 200-per-owner cap in `share_content` is not serialized, so a burst can go slightly over.
 - `sync-entitlements` has no per-user rate limit. Each call reads RevenueCat once.
+
+## Phases 4–5 migrations (2026-12-08)
+
+**Not applied.** Written and tested in PGlite only (`supabase/tests/social.test.ts`, 23 tests: closed tables, every RPC's checks, rate limits, Premium checks on the server, `delete_my_data`, and the rollbacks down and forward again).
+
+| File | sha256 |
+|---|---|
+| `supabase/migrations/20261208000000_social.sql` | `8fde1a515a924ab5ce4d14c75e615c674ad6de12c2a61b45726ceb19b4ce9c44` |
+| `supabase/migrations/20261208000100_backup_sync.sql` | `7de442643f80521b971144f994130a97aa7245dac287210fa67be14d298ddbcc` |
+| `supabase/migrations/20261208000200_progress.sql` | `289189d76d115630a207cb99bf9ecc619b8a51b7c39a9b4384e6217c2e18e0eb` |
+| `supabase/rollbacks/20261208000000_social_down.sql` | `5779f32bd12357b2f686b4185582c102f129c70a06dfa1282a2d038d85253eef` |
+| `supabase/rollbacks/20261208000100_backup_sync_down.sql` | `90b3d5ba5803ade1aae8032beee7a9089dd3b43da4e7cd97d1fee6ecc4161c35` |
+| `supabase/rollbacks/20261208000200_progress_down.sql` | `d7e844d1e49f9c136a73d1980cbff3d3f42b28cecd7bae1096318447e7945928` |
+
+What they change, in order:
+
+1. **`20261208000000_social.sql`**: new tables (`social_profiles`, `friend_requests`, `friendships`, `blocks`, `social_groups`, `group_members`, `social_activity`, `private.friend_request_log`), RLS on, all table privileges revoked from `anon` and `authenticated`; every access through `security definer` functions with `search_path = ''`, executable by `authenticated` only. Leaderboards check `private.has_entitlement(…, 'premium')`. `delete_my_data` also leaves groups (ownership passes on) and deletes the social profile (everything else cascades).
+2. **`20261208000100_backup_sync.sql`**: one function, `sync_backup(jsonb)`, which replaces the caller's own backup data under the same code. No table change.
+3. **`20261208000200_progress.sql`**: `seasons` (written only by the service role), `xp_events` (one row per event, so a repeat counts once; 60 a day), `season_claims`; functions `season_current`, `xp_game`, `season_claim` (Premium track checks `season_pass:<id>`, which Premium covers), `season_rewards`. `delete_my_data` also deletes XP and claims.
+
+Before applying, check the hashes above, then apply in this order after the batch-9 migrations. Production has no user data (see above), so nothing existing is rewritten.

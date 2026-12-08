@@ -15,6 +15,18 @@ Every game's base game is free. Premium adds rules, modes, editors, presets, pac
 | Horse Race | The classic race: 5–8 rows, a side card in every row, sips | 3–12 rows, fewer side cards, Championship (3 or 5 races), Mystery Race, points instead of sips, highest stake, presets, race looks. A Championship and a track over 8 rows are always played for points. Mystery effects only move Aces and never add drinking. |
 | Room games | Every classic game | The host's Premium sets the room's rules. Free players in the room play them. |
 
+**The prost! Hub (new, 2026-12-08):** the dock's third app opens the Hub: Discover, My Profile, Friends, Game Nights and Collection & Studio.
+
+| Area | Free | Premium |
+|---|---|---|
+| Friends | Friend codes, requests, blocking, groups, the activity feed, privacy switches, playing together and inviting | Leaderboards, head-to-head and group stats (checked on the server) |
+| My Profile | Profile, stats, badges and a title | Long-term stats and history |
+| Game Nights | Play now | The planner: order, duration, date, repeat |
+| Progress | Achievements; the Season Pass's free track (when a season runs) | The Season Pass's Premium track, including levels reached before buying |
+| Backup | Backup code, Cloud Sync ("Keep my backup up to date") | – |
+
+Nothing in the Hub is about how much anyone drinks. Friends, groups, Cloud Sync and the Season Pass need the server; offline, games still count on the phone.
+
 **Purchases (FAQ):**
 - **Restore:** if Restore finds nothing, sign in to the App Store or Google Play account you bought with, then restore again. On a new phone, Restore moves the purchase to it.
 - **Manage subscription:** this appears in the Premium sheet for subscribers and opens the store's subscription page.

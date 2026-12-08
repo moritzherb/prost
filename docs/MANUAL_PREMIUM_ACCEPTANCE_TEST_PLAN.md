@@ -26,19 +26,19 @@ Update the counts as you go. A failed row marked 🔴 counts as a **release-bloc
 | 2. Locks, labels, paywall | 14 | 0 | 0 | 0 | 14 | 0 |
 | 3. Shared presets and share codes | 14 | 0 | 0 | 11 | 3 | 0 |
 | 4. Cosmetics and collections | 11 | 0 | 0 | 1 | 10 | 0 |
-| 5. Hub and social | 10 | 0 | 0 | 8 | 2 | 0 |
-| 6. Battle Pass and progression | 8 | 0 | 0 | 7 | 1 | 0 |
-| 7. Host Mode and multiplayer | 12 | 0 | 0 | 2 | 10 | 0 |
-| 8. Cloud Sync and identity | 9 | 0 | 0 | 6 | 3 | 0 |
+| 5. Hub and social | 15 | 0 | 0 | 6 | 9 | 0 |
+| 6. Battle Pass and progression | 10 | 0 | 0 | 7 | 3 | 0 |
+| 7. Host Mode and multiplayer | 12 | 0 | 0 | 1 | 11 | 0 |
+| 8. Cloud Sync and identity | 10 | 0 | 0 | 7 | 3 | 0 |
 | 9. Purchases, restore, expiry, refund, subscription (sandbox) | 20 | 0 | 0 | 18 | 2 | 0 |
 | 10. Accessibility and mobile UI | 12 | 0 | 0 | 0 | 12 | 0 |
-| **Total** | **399** | **0** | **0** | **78** | **321** | **0** |
+| **Total** | **407** | **0** | **0** | **76** | **331** | **0** |
 
-Release-blocking tests (🔴): 139 of 399. (Was 392; seven tests were added on 2026-12-03 for the Hose Runter lives setting and the Bus Driver Daily challenge.)
+Release-blocking tests (🔴): 143 of 407. (Was 139 of 399; on 2026-12-08 sections 5, 6 and 8 were rewritten for the built Hub, progression and Cloud Sync.)
 
-**Blocked at the start (78):**
-- 59 need the Supabase Premium migrations on a test project, RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
-- 19 test features that the master specification approves but that are **not built yet** (Phase 4 Hub and social, Phase 5 Season Pass, achievements and store). See section 11.
+**Blocked at the start (76):**
+- 72 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
+- 4 test features that the master specification approves but that are **not built** (iOS widgets, Premium profile styling, Advanced Host Mode, extra cosmetic packs). See section 11.
 
 ---
 
@@ -781,37 +781,44 @@ The shelf ("Rule sets", "Decks", "Your rides", "Saved quizzes", …) is the same
 
 ## 5. Global Premium Hub and social features
 
-The master specification §7–§8 approves a Hub with five areas (Discover, My Profile, Friends, Game Nights, Collection & Studio), plus the Activity Feed, Titles & Badges and Shared Groups. **None of it is built** (implementation plan, Phase 4: not started). The rows below make sure nothing half-built is exposed, and keep the approved acceptance criteria tracked.
+The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My Profile, Friends, Game Nights, Collection & Studio. Friends, groups, the feed and leaderboards need the social migration `20261208000000_social.sql` on a test project (SB); without a backend the Friends area shows the phone's own friend list. **Not built:** iOS widgets and Quick Actions, Premium profile styling.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
-| 🔴 HUB-01 | No half-built Hub is exposed | L, N · F and P | Look through Home, Library, Settings and every sheet. | No Hub tab, no locked Hub module, no "coming soon" Premium tile that leads nowhere. | – | Not tested | |
-| 🔴 HUB-02 | Existing Friends stays free | L, N · F | Settings → Friends: your code, add a friend; join a room from the friend list. | It works with no lock. Playing together is never paywalled (spec §7.2). | – | Not tested | |
-| HUB-03 | Five Hub areas exist and navigate | – | – | Spec §7.2. | – | Blocked (not built) | |
-| HUB-04 | Free/Premium Hub policy | – | – | Spec §7.5: Premium modules locked but on show. | – | Blocked (not built) | |
-| HUB-05 | Profiles, private leaderboards, head-to-head, rivalries | – | – | Spec §7.2 (3) and §8. | – | Blocked (not built) | |
-| HUB-06 | Activity Feed (real events, privacy settings) | – | – | Spec §7.3 and §8. | – | Blocked (not built) | |
-| HUB-07 | Titles & Badges | – | – | Spec §7.3. | – | Blocked (not built) | |
-| HUB-08 | Shared Groups (creating and joining free; analytics Premium) | – | – | Spec §7.3. | – | Blocked (not built) | |
-| HUB-09 | Long-term stats across all games | – | – | Spec §5.2 (matrix: todo). Per-game records exist only in Beat the Deck (BTD-06). | – | Blocked (not built) | |
-| HUB-10 | Widgets, shortcuts, deep links `prost://hub/...` | – | – | Spec §10 (Phase 6). | – | Blocked (not built) | |
+| 🔴 HUB-01 | Hub opens, five areas | L, N · F and P | Home → the dock's "Hub" → each of the five tiles, then back. | Each area opens with its title and back goes to the Hub. Nothing says "coming soon"; no tile leads nowhere. | – | Not tested | |
+| 🔴 HUB-02 | Playing together stays free | L, N · F | Hub → Friends: Play together, Invite friends; Settings → Friends opens the same area. | No lock on any of it. Playing together is never paywalled (spec §7.2). | – | Not tested | |
+| HUB-03 | Discover | L, N · F | Hub → Discover: All games, Challenges, Progress, Premium modes and packs. | All games lists every game; Bus Driver's daily challenge is free; the other challenges and every game's Premium row show the lock. | Locked rows open the paywall for that feature. | Not tested | |
+| 🔴 HUB-04 | Free/Premium Hub policy | L · F, then P (DEV) | Tap every locked Hub row as F; then simulate Premium and repeat. | F: muted but readable, lock badge, the tap opens the paywall with that feature's text. P: the rows open. | Nothing Premium is usable as F. | Not tested | |
+| HUB-05 | Friend codes and requests | SB · F on two phones | Phone A: "Get my friend code" (needs a name). Phone B adds it; A accepts; remove; add again; block; unblock. | Each step shows on both phones after a refresh; a blocked person can't find or add you. | All free. | Blocked (SB) | |
+| 🔴 HUB-06 | Leaderboards and head-to-head checked on the server | SB+RC · F and P | As F, open the leaderboard and a friend's head-to-head. As DEV-simulated P (no server row), then as real P. | F: locked. DEV P: "Your Premium isn't confirmed by the server yet…". Real P: the board. Nothing about drinking. | The server refuses a free user (42501). | Blocked (SB+RC) | |
+| HUB-07 | Activity feed and privacy | SB · F on two phones | Finish a game on A; check B's feed. Turn off "Share my activity" and "Share my stats" on A; finish another. | B sees the first game, not the second; A's stats vanish from boards. | Free. | Blocked (SB) | |
+| HUB-08 | Shared groups | SB · F, P | Make a group, share its code, join on another phone, leave (owner passes on), delete. Open group stats. | Groups are free; group stats are Premium (server-checked). Full group (30) says so. | Group stats locked for F. | Blocked (SB) | |
+| HUB-09 | Long-term stats | L · F, then P (DEV) | Finish a few games on different days; open My Profile. | F: the locked row. P: nights, games tried, best night, weekday, 30-day trends, recent games, "since" date. Nothing about drinking. | Locked for F. | Not tested | |
+| HUB-10 | Titles and badges | L · F | Finish your first game; open My Profile → Badges → Title. | The badge shows; the title can be worn and taken off; only unlocked titles are offered. | Free. | Not tested | |
+| HUB-11 | Game Night planner | L · F, then P (DEV) | Game Nights: Play now (free). As P: new night, add/reorder games, duration, date, repeat, start, next game, end, duplicate, delete. | F: Play now works, the planner is locked. P: every step works and survives a reload. | Planner locked for F. | Not tested | |
+| HUB-12 | Deep links `prost://hub/<area>` | N · F | From Notes or Safari, open `prost://hub/friends`, `prost://hub/game-nights`, `prost://hub/nope`, with the app closed and running. | The area opens (an unknown one opens the Hub). Nothing else opens from a link. | – | Not tested | |
+| HUB-13 | Android shortcuts and widget | N (Android) · F | Long-press the app icon; add the "prost! Hub" widget; tap each entry, in English and German. | Each opens its Hub area. | – | Not tested | |
+| HUB-14 | iOS widgets and Quick Actions | – | – | Spec §10. | – | Blocked (not built) | |
+| HUB-15 | Premium profile styling | – | – | Spec §7.2 (2). | – | Blocked (not built) | |
 
 ---
 
 ## 6. Battle Pass and progression
 
-The master specification §5.4–§5.6 approves free achievements, an 8-week two-track Season Pass and a store. **None of it is built** (Phase 5: not started).
+Achievements are free and local. The Season Pass needs `20261208000200_progress.sql` on a test project and a season row (`public.seasons`, service role) with test dates, XP per game, levels and rewards: **no real season or reward is configured**, so production shows "No season is running right now."
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
-| 🔴 PASS-01 | Nothing half-built is exposed | L, N · F and P | Look for season, XP, pass, achievement or store screens. | None is shown, and no locked tile leads to one. | – | Not tested | |
-| PASS-02 | Achievements free, never about drinking | – | – | Spec §5.4. | – | Blocked (not built) | |
-| PASS-03 | Both tracks progress for everyone | – | – | Spec §5.5. | – | Blocked (not built) | |
-| PASS-04 | Premium track accrues without Premium; retroactive claim | – | – | Spec §5.5. | – | Blocked (not built) | |
-| PASS-05 | Claims idempotent, no XP farming | – | – | Spec §5.5. | – | Blocked (not built) | |
-| PASS-06 | Season pass purchase unlocks only that season | – | – | Spec §3.1, §15. | – | Blocked (not built) | |
-| PASS-07 | Store: packs, standalone Quiz Packs, no double charge | – | – | Spec §5.6. | – | Blocked (not built) | |
-| PASS-08 | Individually bought item unlocks only that item | – | – | Spec §4.2, §15. | – | Blocked (not built) | |
+| 🔴 PASS-01 | No season, no backend | L, N · F | Hub → Discover → Season Pass, without a backend and with one but no season. | "isn't available in this version" / "No season is running right now", and How it works. Nothing hangs or crashes. | – | Not tested | |
+| PASS-02 | Achievements free, never about drinking | L · F | Hub → Discover → Achievements after a few games. | Progress counts games, games tried, crew size and nights. No achievement mentions drinking. | Free. | Not tested | |
+| PASS-03 | Both tracks progress for everyone | SB · F | With a test season: open the pass (joins it), finish games. | XP rises by the season's XP per game; levels fill; free rewards can be claimed. | Premium rewards show the lock. | Blocked (SB) | |
+| 🔴 PASS-04 | Retroactive Premium claim | SB+RC · F→P | Reach two levels as F, then buy Premium (or add the entitlement row), open the pass. | Both levels' Premium rewards can be claimed at once. | – | Blocked (SB+RC) | |
+| 🔴 PASS-05 | Claims idempotent, no XP farming | SB · F | Claim twice (double tap, two phones); finish 61 games in a day. | One claim; the 61st game earns nothing that day; the same game never counts twice. | – | Blocked (SB) | |
+| PASS-06 | Season pass purchase unlocks only that season | RC | – | Spec §3.1, §15. | – | Blocked (RC) | |
+| PASS-07 | Store: packs, standalone Quiz Packs, no double charge | RC | – | Spec §5.6. No products configured. | – | Blocked (RC) | |
+| PASS-08 | Individually bought item unlocks only that item | RC | – | Spec §4.2, §15. | – | Blocked (RC) | |
+| PASS-09 | Store page | L, N · F, P | Hub → Discover → Store. | Shows Premium and No Ads as active or not, looks unlocked, and "See what's on offer" opens the paywall. No price appears outside the store's list. | – | Not tested | |
+| PASS-10 | Claimed rewards stay owned, never in a backup | SB · F | Claim a reward, restart the app; make a backup and restore it on a second phone. | The look stays unlocked after the restart; the second phone does not own it. | – | Blocked (SB) | |
 
 ---
 
@@ -821,7 +828,7 @@ The master specification §5.4–§5.6 approves free achievements, an 8-week two
 - In room games the **host's** Premium sets the room's rules, and free guests play them.
 - A phone without a game's capability makes the room play classic.
 
-**Not built:** Advanced Host Mode and the Game Night Planner (spec §9, Phase 4).
+**Not built:** Advanced Host Mode (spec §9). The Game Night Planner is built (HUB-11).
 
 The full real-device protocol is `PREMIUM_ROOM_TEST_PLAN.md`, scenarios A1–A19 for all 13 room games. Run that plan; the rows below are the summary gates.
 
@@ -838,13 +845,14 @@ The full real-device protocol is `PREMIUM_ROOM_TEST_PLAN.md`, scenarios A1–A19
 | ROOM-09 | Mixed German and English phones | D | One game with both languages. | Rules lines and notices are translated, and the state is identical. | – | Not tested | |
 | ROOM-10 | iOS and Android in one room, on the store app | N (2+ phones) | Repeat ROOM-01 in the store app. | As ROOM-01. | – | Not tested | |
 | ROOM-11 | Advanced Host Mode | – | – | Spec §7.4 and §9. | – | Blocked (not built) | |
-| ROOM-12 | Game Night Planner and Premium guest access | – | – | Spec §9. | – | Blocked (not built) | |
+| ROOM-12 | Game Night run with free guests | D · P host, F guests | Start a planned night (HUB-11), play its games in a room. | Free guests join and play every game of the night; only the host's phone holds the plan. | Guests need nothing. | Not tested | |
 
 ---
 
 ## 8. Cloud Sync and account identity
 
-Cloud Sync (spec §7.4) is **not built**. What exists:
+What exists:
+- Cloud Sync (free, off by default): "Keep my backup up to date" in Settings → New phone? (needs `20261208000100_backup_sync.sql`);
 - the free backup code;
 - "Delete my data on the server";
 - the anonymous Supabase user id that purchases are tied to (`PREMIUM_BILLING_SETUP.md`, "Identity lifecycle").
@@ -859,7 +867,8 @@ Cloud Sync (spec §7.4) is **not built**. What exists:
 | SYNC-06 | New phone or reinstall: Restore moves the purchase | SB+RC | Reinstall (new id) → Restore. | Premium is back. The TRANSFER moves the rows from the old id to the new one. | – | Blocked (SB+RC) | |
 | SYNC-07 | Delete my data keeps purchases | SB+RC · P | Settings → "Delete my data on the server". | Backups, shares and reports are gone. Premium stays. | – | Blocked (SB+RC) | |
 | SYNC-08 | Rate limit doesn't hurt normal use | SB+RC · F→P | Open the paywall 7 times in 10 minutes, then buy. | Premium reaches the server (the share works right after). No 429 shows anywhere. | – | Blocked (SB+RC) | |
-| SYNC-09 | Cloud Sync of profile, stats, presets, collection | – | – | Spec §7.4. | – | Blocked (not built) | |
+| SYNC-09 | Cloud Sync keeps the backup up to date | SB · F | Make a backup code, turn on "Keep my backup up to date", change your name, send the app to the background, wait 10 minutes and repeat; bring the code in on a second phone. | The second phone gets the newer name with the same code. The hint shows the last update time. | Free. | Blocked (SB) | |
+| SYNC-10 | Cloud Sync after a restore or delete | SB · F | On the second phone (restored), look at the switch; on the first, "Delete my data on the server". | Second phone: "This phone has no backup on the server. Make a backup code first." First: the switch is off. Nothing fails silently. | – | Blocked (SB) | |
 
 ---
 
@@ -925,15 +934,12 @@ Until then, Premium on a test phone comes only from the DEV simulator (L and D).
 ### Approved but not built (Phases 4–6)
 
 These are not missing setup: the code does not exist yet.
-- **Hub:** the five areas, profiles, friends' leaderboards and head-to-head, Activity Feed, Titles & Badges, Shared Groups.
-- **Long-term stats** across all games.
-- **Advanced Host Mode** and the **Game Night Planner**.
-- **Cloud Sync.**
-- **Achievements**, the **Season / Battle Pass** and the **store** for individual items (including standalone Quiz Packs and season passes).
-- **Cosmetics:** app icons, avatars, frames and sound packs.
-- **Widgets, shortcuts and deep links.**
+- **Advanced Host Mode** (room protocol; must pass the real-device room test).
+- **Premium profile styling.**
+- **iOS widgets and Quick Actions** (need a widget extension target; a new build tool needs the owner's approval).
+- **Cosmetics:** app icons, avatars, frames and sound packs; achievement rewards (no content).
 
-Rows: COS-11, HUB-03–10, PASS-02–08, ROOM-11–12, SYNC-09.
+Rows: COS-11, HUB-14, HUB-15, ROOM-11.
 
 ---
 
