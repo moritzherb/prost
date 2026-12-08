@@ -10,7 +10,15 @@ import { isNative, toNative } from '../lib/native';
  * A phone signs in anonymously the first time it needs to: no e-mail, no password.
  */
 
-export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+/** The project's address only: a pasted API address (…/rest/v1/) would double the path of every call. */
+const origin = (raw: string | undefined) => {
+  try {
+    return raw ? new URL(raw.trim()).origin : undefined;
+  } catch {
+    return raw?.trim() || undefined;
+  }
+};
+export const SUPABASE_URL = origin(import.meta.env.VITE_SUPABASE_URL as string | undefined);
 export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const cloudOn = Boolean(SUPABASE_URL && SUPABASE_KEY);
