@@ -42,7 +42,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   `);
-  for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql', '20261208000000_social.sql', '20261208000100_backup_sync.sql', '20261208000200_progress.sql']) await db.exec(sql(m));
+  for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql', '20261208000000_social.sql', '20261208000100_backup_sync.sql', '20261208000200_progress.sql', '20261209000000_hub_hardening.sql']) await db.exec(sql(m));
   await join(ALICE, 'Alice');
   await join(BOB, 'Bob');
   await join(CARL, 'Carl');
@@ -219,6 +219,9 @@ describe('cloud sync', () => {
   it('updates the backup under the same code, only for its owner', async () => {
     expect(await one(EVE, 'select public.sync_backup($1)', [{ 'prost:a': '1' }])).toBe(false);
     const code = await one<string>(EVE, 'select public.save_backup($1)', [{ 'prost:a': '1' }]);
+    // At most once a minute: right after making the code, too soon.
+    expect(await fails(as(EVE, 'select public.sync_backup($1)', [{ 'prost:a': '2' }]))).toBe('54000');
+    await run('service_role', null, "update public.backups set updated_at = now() - interval '2 minutes'");
     expect(await one(EVE, 'select public.sync_backup($1)', [{ 'prost:a': '2' }])).toBe(true);
     expect(await as(null, 'select public.load_backup($1) as d', [code])).toEqual([{ d: { 'prost:a': '2' } }]);
     expect(await fails(as(null, 'select public.sync_backup($1)', [{}]))).not.toBeNull();
@@ -281,14 +284,42 @@ describe('rollbacks', () => {
     for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql']) await fresh.exec(sql(m));
     const def = async () => (await fresh.query<{ d: string }>(`select pg_get_functiondef('public.delete_my_data()'::regprocedure) as d`)).rows[0].d;
     const before = await def();
-    const ours = ['20261208000000_social', '20261208000100_backup_sync', '20261208000200_progress'];
+    const ours = ['20261208000000_social', '20261208000100_backup_sync', '20261208000200_progress', '20261209000000_hub_hardening'];
     for (const m of ours) await fresh.exec(sql(`${m}.sql`));
     for (const m of [...ours].reverse()) await fresh.exec(readFileSync(new URL(`../rollbacks/${m}_down.sql`, import.meta.url), 'utf8'));
     expect(await def()).toBe(before);
-    const left = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_tables where tablename in ('social_profiles', 'social_groups', 'seasons', 'xp_events', 'season_claims', 'friend_request_log')`);
+    const left = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_tables where tablename in ('social_profiles', 'social_groups', 'seasons', 'xp_events', 'season_claims', 'friend_request_log', 'code_lookups')`);
     expect(left.rows[0].n).toBe(0);
-    const fns = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_proc where proname in ('sync_backup', 'xp_game', 'friend_add', 'me', 'are_friends')`);
+    const fns = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_proc where proname in ('sync_backup', 'xp_game', 'friend_add', 'me', 'are_friends', 'lookup')`);
     expect(fns.rows[0].n).toBe(0);
     for (const m of ours) await fresh.exec(sql(`${m}.sql`));
   }, 60_000);
+});
+
+describe('hardening (20261209)', () => {
+  const FRANK = user(6);
+  const GINA = user(7);
+
+  it('joins once even when asked again with the profile already there', async () => {
+    const h = await one<string>(FRANK, 'select public.social_join($1, $2)', ['Frank', '#6b95ff']);
+    expect(await one<string>(FRANK, 'select public.social_join($1, $2)', ['Frank', '#6b95ff'])).toBe(h);
+    const [{ n }] = await run<{ n: number }>('service_role', null, 'select count(*)::int as n from public.social_profiles where user_id = $1', [FRANK]);
+    expect(n).toBe(1);
+  });
+
+  it('limits code lookups to 100 a day, friends and groups together', async () => {
+    await one<string>(GINA, 'select public.social_join($1, $2)', ['Gina', '#6b95ff']);
+    for (let i = 0; i < 60; i++) expect(await one(GINA, 'select public.group_join($1)', ['ZZZZZZ'])).toBe('not-found');
+    for (let i = 0; i < 40; i++) expect(await one(GINA, 'select public.friend_add($1)', ['ZZZZZZZZ'])).toBe('not-found');
+    expect(await fails(as(GINA, 'select public.group_join($1)', ['ZZZZZZ']))).toBe('54000');
+    expect(await fails(as(GINA, 'select public.friend_add($1)', ['ZZZZZZZZ']))).toBe('54000');
+    // A day later the lookups are free again.
+    await db.exec("update private.code_lookups set at = now() - interval '25 hours'");
+    expect(await one(GINA, 'select public.group_join($1)', ['ZZZZZZ'])).toBe('not-found');
+  });
+
+  it('keeps an event already counted answering after the daily cap', async () => {
+    expect(await one<number>(DORA, 'select public.xp_game($1)', ['game:d0'])).toBe(600);
+    expect(await fails(as(DORA, 'select public.xp_game($1)', ['game:new']))).toBe('54000');
+  });
 });
