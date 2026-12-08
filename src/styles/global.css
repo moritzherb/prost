@@ -20938,3 +20938,177 @@ html.kb-open .screen {
   font-weight: 800;
   color: var(--accent-ink, var(--ink));
 }
+
+/* Achievements and badges (hub/Achievements.tsx): a medal per achievement, muted until unlocked. */
+.badge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.badge-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+  color: var(--ink-3, #8a8a8e);
+}
+
+.badge-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.badge.done .badge-icon,
+.badge-row .badge-icon {
+  background: #ffc83d;
+  color: #1b1300;
+}
+
+.badge-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.badge-name {
+  font-weight: 700;
+}
+
+.badge-desc,
+.badge-state {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+}
+
+.badge-state {
+  flex: none;
+  font-weight: 700;
+}
+
+.badge-bar,
+.pass-bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+}
+
+.badge-bar > span,
+.pass-bar > span {
+  display: block;
+  width: var(--p);
+  height: 100%;
+  border-radius: inherit;
+  background: #ffc83d;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 12px 4px;
+  list-style: none;
+}
+
+/* The Season Pass (hub/SeasonPass.tsx): the season's head, then a card per level with both tracks. */
+.pass-name {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.pass-xp {
+  margin: 0;
+  font-weight: 700;
+}
+
+.pass-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pass-level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pass-level-n {
+  font-weight: 700;
+}
+
+.pass-level-xp {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+}
+
+.pass-level .pass-bar {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.pass-track {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.pass-track-name {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.pass-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.pass-cell.ready {
+  background: #ffc83d;
+  color: #1b1300;
+  font-weight: 700;
+}
+
+.pass-cell.claimed,
+.pass-cell.empty {
+  color: var(--ink-2, #6b6b70);
+}

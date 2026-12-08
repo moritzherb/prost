@@ -36,6 +36,12 @@ export default function Discover() {
         <HubRow icon="play" label={t('All games')} hint={t('{n} games', { n: GAMES.length })} onClick={() => navigate(paths.games())} />
       </HubSection>
 
+      <HubSection title={t('Progress')}>
+        <HubRow icon="medal" label={t('Achievements')} hint={t('Badges and titles for playing')} onClick={() => navigate(paths.hub('achievements'))} />
+        <HubRow icon="trophy" label={t('Season Pass')} hint={t('Rewards for the games you finish')} onClick={() => navigate(paths.hub('pass'))} />
+        <HubRow icon="cart" label={t('Store')} hint={t('Premium, No Ads, season passes and packs')} onClick={() => navigate(paths.hub('store'))} />
+      </HubSection>
+
       <HubSection title={t('Challenges')} note={t('The same cards or dice for everyone who plays that day or week. Your best stays on this phone.')}>
         {CHALLENGES.map(({ game, feature }) => {
           const g = findGame(game);

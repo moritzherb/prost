@@ -8,11 +8,27 @@ import { grants, isEntitlement, type Entitlement } from './entitlements';
  */
 
 let owned: ReadonlySet<Entitlement> = new Set();
+let bought: Entitlement[] = [];
+let rewards: Entitlement[] = [];
 const listeners = new Set<() => void>();
 
-function set(list: Entitlement[]) {
-  owned = new Set(list);
+function publish() {
+  owned = new Set([...bought, ...rewards]);
   listeners.forEach((fn) => fn());
+}
+
+function set(list: Entitlement[]) {
+  bought = list;
+  publish();
+}
+
+/** Items claimed in a season pass, as the server lists them ({ item }): owned like bought ones. */
+export function setRewards(list: unknown) {
+  rewards = (Array.isArray(list) ? list : [])
+    .map((r) => (r as { item?: unknown } | null)?.item)
+    .map((item) => (typeof item === 'string' ? `item:${item}` : null))
+    .filter(isEntitlement);
+  publish();
 }
 
 export const getEntitlements = () => owned;

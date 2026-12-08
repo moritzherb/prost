@@ -181,6 +181,15 @@ export const FEATURES = {
     tx('Long-term stats'),
     tx('Every game night on this phone: the games you tried, your busiest night, your favourite night of the week, trends game by game and your recent games.'),
   ),
+  'season.premium-track': {
+    area: 'season',
+    name: tx('Season Pass: Premium track'),
+    description: tx('A second row of rewards in every season. Levels you reached before count: their rewards open the moment you unlock it.'),
+    requires: 'premium',
+    preview: true,
+    offline: false,
+    cloud: true,
+  },
   'friends.boards': {
     area: 'friends',
     name: tx('Leaderboards and head-to-head'),

@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { claimable, cleanSeason, reached, weekOf } from './season';
+
+const raw = {
+  id: 's1',
+  name: 'Season one',
+  starts_at: '2027-01-01T00:00:00Z',
+  ends_at: '2027-02-26T00:00:00Z',
+  xp_per_game: 10,
+  levels: [
+    { xp: 10, free: { item: 'a' }, premium: { item: 'b' } },
+    { xp: 30, free: null, premium: { item: 'c' } },
+    { xp: 60, free: { item: 'd' }, premium: null },
+  ],
+  xp: 35,
+  claims: [{ level: 0, track: 'free' }, { level: 9, track: 'odd' }],
+  premium: false,
+};
+
+describe('season pass', () => {
+  it('reads the server season and refuses a malformed one', () => {
+    const s = cleanSeason(raw)!;
+    expect(s).toMatchObject({ id: 's1', xpPerGame: 10, xp: 35, premium: false });
+    expect([...s.claims]).toEqual(['0:free']);
+    expect(cleanSeason(null)).toBeNull();
+    expect(cleanSeason({ ...raw, ends_at: raw.starts_at })).toBeNull();
+    expect(cleanSeason({ ...raw, levels: [{ xp: -1 }] })).toBeNull();
+    expect(cleanSeason({ ...raw, levels: [{ xp: 5, free: { item: 'Bad Id' } }] })?.levels[0].free).toBeNull();
+  });
+
+  it('opens only reached, unclaimed rewards; premium ones retroactively once unlocked', () => {
+    const s = cleanSeason(raw)!;
+    expect(reached(s)).toBe(2);
+    expect(claimable(s, false)).toEqual([]);
+    expect(claimable(s, true).map((c) => `${c.level}:${c.track}`)).toEqual(['0:premium', '1:premium']);
+  });
+
+  it('counts the weeks of an 8-week season', () => {
+    const s = cleanSeason(raw)!;
+    expect(weekOf(s, Date.parse('2027-01-01T12:00:00Z'))).toEqual({ week: 1, weeks: 8 });
+    expect(weekOf(s, Date.parse('2027-02-25T12:00:00Z'))).toEqual({ week: 8, weeks: 8 });
+    expect(weekOf(s, Date.parse('2026-12-01T00:00:00Z')).week).toBe(1);
+  });
+});

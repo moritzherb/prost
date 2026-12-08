@@ -42,7 +42,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   `);
-  for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql', '20261208000000_social.sql', '20261208000100_backup_sync.sql']) await db.exec(sql(m));
+  for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql', '20261208000000_social.sql', '20261208000100_backup_sync.sql', '20261208000200_progress.sql']) await db.exec(sql(m));
   await join(ALICE, 'Alice');
   await join(BOB, 'Bob');
   await join(CARL, 'Carl');
@@ -223,4 +223,72 @@ describe('cloud sync', () => {
     expect(await as(null, 'select public.load_backup($1) as d', [code])).toEqual([{ d: { 'prost:a': '2' } }]);
     expect(await fails(as(null, 'select public.sync_backup($1)', [{}]))).not.toBeNull();
   });
+});
+
+describe('season pass', () => {
+  const levels = [{ xp: 10, free: { item: 'card-back:a' }, premium: { item: 'card-back:b' } }, { xp: 30, free: null, premium: { item: 'card-back:c' } }];
+  const season = (id: string, from: string, to: string) =>
+    run('service_role', null, 'insert into public.seasons (id, name, starts_at, ends_at, xp_per_game, levels) values ($1, $2, $3, $4, 10, $5)', [id, 'S', from, to, JSON.stringify(levels)]);
+  const xp = (who: string, event: string) => one<number>(who, 'select public.xp_game($1)', [event]);
+  const claim = (who: string, level: number, track: string) => one(who, 'select public.season_claim($1, $2, $3)', ['s1', level, track]);
+
+  it('has no running season until the owner adds one', async () => {
+    expect(await one(CARL, 'select public.season_current()')).toBeNull();
+    expect(await xp(CARL, 'game:0')).toBeNull();
+    expect(await fails(as(CARL, 'select * from public.seasons'))).not.toBeNull();
+    await season('old', '2020-01-01', '2020-03-01');
+    expect(await one(CARL, 'select public.season_current()')).toBeNull();
+    await season('s1', '2020-01-01', '2999-01-01');
+    expect(await one(CARL, 'select public.season_current()')).toMatchObject({ id: 's1', xp: 0, claims: [], premium: false });
+  });
+
+  it('counts each event once and only in a running season', async () => {
+    expect(await xp(CARL, 'game:1')).toBe(10);
+    expect(await xp(CARL, 'game:1')).toBe(10);
+    expect(await xp(CARL, 'game:2')).toBe(20);
+    expect(await fails(xp(CARL, 'Bad Event!'))).toBe('23514');
+  });
+
+  it('claims free rewards reached, premium ones retroactively once unlocked', async () => {
+    expect(await claim(CARL, 0, 'free')).toEqual({ item: 'card-back:a' });
+    expect(await claim(CARL, 0, 'free')).toEqual({ item: 'card-back:a' });
+    expect(await fails(claim(CARL, 1, 'premium'))).toBe('22023');
+    expect(await fails(claim(CARL, 0, 'premium'))).toBe('42501');
+    await premium(CARL);
+    expect(await claim(CARL, 0, 'premium')).toEqual({ item: 'card-back:b' });
+    expect(await claim(CARL, 0, 'premium')).toEqual({ item: 'card-back:b' });
+    expect(await fails(claim(CARL, 5, 'free'))).toBe('P0002');
+    expect(await one(CARL, 'select public.season_rewards()')).toEqual(expect.arrayContaining([{ item: 'card-back:a' }, { item: 'card-back:b' }]));
+    expect(await one(EVE, 'select public.season_rewards()')).toEqual([]);
+  });
+
+  it('limits XP events a day', async () => {
+    for (let i = 0; i < 60; i++) await xp(DORA, `game:d${i}`);
+    expect(await fails(xp(DORA, 'game:d60'))).toBe('54000');
+  });
+});
+
+describe('rollbacks', () => {
+  it('undo social, cloud sync and season pass back to the Premium schema, and forward again', async () => {
+    const fresh = new PGlite();
+    await fresh.exec(`
+      create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+      create schema auth;
+      create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+      grant usage on schema auth to anon, authenticated, service_role;
+      grant execute on function auth.uid() to anon, authenticated, service_role;
+    `);
+    for (const m of ['20261103000000_init.sql', '20261201000000_premium.sql', '20261202000000_party_premium.sql', '20261203000000_sync_rate_limit.sql']) await fresh.exec(sql(m));
+    const def = async () => (await fresh.query<{ d: string }>(`select pg_get_functiondef('public.delete_my_data()'::regprocedure) as d`)).rows[0].d;
+    const before = await def();
+    const ours = ['20261208000000_social', '20261208000100_backup_sync', '20261208000200_progress'];
+    for (const m of ours) await fresh.exec(sql(`${m}.sql`));
+    for (const m of [...ours].reverse()) await fresh.exec(readFileSync(new URL(`../rollbacks/${m}_down.sql`, import.meta.url), 'utf8'));
+    expect(await def()).toBe(before);
+    const left = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_tables where tablename in ('social_profiles', 'social_groups', 'seasons', 'xp_events', 'season_claims', 'friend_request_log')`);
+    expect(left.rows[0].n).toBe(0);
+    const fns = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_proc where proname in ('sync_backup', 'xp_game', 'friend_add', 'me', 'are_friends')`);
+    expect(fns.rows[0].n).toBe(0);
+    for (const m of ours) await fresh.exec(sql(`${m}.sql`));
+  }, 60_000);
 });

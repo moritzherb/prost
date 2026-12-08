@@ -4,18 +4,21 @@ import { AppButton } from '../home/AppIcon';
 import { t } from '../i18n';
 import { navigate, paths } from '../lib/router';
 import Profile from '../screens/Profile';
-import { HUB_AREAS, isHubArea } from './areas';
+import AchievementsPage from './Achievements';
+import { HUB_AREAS, isHubPath } from './areas';
 import CollectionArea from './CollectionArea';
 import Discover from './Discover';
 import FriendsArea from './FriendsArea';
 import GameNights from './GameNights';
+import SeasonPass from './SeasonPass';
+import Store from './Store';
 
 /**
  * The prost! Hub (spec §7): five areas, each an app of its own with its icon, as on the home screen.
  * `area`: the one open (#/hub/<area>); an unknown one shows the Hub itself.
  */
 export default function Hub({ area }: { area?: string }) {
-  if (isHubArea(area)) {
+  if (isHubPath(area)) {
     switch (area) {
       case 'discover':
         return <Discover />;
@@ -27,6 +30,12 @@ export default function Hub({ area }: { area?: string }) {
         return <GameNights />;
       case 'collection':
         return <CollectionArea />;
+      case 'achievements':
+        return <AchievementsPage />;
+      case 'pass':
+        return <SeasonPass />;
+      case 'store':
+        return <Store />;
     }
   }
   return (
