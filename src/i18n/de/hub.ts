@@ -184,7 +184,7 @@ const hub: Record<string, string> = {
   "Packs and rewards": "Pakete und Belohnungen",
   "{n} looks unlocked": "{n} Looks freigeschaltet",
   "None yet": "Noch keine",
-  "Shop": "Shop",
+  "Shop": "Kaufen",
   "Purchases are made in the prost! app from the App Store or Google Play.": "Gekauft wird in der prost!-App über den App Store oder Google Play.",
   "See what’s on offer": "Angebot ansehen",
   "Premium, No Ads, season passes and packs, with Restore purchases": "Premium, Keine Werbung, Season Passes und Pakete, mit „Käufe wiederherstellen“",

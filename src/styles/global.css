@@ -21000,7 +21000,9 @@ html.kb-open .screen {
 
 .badge-state {
   flex: none;
+  min-width: 4.5em; /* same bar length on every row */
   font-weight: 700;
+  text-align: end;
 }
 
 .badge-bar,
