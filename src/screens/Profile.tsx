@@ -18,6 +18,7 @@ import { loadStats, resetStats } from '../lib/stats';
 import { useProfile } from '../net/profile';
 import { COLOR_NAMES, PLAYER_COLORS } from '../state/AppState';
 import Glyph from '../components/Glyph';
+import LongStats from '../hub/LongStats';
 
 const RANKS: Rank[] = ['president', 'vice', 'citizen', 'vice-arschloch', 'arschloch'];
 
@@ -206,6 +207,8 @@ export default function Profile({ onBack = () => navigate(paths.home) }: { onBac
         </ul>
       )}
       <p className="fine-print">{t('Sips are counted in the games that know who drinks (President and Asshole, so far).')}</p>
+
+      <LongStats />
 
       {total > 0 && (
         <button

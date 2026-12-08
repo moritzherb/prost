@@ -20811,3 +20811,22 @@ html.kb-open .screen {
   gap: 8px;
   justify-content: center;
 }
+
+/* Long-term stats (hub/LongStats.tsx): a word in a number's place, and a game's change against the 30 days before. */
+.stat-num.stat-word {
+  font-size: 1.25rem;
+}
+
+.stat-trend {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stat-trend.up {
+  color: var(--good, #2fa36b);
+}
+
+.stat-trend.down {
+  color: var(--ink-3, #8a8a8e);
+}

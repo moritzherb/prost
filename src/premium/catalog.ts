@@ -176,6 +176,11 @@ export const FEATURES = {
     tx('Game Night Planner'),
     tx('Plan a night of several games: their order, how long it should take, and a day it comes round again. Save, copy and change your plans.'),
   ),
+  'profile.long-term-stats': local(
+    'profile',
+    tx('Long-term stats'),
+    tx('Every game night on this phone: the games you tried, your busiest night, your favourite night of the week, trends game by game and your recent games.'),
+  ),
 } satisfies Record<string, Feature>;
 
 export type FeatureId = keyof typeof FEATURES;

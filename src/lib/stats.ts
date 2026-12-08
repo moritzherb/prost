@@ -54,6 +54,7 @@ export function recordFinished(id: string, now = Date.now(), crew: string[] = []
     counted = true;
     return { ...s, played: { ...s.played, [id]: (s.played[id] ?? 0) + 1 }, last: { id, at: now } };
   });
+  if (counted) addHistory({ g: id, at: now, n: new Set(crew).size });
   if (counted && crew.length) {
     const all = loadCrewStats();
     for (const key of new Set(crew)) {
@@ -111,4 +112,32 @@ export function recordRank(rank: string) {
 
 export function resetStats() {
   save(KEY, empty());
+  save(HISTORY_KEY, []);
+}
+
+/* ---- The history: each game finished on this phone, when, and how many played (long-term stats). ---- */
+
+export interface Played {
+  /** Game id */
+  g: string;
+  /** When it ended (ms) */
+  at: number;
+  /** How many players on this phone's crew (0: not known, e.g. a room game) */
+  n: number;
+}
+
+const HISTORY_KEY = 'history';
+/** The newest this many are kept (a few years of game nights). */
+export const HISTORY_MAX = 2000;
+
+export function loadHistory(): Played[] {
+  const raw = load<unknown>(HISTORY_KEY, []);
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((e): e is Played => !!e && typeof e === 'object' && typeof (e as Played).g === 'string' && Number.isFinite((e as Played).at))
+    .map((e) => ({ g: e.g, at: e.at, n: Number.isInteger(e.n) && e.n >= 0 ? e.n : 0 }));
+}
+
+function addHistory(e: Played) {
+  save(HISTORY_KEY, [...loadHistory(), e].slice(-HISTORY_MAX));
 }
