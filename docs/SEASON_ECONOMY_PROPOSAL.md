@@ -10,6 +10,8 @@
 >
 > No season row exists anywhere, so no XP is earned anywhere today.
 >
+> **Pacing, final (2026-12-09):** a season lasts **8 weeks (56 days)**. Level 40 needs 9,480 XP. The **theoretical minimum completion time is 36 days**: the shortest possible time to reach level 40, not the season's length. A very active player may finish around week 5–6, and that is intended; the season still runs to the end of week 8.
+>
 > The tables in "Computed tables" are generated from `src/progress/proposal/` and checked by `src/progress/proposal/proposal.test.ts`, so they always match the formulas. To regenerate them after a change, run `UPDATE_PROPOSAL=1 npx vitest run src/progress/proposal`.
 
 This document supersedes the XP and level sections of `SEASON_PASS_PROPOSAL.md`, which proposed a flat 100 XP per game and 30 levels.
@@ -32,12 +34,14 @@ The table describes the code **before** the verified sessions migration. Part 6 
 
 ## 2. Approved decisions (kept)
 
-- A season lasts exactly **8 weeks**.
+- A season lasts exactly **8 weeks (56 days)**, however soon a player reaches level 40.
 - Two tracks on the same XP: the **Free track** for everyone, and an **additional Premium track**. Premium users get the same Free track, not a better one.
 - Premium rewards need a server-verified Premium (or that season's pass), are claimable for levels already reached after upgrading, and never come from the phone's own state.
 - **Season rewards are exclusive to their season** and separate from the regular Collection. Premium does not unlock them by itself; they must be earned on the track.
 - **Model A** (2026-12-09): 40 levels, 9,480 XP, daily cap 1,000, weekly limit 1,800 on all season XP, achievement release 600 a week. A strict weekly limit, no soft zone.
 - **Season weeks** start on the player's own first season game day; the game day resets at 10:00 UTC.
+- **Early completion is intentional** (final, 2026-12-09): players who play very often and efficiently progress faster and may reach level 40 around week 5–6. The theoretical minimum completion time is 36 days. Nothing slows them down beyond the caps above: no extra minimum, no lock on level 40, no lower payouts.
+- **Pacing expectations** (not guarantees for every player): very active players may finish around week 5–6; about 10 games a week finishes around week 8; less active players have the full 8 weeks.
 - **Achievement bank:** separate from game XP, released only in weeks with a verified game, inside the weekly limit, carried over in full, never discarded.
 - **Reward tracks:** free rares at levels 16 and 24, legendary at 40; premium track 24 rewards (8 rare, 5 legendary).
 
@@ -78,7 +82,7 @@ xp = round( base[length] × time × (1 + bonus) × factor )
 | Repeat one short game all night | the repeat factor, then the daily cap and the weekly limit |
 | Switch phones or reinstall | caps and the ledger belong to the account, not the phone. A new account starts at zero and gets nothing from a farmer's old one. |
 | Fake crew members, extra accounts in a room | only distinct verified accounts count, stricter for higher-value achievements (part 4); crew entries never do |
-| Play idle in real time with a script | possible within the cap. The caps bound it: the season still takes the "fastest season" days in the table (36 or more), the same as a real heavy player. |
+| Play idle in real time with a script | possible within the cap. The caps bound it: reaching level 40 still takes the theoretical minimum completion in the table (36 days or more), the same as a real heavy player. |
 
 **What the phone still reports**, because the server cannot see a game: that the end was reached, how many cards or rounds were played, a solitaire being solved, and who won. The server limits what such a claim is worth:
 - only after a real stretch of server time;
@@ -106,27 +110,27 @@ The first version of this proposal capped only the day. A deliberately maximal p
 - In Europe that is 11:00 or 12:00 local time, so an evening game night that runs past midnight stays one game day.
 - *Trade-off:* for players in the Americas the reset falls in the night or early morning. No time suits every time zone.
 
-#### Why a 10-day season is impossible now
+#### Why nobody can complete the pass in 10 days
 
 - **Any 10 days touch at most 3 of a player's season weeks:** the last day of one, a whole one, and the first 2 days of the next. So 10 days add at most 3 weekly limits, less than a season in every model (A 5,400 of 9,480, B 4,650 of 7,980, C 7,800 of 16,800).
 - The exact maximum in any 10 days, trying every start with maximal play every day (achievement release plus the daily cap), is **5,200 XP in A (55 % of the season)**, 53 % in B and 42 % in C. A test checks it for each model.
-- **The fastest season** needs as many season weeks as `total ÷ weekly limit`, rounded up: 6 in A and B, 7 in C. Weeks start on the player's first game day, so 6 weeks are 5 × 7 + 1 = **36 days in A and B, from any start day**; 43 in C.
+- **The theoretical minimum completion time** needs as many season weeks as `total ÷ weekly limit`, rounded up: 6 in A and B, 7 in C. Weeks start on the player's first game day, so 6 weeks are 5 × 7 + 1 = **36 days minimum completion in A and B, from any start day**; 43 in C. The season itself still lasts 8 weeks (56 days).
 - **One evening** is at most 1,600 XP in A (the daily cap plus a week's release), 17 % of the season.
 
-The 36 days assume the farmer from the "Farming" table: plays every day, reaches the daily cap every day with the shortest game, and has a full achievement bank. Normal play is slower.
+The 36 days minimum completion assume the farmer from the "Farming" table: plays every day, reaches the daily cap every day with the shortest game, and has a full achievement bank. Normal play is slower.
 
-#### Contradiction with the approved table, and the proposed correction
+#### The 30-day figure, and why the minimum completion is 36 days (decided)
 
-The approved model A table says the fastest completion is **30 days from an arbitrary start day** and 36 from day 1. Those figures were computed with weeks anchored to the **season's** first day: a player starting on its last day of week 1 touches 6 season weeks in 1 + 4 × 7 + 1 = 30 days. The same approval asks for weeks anchored to **the player's own** first game day. With that anchor nobody can start on the last day of a week, so the fastest is **36 days from any start**.
+An earlier version of the approved table said the fastest completion was 30 days from an arbitrary start day. That figure assumed weeks anchored to the **season's** first day: a player starting on the last day of season week 1 touches 6 weeks in 1 + 4 × 7 + 1 = 30 days. With weeks anchored to **the player's own** first game day (approved) nobody can start on the last day of a week, so the theoretical minimum completion is **36 days from any start**.
 
-- The caps are unchanged (1,000 / 1,800 / 600, 9,480 XP). Only the fastest figure moves, and in the stricter direction.
-- **Proposed correction (implemented):** keep player-anchored weeks and read the approved figure as 36 days from any start. Day-1 players are unaffected (36 either way); late starters can no longer finish faster than day-1 players.
-- **Alternative:** season-anchored weeks (30 days from the best start). In the migration this is one line in `private.season_progress` (the week's anchor); in `economy.ts` the anchor of `seasonWeek` and `fastestFrom`.
+- **Decided (2026-12-09):** player-anchored weeks and a 36-day theoretical minimum completion. Day-1 players are unaffected (the same minimum completion either way); late starters cannot finish faster than day-1 players.
+- The caps (1,000 / 1,800 / 600), the 9,480 XP total and the 8-week season are unchanged by this.
 
 #### The trade-off of a hard weekly limit
 
 - The regular player (10 games a week) has to finish in week 8. That fixes the season total at about 5 weekly limits.
 - So in model A both the 20-a-week and the 40-a-week player reach the weekly limit every week and finish together, in **week 6**. More play past the limit earns nothing more that week.
+- **Finishing early is intended.** A player who reaches level 40 in week 5 or 6 keeps every reward and can still claim them; the season stays open until the end of week 8 for everyone else.
 - That is the intent: "faster, but still several weeks" for 20 a week, and "substantially faster, not 10 days" for 40 a week. It does not tell 20 and 40 apart.
 - **Alternative, not built:** a soft zone above the weekly limit at half XP (for example, 1,800 XP at full rate, then up to 900 more at half). It would let 40 a week finish about a week before 20 a week, at the cost of one more rule to explain and to test. It can be added later without changing anything else here.
 
@@ -144,7 +148,7 @@ The approved model A table says the fastest completion is **30 days from an arbi
 | **Capped carry-over** (e.g. one season's release, 4,800) | Bounds the bank | The rest is discarded unless converted, so it needs one of the other options as well |
 | **Convert** to a profile score, title or currency | Keeps the value visible | No currency exists; a new feature with its own design and abuse questions |
 
-**Approved and implemented: full carry-over.** Hoarding cannot skip a season: carried XP comes out at most 600 a week, inside the same weekly limit, so the fastest season stays 36 days whatever the bank holds. A full bank only means fewer games are needed in each week; it does not raise the weekly ceiling.
+**Approved and implemented: full carry-over.** Hoarding cannot skip a season: carried XP comes out at most 600 a week, inside the same weekly limit, so the theoretical minimum completion stays 36 days whatever the bank holds. A full bank only means fewer games are needed in each week; it does not raise the weekly ceiling.
 
 **How the server does it:** achievement ledger rows belong to the account, not to a season (`season` is null). `private.season_progress(owner, season)` replays every season with rules in start order up to the one asked, releasing at most 600 a week in each, and carries what is left. So nothing is copied and no job has to run at a season's end: the carry-over is the same pure computation as the release, and running it again gives the same result. A game outside any season still counts toward achievements, and their XP waits in the bank for the next season.
 
@@ -312,10 +316,10 @@ See `docs/NATIVE_RELEASE_CHECKS.md`. In short: the App Group (`group.<bundle id>
 | 10 games a week | done in week 8 | level 36 (88 %) |
 | 20 games a week | done in week 6 | done in week 6 |
 | 40 games a week | done in week 6 | done in week 6 |
-| Fastest possible (maximal play every day) | 36 days | 36 days |
+| Theoretical minimum completion (maximal play every day; the season itself lasts 56 days) | 36 days | 36 days |
 
 - It meets every target: meaningful but incomplete progress at 5, completion at the end at 10, several weeks for 20, much faster than 10 days for 40, and nobody in one evening (at most 17 %) or 10 days (at most 55 %).
-- **Approved** on 2026-12-09, with a strict weekly limit (no soft zone).
+- **Approved** on 2026-12-09, with a strict weekly limit (no soft zone). Early completion around week 5–6 for very active players is intended.
 - **Model B** fits a mostly once-a-week audience: its 10-a-week player finishes in week 6, not week 8.
 - **Model C** suits a hardcore audience: the 10-a-week player ends at level 37 of 50, and it needs 39 assets a season.
 - **If 20 and 40 a week should finish at different times,** add the soft zone (3.3).
@@ -335,7 +339,7 @@ See `docs/NATIVE_RELEASE_CHECKS.md`. In short: the App Group (`group.<bundle id>
 | Daily cap (games) | 1,000 | 700 | 1,200 |
 | Weekly limit (all XP) | 1,800 | 1,550 | 2,600 |
 | Achievement XP per week | 600 | 400 | 700 |
-| Fastest season, any start day | 36 days (week 6) | 36 days (week 6) | 43 days (week 7) |
+| Minimum completion, any start day (season: 8 weeks) | 36 days (week 6) | 36 days (week 6) | 43 days (week 7) |
 | Most XP in any 10 days | 55 % | 53 % | 42 % |
 | Rewards free / premium | 10 / 24 | 10 / 18 | 10 / 29 |
 | 5 games a week: with / without achievements | L27 / L22 | L27 / L23 | L25 / L19 |
@@ -363,7 +367,7 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 | Expected XP of a normal game | 104.1 |
 | Most XP in one game day | 1,600 (17 % of the season) |
 | Most XP in any 10 days | 5,200 (55 % of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next |
-| Fastest possible season | 36 days from any start day (the player's own season week 6); from day 1: 36 days; games only: 36 days |
+| Theoretical minimum completion (the season itself lasts 8 weeks) | 36 days from any start day (the player's own season week 6); from day 1: 36 days; games only: 36 days |
 | Free track | 10 rewards: 7 common, 2 rare (levels 16, 24), 1 legendary (level 40) |
 | Premium track | 24 rewards: 11 common, 8 rare (levels 5, 8, 15, 16, 25, 28, 32, 36), 5 legendary (levels 10, 20, 30, 35, 40) |
 | Season assets needed | 34 |
@@ -464,7 +468,7 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 | Expected XP of a normal game | 100.9 |
 | Most XP in one game day | 1,100 (14 % of the season) |
 | Most XP in any 10 days | 4,200 (53 % of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next |
-| Fastest possible season | 36 days from any start day (the player's own season week 6); from day 1: 36 days; games only: 36 days |
+| Theoretical minimum completion (the season itself lasts 8 weeks) | 36 days from any start day (the player's own season week 6); from day 1: 36 days; games only: 36 days |
 | Free track | 10 rewards: 7 common, 2 rare (levels 12, 21), 1 legendary (level 30) |
 | Premium track | 18 rewards: 8 common, 6 rare (levels 5, 8, 14, 15, 22, 26), 4 legendary (levels 10, 20, 25, 30) |
 | Season assets needed | 28 |
@@ -555,7 +559,7 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 | Expected XP of a normal game | 106.9 |
 | Most XP in one game day | 1,900 (11 % of the season) |
 | Most XP in any 10 days | 7,100 (42 % of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next |
-| Fastest possible season | 43 days from any start day (the player's own season week 7); from day 1: 43 days; games only: 43 days |
+| Theoretical minimum completion (the season itself lasts 8 weeks) | 43 days from any start day (the player's own season week 7); from day 1: 43 days; games only: 43 days |
 | Free track | 10 rewards: 7 common, 2 rare (levels 20, 35), 1 legendary (level 50) |
 | Premium track | 29 rewards: 14 common, 9 rare (levels 6, 15, 16, 24, 25, 28, 35, 36, 44), 6 legendary (levels 10, 20, 30, 40, 45, 50) |
 | Season assets needed | 39 |
@@ -652,7 +656,7 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 
 Best case for a farmer: plays every day of the season, reaches the daily cap every day (Speed, the shortest game, at exactly its full length, alternating games so the repeat rule never applies), and has an unlimited achievement bank releasing the full weekly amount. Only the daily cap and the weekly limit stop them. "Any start day" tries every day of the season as the first day. Season weeks start on each player's own first game day, so starting late in a calendar week gains nothing.
 
-| Model | XP per game | Games to hit the daily cap | Real time per day | Fastest, from day 1 | Fastest, any start day | Fastest, no achievement XP |
+| Model | XP per game | Games to hit the daily cap | Real time per day | Minimum completion, from day 1 | Minimum completion, any start day | Minimum completion, no achievement XP |
 |---|---|---|---|---|---|---|
 | A | 60 | 17 | 68 min | 36 days (week 6) | 36 days | 36 days |
 | B | 70 | 10 | 40 min | 36 days (week 6) | 36 days | 36 days |
@@ -776,15 +780,14 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 
 ## 11. Decided, open, and production steps
 
-**Decided (2026-12-09):** model A; the strict weekly limit and 600-a-week release; the 10:00 UTC game day; player-anchored weeks; full carry-over; verified sessions; the verification tiers; the hybrid registration; the catalog with its rarity changes; the `season_item:` namespace; free rares at 16 and 24.
+**Decided (2026-12-09):** model A; an 8-week (56-day) season with a 36-day theoretical minimum completion and intentional early completion; the strict weekly limit and 600-a-week release; the 10:00 UTC game day; player-anchored weeks; full carry-over; verified sessions; the verification tiers; the hybrid registration; the catalog with its rarity changes; the `season_item:` namespace; free rares at 16 and 24.
 
 **Open, for the owner:**
-1. The fastest-season figure: 36 days from any start with player-anchored weeks (implemented), or season-anchored weeks for 30 (3.3).
-2. Apple and Google account linking (needed for the three strong-tier achievements, which stay locked until then).
-3. The Auth per-IP limit for anonymous sign-ins, and CAPTCHA (part 5).
-4. When the app may open room sessions (after the real-device room test).
-5. The season artwork (34 slots) and the Season shelf.
+1. Apple and Google account linking (needed for the three strong-tier achievements, which stay locked until then).
+2. The Auth per-IP limit for anonymous sign-ins, and CAPTCHA (part 5).
+3. When the app may open room sessions (after the real-device room test).
+4. The season artwork (34 slots) and the Season shelf.
 
-**Production steps (none done, each needs approval):** apply the migration to a preview branch and run the harness there (billed); apply it to production; create Season 1 with dates, levels and rewards plus its `private.season_rules` row; publish rewards.
+**Production steps (none done, each needs approval):** apply the migration to a preview branch and run the harness there (billed); apply it to production; create Season 1 with dates exactly 56 days apart (`ends_at = starts_at + 56 days`; the database does not enforce the length), levels and rewards plus its `private.season_rules` row; publish rewards.
 
 The app is not released yet, so changing the existing achievements affects no one's unlocks today.

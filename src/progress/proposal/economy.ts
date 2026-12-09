@@ -241,6 +241,7 @@ export const gameDay = (ms: number) => Math.floor((ms - GAME_DAY_RESET_UTC_HOUR 
  * 10:00 UTC), as the server does (private.season_progress). 0 is the player's first week.
  */
 export const seasonWeek = (ms: number, firstGameDayMs: number) => Math.floor((ms - firstGameDayMs) / (7 * 86_400_000));
+/** Every season lasts exactly 8 weeks (56 days), however soon a player reaches the last level. */
 export const SEASON_WEEKS = 8;
 
 /* ---------------- Eight-week simulations ---------------- */
@@ -420,7 +421,10 @@ export function fastestFrom(m: Model, startDay: number, achievements = true): Fa
   return { days: null, week: null, startDay };
 }
 
-/** The fastest completion over every possible start day: the shortest run of days anyone can finish in. */
+/**
+ * The theoretical minimum completion time over every possible start day: the shortest run of days
+ * anyone can reach the last level in. Not the season's length, which is always SEASON_WEEKS weeks.
+ */
 export function fastest(m: Model, achievements = true): Fastest {
   const runs = Array.from({ length: SEASON_WEEKS * 7 }, (_, d) => fastestFrom(m, d, achievements)).filter((f) => f.days !== null);
   return runs.reduce((best, f) => (f.days! < best.days! ? f : best), runs[0] ?? { days: null, week: null, startDay: 0 });

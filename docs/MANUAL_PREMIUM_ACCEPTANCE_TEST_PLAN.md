@@ -27,17 +27,17 @@ Update the counts as you go. A failed row marked 🔴 counts as a **release-bloc
 | 3. Shared presets and share codes | 14 | 0 | 0 | 11 | 3 | 0 |
 | 4. Cosmetics and collections | 11 | 0 | 0 | 1 | 10 | 0 |
 | 5. Hub and social | 21 | 0 | 0 | 9 | 12 | 0 |
-| 6. Battle Pass and progression | 17 | 0 | 0 | 15 | 2 | 0 |
+| 6. Battle Pass and progression | 18 | 0 | 0 | 16 | 2 | 0 |
 | 7. Host Mode and multiplayer | 12 | 0 | 0 | 1 | 11 | 0 |
 | 8. Cloud Sync and identity | 15 | 0 | 0 | 11 | 4 | 0 |
 | 9. Purchases, restore, expiry, refund, subscription (sandbox) | 20 | 0 | 0 | 18 | 2 | 0 |
 | 10. Accessibility and mobile UI | 12 | 0 | 0 | 0 | 12 | 0 |
-| **Total** | **425** | **0** | **0** | **91** | **334** | **0** |
+| **Total** | **426** | **0** | **0** | **92** | **334** | **0** |
 
-Release-blocking tests (🔴): 151 of 425. (2026-12-09: section 6 rewritten for verified sessions and server achievements, PASS-13–17 added. Before: 148 of 420. Was 139 of 399; on 2026-12-08 sections 5, 6 and 8 were rewritten for the built Hub, progression and Cloud Sync, giving 143 of 407; the release audit the same day added 13 cases: HUB-16–21, PASS-11–12, SYNC-11–15.)
+Release-blocking tests (🔴): 151 of 426. (2026-12-09: section 6 rewritten for verified sessions and server achievements, PASS-13–18 added. Before: 148 of 420. Was 139 of 399; on 2026-12-08 sections 5, 6 and 8 were rewritten for the built Hub, progression and Cloud Sync, giving 143 of 407; the release audit the same day added 13 cases: HUB-16–21, PASS-11–12, SYNC-11–15.)
 
-**Blocked at the start (91):**
-- 87 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
+**Blocked at the start (92):**
+- 88 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
 - 3 test features that the master specification approves but that are **not built** (Premium profile styling, Advanced Host Mode, extra cosmetic packs). iOS widgets and Quick Actions are now built in code but not yet compiled (HUB-14). See section 11.
 
 ---
@@ -822,7 +822,7 @@ The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My P
 
 ## 6. Battle Pass and progression
 
-Achievements and season XP are decided on the server from verified games (`20261210000000_verified_sessions.sql`). Testing them needs every migration on a test project (SB), and for the pass a test season: a `public.seasons` row with test dates, levels and rewards **and** a `private.season_rules` row (defaults are model A). **No real season or reward is configured**, so production shows "No season is running right now." Only games finished on a signed-in phone, online, count. Room games count as one-phone games on each phone until room sessions are switched on after the real-device room test.
+Achievements and season XP are decided on the server from verified games (`20261210000000_verified_sessions.sql`). Testing them needs every migration on a test project (SB), and for the pass a test season: a `public.seasons` row with test dates, levels and rewards **and** a `private.season_rules` row (defaults are model A). **No real season or reward is configured**, so production shows "No season is running right now." Only games finished on a signed-in phone, online, count. A season lasts 8 weeks (56 days); reaching level 40 earlier (very active players, from 36 days at the earliest) is intended, and the season stays open until its end date. Room games count as one-phone games on each phone until room sessions are switched on after the real-device room test.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -842,6 +842,7 @@ Achievements and season XP are decided on the server from verified games (`20261
 | 🔴 PASS-14 | Buying Premium late gives only reached levels | SB+RC · F→P | Reach level 3 as F; buy Premium; try to claim premium rewards of levels 1–3 and 4. | 1–3 claimable at once; 4 is not until reached. | – | Blocked (SB+RC) | |
 | 🔴 PASS-15 | Achievements can't be unlocked on the phone | SB · F | Edit local storage (or use an old build's stats) to claim 100 games; reopen Achievements. | Nothing unlocks that the server did not decide; no XP appears in the pass. | – | Blocked (SB) | |
 | PASS-16 | Strong achievements need a linked account | SB · F | Open Achievements: Full house, Hall of fame, Social butterfly. | Each says it needs an Apple or Google account link and stays locked (linking is not built). | – | Blocked (SB) | |
+| PASS-18 | Season length and early finish | SB · F | Create the test season with `ends_at = starts_at + 56 days`. Open the pass on day 1. Then, on a test project only, add ledger rows (service role) so the player reaches level 40 in their week 6. | "Week 1 of 8" on day 1. After level 40 in week 6 the pass still shows the season running until its end date, every reward stays claimable, nothing says the season ended. "How it works" says a season runs for 8 weeks. | – | Blocked (SB) | |
 | PASS-17 | After the season | SB+RC · P | Let the test season end; open the pass; claim a reached free and a reached premium reward. | The free one can still be claimed; the premium one is refused ("season over"); games add no XP; achievements still unlock and wait in the bank. | – | Blocked (SB+RC) | |
 
 ---

@@ -20,7 +20,7 @@ const HOW = () => (
   <section className="section">
     <h2 className="section-title">{t('How it works')}</h2>
     <p className="fine-print">
-      {t('A season runs for a few weeks. Every game you finish earns XP; each level opens a reward. The free track is for everyone. The Premium track adds a second reward on its levels, and levels you reached before unlocking it count straight away. Rewards are looks for your Collection, never anything about drinking.')}
+      {t('A season runs for 8 weeks. Play a lot and you can reach the last level sooner. Every game you finish earns XP; each level opens a reward. The free track is for everyone. The Premium track adds a second reward on its levels, and levels you reached before unlocking it count straight away. Rewards are looks for your Collection, never anything about drinking.')}
     </p>
   </section>
 );

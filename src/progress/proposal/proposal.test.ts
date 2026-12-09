@@ -285,4 +285,16 @@ describe('proposal document', () => {
     if (process.env.UPDATE_PROPOSAL) writeFileSync(path, next);
     expect(doc).toBe(next);
   });
+
+  it('keeps the season at 8 weeks and calls 36 days only the minimum completion', () => {
+    const doc = readFileSync(new URL('../../../docs/SEASON_ECONOMY_PROPOSAL.md', import.meta.url), 'utf8');
+    expect(SEASON_WEEKS * 7).toBe(56);
+    expect(doc).toContain('8 weeks (56 days)');
+    // Every prose mention of the 36 days says what it is: a completion time, never the season's length
+    // (table cells are labelled by their row or column header, which the generated tables set).
+    for (const line of doc.split('\n').filter((l) => /\b36 days\b/.test(l) && !l.startsWith('| A |') && !l.startsWith('| B |'))) {
+      expect(line).toMatch(/minimum|complet/i);
+    }
+    expect(doc).not.toMatch(/season (lasts|runs for|of) 36/i);
+  });
 });
