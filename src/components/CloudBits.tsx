@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import BigButton from './BigButton';
-import { Skeleton, SkeletonGroup, SkeletonText } from './Skeleton';
 import { buzz, sfx } from '../lib/fx';
 import { useShareNote } from '../lib/share';
 import { CloudError } from '../net/cloud';
@@ -35,14 +34,21 @@ export function useCloud<T>(run: (() => Promise<T>) | null) {
   return { ...state, retry: () => setAttempt((n) => n + 1) };
 }
 
-/** A sheet's code on its way: placeholders in its shape (so nothing jumps), or what went wrong and a retry. */
-export function CodePending({ busy, error, onRetry }: { busy: boolean; error?: string; onRetry: () => void }) {
+/**
+ * A sheet's code on its way: a placeholder built like the code card, holding an invisible code of the
+ * same length (`sample`), so it is exactly as tall as the card, wrapped lines included. Or what went
+ * wrong and a retry.
+ */
+export function CodePending({ busy, error, sample, onRetry }: { busy: boolean; error?: string; sample: string; onRetry: () => void }) {
   if (busy)
     return (
-      <SkeletonGroup>
-        <SkeletonText lines={2} />
-        <Skeleton className="cloud-code-skel" />
-      </SkeletonGroup>
+      <div role="status" aria-busy="true">
+        <span className="sr-only">{t('Loading…')}</span>
+        <div className="cloud-code skel cloud-code-skel" aria-hidden="true">
+          <span className="cloud-code-value">{sample}</span>
+          <span className="text-btn cloud-send">{t('Send it')}</span>
+        </div>
+      </div>
     );
   if (!error) return null;
   return (

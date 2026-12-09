@@ -28,21 +28,22 @@ describe('a button waiting on its request', () => {
 
 describe('a code on its way', () => {
   it('holds the code’s place with placeholders nobody can tap', () => {
-    const out = renderToStaticMarkup(<CodePending busy onRetry={noop} />);
+    const out = renderToStaticMarkup(<CodePending busy sample="XXXXXX" onRetry={noop} />);
     expect(out).toContain('role="status"');
     expect(out).toContain('cloud-code-skel');
+    expect(out).toContain('aria-hidden="true"');
     expect(out).not.toContain('<button');
   });
 
   it('says what went wrong and offers to try again', () => {
-    const out = renderToStaticMarkup(<CodePending busy={false} error="No connection." onRetry={noop} />);
+    const out = renderToStaticMarkup(<CodePending busy={false} error="No connection." sample="XXXXXX" onRetry={noop} />);
     expect(out).toContain('No connection.');
     expect(out).toContain('Try again');
     expect(out).not.toContain('cloud-code-skel');
   });
 
   it('shows nothing once the code is there', () => {
-    expect(renderToStaticMarkup(<CodePending busy={false} onRetry={noop} />)).toBe('');
+    expect(renderToStaticMarkup(<CodePending busy={false} sample="XXXXXX" onRetry={noop} />)).toBe('');
   });
 });
 

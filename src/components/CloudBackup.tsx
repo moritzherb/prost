@@ -63,13 +63,9 @@ function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   const { busy, value, error, retry } = useCloud(run);
   return (
     <Sheet open={open} onClose={onClose} title={t('Backup code')} closeLabel={t('Done')}>
-      <CodePending busy={busy} error={error} onRetry={retry} />
-      {value && (
-        <>
-          <p className="lead">{t('Write it down or send it to yourself. Whoever has it can bring your data onto their phone.')}</p>
-          <CodeCard code={groupCode(value)} text={t('My prost! backup code: {code}', { code: groupCode(value) })} />
-        </>
-      )}
+      {!error && <p className="lead">{t('Write it down or send it to yourself. Whoever has it can bring your data onto their phone.')}</p>}
+      <CodePending busy={busy} error={error} sample="XXXX-XXXX-XXXX" onRetry={retry} />
+      {value && <CodeCard code={groupCode(value)} text={t('My prost! backup code: {code}', { code: groupCode(value) })} />}
     </Sheet>
   );
 }

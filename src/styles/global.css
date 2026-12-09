@@ -9055,10 +9055,18 @@ html[data-look='pop'] .sheet-dim {
   -webkit-user-select: all;
 }
 
-.cloud-code-skel {
-  height: 119px; /* a .cloud-code: padding, one line of the code, the send button */
-  margin: 14px 0 6px;
+/* A .cloud-code with its contents hidden: as tall as the real card (.skel would make it one line high). */
+.skel.cloud-code-skel {
+  display: flex;
+  height: auto;
   border-radius: var(--radius);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.cloud-code-skel > * {
+  display: inline-block;
+  visibility: hidden;
 }
 
 .cloud-send {
