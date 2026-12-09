@@ -1,3 +1,5 @@
+import hubLinks from './hubLinks.json';
+
 /*
  * Links into the app (prost://…): from widgets, launcher shortcuts and anywhere else. Only the Hub
  * and its areas open; anything else is ignored. The page checks the area again (hub/areas.ts) and
@@ -11,10 +13,9 @@ export function linkRoute(url: string | null | undefined): string | null {
   return m[1] ? `/hub/${m[1]}` : '/hub';
 }
 
-/** The links the Android shortcuts and widget open (also listed in the page's hub/areas.ts). */
-export const HUB_LINKS = [
-  { id: 'discover', label: 'Discover' },
-  { id: 'friends', label: 'Friends' },
-  { id: 'game-nights', label: 'Game Nights' },
-  { id: 'profile', label: 'My Profile' },
-] as const;
+/**
+ * The links the Android shortcuts and widget open (also listed in the page's hub/areas.ts). Kept as
+ * JSON so the web tests can check them without compiling this folder's TypeScript, whose tsconfig
+ * extends expo/tsconfig.base, installed only in mobile/node_modules.
+ */
+export const HUB_LINKS: readonly { id: string; label: string }[] = hubLinks;

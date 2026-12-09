@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useCrewButton, usePlaying } from '../../lib/turn';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import DeckCount from '../../components/DeckCount';
 import PlayingCard, { CardFace } from '../../components/PlayingCard';
 import SuitIcon from '../../components/Suit';
@@ -265,30 +266,24 @@ export default function HorseRace({ players, exit }: GameProps) {
           </>
         )}
         {cup && totals && <Standings names={players.map((p) => p.name)} score={players.map((p) => totals[p.id])} best="high" played={cup.done + 1} games={cup.rules.races} unit={(n) => points(n)} />}
-        <div className="sticky-action stack">
-          {cup && !cupOver ? (
-            <BigButton
-              onClick={() => {
-                setCup({ ...cup, done: cup.done + 1, totals: totals! });
-                setRace(null);
-              }}
-            >
-              {t('Next race')}
-            </BigButton>
-          ) : (
-            <BigButton
-              onClick={() => {
-                setCup(null);
-                setRace(null);
-              }}
-            >
-              {t('Race again')}
-            </BigButton>
-          )}
-          <BigButton variant="glass" onClick={exit}>
-            {t('Back to games')}
-          </BigButton>
-        </div>
+        {cup && !cupOver ? (
+          <EndActions
+            again={() => {
+              setCup({ ...cup, done: cup.done + 1, totals: totals! });
+              setRace(null);
+            }}
+            againLabel={t('Next race')}
+            exit={exit}
+          />
+        ) : (
+          <EndActions
+            again={() => {
+              setCup(null);
+              setRace(null);
+            }}
+            exit={exit}
+          />
+        )}
       </div>
     );
   }

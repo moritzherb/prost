@@ -50,7 +50,6 @@ const horseRace: Record<string, string> = {
   'Drink up': 'Trinken',
   'Winners give out twice their stake, everyone else drinks theirs.':
     'Die Gewinner verteilen das Doppelte ihres Einsatzes, alle anderen trinken ihren Einsatz.',
-  'Race again': 'Neues Rennen',
   // An Ace nobody bet on crosses the line: the race goes on.
   'An Ace nobody bet on doesn’t win: it’s through, and the race goes on until an Ace somebody bet on crosses the line.':
     'Ein Ass, auf das keiner gesetzt hat, gewinnt nicht: Es ist durch, und das Rennen geht weiter, bis ein Ass ins Ziel kommt, auf das jemand gesetzt hat.',

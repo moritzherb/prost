@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import DeckCount from '../../components/DeckCount';
 import NextName from '../../components/NextName';
 import PlayingCard from '../../components/PlayingCard';
@@ -382,11 +383,7 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
           <>
             <Finished game="fuck-the-dealer" end />
             <Tally session={session} />
-            {onAgain && (
-              <div className="sticky-action">
-                <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-              </div>
-            )}
+            <EndActions again={onAgain} />
           </>
         ) : (
           <div className="ftd-next-dealer">
@@ -523,11 +520,7 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
           <>
             <Finished game="fuck-the-dealer" end />
             <p className="lead center">{t('Game over. The table shows who drank what.')}</p>
-            {onAgain && (
-              <div className="sticky-action">
-                <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-              </div>
-            )}
+            <EndActions again={onAgain} />
           </>
         ) : (
           <div className="sticky-action">

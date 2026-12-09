@@ -45,7 +45,6 @@ const spellbound: Record<string, string> = {
   '{name} wins': '{name} gewinnt',
   'Round over': 'Runde vorbei',
   '{won} of {bid}': '{won} von {bid}',
-  'New game': 'Neues Spiel',
   'Next round: {n} cards': 'Nächste Runde: {n} Karten',
   'An Archmage was turned: you pick trump': 'Ein Erzmagier liegt oben: Du wählst Trumpf',
   '{name} picks trump': '{name} wählt Trumpf',

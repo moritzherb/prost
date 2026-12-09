@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HUB_LINKS } from '../../mobile/src/links';
+// The store app's list as data (mobile/src/links.ts reads the same file).
+import HUB_LINKS from '../../mobile/src/hubLinks.json';
 import { isHubArea, isHubPath } from './areas';
 
 describe('hub addresses', () => {

@@ -1,4 +1,4 @@
-import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { t } from '../../i18n';
 import type { Player } from '../../state/AppState';
 import Finished from '../../components/Finished';
@@ -70,12 +70,7 @@ export default function RideFinish({
         </div>
       </div>
       <Finished game="bus-driver" end />
-      <div className="sticky-action stack">
-        <BigButton onClick={onPlayAgain}>{t('Play again')}</BigButton>
-        <BigButton variant="glass" onClick={onExit}>
-          {t('Back to games')}
-        </BigButton>
-      </div>
+      <EndActions again={onPlayAgain} exit={onExit} />
     </div>
   );
 }

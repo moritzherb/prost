@@ -8,6 +8,7 @@ import { LockBadge } from '../premium/PremiumLock';
 import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
 import { claim, claimable, fetchSeason, reached, weekOf, type Level, type Reward, type Season, type Track } from '../progress/season';
+import { SkeletonCard, SkeletonGroup, Skeleton, SkeletonText } from '../components/Skeleton';
 import { HubPage, HubSection } from './HubPage';
 
 /** A reward's name: the Collection look it unlocks, else its id. */
@@ -25,6 +26,19 @@ const HOW = () => (
   </section>
 );
 
+/** The pass's head card and its first levels, while the season is on its way. */
+const PassSkeleton = () => (
+  <SkeletonGroup>
+    <SkeletonCard>
+      <Skeleton width="55%" height="1.5em" />
+      <SkeletonText lines={2} />
+    </SkeletonCard>
+    {[0, 1, 2].map((i) => (
+      <Skeleton key={i} height="64px" />
+    ))}
+  </SkeletonGroup>
+);
+
 /** #/hub/pass: the running season's two tracks, or why there's none. */
 export default function SeasonPass() {
   const owned = useEntitlements();
@@ -38,12 +52,18 @@ export default function SeasonPass() {
       setError('');
     } catch (e) {
       setError(e instanceof CloudError && e.kind === 'offline' ? t('You’re offline. The Season Pass needs a connection; playing doesn’t.') : t('The Season Pass can’t be reached right now. Try again later.'));
-      setSeason((s) => s ?? null);
+      // Not "no season": a failed first load stays unloaded, so the screen offers a retry instead.
     }
   }, []);
   useEffect(() => {
     if (cloudOn) void refresh();
   }, [refresh]);
+  const [retrying, setRetrying] = useState(false);
+  const retry = async () => {
+    setRetrying(true);
+    await refresh();
+    setRetrying(false);
+  };
 
   if (!cloudOn) {
     return (
@@ -75,7 +95,14 @@ export default function SeasonPass() {
   return (
     <HubPage title={t('Season Pass')}>
       {error && <p className="notice bad">{error}</p>}
-      {season === undefined && !error && <p className="lead hub-loading">{t('One moment…')}</p>}
+      {season === undefined &&
+        (error ? (
+          <BigButton variant="light" disabled={retrying} onClick={() => void retry()}>
+            {t('Try again')}
+          </BigButton>
+        ) : (
+          <PassSkeleton />
+        ))}
       {season === null && (
         <>
           <p className="lead">{t('No season is running right now. When one starts, it shows up here, and your finished games count from then on.')}</p>

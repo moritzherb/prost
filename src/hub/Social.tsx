@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Avatar from '../components/Avatar';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
+import { Skeleton, SkeletonCard, SkeletonGroup, SkeletonList, SkeletonRow } from '../components/Skeleton';
 import { GameGlyph } from '../home/AppIcon';
 import { findGame } from '../games/registry';
 import { getLang, t } from '../i18n';
@@ -139,7 +140,7 @@ export default function Social() {
         void publishStats(loadStats().played).catch(() => undefined);
       }
     } catch (e) {
-      setMe((m) => (m === undefined ? null : m));
+      // A failed first load stays unloaded: "get a code" would be wrong for someone who has one.
       setError(problem(e));
     }
   }, [profile.name, profile.color]);
@@ -166,7 +167,26 @@ export default function Social() {
     }
   };
 
-  if (me === undefined) return <p className="fine-print hub-loading">{t('Loading…')}</p>;
+  if (me === undefined) {
+    if (!error)
+      return (
+        <SkeletonGroup>
+          <SkeletonCard>
+            <Skeleton width="40%" height="1.5em" />
+          </SkeletonCard>
+          <SkeletonRow />
+          <SkeletonRow />
+        </SkeletonGroup>
+      );
+    return (
+      <>
+        <p className="notice bad">{error}</p>
+        <BigButton variant="light" disabled={busy} onClick={() => void act(async () => undefined)}>
+          {t('Try again')}
+        </BigButton>
+      </>
+    );
+  }
 
   if (!me) {
     return (
@@ -362,7 +382,7 @@ function FriendList({ friends, busy, act }: { friends: Friend[]; busy: boolean; 
         ) : boardError ? (
           <p className="notice bad">{boardError}</p>
         ) : !board ? (
-          <p className="fine-print hub-loading">{t('Loading…')}</p>
+          <SkeletonList rows={3} />
         ) : (
           <Board rows={board} />
         )}
@@ -537,7 +557,7 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
             ) : board ? (
               board.length ? <Board rows={board} /> : <p className="fine-print">{t('No stats shared in this group yet.')}</p>
             ) : (
-              <p className="fine-print hub-loading">{t('Loading…')}</p>
+              <SkeletonList rows={3} />
             )}
             <div className="gn-actions">
               <button type="button" className="chip chip-remove" disabled={busy} onClick={() => (confirm ? void act(() => (open.mine ? deleteGroup(open.id) : leaveGroup(open.id))).then((ok) => ok && setOpenId(null)) : setConfirm(true))}>

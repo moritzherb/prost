@@ -50,7 +50,6 @@ const arschloch: Record<string, string> = {
   'All four Jacks. Empty your glass': 'Alle vier Buben. Glas leer',
   'Caught lying, and the pile held the last Jack.': 'Beim Lügen erwischt, und im Stapel lag der letzte Bube.',
   'Turned over the truth, and the pile held the last Jack.': 'Die Wahrheit aufgedeckt, und im Stapel lag der letzte Bube.',
-  'The host starts the next game.': 'Der Host startet das nächste Spiel.',
   'Ended up the Asshole': 'Arschloch geworden',
   'Whoever takes the pile is up next, and anything goes again.': 'Wer den Stapel nimmt, ist als Nächstes dran, und alles ist wieder erlaubt.',
   'Four of a value in your hand go out of the game, face down beside it.': 'Vier gleiche Werte auf der Hand gehen aus dem Spiel, verdeckt daneben.',

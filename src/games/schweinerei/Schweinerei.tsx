@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import NextName from '../../components/NextName';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
@@ -789,12 +790,7 @@ function Finish({
         </div>
       </section>
       <Finished game="schweinerei" end />
-      <div className="sticky-action stack">
-        <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-        <BigButton variant="glass" onClick={exit}>
-          {t('Back to games')}
-        </BigButton>
-      </div>
+      <EndActions again={onAgain} exit={exit} />
     </div>
   );
 }

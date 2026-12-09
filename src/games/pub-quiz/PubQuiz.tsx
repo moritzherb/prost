@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Bump from '../../components/Bump';
 import Finished from '../../components/Finished';
 import Tap from '../../components/Tap';
@@ -476,13 +477,7 @@ export function End({ q, onNew }: { q: Quiz; onNew?: () => void }) {
           </li>
         ))}
       </ol>
-      {onNew && (
-        <div className="sticky-action">
-          <BigButton size="xl" onClick={onNew}>
-            {t('New quiz')}
-          </BigButton>
-        </div>
-      )}
+      <EndActions again={onNew} againLabel={t('New quiz')} />
     </div>
   );
 }

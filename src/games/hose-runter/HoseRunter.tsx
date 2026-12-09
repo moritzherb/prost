@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefO
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import PlayingCard from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -789,21 +790,19 @@ function Reveal({ view, myId, isHost, onNext, onNewGame }: { view: PlayerView; m
         })}
       </ul>
 
+      {over ? (
+        <EndActions again={isHost ? onNewGame : undefined} />
+      ) : (
       <div className="sticky-action stack">
         {isHost ? (
-          over ? (
-            <BigButton size="xl" onClick={onNewGame}>
-              {t('New game')}
-            </BigButton>
-          ) : (
-            <BigButton size="xl" onClick={onNext}>
-              {t('Next round →')}
-            </BigButton>
-          )
+          <BigButton size="xl" onClick={onNext}>
+            {t('Next round →')}
+          </BigButton>
         ) : (
-          <p className="lead center">{over ? t('Waiting for the host…') : t('Waiting for the host to deal the next round…')}</p>
+          <p className="lead center">{t('Waiting for the host to deal the next round…')}</p>
         )}
       </div>
+      )}
     </div>
   );
 }

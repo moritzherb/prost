@@ -12,6 +12,7 @@ import { allowedHouse, allowedScoring, cleanHouse, DEFAULT_HOUSE, LIMITS, loss, 
 
 const HOUSE_SPEC = { game: 'maexchen', kind: 'house', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanHouse(raw) : null) };
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -28,7 +29,7 @@ const SHAKE_MS = 650;
 /** When the verdict lands after the cup is lifted (matches the CSS). */
 const STAMP_MS = 450;
 
-export default function Maexchen({ players }: GameProps) {
+export default function Maexchen({ players, exit }: GameProps) {
   const known = useApp().knows('maexchen');
   const [starterId, setStarterId] = useState(() => pick(players).id);
   const [r, setR] = useState<Round | null>(null);
@@ -103,12 +104,11 @@ export default function Maexchen({ players }: GameProps) {
               ))}
           </div>
         </section>
-        <div className="sticky-action stack">
-          <BigButton onClick={start}>{t('Play again')}</BigButton>
+        <EndActions again={start} exit={exit}>
           <BigButton variant="glass" onClick={() => setResult(null)}>
             {t('Change the rules')}
           </BigButton>
-        </div>
+        </EndActions>
       </div>
     );
   }

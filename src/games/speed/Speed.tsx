@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { SortButton } from '../../components/HandFan';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
@@ -405,26 +406,15 @@ export default function Speed() {
             </p>
           )}
         </div>
-        <div className="sticky-action stack">
-          {isHost ? (
-            <>
-              {after && champ == null ? (
-                <BigButton size="xl" onClick={nextGame}>
-                  {t('Next game')}
-                </BigButton>
-              ) : (
-                <BigButton size="xl" onClick={rematch}>
-                  {t('Rematch')}
-                </BigButton>
-              )}
-              <BigButton variant="glass" onClick={() => setHostMatch(null)}>
-                {t('Pick other players')}
-              </BigButton>
-            </>
-          ) : (
-            <p className="lead center">{t('Waiting for the host…')}</p>
-          )}
-        </div>
+        {isHost ? (
+          <EndActions again={after && champ == null ? nextGame : rematch} againLabel={after && champ == null ? t('Next game') : undefined}>
+            <BigButton variant="glass" onClick={() => setHostMatch(null)}>
+              {t('Pick other players')}
+            </BigButton>
+          </EndActions>
+        ) : (
+          <EndActions />
+        )}
       </div>
     );
   }
