@@ -125,6 +125,14 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
     levels: setup.levels.filter((l) => all || FREE.levels.includes(l)),
     own: may('pub-quiz.editor') && setup.useOwn ? setup.own.filter((o) => !o.off) : [],
   };
+  // A Premium part the group chose (with Premium, or from a loaded quiz), not the untouched default:
+  // every category and question type is in a new setup, and a free player can't change the locked ones.
+  const lockedOf = <T,>(picked: T[], free: T[], everything: T[]) => {
+    const locked = everything.filter((x) => !free.includes(x));
+    const on = locked.filter((x) => picked.includes(x));
+    return on.length > 0 && on.length < locked.length;
+  };
+  const pickedLocked = lockedOf(setup.cats.filter((c) => !PACK_TOPICS.includes(c)), FREE.topics, CATEGORIES) || lockedOf(setup.kinds, FREE.kinds, KINDS) || setup.levels.some((l) => !FREE.levels.includes(l));
   const ownQuestions: Question[] = live.own.map((o) => ({ topic: 'general', level: o.level, q: { de: o.q, en: o.q }, a: { de: o.a, en: o.a }, own: true, ...(o.cat ? { cat: o.cat } : {}) }));
   const levels = live.levels.length ? live.levels : FREE.levels;
   const keepBase = picked(live.cats.length ? live.cats : FREE.topics, live.kinds.length ? live.kinds : FREE.kinds);
@@ -159,7 +167,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
       </div>
       {/* Where the free quiz ends (the first release's boundary: docs/PREMIUM_RELEASE_NOTES.md). */}
       {!all && <p className="fine-print">{t('Free: General knowledge, Geography, History, Sports, Film & TV and Music & stars, classic questions, Easy and Medium. The other categories, question types and the Hard and Impossible levels are Premium.')}</p>}
-      {!all && (setup.cats.some((c) => !live.cats.includes(c) && !PACK_TOPICS.includes(c)) || setup.kinds.some((k) => !live.kinds.includes(k)) || setup.levels.some((l) => !live.levels.includes(l))) && (
+      {!all && pickedLocked && (
         <p className="notice">{t('Your saved pick includes Premium categories, question types or levels: the free part of it is played.')}</p>
       )}
       <Sheet open={open === 'cats'} onClose={() => setOpen(null)} title={t('Categories')} closeLabel={t('Done')}>

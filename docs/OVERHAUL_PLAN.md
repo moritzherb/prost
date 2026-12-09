@@ -173,6 +173,70 @@ were, and `cleanDeck` still keeps `custom` cards, so saving the setup again neve
 it is dealt or shown. Deck presets made earlier still load; their own cards ride along unused, and a
 preset's saved verdicts are ignored. Category filters now list only the packs (Who Drinks?).
 
+### Phase 6: skeletons, responsive layout and one Pub Quiz bug (Parts 20 and 21)
+
+Skeletons. The skeleton system from the earlier async work (`components/Skeleton.tsx`, the `.skel`
+styles) already meets Part 20: each screen draws its own layout, colors come from the theme tokens,
+the shimmer stops under reduced motion, and a skeleton fades in only after 180 ms, so a fast answer
+shows nothing and nothing flickers. A run against a fake cloud that answers after 1.5 s and then
+fails: nothing at 0 ms, the Friends skeleton (7 blocks) at 0.7 s, and by 6.7 s the error text "That
+didn't work. Try again in a moment." with a Try again button in its place. Same in light and dark, no
+page errors. No skeleton stayed on screen after a failure, so nothing was changed.
+
+Responsive. A Chromium sweep over 944 screens: home, Hub, friends, profile, room, and every game's
+detail and play screen, in English and German, at 320, 360, 390, 430, 768 and 1280 px wide in light
+and at 320 and 390 px in dark. The script flagged page side-scroll, elements that end up off screen
+with no clipping parent, and text drawn outside its box. Side-scroll and off-screen elements: none.
+The text hits were all checked on screenshots and were intended: ellipsized hint lines, card corner
+indices and small chips. Zoom stays enabled (the viewport tag has no `maximum-scale` or
+`user-scalable`).
+
+Bug fixed: Pub Quiz showed "Your saved pick includes Premium…" to every new free player, because the
+default setup holds every category and question type. `QuizSetup.tsx` now shows the notice only when
+the saved pick contains some, not all, of the Premium categories or types, or a Premium level. Checked
+in the browser: fresh setup no notice, a science pick or a hard level shows it, the untouched default
+does not.
+
+### Phase 7: regression
+
+Commands (all run in this container on the final tree):
+
+| Check | Result |
+| --- | --- |
+| `npx vitest run` | 874 of 874 passed, three runs in a row |
+| `npx tsc -b` | passed |
+| `npm run build` | passed |
+| `npm run build:app` | passed |
+| `npm run test:mobile` | 4 files, 11 tests passed |
+| `cd mobile && npx tsc --noEmit` | passed |
+| `cd mobile && npm run check` | passed (Expo export) |
+
+One earlier full run failed once on the Arschloch test "random games keep every card and always end
+with an Arschloch". It passed in 48 runs of the file on its own and in the next three full runs, and a
+throwaway script that played 20 000 random games with the same policy found no broken game. The test
+uses `Math.random`, so this looks like a rare seed the test's own player policy handles badly; the
+cause is not found. The test was left as it is.
+
+Browser runs (Chromium, headless, Supabase requests blocked or faked):
+
+- All 27 games: each opens, starts, takes taps and leaves through "Keep playing" or "Quit game"
+  without page errors. Room-only games open the room screen.
+- Bus Driver with two browsers through a local MQTT broker: the guest waits at setup, a guest reload
+  and a host reload both come back to the pyramid, only the active player can lay or drag cards, and
+  when the driver drops out the host ends the ride with Play again and Back to games while the guest
+  sees "Waiting for the host…".
+- The Phase 5 packs: only pack cards are dealt; old saved modes, verdicts and own cards stay in
+  storage after the app saves again.
+
+Known limits:
+
+- No physical device or simulator was used. Keyboard behaviour, pinch zoom, safe areas and haptics
+  still need a check on an iPhone and an Android phone.
+- Bus Driver: after a reload the player is back at the pyramid, but a ride that was under way starts
+  over. A player who leaves the room keeps their seat.
+- Leaving a game still clears its saved setup (`forgetSetups`, existing behaviour: the next game
+  starts classic).
+
 ## Phases
 
 | Phase | Scope | Status |
@@ -183,8 +247,8 @@ preset's saved verdicts are ignored. Category filters now list only the packs (W
 | 3 | Bus Driver multi-phone | done (two-browser run through a local MQTT broker; no device run) |
 | 4 | App and social polish | done (see below; checked in Chromium only) |
 | 5 | Content and removals | done (see below) |
-| 6 | Skeletons and consistency | |
-| 7 | Regression and docs | |
+| 6 | Skeletons and consistency | done (no change needed; one Pub Quiz bug fixed) |
+| 7 | Regression and docs | done (Chromium and unit tests only; no device run) |
 
 ## Rules for user data
 
