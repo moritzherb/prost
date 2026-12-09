@@ -208,7 +208,7 @@ export const STORE: Record<string, { en: string; de: string }> = {
 
   /* ---------- Schweinerei, Who drinks?, Horse race ---------- */
   'Finish your drink!': { en: 'Drink 3!', de: 'Trink 3!' },
-  'Waterfall – you start!': { en: 'Cheers round – you start, everyone drinks 1!', de: 'Prost-Runde – du fängst an, alle trinken 1!' },
+  'Waterfall: you start!': { en: 'Cheers round: you start, everyone drinks 1!', de: 'Prost-Runde: Du fängst an, alle trinken 1!' },
   'Drink up': { en: 'Drink', de: 'Trinken' },
 };
 

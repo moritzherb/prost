@@ -82,7 +82,7 @@ const maexchen: Record<string, string> = {
   'Penalty points over a set number of rounds: the fewest win.': 'Strafpunkte über eine feste Zahl von Runden: die wenigsten gewinnen.',
   'Playing for': 'Gespielt wird um',
   'Points': 'Punkte',
-  'The same value again': 'Derselbe Wert noch mal',
+  'The same value again': 'Derselbe Wert nochmal',
   'Tournament over': 'Turnier vorbei',
   'Who loses a round drinks, as always.': 'Wer eine Runde verliert, trinkt, wie immer.',
   '{n} lives lost': '{n} Leben verloren',

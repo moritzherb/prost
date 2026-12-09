@@ -23,7 +23,7 @@ const pantsDown: Record<string, string> = {
   'The first to hit zero gets one extra life (everyone who hits zero in that same round does). After that, zero means you’re out.':
     'Wer als Erster auf null fällt, bekommt ein Extraleben (alle, die in derselben Runde auf null fallen). Danach heißt null: Du bist raus.',
   'If the last players would all go out at once, nobody does: they play a decider round. Last one standing wins.':
-    'Würden die letzten Spieler alle gleichzeitig rausfliegen, fliegt keiner: Sie spielen eine Entscheidungsrunde. Wer übrig bleibt, gewinnt.',
+    'Würden die letzten Spieler alle gleichzeitig rausfliegen, fliegt keiner raus. Stattdessen gibt es eine Entscheidungsrunde. Wer übrig bleibt, gewinnt.',
 
   // Lobby
   'Waiting for {name} to deal…': 'Warte, bis {name} austeilt…',

@@ -81,7 +81,7 @@ const horseRace: Record<string, string> = {
   'Row {row}: mystery card': 'Reihe {row}: Mysterykarte',
   '{names} get {points}': '{names} bekommen {points}',
   'Championship: {n} races for points; everyone bets again before each one, the best total wins.': 'Meisterschaft: {n} Rennen um Punkte; vor jedem wird neu gewettet, die beste Summe gewinnt.',
-  'Mystery Race: a side card can hide a surprise: it boosts its Ace two rows, sends it back one, or stops it. Nobody drinks more for it.': 'Mystery-Rennen: Eine Seitenkarte kann eine Überraschung verstecken: Sie bringt ihr Ass zwei Reihen vor, schickt es eine zurück oder hält es an. Getrunken wird deswegen nicht mehr.',
+  'Mystery Race: a side card can hide a surprise. It moves its Ace two rows up, sends it back one, or stops it. Nobody drinks more for it.': 'Mystery-Rennen: Unter einer Seitenkarte kann eine Überraschung liegen. Sie bringt ihr Ass zwei Reihen vor, schickt es eine zurück oder hält es an. Getrunken wird deswegen nicht mehr.',
   'The classic race.': 'Das klassische Rennen.',
   'Race settings': 'Renn-Einstellungen',
   '3 to 12 rows, fewer side cards, saved races': '3 bis 12 Reihen, weniger Seitenkarten, gespeicherte Rennen',
