@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import BigButton from '../../components/BigButton';
+import Select from '../../components/Select';
 import Sheet from '../../components/Sheet';
 import { t } from '../../i18n';
 import { Locked } from '../../premium/PremiumLock';
@@ -33,28 +34,28 @@ export default function RulesSheet({
   const may = useMay();
   const [editing, setEditing] = useState<{ id: string | null; name: string; p: Position } | null>(null);
   const set = (x: Partial<TttRules>) => onRules({ ...rules, ...x });
-  const pill = <K extends keyof TttRules>(key: K, value: TttRules[K], label: string, disabled = false) => (
-    <button key={String(value)} type="button" role="radio" aria-checked={rules[key] === value} disabled={disabled} className={`nf-pill sm${rules[key] === value ? ' on' : ''}`} onClick={() => set({ [key]: value } as Partial<TttRules>)}>
-      {label}
-    </button>
-  );
   return (
     <Sheet open={open} onClose={onClose} title={t('Board & rules')} closeLabel={t('Done')}>
       <section className="section">
         <h3 className="section-title">{t('Modes')}</h3>
         {may('mega-ttt.modes') ? (
           <div className="panel nf-opts">
-            <div className="nf-opt wrap" role="radiogroup" aria-label={t('Blitz')}>
-              <span className="nf-opt-label">{t('Blitz')}</span>
-              {pill('blitz', 0, t('Off'))}
-              {BLITZ.map((n) => pill('blitz', n, t('{n} s a move', { n })))}
-            </div>
-            <div className="nf-opt wrap" role="radiogroup" aria-label={t('Match')}>
-              <span className="nf-opt-label">{t('Match')}</span>
-              {pill('match', 'single', t('One game'))}
-              {pill('match', 'best3', t('Best of 3'))}
-              {pill('match', 'best5', t('Best of 5'))}
-            </div>
+            <Select
+              label={t('Blitz')}
+              value={String(rules.blitz)}
+              options={[{ id: '0', name: t('Off') }, ...BLITZ.map((n) => ({ id: String(n), name: t('{n} s a move', { n }) }))]}
+              onChange={(v) => set({ blitz: Number(v) })}
+            />
+            <Select
+              label={t('Match')}
+              value={rules.match}
+              options={[
+                { id: 'single', name: t('One game') },
+                { id: 'best3', name: t('Best of 3') },
+                { id: 'best5', name: t('Best of 5') },
+              ]}
+              onChange={(match) => set({ match })}
+            />
             <div className="settings-list">
               <button type="button" role="switch" aria-checked={rules.ultimate} className={`setting-row${rules.ultimate ? ' on' : ''}`} onClick={() => set({ ultimate: !rules.ultimate })}>
                 <span className="setting-text">
@@ -77,11 +78,17 @@ export default function RulesSheet({
       <section className="section">
         <h3 className="section-title">{t('Board settings')}</h3>
         {may('mega-ttt.board') ? (
-          <div className="nf-opt wrap" role="radiogroup" aria-label={t('How a game is won')}>
-            <span className="nf-opt-label">{t('How a game is won')}</span>
-            {pill('win', 'line', t('Three in a row'))}
-            {pill('win', 'most', t('Most boards'))}
-            {pill('win', 'line-most', t('A row, else most boards'))}
+          <div className="panel nf-opts">
+            <Select
+              label={t('How a game is won')}
+              value={rules.win}
+              options={[
+                { id: 'line', name: t('Three in a row') },
+                { id: 'most', name: t('Most boards') },
+                { id: 'line-most', name: t('A row, else most boards') },
+              ]}
+              onChange={(win) => set({ win })}
+            />
           </div>
         ) : (
           <Locked feature="mega-ttt.board" locked className="preset-locked">

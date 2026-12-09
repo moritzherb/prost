@@ -39,8 +39,8 @@ const PLACE_NAME: Record<(typeof PLACES)[number], string> = {
 };
 
 export default function MegaTicTacToe({ players }: GameProps) {
-  // Who plays: the first two picked (X starts). With exactly two, straight in.
-  const [pair, setPair] = useState<[Player, Player] | null>(() => (players.length === 2 ? [players[0], players[1]] : null));
+  // Who plays, and who is X (X starts): picked before every match, with two players too.
+  const [pair, setPair] = useState<[Player, Player] | null>(null);
   useCrewButton(pair ? null : 'crew');
   if (!pair) return <PickTwo players={players} onPick={setPair} />;
   return <Match pair={pair} onSwap={() => setPair([pair[1], pair[0]])} />;
@@ -57,7 +57,7 @@ function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, 
     <div className="bd mt-pick">
       <div className="bd-head">
         <h2 className="bd-title">{t('Who plays?')}</h2>
-        <p className="lead">{t('Pick two. The first one is X and starts.')}</p>
+        <p className="lead">{players.length === 2 ? t('X starts.') : t('Pick two. The first one is X and starts.')}</p>
       </div>
       <div className="mt-pick-list">
         {players.map((p) => {
@@ -75,6 +75,19 @@ function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, 
           );
         })}
       </div>
+      {picked.length === 2 && (
+        <button
+          type="button"
+          className="text-btn mt-pick-swap"
+          onClick={() => {
+            sfx.tick();
+            buzz(8);
+            setPicked([picked[1], picked[0]]);
+          }}
+        >
+          {t('Swap X and O')}
+        </button>
+      )}
       <div className="sticky-action">
         <BigButton size="xl" disabled={picked.length < 2} onClick={() => onPick([picked[0], picked[1]])}>
           {picked.length < 2 ? t('Pick two players') : t('Let’s go')}

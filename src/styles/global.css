@@ -18217,6 +18217,10 @@ html[data-look] .play-screen > .top-bar .round-btn {
   gap: 6px;
 }
 
+.mt-pick-swap {
+  align-self: center;
+}
+
 .mt-pick-row {
   display: flex;
   align-items: center;
