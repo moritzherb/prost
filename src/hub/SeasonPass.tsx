@@ -94,7 +94,7 @@ export default function SeasonPass() {
             <p className="pass-xp">
               <span className="stat-num">{season.xp}</span> {t('XP')} · {t('Level {n} of {all}', { n: reached(season), all: season.levels.length })}
             </p>
-            <p className="fine-print">{t('{n} XP for each game you finish.', { n: season.xpPerGame })}</p>
+            <p className="fine-print">{t('XP comes from games you finish while connected, and from achievements.')}</p>
             {open.length > 0 && (
               <BigButton disabled={busy} onClick={() => void take(open)}>
                 {t('Claim {n} rewards', { n: open.length })}

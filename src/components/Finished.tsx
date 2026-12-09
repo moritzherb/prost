@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import { load } from '../lib/storage';
 import { crewKey, loadStats, recordFinished } from '../lib/stats';
 import { shareFinished } from '../net/social';
-import { earnXp } from '../progress/season';
+import { finishGame, reachedEnd } from '../progress/sessions';
 import { useEnded } from '../lib/turn';
 import type { Profile } from '../net/protocol';
 import type { Player } from '../state/AppState';
@@ -22,7 +22,7 @@ export function EndMark() {
  * their first finished round on, for as long as the game stays open.) `players`: who actually
  * played, when the game picks some of the crew.
  */
-export default function Finished({ game, players, end = false }: { game: string; players?: Player[]; /** On a real end screen: the bar drops its rules and clean-table buttons. */ end?: boolean }) {
+export default function Finished({ game, players, end = false, solved = false }: { game: string; players?: Player[]; /** On a real end screen: the bar drops its rules and clean-table buttons. */ end?: boolean; /** A solitaire was solved (the server checks the time; this only adds its bonus). */ solved?: boolean }) {
   useEnded(end);
   const crew = useContext(CrewContext);
   const who = players ?? crew;
@@ -37,7 +37,10 @@ export default function Finished({ game, players, end = false }: { game: string;
     const at = Date.now();
     if (recordFinished(game, at, keys.current)) {
       shareFinished(game, loadStats().played);
-      earnXp(at);
+      // The server verifies the game and decides its XP and achievements (progress/sessions.ts).
+      // Without a final screen the game goes on: it's reported when it's left.
+      if (end) void finishGame(game, solved);
+      else reachedEnd(game);
     }
   }, [game]);
   return null;

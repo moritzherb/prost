@@ -6,13 +6,13 @@ const raw = {
   name: 'Season one',
   starts_at: '2027-01-01T00:00:00Z',
   ends_at: '2027-02-26T00:00:00Z',
-  xp_per_game: 10,
   levels: [
     { xp: 10, free: { item: 'a' }, premium: { item: 'b' } },
     { xp: 30, free: null, premium: { item: 'c' } },
     { xp: 60, free: { item: 'd' }, premium: null },
   ],
   xp: 35,
+  bank: 120,
   claims: [{ level: 0, track: 'free' }, { level: 9, track: 'odd' }],
   premium: false,
 };
@@ -20,7 +20,7 @@ const raw = {
 describe('season pass', () => {
   it('reads the server season and refuses a malformed one', () => {
     const s = cleanSeason(raw)!;
-    expect(s).toMatchObject({ id: 's1', xpPerGame: 10, xp: 35, premium: false });
+    expect(s).toMatchObject({ id: 's1', xp: 35, bank: 120, premium: false });
     expect([...s.claims]).toEqual(['0:free']);
     expect(cleanSeason(null)).toBeNull();
     expect(cleanSeason({ ...raw, ends_at: raw.starts_at })).toBeNull();

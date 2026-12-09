@@ -8,7 +8,6 @@ const season = cleanSeason({
   name: 'S',
   starts_at: '2027-01-01T00:00:00Z',
   ends_at: '2027-02-26T00:00:00Z',
-  xp_per_game: 10,
   levels: [{ xp: 10, free: { item: 'a' }, premium: { item: 'b' } }, { xp: 50, free: { item: 'c' }, premium: null }],
   xp: 20,
   claims: [{ level: 0, track: 'free' }],

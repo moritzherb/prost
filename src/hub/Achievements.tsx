@@ -1,17 +1,36 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
 import { GAMES } from '../games/registry';
 import { t } from '../i18n';
 import { navigate, paths } from '../lib/router';
-import { loadHistory, loadStats } from '../lib/stats';
 import { usePersistentState } from '../lib/storage';
-import { achievements, wornTitle, type AchievementState } from '../progress/achievements';
+import { cloudOn } from '../net/cloud';
+import { achievements, fetchAchievements, wornTitle, type AchievementState, type ServerAchievements } from '../progress/achievements';
 import { HubPage, HubRow, HubSection } from './HubPage';
 
-/** Achievements from what this phone recorded, worked out when the page opens. */
+// The server's last answer, for this run of the app only: kept in memory, never in storage.
+let last: ServerAchievements | null = null;
+
+/** Achievements as the server worked them out (asked when the page opens); null until it answered. */
 export function useAchievements() {
-  return useMemo(() => achievements({ played: loadStats().played, history: loadHistory(), games: GAMES.length }), []);
+  const [server, setServer] = useState(last);
+  useEffect(() => {
+    if (!cloudOn) return;
+    let on = true;
+    fetchAchievements().then(
+      (s) => {
+        last = s;
+        if (on) setServer(s);
+      },
+      () => {},
+    );
+    return () => {
+      on = false;
+    };
+  }, []);
+  const list = useMemo(() => achievements(server, GAMES.length), [server]);
+  return Object.assign(list, { checked: server !== null });
 }
 
 /** The title worn (an achievement id), kept on this phone. */
@@ -26,6 +45,7 @@ function Badge({ a }: { a: AchievementState }) {
       <span className="badge-text">
         <span className="badge-name">{t(a.name)}</span>
         <span className="badge-desc">{t(a.desc)}</span>
+        {a.needsLink && !a.done && <span className="badge-desc">{t('Needs an account linked to Apple or Google, which is not available yet.')}</span>}
         {!a.done && (
           <span className="badge-bar" role="progressbar" aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={a.now} aria-label={t('{n} of {all}', { n: a.now, all: a.target })}>
             <span style={{ '--p': `${(a.now / a.target) * 100}%` } as CSSProperties} />
@@ -43,7 +63,7 @@ export default function AchievementsPage() {
   const done = list.filter((a) => a.done).length;
   return (
     <HubPage title={t('Achievements')} lead={t('Unlocked by playing: games finished, games tried, big crews and game nights. Never anything about drinking.')}>
-      <HubSection title={t('{n} of {all} unlocked', { n: done, all: list.length })}>
+      <HubSection title={t('{n} of {all} unlocked', { n: done, all: list.length })} note={list.checked ? undefined : t('Achievements are checked online, from games finished while connected.')}>
         <ul className="badge-list">
           {[...list].sort((a, b) => Number(b.done) - Number(a.done)).map((a) => (
             <Badge key={a.id} a={a} />

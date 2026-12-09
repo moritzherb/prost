@@ -48,6 +48,14 @@ export async function signedIn() {
   return sb;
 }
 
+/** The backend, only if this phone is signed in already (never makes an account); null otherwise. */
+export async function alreadySignedIn(): Promise<SupabaseClient | null> {
+  if (!cloudOn) return null;
+  const sb = db();
+  const { data } = await sb.auth.getSession();
+  return data.session ? sb : null;
+}
+
 /** This phone's backend user id (signing in if needed); null when the backend is off or unreachable. */
 export async function cloudUserId(): Promise<string | null> {
   if (!cloudOn) return null;
