@@ -14,7 +14,7 @@ import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { revealLook } from '../../premium/cosmetics';
 import { useEntitlements } from '../../premium/store';
-import { useTurnBubble } from '../../lib/turn';
+import { usePlaying, useTurnBubble } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import { layRing, SLOT_WIDTH, type Slot } from './ring';
@@ -145,6 +145,8 @@ export default function KingsCup({ players, exit }: GameProps) {
 
   const player = players[s.turn % players.length];
   useTurnBubble(s.over ? null : player);
+  // The table is always being played (its button is there the whole time, so the bar can't tell).
+  usePlaying(!s.over);
   const byId = (id: string) => players.find((p) => p.id === id);
   const lastKing = s.current && isKing(s.current) && s.kings === s.kingsTotal;
   const rule = s.current ? (lastKing ? (s.kingsTotal === 4 ? LAST_KING_RULE : LAST_OF_FEWER_KINGS) : ruleFor(s.current.value, s.rules)) : null;
@@ -170,14 +172,19 @@ export default function KingsCup({ players, exit }: GameProps) {
       rule: card.value === 11 ? null : s.rule,
       cupBy: isKing(card) && kings === s.kingsTotal ? player.id : s.cupBy,
     });
+    // The last King is cheered once its card has turned (below); any other card ticks mid-flight.
+    if (isKing(card) && kings === s.kingsTotal) return;
     timer.current = window.setTimeout(() => {
-      if (isKing(card) && kings === s.kingsTotal) celebrate();
-      else {
-        sfx.tick();
-        buzz(isKing(card) ? [40, 40, 80] : 20);
-      }
+      sfx.tick();
+      buzz(isKing(card) ? [40, 40, 80] : 20);
     }, 650);
   };
+  const cheered = useRef<Card | null>(null);
+  useEffect(() => {
+    if (!landed || !lastKing || cheered.current === s.current) return;
+    cheered.current = s.current;
+    celebrate();
+  }, [landed, lastKing, s.current]);
 
   drawRef.current = draw;
 
@@ -329,7 +336,8 @@ export default function KingsCup({ players, exit }: GameProps) {
         </div>
         <div className={`kc-ring${s.current ? ' revealing' : ''}`} ref={ringRef}>
           <Slots slots={s.slots} taken={s.taken} disabled={!!s.current} onPick={(i) => drawRef.current(i)} />
-          <KingCrown kings={s.kings} total={s.kingsTotal} crowning={!!lastKing} />
+          {/* A King lights its tip only once its card has turned face up (not at the tap). */}
+          <KingCrown kings={s.kings - (s.current && isKing(s.current) && !landed ? 1 : 0)} total={s.kingsTotal} crowning={!!lastKing && landed} />
           {!s.current && !known && <span className="kc-ring-hint">{t('Pick any card')}</span>}
           {s.current && rule && <Reveal key={s.cards.length - left} card={s.current} rule={rule} finale={!!lastKing} from={from.current} onLanded={setLanded} />}
         </div>

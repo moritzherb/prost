@@ -827,6 +827,19 @@ html[data-table] .fk-cup-hint {
   box-sizing: border-box;
 }
 
+.kc-changing {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  box-shadow: inset 0 0 0 2px var(--accent, #ffb03a);
+}
+
+.kc-changing-text {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
 .nf-opt-note.bad {
   color: var(--bad, #d93a3a);
 }

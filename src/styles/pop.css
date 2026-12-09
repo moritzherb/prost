@@ -1721,7 +1721,8 @@ html[data-os='android'] :is(.os-alert-btn, .la-menu-item, .seg-btn) {
 .os-alert-wrap {
   align-items: center;
   padding: 24px;
-  z-index: 600;
+  /* Over any sheet (1500): an alert asked from inside a sheet (delete a preset) shows on top of it. */
+  z-index: 1600;
 }
 
 .os-alert {

@@ -4520,6 +4520,9 @@ html[data-look='pop'] .sheet-dim {
   width: 100%;
   height: 100%;
   perspective: 1200px;
+  /* The press: on the button, apart from the flip inside it, and eased both ways, so a quick tap
+     (or several) never leaves the card small while it turns. */
+  transition: scale 0.12s var(--ease-out);
 }
 
 /* Shadows on the faces themselves: a filter here would be repainted on every animation frame. */
@@ -4551,7 +4554,7 @@ html[data-look='pop'] .sheet-dim {
   will-change: transform;
 }
 
-.kc-big:not(:disabled):active .kc-big-inner {
+.kc-big:not(:disabled):active {
   scale: 0.97;
 }
 
