@@ -109,3 +109,52 @@ Where they are used:
 - **Friends lists after a failed load:** when the first load works but a later list request fails, the lists can read "No friends yet" under the error banner. The banner makes the failure clear, so this was left.
 - **Mid-game buttons:** "Next: {name} →" and "Next round" are xl in every game except Schweinerei. There the button is the default lg and sits along the foot of the table on purpose, so it was left.
 - **Room connection screens:** `Room`, `OnlinePlay` and the waiting states while connecting were not part of this audit.
+
+## Wording and native feel (Humanizer and Mobile Native pass)
+
+A second pass in December 2026 used two skills from `.claude/skills`. `humanizer` checks writing for AI tells. `mobile-native` checks the platform layer of a web app on a phone: tap feedback, viewport, safe areas, keyboard, scrolling and the status bar.
+
+### Wording
+
+All 3,807 English strings and their German translations were scanned for the skill's tells. They include dashes as connectors, "not X but Y", stock AI words, chatbot phrases and stacked exclamation marks. German was also scanned for formal address, anglicisms and inconsistent spelling. Hub, Premium, Season Pass, errors, confirmations and all 27 game taglines were also read in full. The copy was already plain and specific, so most of the fixes are bugs:
+
+- **The brand name:** an earlier pass that removed exclamation marks had turned "prost!" into "prost." in six share texts and in Settings. The name keeps its "!".
+- **Formal address in German:** "Ihr Code", "Ihr Name" and "Ihr Freundescode" (meant as "their") read as the formal "your" in an app that says "du", so they seemed to ask for your own code. A leading "Sie" or "Ihre" after a colon had the same problem in five rules and the Season Pass Premium-track line. All are reworded, with their meaning unchanged.
+- **Settings:** the language note had a wrong apostrophe and the wrong spelling of the name. The German version pointed at "the settings" from inside the app's own settings; it now says the phone's settings. "anti-alcoholic drink" is now "alcohol-free drink".
+- **Smaller fixes:**
+  - "Prüf" instead of "Check".
+  - "Bitte den Host" instead of assuming the host is a he.
+  - "nochmal" spelled one way throughout.
+  - Two German taglines fixed: Mäxchen's grammar, and Number Flip's rule (the flaps add up to the roll; they don't fit together).
+  - English dashes removed from Who Drinks and the Mystery Race rule.
+- **Leave the game:** the sheet now says "This game won't be saved.", like the other confirmations that state their consequence.
+
+Left alone on purpose:
+
+- German dashes in game rules, which are ordinary German punctuation.
+- The repeated "never anything about drinking", which the store guidelines call for.
+- Playful lines such as "Oops, something spilled.", which carry the app's voice.
+
+### Native feel
+
+The platform layer was already in place before this pass:
+
+- **Taps and selection:** no tap highlight, `touch-action: manipulation`, and long presses don't select text on controls.
+- **Hover:** no hover-only styles.
+- **Height and safe areas:** dvh units and `--app-h` for the iPhone home-screen app, and safe-area padding.
+- **Overscroll:** controlled per platform.
+- **Status bar:** `theme-color` follows the top of the screen (`lib/themeColor.ts`).
+- **Native app:** haptics through `expo-haptics`, and Android Back routed to the page.
+
+This pass added:
+
+- **Code fields:** the friend and group code fields now work like the room and backup code fields. They use `type="search"`, so iPhones don't offer contact autofill, and autocorrect and spellcheck are off, so iOS can't rewrite a code. The return key says Go.
+- **Labels:** the offline friends sheet's fields now have labels for screen readers; before, they had placeholders only.
+- **Landscape text:** `text-size-adjust: 100%` stops iOS from enlarging text on its own when the phone turns sideways.
+
+Checked at 320px, the smallest supported width, in German and English, light and dark: every Hub screen, Settings and all 27 game pages fit, with no clipped labels. This was tested in Chromium only, not on a phone.
+
+### Still open
+
+- **Larger text:** the page turns off pinch zoom (on purpose: players tap fast during play), and the store app fixes Android's text zoom at 100%. iOS doesn't apply Dynamic Type to web fonts either. Together this means players who set larger text on their phone get no larger text in prost!. The skill counts turning off zoom as an accessibility failure. A fix would read the phone's font scale in `mobile/App.tsx` and pass it to the page. It needs testing on real phones, because the game tables are laid out tightly, so this pass didn't change it.
+- **Real devices:** everything above was checked in code and in Chromium. Sticky hover, keyboard overlap, safe areas and haptics need a check on an iPhone and an Android phone.
