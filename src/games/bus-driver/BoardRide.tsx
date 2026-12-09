@@ -12,25 +12,27 @@ import { MAX_RIDE_SIPS, type RideLength } from './premium';
 import { allowedSlots, answerBoard, startBoard, type BoardMode, type BoardQuestion, type BoardState, type BoardStep } from './board';
 import type { Guess } from './logic';
 import type { RideStats } from './RideFinish';
-import type { RideProgress } from './online-logic';
+import type { RideProgress, RideRun } from './online-logic';
 import { fitCards, useBox } from '../../lib/useBox';
 import Avatar from '../../components/Avatar';
 
 const TITLES = { color: tx('Red or black?'), 'higher-lower': tx('Higher or lower?') } as const;
 
 /** Bus ride on a Diamond (1-2-3-2-1) or Zigzag (1-2-1-2-1) board, driven bottom to top. */
-export default function BoardRide({ driver, mode, length = 'classic', rowQuestions, onFinish, onProgress }: {
+export default function BoardRide({ driver, mode, length = 'classic', rowQuestions, onFinish, onProgress, resume }: {
   driver: Player;
   mode: BoardMode;
   length?: RideLength;
   rowQuestions?: BoardQuestion[];
   onFinish: (stats: RideStats) => void;
-  /** On several phones: how the ride goes, for everyone watching. */
-  onProgress?: (p: RideProgress) => void;
+  /** On several phones: how the ride goes, for everyone watching, and the ride itself (kept by the room). */
+  onProgress?: (p: RideProgress, run: RideRun) => void;
+  /** On several phones: the ride as the room kept it, after a reload. */
+  resume?: BoardState;
 }) {
   useTurnBubble(driver);
   const known = useApp().knows('bus-driver');
-  const [board, setBoard] = useState<BoardState>(() => startBoard(mode, undefined, length, rowQuestions));
+  const [board, setBoard] = useState<BoardState>(() => resume ?? startBoard(mode, undefined, length, rowQuestions));
   const [pick, setPick] = useState<number | null>(null);
   const [step, setStep] = useState<BoardStep | null>(null);
   const answered = useRef(false);
@@ -56,7 +58,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
       drunk: board.drunk,
       cards: view.path.map((si, r) => view.cards[r][si]),
       outcome: step?.outcome ?? null,
-    });
+    }, { kind: 'board', s: board });
     // Once per answer and per next row: board and step change together.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, step]);

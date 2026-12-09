@@ -18,7 +18,7 @@ import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
 import { dayKey } from '../../premium/solo';
 import { recordDaily } from './daily';
-import type { RideProgress } from './online-logic';
+import type { RideProgress, RideRun } from './online-logic';
 import type { RideSetup } from './premium';
 
 type RideMode = Road;
@@ -61,12 +61,14 @@ const MODES: { id: RideMode; name: string; layout: number[]; explain: string }[]
 export const roadName = (road: Road) => t(MODES.find((m) => m.id === road)!.name);
 
 /** The ride itself on the road picked: one phone, or the driver's own in a room. */
-export function RideRoad({ driver, drive, day, onFinish, onProgress }: {
+export function RideRoad({ driver, drive, day, onFinish, onProgress, resume }: {
   driver: Player;
   drive: RideSetup;
   day: string | null;
   onFinish: (stats: RideStats) => void;
-  onProgress?: (p: RideProgress) => void;
+  onProgress?: (p: RideProgress, run: RideRun) => void;
+  /** On several phones: the ride the room kept, to carry on after a reload. */
+  resume?: RideRun | null;
 }) {
   return drive.road === 'classic' ? (
     <ClassicRide
@@ -76,9 +78,19 @@ export function RideRoad({ driver, drive, day, onFinish, onProgress }: {
       onWrong={drive.ride?.onWrong}
       daily={day ?? undefined}
       onProgress={onProgress}
+      resume={resume?.kind === 'classic' ? resume : undefined}
     />
   ) : (
-    <BoardRide key={drive.road} driver={driver} mode={drive.road} length={drive.length} rowQuestions={drive.ride?.rows} onFinish={onFinish} onProgress={onProgress} />
+    <BoardRide
+      key={drive.road}
+      driver={driver}
+      mode={drive.road}
+      length={drive.length}
+      rowQuestions={drive.ride?.rows}
+      onFinish={onFinish}
+      onProgress={onProgress}
+      resume={resume?.kind === 'board' ? resume.s : undefined}
+    />
   );
 }
 

@@ -12,9 +12,9 @@ import BusDriver, { freshState, type Seat, type State } from './BusDriver';
 import BusRide, { RideRoad, roadName } from './BusRide';
 import Boarding from './Boarding';
 import { recordDaily } from './daily';
-import RideFinish from './RideFinish';
+import RideFinish, { type RideStats } from './RideFinish';
 import { HandRows, PyramidCards, PyramidResult, PyramidSetup } from './Pyramid';
-import { guestMove, layCard, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline } from './online-logic';
+import { dropSeat, guestMove, layCard, leftRoom, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline } from './online-logic';
 import { mostCards, rowOfFlip, rowSips } from './pyramid-logic';
 import { useApp } from '../../state/AppState';
 
@@ -42,6 +42,17 @@ export default function BusDriverOnline() {
     (m: State) => set((prev) => ({ main: m, pyr: m.stage === 'pyramid' ? prev.pyr : null, ride: m.stage === 'driver' ? prev.ride : null })),
     [set],
   );
+  // Someone who leaves the room (or whom the host removes) leaves the game too. Only players seen in
+  // the room since this screen opened count as gone: after the host's own reload the others come
+  // back one by one, and a phone that is only offline stays in the list (and keeps its seat).
+  const seen = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isHost) return;
+    const left = leftRoom(seen.current, room.members, myId);
+    if (!left) return;
+    seen.current = left.here;
+    if (left.gone.length) set((prev) => left.gone.reduce(dropSeat, prev));
+  }, [isHost, room.members, myId, set]);
   const exit = () => {
     room.endGame();
     navigate(paths.room);
@@ -293,14 +304,27 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
   exit: () => void;
 }) {
   const driving = driver.id === myId;
-  const [started, setStarted] = useState(false);
-  const [boarding, setBoarding] = useState(true);
+  // A ride the room already kept (this phone reloaded mid-ride): carry on, no bus pulling up again.
+  const [resumed] = useState(() => resumeOf(ride));
+  const [started, setStarted] = useState(!!resumed);
+  const [boarding, setBoarding] = useState(!resumed);
   const ride0 = useCallback(() => setStarted(true), []);
   const boarded = useCallback(() => setBoarding(false), []);
   const [daily, setDaily] = useState<{ best: number; isBest: boolean } | null>(null);
+  const finish = useCallback(
+    (stats: RideStats) => {
+      if (ride?.day) setDaily(recordDaily(stats.drawn, ride.day));
+      setRide((r) => (r && !r.stats ? { ...r, stats } : r));
+    },
+    [ride?.day, setRide],
+  );
+  // Reloaded after the last right answer but before "Finish the ride": the bus has arrived.
+  useEffect(() => {
+    if (driving && resumed?.s.done) finish({ attempt: resumed.s.attempt, drunk: resumed.s.drunk, drawn: resumed.s.drawn });
+  }, [driving, resumed, finish]);
 
   if (!ride) {
-    if (host) return <BusRide driver={driver} onPlayAgain={restart} onExit={exit} online={{ start: (drive, day) => setRide(() => ({ drive, day, progress: null, stats: null })) }} />;
+    if (host) return <BusRide driver={driver} onPlayAgain={restart} onExit={exit} online={{ start: (drive, day) => setRide(() => ({ drive, day, progress: null, run: null, stats: null })) }} />;
     return <Waiting text={driving ? t('{name} picks your road…', { name: hostName }) : t('{name} picks the road…', { name: hostName })} />;
   }
 
@@ -311,16 +335,14 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
   if (driving) {
     return (
       <>
-        {started && (
+        {started && !resumed?.s.done && (
           <RideRoad
             driver={driver}
             drive={ride.drive}
             day={ride.day}
-            onProgress={(progress) => setRide((r) => (r && !r.stats ? { ...r, progress } : r))}
-            onFinish={(stats) => {
-              if (ride.day) setDaily(recordDaily(stats.drawn, ride.day));
-              setRide((r) => (r && !r.stats ? { ...r, stats } : r));
-            }}
+            resume={resumed}
+            onProgress={(progress, run) => setRide((r) => (r && !r.stats ? { ...r, progress, run } : r))}
+            onFinish={finish}
           />
         )}
         {boarding && <Boarding driver={driver} road={roadName(ride.drive.road)} onRide={ride0} onDone={boarded} />}
@@ -366,7 +388,13 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
           <BigButton
             size="xl"
             variant="light"
-            onClick={() => setRide((r) => (r && !r.stats ? { ...r, stats: { attempt: p?.attempt ?? 1, drunk: p?.drunk ?? 0, drawn: p?.cards.length ?? 0 } } : r))}
+            onClick={() =>
+              setRide((r) =>
+                r && !r.stats
+                  ? { ...r, stats: r.run ? { attempt: r.run.s.attempt, drunk: r.run.s.drunk, drawn: r.run.s.drawn } : { attempt: p?.attempt ?? 1, drunk: p?.drunk ?? 0, drawn: p?.cards.length ?? 0 } }
+                  : r,
+              )
+            }
           >
             {t('End the ride')}
           </BigButton>

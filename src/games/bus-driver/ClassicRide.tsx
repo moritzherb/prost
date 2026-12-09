@@ -10,7 +10,7 @@ import type { Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import CardRow from './CardRow';
 import type { RideStats } from './RideFinish';
-import type { RideProgress } from './online-logic';
+import type { RideProgress, RideRun } from './online-logic';
 import { QUESTIONS, type Guess, type QuestionId, type Result } from './logic';
 import type { OnWrong } from './premium';
 import { answerRide, startRide, type RideState } from './ride';
@@ -34,10 +34,13 @@ export default function ClassicRide({
   onWrong = 'start',
   daily,
   onProgress,
+  resume,
 }: {
   driver: Player;
-  /** On several phones: how the ride goes, for everyone watching. */
-  onProgress?: (p: RideProgress) => void;
+  /** On several phones: how the ride goes, for everyone watching, and the ride itself (kept by the room). */
+  onProgress?: (p: RideProgress, run: RideRun) => void;
+  /** On several phones: the ride as the room kept it, after a reload. */
+  resume?: { s: RideState; decks: number };
   onFinish: (stats: RideStats) => void;
   /** The questions in order (Premium: by the ride's length, or a custom ride's own). */
   ids?: QuestionId[];
@@ -46,8 +49,8 @@ export default function ClassicRide({
   daily?: string;
 }) {
   useTurnBubble(driver);
-  const [ride, setRide] = useState<RideState>(() => startRide(daily ? dailyDeck(daily) : undefined));
-  const decks = useRef(0);
+  const [ride, setRide] = useState<RideState>(() => resume?.s ?? startRide(daily ? dailyDeck(daily) : undefined));
+  const decks = useRef(resume?.decks ?? 0);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const answered = useRef(false);
 
@@ -104,7 +107,7 @@ export default function ClassicRide({
       drunk: ride.drunk,
       cards: reveal ? reveal.shown : ride.streak,
       outcome: reveal?.result.outcome ?? null,
-    });
+    }, { kind: 'classic', s: ride, decks: decks.current });
     // Once per answer and per next question: ride and reveal change together.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ride, reveal]);
