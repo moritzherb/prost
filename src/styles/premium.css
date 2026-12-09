@@ -1208,6 +1208,36 @@ html[data-table] .vt-stage {
   padding-left: 1.4em;
 }
 
+/* Pub Quiz's own questions: a switch (in the quiz or not), the question, change it, delete it. */
+.pq-own-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pq-own-toggle .switch {
+  transform: scale(0.8);
+}
+
+.pq-own-toggle.on .switch {
+  background: var(--accent);
+}
+
+.pq-own-toggle.on .switch-knob {
+  background: var(--on-accent);
+  transform: translateX(20px);
+}
+
+.pq-own-text {
+  cursor: default;
+}
+
+.pq-own-row.off .pq-own-text {
+  color: var(--muted);
+}
+
 /* Beat the Deck's played cards (switched on in Modes & challenges): in order, small, a green or red rim. */
 .sol-history-btn {
   flex: none;
@@ -1658,6 +1688,8 @@ html[data-race-show='arcade'] .hs-finish-card {
 }
 
 .looks-preview > * {
+  /* Its own size, scaled: as a flex item it was squeezed to the box's width only (a round wheel turned oval). */
+  flex: none;
   transform: scale(0.55);
   transform-origin: center;
 }

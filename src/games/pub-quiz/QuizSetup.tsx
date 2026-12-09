@@ -1,11 +1,14 @@
 import { useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import Alert from '../../components/Alert';
+import Glyph from '../../components/Glyph';
 import Sheet from '../../components/Sheet';
 import { ChevronIcon } from '../../components/Icons';
 import Stepper from '../../components/Stepper';
 import { t } from '../../i18n';
 import { userText } from '../../i18n/store';
 import { storeSafe } from '../../lib/native';
+import { load, save } from '../../lib/storage';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { savePreset } from '../../premium/presets';
@@ -21,6 +24,8 @@ export interface OwnQuestion {
   a: string;
   cat: string;
   level: Level;
+  /** Left out of the quiz for now (kept in the list). */
+  off?: boolean;
 }
 
 interface Setup {
@@ -39,6 +44,7 @@ const CATEGORIES: Topic[] = ['general', 'film', 'sports', 'entertainment', 'hist
 const PACK_TOPICS: Topic[] = ['couples', 'party'];
 const KINDS: Kind[] = ['classic', ...TYPES];
 const LEVEL_IDS: Level[] = [1, 2, 3, 4];
+const OWN_KEY = 'pub-quiz:own-questions';
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 function cleanSetup(raw: unknown): Setup {
@@ -53,7 +59,7 @@ function cleanSetup(raw: unknown): Setup {
       const id = typeof x?.id === 'string' ? x.id.replace(/[^a-z0-9-]/gi, '').slice(0, 24) : '';
       const q = str(x?.q, 200);
       const a = str(x?.a, 100);
-      return id && q && a ? { id, q, a, cat: str(x?.cat, 24), level: LEVEL_IDS.includes(x?.level as Level) ? (x!.level as Level) : 1 } : null;
+      return id && q && a ? { id, q, a, cat: str(x?.cat, 24), level: LEVEL_IDS.includes(x?.level as Level) ? (x!.level as Level) : 1, ...(x?.off === true ? { off: true } : {}) } : null;
     })
     .filter((o): o is OwnQuestion => !!o)
     .slice(0, 200);
@@ -81,9 +87,19 @@ const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slic
  */
 export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kind) => string; level: (l: Level) => string }) {
   const may = useMay();
-  const [setup, setSetup] = useStored<Setup>('pub-quiz:setup', cleanSetup);
+  // The questions you wrote live under a key of their own: the setup is forgotten when the game is
+  // left (lib/storage.ts forgetSetups), the questions never are. An older setup's questions are kept.
+  const [setup, storeSetup] = useStored<Setup>('pub-quiz:setup', (raw) => {
+    const s = cleanSetup(raw);
+    return s.own.length ? s : { ...s, own: cleanSetup({ own: load<unknown>(OWN_KEY, []) }).own };
+  });
+  const setSetup = (next: Setup) => {
+    storeSetup(next);
+    save(OWN_KEY, next.own);
+  };
   const [open, setOpen] = useState<'cats' | 'kinds' | 'own' | null>(null);
   const [editing, setEditing] = useState<OwnQuestion | null>(null);
+  const [dropping, setDropping] = useState<OwnQuestion | null>(null);
   const all = may('pub-quiz.all');
   const set = (x: Partial<Setup>) => setSetup({ ...setup, id: undefined, ...x });
   const flip = <T,>(key: 'cats' | 'kinds' | 'levels', v: T) => {
@@ -97,7 +113,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
         {label}
       </button>
     ) : (
-      <Locked key={String(v)} feature={feature} locked className="chip" label={label}>
+      <Locked key={String(v)} feature={feature} locked className="chip" label={label} style={{ '--i': i } as CSSProperties}>
         {label}
       </Locked>
     );
@@ -107,7 +123,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
     cats: setup.cats.filter((c) => (PACK_TOPICS.includes(c) ? may('pub-quiz.packs') : all || FREE.topics.includes(c))),
     kinds: setup.kinds.filter((k) => all || FREE.kinds.includes(k)),
     levels: setup.levels.filter((l) => all || FREE.levels.includes(l)),
-    own: may('pub-quiz.editor') && setup.useOwn ? setup.own : [],
+    own: may('pub-quiz.editor') && setup.useOwn ? setup.own.filter((o) => !o.off) : [],
   };
   const ownQuestions: Question[] = live.own.map((o) => ({ topic: 'general', level: o.level, q: { de: o.q, en: o.q }, a: { de: o.a, en: o.a }, own: true, ...(o.cat ? { cat: o.cat } : {}) }));
   const levels = live.levels.length ? live.levels : FREE.levels;
@@ -147,19 +163,19 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
         <p className="notice">{t('Your saved pick includes Premium categories, question types or levels: the free part of it is played.')}</p>
       )}
       <Sheet open={open === 'cats'} onClose={() => setOpen(null)} title={t('Categories')} closeLabel={t('Done')}>
-        <div className="pq-chips">
+        <div className="pq-chips" style={{ '--n': CATEGORIES.length + PACK_TOPICS.length } as CSSProperties}>
           {CATEGORIES.map((c, i) => chip('cats', c, names.topic(c), FREE.topics.includes(c), 'pub-quiz.all', i))}
-          {PACK_TOPICS.map((c, i) => chip('cats', c, names.topic(c), false, 'pub-quiz.packs', i))}
+          {PACK_TOPICS.map((c, i) => chip('cats', c, names.topic(c), false, 'pub-quiz.packs', CATEGORIES.length + i))}
         </div>
         {!live.kinds.includes('classic') && <p className="fine-print">{t('Categories only count for classic questions.')}</p>}
       </Sheet>
       <Sheet open={open === 'kinds'} onClose={() => setOpen(null)} title={t('Question types')} closeLabel={t('Done')}>
-        <div className="pq-chips">{KINDS.map((k, i) => chip('kinds', k, names.kind(k), FREE.kinds.includes(k), 'pub-quiz.all', i))}</div>
+        <div className="pq-chips" style={{ '--n': KINDS.length } as CSSProperties}>{KINDS.map((k, i) => chip('kinds', k, names.kind(k), FREE.kinds.includes(k), 'pub-quiz.all', i))}</div>
       </Sheet>
     </>
   );
 
-  const levelsView = <div className="pq-chips">{LEVEL_IDS.map((l, i) => chip('levels', l, names.level(l), FREE.levels.includes(l), 'pub-quiz.all', i))}</div>;
+  const levelsView = <div className="pq-chips" style={{ '--n': LEVEL_IDS.length } as CSSProperties}>{LEVEL_IDS.map((l, i) => chip('levels', l, names.level(l), FREE.levels.includes(l), 'pub-quiz.all', i))}</div>;
 
   const r = setup.rules;
   const setRules = (x: Partial<QuizRules>) => set({ rules: { ...r, ...x } });
@@ -213,7 +229,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
             <button type="button" role="switch" aria-checked={setup.useOwn} className={`setting-row${setup.useOwn ? ' on' : ''}`} onClick={() => set({ useOwn: !setup.useOwn })}>
               <span className="setting-text">
                 <span className="setting-label">{t('Play my questions too')}</span>
-                <span className="setting-hint">{t('{n} questions of your own', { n: setup.own.length })}</span>
+                <span className="setting-hint">{t('{n} questions of your own', { n: setup.own.filter((o) => !o.off).length })}</span>
               </span>
               <span className="switch">
                 <span className="switch-knob" />
@@ -249,16 +265,38 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
       </section>
       <LooksButton categories={['quiz']} title={t('Quiz designs')} />
       <Sheet open={open === 'own'} onClose={() => setOpen(null)} tall title={t('My questions')} closeLabel={t('Done')}>
-        <div className="preset-list">
-          {setup.own.map((o) => (
-            <div key={o.id} className="preset-row">
-              <button type="button" className="preset-pick" onClick={() => setEditing(o)}>
-                {typedQ(o.q)}
-                {o.cat && <small className="deck-cat"> · {typedQ(o.cat)}</small>}
-              </button>
-            </div>
-          ))}
-        </div>
+        {setup.own.length ? (
+          <ul className="preset-list" aria-label={t('My questions')}>
+            {setup.own.map((o) => (
+              <li key={o.id} className={`preset-row pq-own-row${o.off ? ' off' : ''}`}>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!o.off}
+                  className={`pq-own-toggle${o.off ? '' : ' on'}`}
+                  aria-label={t('Play “{q}”', { q: typedQ(o.q) })}
+                  onClick={() => set({ own: setup.own.map((x) => (x.id === o.id ? { ...x, off: !x.off || undefined } : x)) })}
+                >
+                  <span className="switch">
+                    <span className="switch-knob" />
+                  </span>
+                </button>
+                <span className="preset-pick pq-own-text">
+                  {typedQ(o.q)}
+                  {o.cat && <small className="deck-cat"> · {typedQ(o.cat)}</small>}
+                </span>
+                <button type="button" className="preset-act" aria-label={t('Edit {name}', { name: typedQ(o.q) })} onClick={() => setEditing(o)}>
+                  <Glyph name="pencil" />
+                </button>
+                <button type="button" className="preset-act" aria-label={t('Delete {name}', { name: typedQ(o.q) })} onClick={() => setDropping(o)}>
+                  <Glyph name="trash" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="preset-empty">{t('No questions yet. Add your first one.')}</p>
+        )}
         <button type="button" className="text-btn" disabled={setup.own.length >= 200} onClick={() => setEditing({ id: newId(), q: '', a: '', cat: '', level: 1 })}>
           {t('Add a question')}
         </button>
@@ -296,19 +334,25 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
               ))}
             </div>
             {setup.own.some((o) => o.id === editing.id) && (
-              <button
-                type="button"
-                className="text-btn bad"
-                onClick={() => {
-                  set({ own: setup.own.filter((o) => o.id !== editing.id) });
-                  setEditing(null);
-                }}
-              >
+              <button type="button" className="text-btn bad" onClick={() => setDropping(editing)}>
                 {t('Delete this question')}
               </button>
             )}
           </div>
         </Sheet>
+      )}
+      {dropping && (
+        <Alert
+          title={t('Delete this question?')}
+          text={typedQ(dropping.q)}
+          action={t('Delete')}
+          onConfirm={() => {
+            set({ own: setup.own.filter((o) => o.id !== dropping.id) });
+            if (editing?.id === dropping.id) setEditing(null);
+            setDropping(null);
+          }}
+          onCancel={() => setDropping(null)}
+        />
       )}
     </>
   );

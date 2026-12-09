@@ -19747,10 +19747,12 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 /* In a sheet the chips come up after it, one after the other (30 ms apart, from a touch lower and
-   smaller), so the pick reads as filling in rather than as a wall of buttons. */
+   smaller), so the pick reads as filling in rather than as a wall of buttons. --n (how many) keeps a
+   long list within about 0.45 s. */
 .sheet .pq-chips .chip {
   animation: pq-chip-in 0.3s var(--ease-out) both;
-  animation-delay: calc(80ms + min(var(--i, 0), 12) * 30ms);
+  /* Every chip in turn, the last ones too (a long list just comes up a little faster). */
+  animation-delay: calc(80ms + var(--i, 0) * min(30ms, 360ms / var(--n, 12)));
 }
 
 @keyframes pq-chip-in {

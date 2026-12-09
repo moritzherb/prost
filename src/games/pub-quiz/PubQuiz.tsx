@@ -89,7 +89,7 @@ export const TOPIC_NAME: Record<Topic, string> = {
 };
 
 /** The lead-ins that only repeat the type shown on the card's top line (so they're left off the question). */
-const REPEATS = new Set(['True or false', 'Wahr oder falsch', 'Estimate', 'Schätzfrage', 'Schätzt', 'Odd one out', 'Was passt nicht', 'Badly explained', 'Schlecht erklärt']);
+const REPEATS = new Set(['True or false', 'Wahr oder falsch', 'Estimate', 'Schätzfrage', 'Schätzt', 'Odd one out', 'Was passt nicht', 'Badly explained', 'Schlecht erklärt', 'What came first', 'Was kam zuerst']);
 /** A lead-in that is itself a question ("What comes next") gets its question mark. */
 const asked = (lead: string) => (/\b(what|which|how|where|who|when|odd one out|was|welche[rsmn]?|wie|wo|wer|wann)\b/i.test(lead) && !/[?]$/.test(lead) ? `${lead}?` : lead);
 const cap = (x: string) => x.charAt(0).toLocaleUpperCase() + x.slice(1);
