@@ -150,7 +150,6 @@ const party: Record<string, string> = {
   'Not ready to play: {what}': 'Noch nicht spielbar: {what}',
   'Delete draft': 'Entwurf löschen',
   'Draft · {n} fields': 'Entwurf · {n} Felder',
-  'Share or load a board': 'Brett teilen oder laden',
   'Bridge forward': 'Brücke vor',
   'Over the bridge you go, on to field {n}.': 'Über die Brücke geht’s vor auf Feld {n}.',
   'Over the bridge you go, on to the field across the water.': 'Über die Brücke geht’s vor auf das Feld auf der anderen Seite des Wassers.',
@@ -416,6 +415,14 @@ const party: Record<string, string> = {
   'Coral': 'Koralle',
   'Sky blue': 'Himmelblau',
   'Maroon': 'Weinrot',
+  // Board menu: the game's boards, then your own
+  'Boards': 'Bretter',
+  'Custom boards': 'Eigene Bretter',
+  'Make another board': 'Noch ein Brett bauen',
+  'Share board': 'Brett teilen',
+  'Load board': 'Brett laden',
+  'Pick one of your boards to share it.': 'Wähl eins deiner Bretter, um es zu teilen.',
+  'This game ends and isn’t saved. You go back to the board and pawn menu. Your boards stay.': 'Dieses Spiel endet und wird nicht gespeichert. Du kommst zurück zur Auswahl von Brett und Figuren. Deine Bretter bleiben.',
 };
 
 export default party;

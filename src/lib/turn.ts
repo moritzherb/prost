@@ -57,6 +57,27 @@ export function useCrewButton(kind: CrewButton) {
  */
 export const ResetContext = createContext<(run: (() => void) | null) => void>(() => {});
 
+/**
+ * Leaving goes back to the game's own menu (its setup) instead of home: the bar's X then asks
+ * "Back to menu", with `text` saying what happens to the game being played. Null: leave as usual.
+ */
+export interface BackToMenu {
+  run: () => void;
+  text: string;
+}
+export const MenuContext = createContext<(back: BackToMenu | null) => void>(() => {});
+
+export function useBackToMenu(run: (() => void) | null, text: string) {
+  const set = useContext(MenuContext);
+  const latest = useRef(run);
+  latest.current = run;
+  const on = run != null;
+  useEffect(() => {
+    set(on ? { run: () => latest.current?.(), text } : null);
+    return () => set(null);
+  }, [set, on, text]);
+}
+
 export function useResetButton(run: (() => void) | null) {
   const set = useContext(ResetContext);
   const latest = useRef(run);

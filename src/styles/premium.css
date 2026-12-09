@@ -1760,3 +1760,27 @@ html[data-table] .play-screen.tabled .kc-ring::before {
   width: 72px;
   height: auto;
 }
+
+/* Party: the "+" card that makes a board of your own, always last in Custom boards. */
+.pt-board-card.pt-board-new {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+
+.pt-board-plus {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 18px;
+}

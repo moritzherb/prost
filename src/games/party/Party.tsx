@@ -10,7 +10,8 @@ import Editor from './Editor';
 import { pawnById, PAWNS, type PawnDef } from './pawns';
 import Play from './Play';
 import Setup from './Setup';
-import { useCrewButton } from '../../lib/turn';
+import { useBackToMenu, useCrewButton } from '../../lib/turn';
+import { t } from '../../i18n';
 
 /** Everyone's pawn: the one they had last time, else the next free classic one. */
 function pawnsFor(ids: string[]): Record<string, PawnDef> {
@@ -75,6 +76,8 @@ export default function Party({ players, exit }: GameProps) {
   const board = found && canPlay(found) ? found : boards[0];
   // The crew button on the setup (board and pawns), not in the editor or the game.
   useCrewButton(!editing && !game ? 'crew' : null);
+  // Leaving a game in play goes back to this menu (board and pawns), not home.
+  useBackToMenu(game && playing && !editing ? () => (setGame(0), setPlaying(null)) : null, t('This game ends and isn’t saved. You go back to the board and pawn menu. Your boards stay.'));
 
   // The editor stays open once entered (only entering it is Premium): work in it is never lost.
   if (editing) {

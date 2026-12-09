@@ -811,6 +811,7 @@ const app: Record<string, string> = {
   'Test: Premium for me': 'Test: Premium für mich',
   'Only in this browser, for trying Premium. Will be removed.': 'Nur in diesem Browser, zum Ausprobieren von Premium. Wird wieder entfernt.',
   'Change: {title}': 'Ändern: {title}',
+  'Back to menu': 'Zurück zum Menü',
 };
 
 export default app;
