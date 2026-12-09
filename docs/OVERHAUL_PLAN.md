@@ -142,6 +142,37 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 | Who Drinks | Done: the Wheels icon keeps its aspect ratio. |
 | Icons, whole app | Done: a browser sweep (light and dark, home, profile and every game's setup) checked for stretched SVGs (`preserveAspectRatio="none"`), stretched or broken images, icon-only buttons without a label, empty icon slots and round icon containers that render oval. The only hits were two pills that are meant to be wide (the pager dots and the Premium badge). |
 
+### Phase 5: card packs and removed features (Parts 12, 13, 16, 22)
+
+Pack size. Every Premium pack had 8 cards; the free Classic decks have about 300 (He's a 10: 314,
+Princess/King: 305). Eight cards are gone in one round at a table of six, so a pack repeated itself
+the first evening. The target is 30 per pack: enough for a couple of evenings with one pack on its
+own, small enough to keep every card distinct. Each new card was checked against the Classic deck
+and every other pack, exact and near matches (a script with `difflib`); near repeats and one-word
+variations of an existing card were rewritten.
+
+| Game | Packs | Cards per pack before | After | Premium cards before | After |
+| --- | --- | --- | --- | --- | --- |
+| He's a 10, but… | 7 | 8 | 30 | 56 | 210 |
+| Princess/King Treatment | 6 | 8 | 30 | 48 | 180 |
+| Who Drinks? | 5 | 8 | 30 | 40 | 150 |
+
+396 new cards, each with a German version in `i18n/de/voteGames.ts` or `i18n/de/whoDrinks.ts`
+(German uses "du" and avoids gendered pronouns where the card can be about a He or a She). The Who
+Drinks? pack cards contain no drinking, because the alcohol-free modes deal only pack cards.
+
+Removed, with their UI, catalog entries, German strings and CSS:
+
+- He's a 10: "Your own modes" (`ten-but.modes`) and "Cards of your own" (`ten-but.cards`).
+- Princess/King Treatment: "Your own verdicts" (`princess-treatment.verdicts`) and "Cards of your
+  own" (`princess-treatment.cards`).
+- Who Drinks?: "Cards of your own" (`who-drinks.cards`).
+
+Saved data: `cleanTen` keeps a saved `modes` list and `cleanPrincess` a saved `verdicts` pair as they
+were, and `cleanDeck` still keeps `custom` cards, so saving the setup again never drops them. None of
+it is dealt or shown. Deck presets made earlier still load; their own cards ride along unused, and a
+preset's saved verdicts are ignored. Category filters now list only the packs (Who Drinks?).
+
 ## Phases
 
 | Phase | Scope | Status |
@@ -151,7 +182,7 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 | 2 | Game fixes | done (King's Cup, Beat the Deck, Pub Quiz, Number Flip, Mega TTT, Party, Bus Driver editor, icons) |
 | 3 | Bus Driver multi-phone | done (two-browser run through a local MQTT broker; no device run) |
 | 4 | App and social polish | done (see below; checked in Chromium only) |
-| 5 | Content and removals | |
+| 5 | Content and removals | done (see below) |
 | 6 | Skeletons and consistency | |
 | 7 | Regression and docs | |
 

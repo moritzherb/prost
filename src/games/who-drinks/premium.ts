@@ -4,8 +4,9 @@ import { FATES } from './fates';
 import { PACKS } from './packs';
 
 /*
- * Who Drinks?'s Premium options (master spec 6.15): fate packs, fates of your own with categories,
- * category filters, decks as presets, and scoring without alcohol (points, or harmless tasks only).
+ * Who Drinks?'s Premium options (master spec 6.15): fate packs, pack filters, decks as presets,
+ * and scoring without alcohol (points, or harmless tasks only). Cards of your own were removed:
+ * saved ones stay in storage, never dealt.
  * The classic wheel and its fates stay exactly as they are, and free.
  */
 
@@ -16,7 +17,7 @@ export interface WhoSetup {
 }
 export const CLASSIC_WHO: WhoSetup = { deck: CLASSIC_DECK, scoring: 'sips' };
 
-export type Slice = { kind: 'fate'; make: (typeof FATES)[number] } | { kind: 'card'; text: string; custom: boolean };
+export type Slice = { kind: 'fate'; make: (typeof FATES)[number] } | { kind: 'card'; text: string };
 
 export function cleanWho(raw: unknown): WhoSetup {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof WhoSetup, unknown>>;
@@ -25,7 +26,7 @@ export function cleanWho(raw: unknown): WhoSetup {
 
 /** What may be played: the deck with its features (checked again in poolOf), scoring with its own. */
 export function allowedWho(w: WhoSetup, unlocked: (id: FeatureId) => boolean): WhoSetup {
-  const deck = allowedDeck(w.deck, { packs: unlocked('who-drinks.packs'), cards: unlocked('who-drinks.cards'), filters: unlocked('who-drinks.filters') });
+  const deck = allowedDeck(w.deck, { packs: unlocked('who-drinks.packs'), filters: unlocked('who-drinks.filters') });
   return { deck, scoring: unlocked('who-drinks.scoring') ? w.scoring : 'sips' };
 }
 
@@ -43,5 +44,5 @@ export function wheelPool(w: WhoSetup, premium: boolean): Slice[] {
   if (cards.length) return cards;
   // Nothing alcohol-free picked: the Premium packs not turned off (all of them if every one is).
   const open = PACKS.filter((p) => !p.free && !w.deck.off.includes(p.id));
-  return (open.length ? open : PACKS.filter((p) => !p.free)).flatMap((p) => p.cards.map((text) => ({ kind: 'card' as const, text, custom: false })));
+  return (open.length ? open : PACKS.filter((p) => !p.free)).flatMap((p) => p.cards.map((text) => ({ kind: 'card' as const, text })));
 }

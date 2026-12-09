@@ -7,13 +7,13 @@ import { useBarButton, useCrewButton } from '../../lib/turn';
 import type { GameProps } from '../types';
 import { pick } from '../../lib/random';
 import Sheet from '../../components/Sheet';
-import DeckPanel, { typedCard } from '../../premium/DeckPanel';
+import DeckPanel from '../../premium/DeckPanel';
 import { LooksButton, ModeSeg, useMay, useStored } from '../../premium/RulesBits';
 import { wheelLook } from '../../premium/cosmetics';
 import { PACKS } from './packs';
 import { allowedWho, cleanWho, wheelPool, type WhoSetup } from './premium';
 
-const DECK_FEATURES = { packs: 'who-drinks.packs', cards: 'who-drinks.cards', filters: 'who-drinks.filters', presets: 'who-drinks.presets' } as const;
+const DECK_FEATURES = { packs: 'who-drinks.packs', filters: 'who-drinks.filters', presets: 'who-drinks.presets' } as const;
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import FitText from '../../components/FitText';
@@ -58,7 +58,7 @@ export default function WhoDrinks({ players }: GameProps) {
         // Premium checked at every spin: without it, the classic wheel.
         const w = allowedWho(setup, may);
         const slice = pick(wheelPool(w, true));
-        const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : slice.custom ? typedCard(slice.text) : t(slice.text);
+        const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : t(slice.text);
         setResult({ index: winner, fate });
         setSpun(true);
         celebrate();

@@ -420,56 +420,50 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 WD-00 | Classic regression | L · F | Spin the wheel 10 times. | The classic wheel and fates are unchanged. | – | Not tested | |
-| 🔴 WD-01 | Locks | L · F | In Wheel & fates, tap Points, Harmless tasks, each Premium pack, "Write your own cards, with categories", "Turn categories on and off", "Save and share your decks", and the Premium wheels. | Lock check. | Nothing changes. | Not tested | |
+| 🔴 WD-01 | Locks | L · F | In Wheel & fates, tap Points, Harmless tasks, each Premium pack, "Turn categories on and off", "Save and share your decks", and the Premium wheels. | Lock check. | Nothing changes. | Not tested | |
 | WD-02 | Fate packs | L · P | Turn each pack on and off, then spin. | Only the fates of the packs that are on appear. | Locked for F. | Not tested | |
-| WD-03 | Your own fates | L · P | Add fates with categories; edit one, delete one. | They appear on the wheel. | Locked for F. | Not tested | |
-| WD-04 | Category filters | L · P | Turn categories off. | Fates of those categories never appear. | Locked for F. | Not tested | |
+| WD-03 | Own cards removed | L · P | Open Wheel & fates with a deck that held cards of your own from an older version. | No "Cards of your own" section; the saved cards stay in storage but never appear on the wheel. | – | Not tested | Removed in the overhaul. |
+| WD-04 | Category filters | L · P | Turn packs off under Categories. | Fates of those packs never appear. | Locked for F. | Not tested | |
 | WD-05 | Saved decks | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | 🔴 WD-06 | Without alcohol | L · P | Playing for Points, then Harmless tasks; spin 20 times each. | **No drinking fate appears.** Points add up per player. | Locked for F. | Not tested | |
 | WD-07 | Wheels | L · P | Pick Neon, gold, candy, then spin. | The look, motion and sound change; the result stays fair. | Preview only for F. | Not tested | |
 | WD-08 | Share and load a deck | SB+RC · P | Share and load. | Same deck. | F can't load. | Blocked (SB+RC) | |
-| 🔴 WD-09 | Premium lapse | L · P→F | Premium lapse with packs, your own fates and points. | The classic fates come back, and Sips. | – | Not tested | |
+| 🔴 WD-09 | Premium lapse | L · P→F | Premium lapse with packs and points. | The classic fates come back, and Sips. | – | Not tested | |
 
 ### 1.16 Princess / King Treatment (one phone)
 
 - **Free:** the basic game and the default verdicts (Bare Minimum / Treatment).
 - **Premium:**
   - Packs: Dating, Relationships, Luxury, Funny, Toxic Traits, Couples.
-  - Your own cards and categories; category filters; saved decks.
-  - Your own verdicts (label, colour, icon).
+  - Pack filters; saved decks. (Cards of your own and verdicts of your own were removed in the overhaul.)
   - Card designs and tables.
 - **Note:** the "voting visuals" are the card designs and verdict colours; no characters were built (feature matrix).
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 PT-00 | Classic regression | L · F | Play through a deck. | The default verdicts work. | – | Not tested | |
-| 🔴 PT-01 | Locks | L · F | Tap "Green Flag or Red Flag, 10/10 or Dealbreaker…", the Premium packs, your own cards, filters, decks and the Premium looks. | Lock check. | Nothing changes. | Not tested | |
+| 🔴 PT-01 | Locks | L · F | Tap the Premium packs, decks and the Premium looks. | Lock check. | Nothing changes. | Not tested | |
 | PT-02 | Card packs | L · P | Turn packs on and off and play. | Only those cards appear. | Locked for F. | Not tested | |
-| PT-03 | Your own cards and categories | L · P | Add, edit and delete cards with categories. | They appear in play. | Locked for F. | Not tested | |
-| PT-04 | Category filters | L · P | Turn categories off. | Those cards never appear. | Locked for F. | Not tested | |
-| PT-05 | Your own verdicts | L · P | 1. Make a pair with labels, colours and icons. 2. Turn on "Play with these verdicts" and start. 3. Change the verdicts mid-game. | The pair shows in play and is fixed at the start. Off: "Bare Minimum or Treatment, as always." | Locked for F. | Not tested | |
+| PT-03 | Own cards and verdicts removed | L · P | Open the setup with a setup saved by an older version that had cards and verdicts of your own. | No such sections; play uses Bare Minimum / Treatment and the packs only; the saved data stays in storage. | – | Not tested | Removed in the overhaul. |
 | PT-06 | Saved decks | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | PT-07 | Card designs and tables | L · P | Pick Neon, paper, gold. | Readable. | Preview only for F. | Not tested | |
 | PT-08 | Share and load a deck | SB+RC · P | Share and load. | Same deck. | F can't load. | Blocked (SB+RC) | |
-| 🔴 PT-09 | Premium lapse | L · P→F | Premium lapse with your own verdicts on. | The default verdicts and the classic cards come back. | – | Not tested | |
+| 🔴 PT-09 | Premium lapse | L · P→F | Premium lapse with packs on. | The classic cards come back. | – | Not tested | |
 
 ### 1.17 He's a 10/10, but… (one phone)
 
 - **Free:** the basic game and the classic modes.
 - **Premium:**
   - Packs: Dating, Relationships, Red Flags, Green Flags, Funny, Toxic Traits, Couples.
-  - Your own cards and categories; category filters; saved decks.
-  - Your own modes: up to 6, each with a name and its own wording.
+  - Saved decks. (Cards of your own and modes of your own were removed in the overhaul.)
   - Card designs and tables.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 TEN-00 | Classic regression | L · F | Play with each classic mode under "Who's it about?". | As before. | – | Not tested | |
-| 🔴 TEN-01 | Locks | L · F | Tap "Your wording, like "They're a 10, but…"", the Premium packs, your own cards, filters, decks and the looks. | Lock check. | Nothing changes. | Not tested | |
-| TEN-02 | Your own modes | L · P | 1. Add a mode with a name and a lead ("They're a 10, but…"). 2. Add 6, then try a 7th. 3. Play one. 4. Delete one. | Cards start with your wording. A 7th mode is refused. | Locked for F. | Not tested | |
+| 🔴 TEN-01 | Locks | L · F | Tap the Premium packs, decks and the looks. | Lock check. | Nothing changes. | Not tested | |
+| TEN-02 | Own modes and cards removed | L · P | Open the setup with a setup saved by an older version that had modes and cards of your own. | Only He, She and Mixed; only pack cards are dealt; the saved data stays in storage. | – | Not tested | Removed in the overhaul. |
 | TEN-03 | Card packs | L · P | Turn packs on and off. | Only those cards appear. | Locked for F. | Not tested | |
-| TEN-04 | Your own cards and categories | L · P | Add, edit, delete. | They appear in play. | Locked for F. | Not tested | |
-| TEN-05 | Category filters | L · P | Turn categories off. | Those cards never appear. | Locked for F. | Not tested | |
 | TEN-06 | Saved decks | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | TEN-07 | Card designs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
 | TEN-08 | Share and load | SB+RC · P | Share and load. | Same deck. | F can't load. | Blocked (SB+RC) | |

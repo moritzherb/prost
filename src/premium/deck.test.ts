@@ -6,19 +6,19 @@ const packs: Pack[] = [
   { id: 'party', name: 'Party', cards: ['p1', 'p2', 'p3'] },
 ];
 
-describe('card decks (packs, filters, cards of your own)', () => {
+describe('card decks (packs, filters, saved cards of your own)', () => {
   it('the classic deck is the free pack alone', () => {
     const d = cleanDeck(null, packs);
     expect(d).toEqual({ packs: [CLASSIC], custom: [], off: [] });
-    expect(poolOf(d, packs, true)).toEqual([{ text: 'a', custom: false }, { text: 'b', custom: false }]);
+    expect(poolOf(d, packs, true)).toEqual([{ text: 'a' }, { text: 'b' }]);
   });
 
-  it('packs, your own cards and their categories; a category can be turned off', () => {
+  it('packs in pack order, a pack can be turned off; saved cards of your own are kept, never dealt', () => {
     const d = cleanDeck({ packs: ['party', CLASSIC, 'nope'], custom: [{ id: 'x1', text: ' Dance! ', cat: 'Moves' }, { id: 'x2', text: 'Sing', cat: '' }], off: ['cat:Moves'] }, packs)!;
     expect(d.packs).toEqual([CLASSIC, 'party']);
     expect(d.custom).toEqual([{ id: 'x1', text: 'Dance!', cat: 'Moves' }, { id: 'x2', text: 'Sing', cat: '' }]);
-    expect(poolOf(d, packs, true).map((c) => c.text)).toEqual(['a', 'b', 'p1', 'p2', 'p3', 'Sing']);
-    expect(poolOf({ ...d, off: [CLASSIC] }, packs, true).map((c) => c.text)).toEqual(['p1', 'p2', 'p3', 'Dance!', 'Sing']);
+    expect(poolOf(d, packs, true).map((c) => c.text)).toEqual(['a', 'b', 'p1', 'p2', 'p3']);
+    expect(poolOf({ ...d, off: [CLASSIC] }, packs, true).map((c) => c.text)).toEqual(['p1', 'p2', 'p3']);
   });
 
   it('without Premium: only the free pack, whatever was picked', () => {
@@ -35,16 +35,16 @@ describe('card decks (packs, filters, cards of your own)', () => {
     expect(d.custom[0].cat).toHaveLength(24);
   });
 
-  it('each part only with its feature', () => {
-    const d = { packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Mine', cat: 'Me' }], off: ['cat:Me'] };
-    expect(allowedDeck(d, { packs: false, cards: true, filters: false })).toEqual({ packs: [CLASSIC], custom: d.custom, off: [] });
-    expect(allowedDeck(d, { packs: true, cards: false, filters: true })).toEqual({ packs: d.packs, custom: [], off: ['cat:Me'] });
+  it('each part only with its feature; saved cards of your own always kept as they are', () => {
+    const d = { packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Mine', cat: 'Me' }], off: ['party'] };
+    expect(allowedDeck(d, { packs: false, filters: false })).toEqual({ packs: [CLASSIC], custom: d.custom, off: [] });
+    expect(allowedDeck(d, { packs: true, filters: true })).toEqual(d);
   });
 
-  it('a category of your own named like a pack is its own filter; classic only keeps your cards out', async () => {
+  it('classic only: the free pack, your saved cards kept', async () => {
     const { classicOnly } = await import('./deck');
-    const d = cleanDeck({ packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Mine', cat: 'party' }], off: ['cat:party'] }, packs);
-    expect(poolOf(d, packs, true).map((c) => c.text)).toEqual(['a', 'b', 'p1', 'p2', 'p3']);
+    const d = cleanDeck({ packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Mine', cat: 'party' }], off: ['party'] }, packs);
+    expect(classicOnly(d)).toEqual({ packs: [CLASSIC], custom: d.custom, off: [] });
     expect(poolOf(classicOnly(d), packs, true).map((c) => c.text)).toEqual(['a', 'b']);
   });
 });

@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSIC } from '../../premium/deck';
 import { TREATMENTS } from './cards';
-import { allowedPrincess, cardsOf, CLASSIC_PRINCESS, cleanPrincess, VERDICT_ICONS } from './premium';
+import { PACKS } from './packs';
+import { allowedPrincess, cardsOf, CLASSIC_PRINCESS, cleanPrincess } from './premium';
 
 describe('Princess/King Treatment Premium', () => {
-  it('the classic cards and verdicts are the free game', () => {
+  it('the classic cards are the free game', () => {
     expect(cardsOf(CLASSIC_PRINCESS).map((c) => c.text)).toEqual(TREATMENTS);
-    expect(CLASSIC_PRINCESS.verdicts).toBeNull();
   });
-  it('a pair of verdicts of your own: label, colour, icon; damaged parts make it classic', () => {
-    const v = { left: { label: 'Red Flag', color: '#e5484d', icon: VERDICT_ICONS[0] }, right: { label: 'Green Flag', color: '#30a46c', icon: VERDICT_ICONS[1] } };
-    expect(cleanPrincess({ verdicts: v }).verdicts).toEqual(v);
-    expect(cleanPrincess({ verdicts: { ...v, left: { ...v.left, color: 'red; background:url(x)' } } }).verdicts).toBeNull();
-    expect(cleanPrincess({ verdicts: { ...v, right: { ...v.right, icon: '<svg>' } } }).verdicts).toBeNull();
-    expect(cleanPrincess({ verdicts: { ...v, left: { ...v.left, label: '' } } }).verdicts).toBeNull();
+  it('saved verdicts of your own (a removed feature) stay in storage, never played', () => {
+    const verdicts = { left: { label: 'Red Flag', color: '#e5484d', icon: 'wrong' }, right: { label: 'Green Flag', color: '#30a46c', icon: 'check' } };
+    const s = cleanPrincess({ deck: { packs: [CLASSIC, 'luxury'] }, verdicts });
+    expect(s.verdicts).toEqual(verdicts);
+    expect(allowedPrincess(s, () => true)).not.toHaveProperty('verdicts');
   });
-  it('without Premium: the classic cards and verdicts', () => {
-    const s = cleanPrincess({ deck: { packs: [CLASSIC, 'luxury'] }, verdicts: { left: { label: 'A', color: '#000000', icon: VERDICT_ICONS[0] }, right: { label: 'B', color: '#ffffff', icon: VERDICT_ICONS[1] } } });
+  it('without Premium: the classic cards; with it: the packs picked', () => {
+    const s = cleanPrincess({ deck: { packs: [CLASSIC, 'luxury'] } });
     expect(allowedPrincess(s, () => false)).toEqual(CLASSIC_PRINCESS);
-    expect(cardsOf(allowedPrincess(s, () => true)).length).toBe(TREATMENTS.length + 8);
+    expect(cardsOf(allowedPrincess(s, () => true)).length).toBe(TREATMENTS.length + PACKS.find((p) => p.id === 'luxury')!.cards.length);
   });
 });

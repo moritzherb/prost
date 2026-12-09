@@ -29,14 +29,11 @@ export interface Round {
   text: string;
   who: string;
   reader: number;
-  /** A card of the group's own: shown as typed (store-safe), not translated. */
-  custom?: boolean;
 }
 
-/** A card to deal: an English key, or (custom) text someone typed. */
+/** A card to deal: an English key. */
 export interface DealCard {
   text: string;
-  custom?: boolean;
 }
 
 export interface CardGameProps<C> extends GameProps {
@@ -52,7 +49,7 @@ export interface CardGameProps<C> extends GameProps {
   Card: (p: { round: Round }) => ReactNode;
   /** Premium: the cards to deal (asked at every start, so Premium is checked then); default: `cards`. */
   draw?: () => DealCard[];
-  /** Premium: the game's own settings on the setup screen (deck, verdicts, modes…). */
+  /** Premium: the game's own settings on the setup screen (the deck, looks…). */
   setup?: ReactNode;
   /**
    * One tap for the whole table (no going round), and the next card follows by itself. Without it,
@@ -115,7 +112,7 @@ export default function CardGame<C>(props: CardGameProps<C>) {
   /** Who a card is about: the mode picked, or one of the others at random for a mixed one. */
   const whoFor = (id: string) => (modes?.find((m) => m.id === id)?.mixed ? pick(modes.filter((m) => !m.mixed)).id : id);
   const deal = (wanted: string): State<C> => {
-    // A mode that's gone (one of your own deleted, or Premium ended): the default one.
+    // A mode that's gone: the default one.
     const modeId = modes && !modes.some((m) => m.id === wanted) ? modes[modes.length - 1].id : wanted;
     const deck = shuffle(props.draw ? props.draw() : cards.map((text) => ({ text })));
     return { deck, drawn: 1, mode: modeId, round: { ...deck[0], who: whoFor(modeId), reader: 0 }, chosen: null, picks: [], over: false };
