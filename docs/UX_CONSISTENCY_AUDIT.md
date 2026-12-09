@@ -92,6 +92,8 @@ Where they are used:
 - Friends (code card and rows)
 - The friends' leaderboard
 - Group stats
+- Backup and board code sheets (a placeholder in the code card's shape)
+- The paywall's products (two placeholder rows while the store answers)
 
 ## How it was checked
 
@@ -109,6 +111,26 @@ Where they are used:
 - **Friends lists after a failed load:** when the first load works but a later list request fails, the lists can read "No friends yet" under the error banner. The banner makes the failure clear, so this was left.
 - **Mid-game buttons:** "Next: {name} →" and "Next round" are xl in every game except Schweinerei. There the button is the default lg and sits along the foot of the table on purpose, so it was left.
 - **Room connection screens:** `Room`, `OnlinePlay` and the waiting states while connecting were not part of this audit.
+
+## Buttons and async actions (app-wide pass)
+
+A third pass in December 2026 went through every button that starts a request or opens something: Hub, Friends and groups, Season Pass, Premium and the paywall, Settings, backups, rooms, shared presets and boards, and the start, play and leave flow of all 27 games.
+
+### Fixed
+
+- **Dead "Add friend" button:** `BigButton` always rendered `type="button"`. In the Friends form that meant tapping "Add friend" did nothing; only the keyboard's Go key sent the code. `BigButton` now takes `type`, and that button is the form's submit.
+- **Code lost after a failed join:** when joining a room failed, the start screen came back with an empty code field, because it remounted after the connecting screen. It now starts with the code the guest tried, next to the error.
+- **Silent sharing:** four places had their own copy of "share, or copy where there's no share sheet" (invite friends in the Hub and in Settings, friend and group codes, the room link, backup and board codes). On a desktop browser the copy happened without any sign, a refused share sheet was treated like a cancel, and a failed copy said nothing. One helper (`src/lib/share.ts`) replaces them: a refused sheet falls back to the clipboard, and the button or row says "Copied" or "Couldn't copy" for two seconds.
+- **Backup and board codes:** a failed request left the sheet with an error and no way forward except closing it. The sheets now offer "Try again". While the server answers, a placeholder in the code card's shape holds the space.
+- **Paywall:** while the store answered, the product area was empty and the prices then pushed the sheet down. Two placeholder rows the size of a product now hold their place. During a purchase or restore the only sign was disabled buttons; the sheet now says "One moment…". The purchase, restore and entitlement logic is unchanged.
+
+### Standardized
+
+- **Busy buttons:** `BigButton` has a `busy` prop. A busy button is disabled, marked `aria-busy`, and reads "One moment…" in place of its label. The buttons are full width, so the label change moves nothing. It is used by the Season Pass claim and retry, the Friends join and retry, and deleting server data. Smaller controls (code forms, chips, shared presets) keep their own short busy labels ("…", "Loading…", "Reporting…").
+- **Duplicate taps:** every request a button starts was checked for a second tap while it runs. All of them are disabled or guarded during the request: Friends and groups (one shared `act`), Season Pass, presets, backups, the paywall, and the Party dice.
+- **Inputs on failure:** the friend code, group name, group code, preset code and backup code are cleared only after success, so a failure keeps what was typed.
+
+Background work that fails quietly on purpose (telemetry, sync, font loading, realtime) was left that way; nothing waits on it.
 
 ## Wording and native feel (Humanizer and Mobile Native pass)
 
