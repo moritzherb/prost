@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
 import NextName from '../../components/NextName';
@@ -22,14 +22,14 @@ import Avatar from '../../components/Avatar';
 /** How long the verdict stays before the next player is on (the bar on the button fills meanwhile; see .bd-auto-next). */
 const AUTO_NEXT_MS = 2200;
 
-interface Seat {
+export interface Seat {
   player: Player;
   hand: Card[];
   drank: number;
   gave: number;
 }
 
-interface State {
+export interface State {
   stage: 'setup' | 'intro' | 'turn' | 'done' | 'pyramid' | 'tiebreak' | 'driver';
   risky: boolean;
   dealerId: string;
@@ -49,22 +49,51 @@ function seatOrder(players: Player[], dealerId: string): Seat[] {
   return [...players.slice(i + 1), ...players.slice(0, i + 1)].map((player) => ({ player, hand: [], drank: 0, gave: 0 }));
 }
 
-export default function BusDriver({ players, exit }: GameProps) {
+export const freshState = (players: Player[]): State => ({
+  stage: 'setup',
+  risky: false,
+  // A room's member list can still be empty right after a reload.
+  dealerId: players.length ? pick(players).id : '',
+  seats: [],
+  deck: [],
+  round: 0,
+  turn: 0,
+  reveal: null,
+  tied: [],
+  driver: null,
+});
+
+/**
+ * Several phones (BusDriverOnline.tsx): the state is the room's, only the host plays part 1 and the
+ * tiebreaker, and the pyramid and the bus ride are the online ones.
+ */
+export interface BusOnline {
+  s: State;
+  setS: (s: State) => void;
+  host: boolean;
+  /** The host's name, for "Waiting for …". */
+  hostName: string;
+  pyramid: (seats: Seat[], deck: Card[], onDone: (losers: Player[]) => void) => ReactNode;
+  ride: (driver: Player, restart: () => void) => ReactNode;
+}
+
+export default function BusDriver({ players, exit, online }: GameProps & { online?: BusOnline }) {
   // Groups who know the game skip the explanations and the round intros.
   const known = useApp().knows('bus-driver');
   const roundStart = known ? 'turn' : 'intro';
-  const [s, setS] = useState<State>(() => ({
-    stage: 'setup',
-    risky: false,
-    dealerId: pick(players).id,
-    seats: [],
-    deck: [],
-    round: 0,
-    turn: 0,
-    reveal: null,
-    tied: [],
-    driver: null,
-  }));
+  const [local, setLocal] = useState<State>(() => freshState(players));
+  const s = online ? online.s : local;
+  const setS = online ? online.setS : setLocal;
+  // On one phone everyone plays here; in a room only the host taps (the others watch).
+  const host = !online || online.host;
+  const waiting = (text: string) => (
+    <div className="bd">
+      <div className="connecting">
+        <h2 className="bd-title">{t('Bus Driver')}</h2>
+        <p className="lead">{text}</p>
+      </div>
+    </div>
+  );
   const timer = useRef<number>(undefined);
   // Blocks a double tap from answering twice before React re-renders.
   const answered = useRef(false);
@@ -86,10 +115,12 @@ export default function BusDriver({ players, exit }: GameProps) {
   const question = questions[s.round];
   const seat = s.seats[s.turn];
   useTurnBubble(s.stage === 'turn' ? seat?.player : null);
-  useCrewButton(s.stage === 'setup' ? 'crew' : null);
+  useCrewButton(s.stage === 'setup' && host ? (online ? 'room' : 'crew') : null);
   const dealer = players.find((p) => p.id === s.dealerId);
 
-  const start = (dealerId = s.dealerId) =>
+  // The dealer picked is still playing (in a room someone can leave), else the first player.
+  const dealerNow = players.some((p) => p.id === s.dealerId) ? s.dealerId : (players[0]?.id ?? '');
+  const start = (dealerId = dealerNow) =>
     setS({ ...s, dealerId, stage: roundStart, seats: seatOrder(players, dealerId), deck: shuffle(newDeck()), round: 0, turn: 0, reveal: null });
 
   // Picking the dealer by chance: the light runs round the players, slowing down, lands on one, and
@@ -156,7 +187,7 @@ export default function BusDriver({ players, exit }: GameProps) {
 
   // After the verdict, the next player is on by themselves (a tap on the button skips the wait).
   useEffect(() => {
-    if (!s.reveal) return;
+    if (!s.reveal || !host) return;
     const id = window.setTimeout(next, VERDICT_DELAY_MS + AUTO_NEXT_MS);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,6 +203,7 @@ export default function BusDriver({ players, exit }: GameProps) {
 
   /* ---------- Setup: pick the dealer, risky mode ---------- */
   if (s.stage === 'setup') {
+    if (!host) return waiting(t('Waiting for {name} to deal…', { name: online!.hostName }));
     return (
       <div className="bd">
         <div className="bd-head">
@@ -184,14 +216,14 @@ export default function BusDriver({ players, exit }: GameProps) {
           {players.map((p) => (
             <Tap
               key={p.id}
-              className={`pick-chip${p.id === (lit?.id ?? s.dealerId) ? ' selected' : ''}${lit?.landed && p.id === lit.id ? ' landed' : ''}`}
+              className={`pick-chip${p.id === (lit?.id ?? dealerNow) ? ' selected' : ''}${lit?.landed && p.id === lit.id ? ' landed' : ''}`}
               style={{ '--chip': p.color } as CSSProperties}
               disabled={!!lit}
               onClick={() => setS({ ...s, dealerId: p.id })}
             >
               <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
               <span className="pick-chip-name">{p.name}</span>
-              {p.id === (lit?.id ?? s.dealerId) && <span className="pick-chip-badge">{t('Dealer')}</span>}
+              {p.id === (lit?.id ?? dealerNow) && <span className="pick-chip-badge">{t('Dealer')}</span>}
             </Tap>
           ))}
         </div>
@@ -264,11 +296,13 @@ export default function BusDriver({ players, exit }: GameProps) {
           ))}
         </div>
 
-        <div className="sticky-action">
-          <BigButton size="xl" onClick={() => setS({ ...s, stage: 'pyramid' })}>
-            {t('Part 2: The pyramid')}
-          </BigButton>
-        </div>
+        {host && (
+          <div className="sticky-action">
+            <BigButton size="xl" onClick={() => setS({ ...s, stage: 'pyramid' })}>
+              {t('Part 2: The pyramid')}
+            </BigButton>
+          </div>
+        )}
       </div>
     );
   }
@@ -277,6 +311,7 @@ export default function BusDriver({ players, exit }: GameProps) {
 
   /* ---------- Part 2: pyramid and tiebreaker, part 3: the bus ride ---------- */
   if (s.stage === 'pyramid') {
+    if (online) return online.pyramid(s.seats, s.deck, (losers) => setS(losers.length === 1 ? { ...s, stage: 'driver', driver: losers[0] } : { ...s, stage: 'tiebreak', tied: losers }));
     return (
       <Pyramid
         seats={s.seats}
@@ -289,10 +324,12 @@ export default function BusDriver({ players, exit }: GameProps) {
   }
 
   if (s.stage === 'tiebreak') {
+    if (!host) return waiting(t('Tiebreaker on {name}’s phone…', { name: online!.hostName }));
     return <Tiebreak tied={s.tied} onDone={(driver) => setS({ ...s, stage: 'driver', driver })} />;
   }
 
   if (s.stage === 'driver' && s.driver) {
+    if (online) return online.ride(s.driver, restart);
     return <BusRide driver={s.driver} onPlayAgain={restart} onExit={exit} />;
   }
 
@@ -333,11 +370,13 @@ export default function BusDriver({ players, exit }: GameProps) {
             {dealer ? ` · ${t('{name} deals', { name: dealer.name })}` : ''}
           </span>
         </div>
-        <div className="sticky-action">
-          <BigButton size="xl" onClick={() => setS({ ...s, stage: 'turn' })}>
-            {t('Let’s go')}
-          </BigButton>
-        </div>
+        {host && (
+          <div className="sticky-action">
+            <BigButton size="xl" onClick={() => setS({ ...s, stage: 'turn' })}>
+              {t('Let’s go')}
+            </BigButton>
+          </div>
+        )}
       </div>
     );
   }
@@ -394,12 +433,16 @@ export default function BusDriver({ players, exit }: GameProps) {
         {reveal ? (
           <>
             <ResultBanner result={reveal.result} />
-            <BigButton size="xl" variant="light" className="bd-auto-next" onClick={next}>
-              {nextLabel} →
-            </BigButton>
+            {host && (
+              <BigButton size="xl" variant="light" className="bd-auto-next" onClick={next}>
+                {nextLabel} →
+              </BigButton>
+            )}
           </>
-        ) : (
+        ) : host ? (
           <Answers questionId={question.id} onAnswer={answer} />
+        ) : (
+          <p className="lead center">{t('{name} says the answer, {host} taps it in.', { name: seat.player.name, host: online!.hostName })}</p>
         )}
       </div>
     </div>

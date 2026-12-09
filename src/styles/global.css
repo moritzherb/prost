@@ -3824,6 +3824,77 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.75rem;
 }
 
+/* Several phones: this phone's own cards, laid by a tap on the card and then the turned one, or
+   dragged onto it. */
+.bd-pyr .panel.bd-my-hand {
+  flex: none;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.bd-my-hand .section-title {
+  font-size: 1rem;
+}
+
+.bd-my-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 60px;
+  align-items: center;
+}
+
+.bd-my-card {
+  --cw: 40px;
+  position: relative;
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 160ms var(--ease-out, ease-out), opacity 160ms;
+}
+
+.bd-my-card .pcard {
+  --cw: 40px;
+}
+
+.bd-my-card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bd-my-card.can-lay {
+  box-shadow: 0 0 0 2px var(--c-yellow);
+}
+
+.bd-my-card.picked {
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 3px var(--c-yellow);
+}
+
+.bd-my-card.dragging {
+  z-index: 20;
+  transition: none;
+}
+
+.pyramid-slot.lay-target.ready {
+  box-shadow: 0 0 0 3px var(--c-yellow);
+}
+
+.bd-watch-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 90px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-my-card {
+    transition: none;
+  }
+}
+
 .tb-players {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));

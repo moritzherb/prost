@@ -10,6 +10,7 @@ import type { Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import CardRow from './CardRow';
 import type { RideStats } from './RideFinish';
+import type { RideProgress } from './online-logic';
 import { QUESTIONS, type Guess, type QuestionId, type Result } from './logic';
 import type { OnWrong } from './premium';
 import { answerRide, startRide, type RideState } from './ride';
@@ -32,8 +33,11 @@ export default function ClassicRide({
   ids = QUESTIONS.map((q) => q.id),
   onWrong = 'start',
   daily,
+  onProgress,
 }: {
   driver: Player;
+  /** On several phones: how the ride goes, for everyone watching. */
+  onProgress?: (p: RideProgress) => void;
   onFinish: (stats: RideStats) => void;
   /** The questions in order (Premium: by the ride's length, or a custom ride's own). */
   ids?: QuestionId[];
@@ -89,6 +93,21 @@ export default function ClassicRide({
   const question = questions[q];
   const held = reveal ? reveal.shown.slice(0, -1) : ride.streak;
   const failed = reveal && reveal.result.outcome !== 'correct';
+
+  const report = useRef(onProgress);
+  report.current = onProgress;
+  useEffect(() => {
+    report.current?.({
+      at: q,
+      total: questions.length,
+      attempt: ride.attempt - (failed ? 1 : 0),
+      drunk: ride.drunk,
+      cards: reveal ? reveal.shown : ride.streak,
+      outcome: reveal?.result.outcome ?? null,
+    });
+    // Once per answer and per next question: ride and reveal change together.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ride, reveal]);
 
   let verdict = null;
   let nextLabel = '';

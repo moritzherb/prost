@@ -61,6 +61,32 @@ locked while typing, so the phone's own panning shows again; that needs a check 
   the ride and validated in `cleanRide()`. Old rides without it keep today's layout.
 - "A miss" in the editor is a pills row where label and options wrap onto separate lines.
 
+### Bus Driver on several phones: what was built
+
+- Game detail shows both buttons, one phone and Play together, because `bus-driver/index.ts` now has
+  `online: BusDriverOnline` next to `component`.
+- One shared state, `useShared('bd', …)`: part 1 as on one phone (`main`), the pyramid (`pyr`) and
+  the ride (`ride`). `net/shared.ts` gained an optional `guestMove` check. `online-logic.ts` holds
+  it: a guest may only lay one of their own matching cards on the card turned last, or, as the
+  driver, report their own ride until it ends. Everything else from a guest is refused and the
+  host's state goes back to that phone.
+- Part 1 and the tiebreaker: the host's phone has the answer buttons, the next button and the
+  setup. The other phones show the same cards and who answers.
+- Pyramid: the host picks size and sips and turns the cards (tap the next card or the button;
+  `revealNext` takes the flip number, so a double tap turns one card). Every phone lays its own
+  cards: tap the card, then the turned card, or drag it there. A card laid at the same moment as
+  someone else's comes back from the host and is laid again, up to three times. The host shows who
+  drives.
+- Bus: the host picks the road (their Premium counts). The driver drives on their own phone and the
+  others see the progress, the cards of this go and the misses. If the driver's phone goes offline,
+  the host gets "End the ride". Only the host has Play again and Back to games at the end.
+- Checked in two browsers on one room (`VITE_RELAY_SERVERS` pointed at a local broker): a whole
+  game to the end, the guest seeing no buttons in part 1, a drag and tap lays, the guest and the
+  host reloading during the pyramid, and the driver going offline. A reload with the member list
+  still empty crashed `freshState` (a random dealer from no players); fixed.
+- Known limits: a driver who reloads mid-ride starts the ride again from the first question. A
+  player who leaves keeps their seat and their cards, so they can still end up driving.
+
 ### King's Cup (Part 4)
 
 - Clean Table icon gone: `usePlayingScreen` treats a screen with `.sticky-action` as a setup
@@ -88,7 +114,7 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 | 0 | Audit and plan | done |
 | 1 | Keyboard and input foundation | done (device check open) |
 | 2 | Game fixes | done (King's Cup, Beat the Deck, Pub Quiz, Number Flip, Mega TTT, Party, Bus Driver editor, icons) |
-| 3 | Bus Driver multi-phone | |
+| 3 | Bus Driver multi-phone | done (two-browser run through a local MQTT broker; no device run) |
 | 4 | App and social polish | |
 | 5 | Content and removals | |
 | 6 | Skeletons and consistency | |

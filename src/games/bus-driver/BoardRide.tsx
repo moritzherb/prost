@@ -12,13 +12,22 @@ import { MAX_RIDE_SIPS, type RideLength } from './premium';
 import { allowedSlots, answerBoard, startBoard, type BoardMode, type BoardQuestion, type BoardState, type BoardStep } from './board';
 import type { Guess } from './logic';
 import type { RideStats } from './RideFinish';
+import type { RideProgress } from './online-logic';
 import { fitCards, useBox } from '../../lib/useBox';
 import Avatar from '../../components/Avatar';
 
 const TITLES = { color: tx('Red or black?'), 'higher-lower': tx('Higher or lower?') } as const;
 
 /** Bus ride on a Diamond (1-2-3-2-1) or Zigzag (1-2-1-2-1) board, driven bottom to top. */
-export default function BoardRide({ driver, mode, length = 'classic', rowQuestions, onFinish }: { driver: Player; mode: BoardMode; length?: RideLength; rowQuestions?: BoardQuestion[]; onFinish: (stats: RideStats) => void }) {
+export default function BoardRide({ driver, mode, length = 'classic', rowQuestions, onFinish, onProgress }: {
+  driver: Player;
+  mode: BoardMode;
+  length?: RideLength;
+  rowQuestions?: BoardQuestion[];
+  onFinish: (stats: RideStats) => void;
+  /** On several phones: how the ride goes, for everyone watching. */
+  onProgress?: (p: RideProgress) => void;
+}) {
   useTurnBubble(driver);
   const known = useApp().knows('bus-driver');
   const [board, setBoard] = useState<BoardState>(() => startBoard(mode, undefined, length, rowQuestions));
@@ -36,6 +45,21 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
   const slot = step ? view.path[row] : allowed.length === 1 ? allowed[0] : pick;
   const prev = row > 0 ? view.cards[row - 1][view.path[row - 1]] : null;
   const failed = !!step && step.outcome !== 'correct';
+
+  const report = useRef(onProgress);
+  report.current = onProgress;
+  useEffect(() => {
+    report.current?.({
+      at: row,
+      total: rows.length,
+      attempt: board.attempt - (failed ? 1 : 0),
+      drunk: board.drunk,
+      cards: view.path.map((si, r) => view.cards[r][si]),
+      outcome: step?.outcome ?? null,
+    });
+    // Once per answer and per next row: board and step change together.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board, step]);
 
   // A new row with a single card: nothing to pick.
   useEffect(() => setPick(null), [board.path.length, board.attempt]);

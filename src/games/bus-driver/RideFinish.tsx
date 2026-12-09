@@ -23,8 +23,9 @@ export default function RideFinish({
   stats: RideStats;
   /** A daily challenge: this phone's best of the day, and whether this ride set it. */
   daily?: { best: number; isBest: boolean } | null;
-  onPlayAgain: () => void;
-  onExit: () => void;
+  /** Without these (a room's guest), the phone waits for the host. */
+  onPlayAgain?: () => void;
+  onExit?: () => void;
 }) {
   const fails = stats.attempt - 1;
   return (
