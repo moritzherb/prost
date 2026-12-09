@@ -77,8 +77,9 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 | --- | --- |
 | Pub Quiz | A "What came first" question shows the type twice: the card's top line and the question's own lead-in ("What came first: …"). `REPEATS` in `PubQuiz.tsx` lacks it. |
 | Number Flip | Done: modes are a dropdown (`components/Select.tsx`, the phone's own picker; a locked mode opens the paywall and keeps the choice). Classic with 2 or more is a tournament of 1–10 rounds (`logic.ts`: `placePoints`, `roundPoints`, `standings`, tested for 2, 3, 4 and 6 players and ties). Custom box removed: `allowedSetup` plays any saved size other than 9 or 12 on 1–9; `number-flip.advanced` now covers only the Time attack limit. Challenges keep their 6–12 boxes. |
-| Accordion | History (Premium) lists the moves of the game; Undo is separate. Decision in Phase 2. |
-| Who Drinks | "Wheels" is a `LooksButton` in the options sheet. Icon checked in Phase 2. |
+| Accordion | Kept. "Moves so far" belongs to the Premium undo (`accordion.undo`): it shows only while undo is on and lists the moves that undo steps back through, so a player can see how far back to go before tapping Undo. It changes nothing on the table, and removing it would take away part of a paid feature. |
+| Who Drinks | Done: the Wheels icon keeps its aspect ratio. |
+| Icons, whole app | Done: a browser sweep (light and dark, home, profile and every game's setup) checked for stretched SVGs (`preserveAspectRatio="none"`), stretched or broken images, icon-only buttons without a label, empty icon slots and round icon containers that render oval. The only hits were two pills that are meant to be wide (the pager dots and the Premium badge). |
 
 ## Phases
 
@@ -86,7 +87,7 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 | --- | --- | --- |
 | 0 | Audit and plan | done |
 | 1 | Keyboard and input foundation | done (device check open) |
-| 2 | Game fixes | |
+| 2 | Game fixes | done (King's Cup, Beat the Deck, Pub Quiz, Number Flip, Mega TTT, Party, Bus Driver editor, icons) |
 | 3 | Bus Driver multi-phone | |
 | 4 | App and social polish | |
 | 5 | Content and removals | |
