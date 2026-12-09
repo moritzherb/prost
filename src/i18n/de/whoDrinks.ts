@@ -11,7 +11,7 @@ const whoDrinks: Record<string, string> = {
   'Everybody drinks!': 'Alle trinken!',
   'Everybody but you drinks.': 'Alle außer dir trinken.',
   'Cheers! Clink glasses with everyone, then everybody drinks.': 'Prost! Stoß mit allen an, dann trinken alle.',
-  'Waterfall – you start!': 'Wasserfall – du fängst an!',
+  'Waterfall: you start!': 'Wasserfall: Du fängst an!',
   'Split {n} sips between two players.': 'Verteil {n} Schlucke auf zwei Leute.',
   'Pick a drinking buddy. Until the next spin, they drink whenever you do.': 'Such dir einen Trinkpartner. Bis zum nächsten Dreh trinkt dein Partner immer mit, wenn du trinkst.',
   'Lucky you: pick someone to drink {sips}.': 'Glück gehabt: Bestimm, wer {sips} trinkt.',

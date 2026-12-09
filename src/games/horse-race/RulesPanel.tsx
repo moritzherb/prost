@@ -19,7 +19,7 @@ const SPEC = { game: 'horse-race', kind: 'race', data: (raw: unknown) => (raw &&
 /** What the picked mode does, in a line. */
 export function modeText(r: RaceRules) {
   if (r.mode === 'championship') return t('Championship: {n} races for points; everyone bets again before each one, the best total wins.', { n: r.races });
-  if (r.mode === 'mystery') return t('Mystery Race: a side card can hide a surprise: it boosts its Ace two rows, sends it back one, or stops it. Nobody drinks more for it.');
+  if (r.mode === 'mystery') return t('Mystery Race: a side card can hide a surprise. It moves its Ace two rows up, sends it back one, or stops it. Nobody drinks more for it.');
   return t('The classic race.');
 }
 

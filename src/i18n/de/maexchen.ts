@@ -2,7 +2,7 @@
 const maexchen: Record<string, string> = {
   // Game info (index.ts)
   Mäxchen: 'Mäxchen',
-  'Two dice, one cup, a lot of lying.': 'Zwei Würfel, ein Becher, viel gelogen.',
+  'Two dice, one cup, a lot of lying.': 'Zwei Würfel, ein Becher und viele Lügen.',
   'Two dice under a cup on a beer mat. The phone is the cup: it goes round to the left.':
     'Zwei Würfel unter einem Becher auf einem Bierdeckel. Das Handy ist der Becher: Er geht reihum nach links.',
   'The higher die counts first: 6 and 3 is 63. From low to high: 31, 32, 41 … 65, then the doubles 11 … 66, and the Mäxchen (2 and 1) beats everything.':
@@ -82,7 +82,7 @@ const maexchen: Record<string, string> = {
   'Penalty points over a set number of rounds: the fewest win.': 'Strafpunkte über eine feste Zahl von Runden: die wenigsten gewinnen.',
   'Playing for': 'Gespielt wird um',
   'Points': 'Punkte',
-  'The same value again': 'Derselbe Wert noch mal',
+  'The same value again': 'Derselbe Wert nochmal',
   'Tournament over': 'Turnier vorbei',
   'Who loses a round drinks, as always.': 'Wer eine Runde verliert, trinkt, wie immer.',
   '{n} lives lost': '{n} Leben verloren',

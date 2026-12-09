@@ -220,7 +220,7 @@ function useAppIcon() {
 /** Friends get a link to prost!: the share sheet, or the link copied where there's none. */
 export async function invite() {
   const url = `${window.location.origin}${window.location.pathname}`;
-  const text = t('Let’s play prost. together:');
+  const text = t('Let’s play prost! together:');
   try {
     if (isNative) return toNative({ type: 'share', title: 'prost!', text, url });
     if (navigator.share) return await navigator.share({ title: 'prost!', text, url });
@@ -365,7 +365,7 @@ export default function Settings() {
             <button type="button" className="setting-row" onClick={() => toNative({ type: 'review' })}>
               <span className="setting-emoji" aria-hidden="true"><RowIcon name="star" /></span>
               <span className="setting-text">
-                <span className="setting-label">{t('Rate prost')}</span>
+                <span className="setting-label">{t('Rate prost!')}</span>
                 <span className="setting-hint">{t('A few stars help a lot')}</span>
               </span>
             </button>
@@ -409,8 +409,8 @@ export default function Settings() {
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
       <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
       <Sheet open={langOpen} onClose={() => setLangOpen(false)} title={t('Language')} closeLabel={t('Done')}>
-        <p className="lead">{t('Prost uses your system´s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
-        <p className="fine-print">{t('To change it, set the language in your settings.')}</p>
+        <p className="lead">{t('prost! uses your phone’s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
+        <p className="fine-print">{t('To change it, change your phone’s language.')}</p>
         {isNative && (
           <BigButton onClick={() => toNative({ type: 'settings' })}>{t('Open settings')}</BigButton>
         )}
@@ -441,7 +441,7 @@ export default function Settings() {
       <section className="panel">
         <h2 className="section-title">{t('Play nice')}</h2>
         <ul className="plain-list">
-          <li>{t('Every sip can be water or an anti-alcoholic drink. No pressure, ever.')}</li>
+          <li>{t('Every sip can be water or an alcohol-free drink. No pressure, ever.')}</li>
           <li>{t('Eat something before you start.')}</li>
           <li>{t('Never drink and drive. Plan your ride home.')}</li>
           <li>{t('Look out for your mates.')}</li>

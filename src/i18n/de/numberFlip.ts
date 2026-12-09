@@ -1,7 +1,7 @@
 // Number Flip (Klappenkasten).
 const numberFlip: Record<string, string> = {
   'Number Flip': 'Klappenkasten',
-  'Roll two dice, flip the flaps that add up. Shut the box.': 'Zwei Würfel, Klappen umlegen, die zusammen passen. Mach den Kasten zu.',
+  'Roll two dice, flip the flaps that add up. Shut the box.': 'Würfeln, Klappen mit der Augensumme umlegen. Mach den Kasten zu.',
   'A wooden box with flaps 1 to 9 (or 1 to 12). The phone goes round: one box per player and round.':
     'Ein Holzkasten mit Klappen von 1 bis 9 (oder 1 bis 12). Das Handy geht reihum: Jeder spielt pro Runde einen Kasten.',
   'Roll two dice, then flip down open flaps that add up to the roll: a 7 can be 7, 6 + 1, 5 + 2, 4 + 3 or 4 + 2 + 1.':

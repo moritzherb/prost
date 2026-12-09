@@ -214,7 +214,7 @@ const busDriver: Record<string, string> = {
   'Question {n}: {q}. Tap to take it out.': 'Frage {n}: {q}. Tippen zum Entfernen.',
   'Questions, in order ({n} of {max})': 'Fragen der Reihe nach ({n} von {max})',
   'Road': 'Strecke',
-  'Same question again': 'Dieselbe Frage noch mal',
+  'Same question again': 'Dieselbe Frage nochmal',
   'That’s the most rides this phone keeps. Delete one to save another.': 'Mehr Fahrten hebt dieses Handy nicht auf. Lösche eine, um eine weitere zu speichern.',
   'A short or a long ride, on any road. A miss never costs more than on the classic ride.': 'Eine kurze oder lange Fahrt auf jeder Strecke. Ein Fehler kostet nie mehr als bei der klassischen Fahrt.',
   'Build your own ride: road, length, which questions in which order, and what a miss does. Save it, and share it with friends.': 'Bau deine eigene Fahrt: Strecke, Länge, welche Fragen in welcher Reihenfolge und was ein Fehler bewirkt. Speichere sie und teile sie mit Freunden.',
