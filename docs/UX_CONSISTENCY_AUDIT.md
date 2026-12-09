@@ -283,3 +283,33 @@ Checked at 320px, the smallest supported width, in German and English, light and
 
 - **Larger text:** the page turns off pinch zoom (on purpose: players tap fast during play), and the store app fixes Android's text zoom at 100%. iOS doesn't apply Dynamic Type to web fonts either. Together this means players who set larger text on their phone get no larger text in prost!. The skill counts turning off zoom as an accessibility failure. A fix would read the phone's font scale in `mobile/App.tsx` and pass it to the page. It needs testing on real phones, because the game tables are laid out tightly, so this pass didn't change it.
 - **Real devices:** everything above was checked in code and in Chromium. Sticky hover, keyboard overlap, safe areas and haptics need a check on an iPhone and an Android phone.
+
+## Multiplayer stability (Bus Driver follow-up)
+
+The details, tables and test lists are in `docs/OVERHAUL_PLAN.md` under "Follow-up: multiplayer
+stability and the Arschloch test". In short:
+
+Fixed and checked in two to four Chromium browsers through a local broker:
+
+- **Reload during the bus ride:** the room now keeps the driver's whole ride (deck, cards turned,
+  attempt, sips). A reloaded phone, driver or host, carries on with the same cards instead of a new
+  ride, and the host checks every answer against its own copy before taking it.
+- **Leaving:** "Leave room", or the host's Remove, takes the player's seat, hand and turn out of the
+  running game. A reload, a locked phone or lost signal keeps the seat, and the same phone gets it
+  back. Someone who joins mid-game watches and is seated at the next deal.
+- **Arschloch test:** it failed now and then because a few eight-player random games run longer than
+  the test's 5000-move cap. It is now seeded and stops at 20 000 moves, and its assertions are
+  unchanged.
+
+Not changed, and why:
+
+- **No automatic removal of offline players:** the room keeps a locked phone's place on purpose. The
+  host removes a stale player by hand.
+- **Saved setups are cleared on leaving a game:** this is intended ("the next game starts classic")
+  and was already the case on `main`. Presets are kept.
+
+Still open:
+
+- **No device run:** the multiplayer checks ran in desktop Chromium only.
+- **Reloads:** a reload during the tiebreaker (host only) starts the tiebreaker again. A verdict that
+  was on screen during a reload is not shown again.
