@@ -17,13 +17,24 @@ describe('entitlement store', () => {
     expect([...getEntitlements()].sort()).toEqual(['item:quiz-movies', 'premium']);
   });
 
-  it('adds season rewards to what was bought, and keeps them when purchases change', () => {
-    setRewards([{ item: 'gold' }, { item: 'Bad Id!' }, null, 'gold']);
-    expect([...getEntitlements()]).toEqual(['item:gold']);
+  it('adds season rewards as season items, and keeps them when purchases change', () => {
+    setRewards([{ season: 's1', item: 'gold' }, { item: 'gold' }, { season: 's1', item: 'Bad Id!' }, null, 'gold']);
+    expect([...getEntitlements()]).toEqual(['season_item:s1:gold']);
     applyNative({ active: ['no_ads'] });
-    expect([...getEntitlements()].sort()).toEqual(['item:gold', 'no_ads']);
+    expect([...getEntitlements()].sort()).toEqual(['no_ads', 'season_item:s1:gold']);
     setRewards(null);
     expect([...getEntitlements()]).toEqual(['no_ads']);
+  });
+
+  it('never makes a season reward an item: or takes one from the store app', () => {
+    applyNative({ active: ['premium', 'season_item:s1:gold'] });
+    expect([...getEntitlements()]).toEqual(['premium']);
+    // Premium owns every item:, but no season item.
+    expect(has('item:gold')).toBe(true);
+    expect(has('season_item:s1:gold')).toBe(false);
+    setRewards([{ season: 's1', item: 'gold' }]);
+    expect(has('season_item:s1:gold')).toBe(true);
+    expect(has('season_item:s2:gold')).toBe(false);
   });
 
   it('ignores a message that is not a list', () => {
