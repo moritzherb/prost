@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Concurrency check for supabase/proposals/season_sessions.sql on a REAL PostgreSQL with many
+# Concurrency check for the verified sessions (supabase/migrations/20261210000000_verified_sessions.sql)
+# on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
 #
 # Only for a disposable local server: it creates and drops its own database, and refuses any host
 # that is not a local socket or localhost. Never point it at production.
-#   PGHOST=/path/to/socket PGPORT=54329 PGUSER=postgres supabase/proposals/concurrency/run.sh
+#   PGHOST=/path/to/socket PGPORT=54329 PGUSER=postgres supabase/concurrency/run.sh
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/.."
 case "${PGHOST:-}" in
   /*|localhost|127.0.0.1) ;;
   *) echo "Refusing: PGHOST must be a local socket directory or localhost." >&2; exit 2 ;;
@@ -23,27 +24,27 @@ check() { # name expected actual
   if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1: expected $2, got $3"; fail=1; fi
 }
 
-# Schema: every migration in order, then the proposal.
-psql -X -q -v ON_ERROR_STOP=1 -f proposals/concurrency/bootstrap.sql >/dev/null
+# Schema: every migration in order. Games, rules and achievements come seeded by the migration;
+# only a running season with model A's default rules is added.
+psql -X -q -v ON_ERROR_STOP=1 -f concurrency/bootstrap.sql >/dev/null
 for m in migrations/*.sql; do psql -X -q -v ON_ERROR_STOP=1 -f "$m" >/dev/null; done
-psql -X -q -v ON_ERROR_STOP=1 -f proposals/season_sessions.sql >/dev/null
 psql -X -q -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
-insert into public.seasons (id, name, starts_at, ends_at, xp_per_game, levels)
-values ('s1', 'Test season', now() - interval '30 days', now() + interval '26 days', 100, '[{"xp": 150, "free": null, "premium": null}]');
-insert into private.season_rules (season, daily_cap, weekly_limit, achievement_weekly, repeat_from, repeat_factor, win_bonus)
-values ('s1', 1000, 1800, 600, 7, 0.5, 0.25);
-insert into private.season_games (season, game, base, floor_s, full_s, win) values
-  ('s1', 'speed', 60, 120, 240, 'room'), ('s1', 'trash', 100, 300, 720, 'room'), ('s1', 'spellbound', 150, 600, 1500, 'room');
-insert into private.achievements (id, xp) values ('big-crew', 500);
+insert into public.seasons (id, name, starts_at, ends_at, levels)
+values ('s1', 'Test season', now() - interval '30 days', now() + interval '26 days', '[{"xp": 150, "free": {"item": "dice-s1"}, "premium": null}]');
+insert into private.season_rules (season) values ('s1');
 SQL
 
-# A veteran account: 30 days old, 5 earlier verified games.
+# A veteran account: 30 days old, 5 earlier verified games (20 days ago).
 veteran() {
   local id; id=$(q "select gen_random_uuid()")
   q "insert into auth.users (id, created_at) values ('$id', now() - interval '30 days');
-     insert into private.xp_ledger (owner, season, source, kind, game, xp, game_day, created_at)
-     select '$id', 's1', 'game:seed-' || g || '-' || left('$id', 8), 'game', 'trash', 0, current_date - 20, now() - interval '20 days'
-     from generate_series(1, 5) g" >/dev/null
+     with s as (
+       insert into private.game_sessions (host, game, room, opened_at, started_at, finished_at)
+       select '$id', 'trash', false, now() - interval '20 days', now() - interval '20 days', now() - interval '20 days'
+       from generate_series(1, 5) returning id
+     )
+     insert into private.plays (owner, session, game, room, full_length, solved, game_day, at)
+     select '$id', s.id, 'trash', false, true, false, private.game_day(now()) - 20, now() - interval '20 days' from s" >/dev/null
   echo "$id"
 }
 as_user() { # uid sql: one transaction as that signed-in user
@@ -82,7 +83,7 @@ for _ in $(seq 20); do
 done
 parallel "$TMP/many" "${args[@]}"
 check "20 sessions at once: 6 full and 14 halved (6 x 150 + 14 x 75)" 1950 "$(q "select sum(xp) from private.xp_ledger where owner = '$u' and kind = 'game'")"
-check "20 sessions at once: counted XP stops at the daily cap" 1000 "$(q "$(as_user "$u" "select public.season_xp()")" | tail -1)"
+check "20 sessions at once: counted game XP stops at the daily cap" 1000 "$(q "select game_xp from private.season_progress('$u', 's1')")"
 
 # 3. The same achievement awarded 20 times at once: one unlock, one ledger row.
 u=$(veteran); args=(); for _ in $(seq 20); do args+=("select private.achievement_award('$u', 'big-crew')"); done
@@ -118,5 +119,40 @@ u=$(veteran); args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select pub
 parallel "$TMP/open" "${args[@]}"
 check "20 opens at once: one open session" 1 "$(q "select count(*) from private.game_sessions where host = '$u' and not abandoned and finished_at is null")"
 check "20 opens at once: one open seat" 1 "$(q "select count(*) from private.session_seats where account = '$u' and finished_at is null")"
+
+# 7. The same account asking for its achievements 20 times at once (and finishing a game meanwhile):
+#    every unlock once, one ledger row per unlock, no errors.
+u=$(veteran); s=$(q "$(as_user "$u" "select public.session_open('trash', false)")" | tail -1)
+q "update private.game_sessions set started_at = now() - interval '20 minutes' where id = '$s'" >/dev/null
+args=("$(as_user "$u" "select public.session_finish('$s', true)")")
+for _ in $(seq 20); do args+=("$(as_user "$u" "select public.achievements_mine() is not null")"); done
+parallel "$TMP/mine" "${args[@]}"
+check "20 evaluations at once: unlocks equal achievement ledger rows" \
+  "$(q "select count(*) from private.achievement_unlocks where owner = '$u'")" \
+  "$(q "select count(*) from private.xp_ledger where owner = '$u' and kind = 'achievement'")"
+check "20 evaluations at once: first-game unlocked once" 1 "$(q "select count(*) from private.achievement_unlocks where owner = '$u' and achievement = 'first-game'")"
+check "20 evaluations at once: no errors" 0 "$(cat "$TMP"/mine/*.err | grep -c . || true)"
+
+# 8. The same reward claimed 20 times at once: one claim row, every call answered with the item.
+u=$(veteran)
+q "insert into private.xp_ledger (owner, season, source, kind, game, xp, game_day) values ('$u', 's1', 'game:seed-claim', 'game', 'trash', 200, private.game_day(now()))" >/dev/null
+args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.season_claim('s1', 0, 'free')->>'item'")"); done
+parallel "$TMP/claim" "${args[@]}"
+check "20 claims at once: one claim row" 1 "$(q "select count(*) from public.season_claims where owner = '$u'")"
+check "20 claims at once: 20 answers with the item" 20 "$(cat "$TMP"/claim/*.out | grep -c '^dice-s1$' || true)"
+
+# 9. A room of 8 asking for their achievements while the room's reports come in: no deadlocks.
+p=(); for _ in $(seq 8); do p+=("$(veteran)"); done
+s=$(q "$(as_user "${p[0]}" "select public.session_open('trash', true)")" | tail -1)
+for v in "${p[@]:1}"; do q "$(as_user "$v" "select public.session_join('$s')")" >/dev/null; done
+q "$(as_user "${p[0]}" "select public.session_begin('$s')")" >/dev/null
+q "update private.game_sessions set started_at = started_at - interval '20 minutes', opened_at = opened_at - interval '20 minutes' where id = '$s';
+   update private.session_seats set joined_at = joined_at - interval '20 minutes' where session = '$s'" >/dev/null
+args=(); for v in "${p[@]}"; do
+  args+=("$(as_user "$v" "select public.session_finish('$s', true, '${p[0]}')")" "$(as_user "$v" "select public.achievements_mine() is not null")")
+done
+parallel "$TMP/roommine" "${args[@]}"
+check "8 reports and 8 evaluations at once: no errors" 0 "$(cat "$TMP"/roommine/*.err | grep -c . || true)"
+check "8 reports and 8 evaluations at once: room-first once per seat" 8 "$(q "select count(*) from private.achievement_unlocks a where achievement = 'room-first' and owner in (select account from private.session_seats where session = '$s')")"
 
 exit $fail
