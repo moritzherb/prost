@@ -15,7 +15,7 @@ import { useProfile } from '../net/profile';
 import { normalizeCode } from '../net/protocol';
 import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
-import { isNative, toNative } from '../lib/native';
+import { useShareNote } from '../lib/share';
 
 
 export default function Room({ joinCode }: { joinCode: string | null }) {
@@ -159,7 +159,7 @@ function Lobby() {
   const { profile } = useProfile();
   const { replacePlayers } = useApp();
   const [armLeave, setArmLeave] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [note, shareNote] = useShareNote();
   const isHost = room.role === 'host';
   const code = room.code ?? '';
   // Only a phone that joins now pops in; the ones already in the room just show.
@@ -188,23 +188,9 @@ function Lobby() {
     );
   }
 
-  const share = async () => {
-    const url = joinLink(code);
-    try {
-      if (isNative) {
-        toNative({ type: 'share', title: t('prost! room'), text: t('Join my prost! room: {code}', { code }), url });
-        return;
-      }
-      if (navigator.share) {
-        await navigator.share({ title: t('prost! room'), text: t('Join my prost! room: {code}', { code }), url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* cancelled */
-    }
+  const share = () => {
+    const text = t('Join my prost! room: {code}', { code });
+    return shareNote({ title: t('prost! room'), text, url: joinLink(code) });
   };
 
   const online = room.members.filter((m) => m.online).length;
@@ -226,9 +212,9 @@ function Lobby() {
         </span>
         <QrCode text={joinLink(code)} label={t('QR code to join room {code}', { code })} />
         <span className="fine-print">{t('Scan with the camera to join')}</span>
-        <button type="button" className={`link-btn${copied ? ' confirmed' : ''}`} onClick={share}>
-          <span key={copied ? 'copied' : 'share'} className="swap-in">
-            {copied ? t('Link copied ✓') : t('Share link')}
+        <button type="button" className={`link-btn${note === 'copied' ? ' confirmed' : ''}`} onClick={() => void share()}>
+          <span key={note ?? 'share'} className="swap-in" aria-live="polite">
+            {note === 'copied' ? t('Link copied ✓') : note === 'failed' ? t('Couldn’t copy') : t('Share link')}
           </span>
         </button>
       </section>

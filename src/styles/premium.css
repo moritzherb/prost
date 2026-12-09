@@ -165,6 +165,11 @@
   opacity: 0.5;
 }
 
+.paywall-product-skel {
+  height: 60px;
+  border-radius: var(--radius);
+}
+
 .paywall-product-title {
   font-weight: 700;
 }

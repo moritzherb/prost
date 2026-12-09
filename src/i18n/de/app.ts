@@ -213,6 +213,7 @@ const app: Record<string, string> = {
   'Too big to save.': 'Zu groß zum Speichern.',
   'That didn’t work. Try again in a moment.': 'Das hat nicht geklappt. Versuch es gleich nochmal.',
   Copied: 'Kopiert',
+  'Couldn’t copy': 'Kopieren ging nicht',
   'Send it': 'Verschicken',
   Go: 'Los',
   'Privacy policy': 'Datenschutzerklärung',

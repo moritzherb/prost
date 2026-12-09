@@ -61,6 +61,24 @@ describe('paywall', () => {
     expect(html({ state: 'restored-none' })).toContain('No purchases found for this store account');
   });
 
+  it('holds the products’ place while the store answers, then shows the prices', () => {
+    const waiting = html({ state: 'loading' });
+    expect(waiting).toContain('Asking the store');
+    expect(waiting.match(/paywall-product-skel/g)).toHaveLength(2);
+    expect(waiting).not.toContain('Not available yet');
+    expect(waiting).not.toMatch(/<button[^>]*class="paywall-product"/);
+    const done = html({ state: 'idle', products: [sub] });
+    expect(done).not.toContain('paywall-product-skel');
+    expect(done).toContain('4,99 €');
+  });
+
+  it('says something is happening while a purchase or restore runs, and blocks a second tap', () => {
+    const out = html({ state: 'busy', products: [sub] });
+    expect(out).toContain('One moment');
+    expect(out).toMatch(/<button[^>]*class="paywall-product"[^>]*disabled/);
+    expect(out).toMatch(/<button[^>]*disabled[^>]*>Restore purchases/);
+  });
+
   it('shows Manage subscription only when there is somewhere to manage it', () => {
     expect(html({ products: [sub] })).not.toContain('Manage subscription');
     expect(html({ products: [sub], manage: true })).toContain('Manage subscription');

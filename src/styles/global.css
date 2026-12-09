@@ -9055,6 +9055,12 @@ html[data-look='pop'] .sheet-dim {
   -webkit-user-select: all;
 }
 
+.cloud-code-skel {
+  height: 119px; /* a .cloud-code: padding, one line of the code, the send button */
+  margin: 14px 0 6px;
+  border-radius: var(--radius);
+}
+
 .cloud-send {
   color: var(--accent-ink);
   font-weight: 600;

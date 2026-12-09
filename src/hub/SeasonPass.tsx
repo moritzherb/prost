@@ -97,7 +97,7 @@ export default function SeasonPass() {
       {error && <p className="notice bad">{error}</p>}
       {season === undefined &&
         (error ? (
-          <BigButton variant="light" disabled={retrying} onClick={() => void retry()}>
+          <BigButton variant="light" busy={retrying} onClick={() => void retry()}>
             {t('Try again')}
           </BigButton>
         ) : (
@@ -123,7 +123,7 @@ export default function SeasonPass() {
             </p>
             <p className="fine-print">{t('XP comes from games you finish while connected, and from achievements.')}</p>
             {open.length > 0 && (
-              <BigButton disabled={busy} onClick={() => void take(open)}>
+              <BigButton busy={busy} onClick={() => void take(open)}>
                 {t('Claim {n} rewards', { n: open.length })}
               </BigButton>
             )}

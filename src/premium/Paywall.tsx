@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Glyph from '../components/Glyph';
+import { Skeleton } from '../components/Skeleton';
 import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
 import { t, tx } from '../i18n';
@@ -54,6 +55,7 @@ function benefits() {
 
 const STATUS: Partial<Record<PaywallState, string>> = {
   loading: tx('Asking the store…'),
+  busy: tx('One moment…'),
   pending: tx('Your purchase is waiting for the store. Premium turns on once it’s through.'),
   ok: tx('Premium is on. Enjoy!'),
   restored: tx('Purchases restored.'),
@@ -100,7 +102,15 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
             </p>
           )}
           {products === null ? (
-            state !== 'loading' && <p className="paywall-note">{t('Not available yet. Premium is coming to the store soon.')}</p>
+            state === 'loading' ? (
+              // Two rows in the products' place, so the sheet doesn't jump when the prices arrive.
+              <div className="paywall-products" aria-hidden="true">
+                <Skeleton className="paywall-product-skel" />
+                <Skeleton className="paywall-product-skel" />
+              </div>
+            ) : (
+              <p className="paywall-note">{t('Not available yet. Premium is coming to the store soon.')}</p>
+            )
           ) : (
             <div className="paywall-products">
               {products.map((p) => (
