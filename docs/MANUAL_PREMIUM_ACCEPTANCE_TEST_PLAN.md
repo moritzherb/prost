@@ -27,17 +27,17 @@ Update the counts as you go. A failed row marked 🔴 counts as a **release-bloc
 | 3. Shared presets and share codes | 14 | 0 | 0 | 11 | 3 | 0 |
 | 4. Cosmetics and collections | 11 | 0 | 0 | 1 | 10 | 0 |
 | 5. Hub and social | 21 | 0 | 0 | 9 | 12 | 0 |
-| 6. Battle Pass and progression | 12 | 0 | 0 | 9 | 3 | 0 |
+| 6. Battle Pass and progression | 17 | 0 | 0 | 15 | 2 | 0 |
 | 7. Host Mode and multiplayer | 12 | 0 | 0 | 1 | 11 | 0 |
 | 8. Cloud Sync and identity | 15 | 0 | 0 | 11 | 4 | 0 |
 | 9. Purchases, restore, expiry, refund, subscription (sandbox) | 20 | 0 | 0 | 18 | 2 | 0 |
 | 10. Accessibility and mobile UI | 12 | 0 | 0 | 0 | 12 | 0 |
-| **Total** | **420** | **0** | **0** | **85** | **335** | **0** |
+| **Total** | **425** | **0** | **0** | **91** | **334** | **0** |
 
-Release-blocking tests (🔴): 148 of 420. (Was 139 of 399; on 2026-12-08 sections 5, 6 and 8 were rewritten for the built Hub, progression and Cloud Sync, giving 143 of 407; the release audit the same day added 13 cases: HUB-16–21, PASS-11–12, SYNC-11–15.)
+Release-blocking tests (🔴): 151 of 425. (2026-12-09: section 6 rewritten for verified sessions and server achievements, PASS-13–17 added. Before: 148 of 420. Was 139 of 399; on 2026-12-08 sections 5, 6 and 8 were rewritten for the built Hub, progression and Cloud Sync, giving 143 of 407; the release audit the same day added 13 cases: HUB-16–21, PASS-11–12, SYNC-11–15.)
 
-**Blocked at the start (85):**
-- 81 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
+**Blocked at the start (91):**
+- 87 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
 - 3 test features that the master specification approves but that are **not built** (Premium profile styling, Advanced Host Mode, extra cosmetic packs). iOS widgets and Quick Actions are now built in code but not yet compiled (HUB-14). See section 11.
 
 ---
@@ -822,22 +822,27 @@ The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My P
 
 ## 6. Battle Pass and progression
 
-Achievements are free and local. The Season Pass needs `20261208000200_progress.sql` on a test project and a season row (`public.seasons`, service role) with test dates, XP per game, levels and rewards: **no real season or reward is configured**, so production shows "No season is running right now."
+Achievements and season XP are decided on the server from verified games (`20261210000000_verified_sessions.sql`). Testing them needs every migration on a test project (SB), and for the pass a test season: a `public.seasons` row with test dates, levels and rewards **and** a `private.season_rules` row (defaults are model A). **No real season or reward is configured**, so production shows "No season is running right now." Only games finished on a signed-in phone, online, count. Room games count as one-phone games on each phone until room sessions are switched on after the real-device room test.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 PASS-01 | No season, no backend | L, N · F | Hub → Discover → Season Pass, without a backend and with one but no season. | "isn't available in this version" / "No season is running right now", and How it works. Nothing hangs or crashes. | – | Not tested | |
-| PASS-02 | Achievements free, never about drinking | L · F | Hub → Discover → Achievements after a few games. | Progress counts games, games tried, crew size and nights. No achievement mentions drinking. | Free. | Not tested | |
-| PASS-03 | Both tracks progress for everyone | SB · F | With a test season: open the pass (joins it), finish games. | XP rises by the season's XP per game; levels fill; free rewards can be claimed. | Premium rewards show the lock. | Blocked (SB) | |
+| PASS-02 | Achievements free, never about drinking | SB · F | Finish a few games on a signed-in phone; Hub → Discover → Achievements. | 26 achievements; progress from the server's counts (games, games tried, nights, categories, long games, weeks); "First round" unlocks after the first full game. Offline or without a backend the note says achievements are checked online. No achievement mentions drinking. | Free. | Blocked (SB) | |
+| PASS-03 | Both tracks progress for everyone | SB · F | With a test season: finish a short game in under its minimum length, then a full game. Open the pass. | The rushed game adds nothing; the full one adds its XP (e.g. Trash 100 after 12 minutes); levels fill; free rewards can be claimed. | Premium rewards show the lock. | Blocked (SB) | |
 | 🔴 PASS-04 | Retroactive Premium claim | SB+RC · F→P | Reach two levels as F, then buy Premium (or add the entitlement row), open the pass. | Both levels' Premium rewards can be claimed at once. | – | Blocked (SB+RC) | |
-| 🔴 PASS-05 | Claims idempotent, no XP farming | SB · F | Claim twice (double tap, two phones); finish 61 games in a day. | One claim; the 61st game earns nothing that day; the same game never counts twice. | – | Blocked (SB) | |
+| 🔴 PASS-05 | Claims idempotent, no XP farming | SB · F | Claim twice (double tap, two phones). Finish the same short game 8 times on one game day; then keep playing past 1,000 XP that day and past 1,800 that week. | One claim. From the 7th finish of the same game, half XP. The pass stops at 1,000 for the game day (reset 10:00 UTC) and 1,800 for the week. The same game never counts twice. | – | Blocked (SB) | |
 | PASS-06 | Season pass purchase unlocks only that season | RC | – | Spec §3.1, §15. | – | Blocked (RC) | |
 | PASS-07 | Store: packs, standalone Quiz Packs, no double charge | RC | – | Spec §5.6. No products configured. | – | Blocked (RC) | |
 | PASS-08 | Individually bought item unlocks only that item | RC | – | Spec §4.2, §15. | – | Blocked (RC) | |
 | PASS-09 | Store page | L, N · F, P | Hub → Discover → Store. | Shows Premium and No Ads as active or not, looks unlocked, and "See what's on offer" opens the paywall. No price appears outside the store's list. | – | Not tested | |
 | PASS-10 | Claimed rewards stay owned, never in a backup | SB · F | Claim a reward, restart the app; make a backup and restore it on a second phone. | The look stays unlocked after the restart; the second phone does not own it. | – | Blocked (SB) | |
-| 🔴 PASS-11 | XP queue: offline games and games in quick succession | SB · F | In a test season: finish a game in flight mode, then go online and finish two games quickly one after the other. Reopen the pass. | Every game counts exactly once; the offline game arrives when the phone is back online. | – | Blocked (SB) | |
+| 🔴 PASS-11 | Finishes sent again, games in quick succession | SB · F | In a test season: start a game online, turn on flight mode before its end screen, then go online and finish two games quickly one after the other. Reopen the pass. | Every game counts exactly once; the finish made offline is sent when the pass loads again, with the server's time (so a game that sat open long counts no more than its full length). A game started offline never counts. | – | Blocked (SB) | |
 | PASS-12 | "Claim all" when one claim fails | SB+RC · P→F | Reach levels with free and Premium rewards; let Premium lapse (or remove the row), then "Claim all". | The free rewards are claimed, the error names the problem, and the list shows the true state. | – | Blocked (SB+RC) | |
+| 🔴 PASS-13 | Premium alone owns no season reward | SB+RC · P | With Premium and no XP in the test season, open Collection & Studio and the pass. | No season reward is owned or selectable; the premium track shows levels to reach, nothing claimable. Regular Premium looks stay unlocked. | – | Blocked (SB+RC) | |
+| 🔴 PASS-14 | Buying Premium late gives only reached levels | SB+RC · F→P | Reach level 3 as F; buy Premium; try to claim premium rewards of levels 1–3 and 4. | 1–3 claimable at once; 4 is not until reached. | – | Blocked (SB+RC) | |
+| 🔴 PASS-15 | Achievements can't be unlocked on the phone | SB · F | Edit local storage (or use an old build's stats) to claim 100 games; reopen Achievements. | Nothing unlocks that the server did not decide; no XP appears in the pass. | – | Blocked (SB) | |
+| PASS-16 | Strong achievements need a linked account | SB · F | Open Achievements: Full house, Hall of fame, Social butterfly. | Each says it needs an Apple or Google account link and stays locked (linking is not built). | – | Blocked (SB) | |
+| PASS-17 | After the season | SB+RC · P | Let the test season end; open the pass; claim a reached free and a reached premium reward. | The free one can still be claimed; the premium one is refused ("season over"); games add no XP; achievements still unlock and wait in the bank. | – | Blocked (SB+RC) | |
 
 ---
 

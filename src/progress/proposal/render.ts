@@ -136,7 +136,7 @@ export function renderGenerated() {
   );
   const a = model('A');
   const catalog = table(
-    ['Id', 'Name', 'Rarity', 'Condition', 'Multiplayer', 'Tier', 'Guard', 'Attacks and what stops them', 'Risk left', 'Today', `XP (A / B / C)`],
+    ['Id', 'Name', 'Rarity', 'Condition', 'Multiplayer', 'Tier', 'Guard', 'Attacks and what stops them', 'Risk left', 'Status', `XP (A / B / C)`],
     PROPOSED_ACHIEVEMENTS.map((x) => [
       `\`${x.id}\`${x.existing ? ' (existing)' : ''}${x.secret ? ' (hidden)' : ''}`,
       x.name,

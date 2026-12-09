@@ -1,13 +1,22 @@
-# Season Pass economy and achievements: proposal for review
+# Season Pass economy and achievements
 
-> **Status: PROPOSAL. Nothing here is implemented in the live app, configured or activated.**
-> The live Season Pass still gives a flat `xp_per_game` per finished game (`20261208000200_progress.sql`), and no season row exists anywhere. The only approved values are the **8-week length**, and the decisions in "Approved decisions" below. Every other number is a proposal for the owner to approve, change or reject.
+> **Status (2026-12-09): model A approved and implemented on this branch; nothing applied, configured or activated.**
+> - **Implemented:** migration `supabase/migrations/20261210000000_verified_sessions.sql` (with its rollback in `supabase/rollbacks/`), the app's session reports, server achievements and the `season_item:` namespace.
+> - **Tested locally:** PGlite (`supabase/tests/verifiedSessions.test.ts`, 42 tests) and the unit tests of the app.
+> - **Tested Supabase-compatible:** the concurrency harness (`supabase/concurrency/run.sh`, 22 checks) against a local PostgreSQL 16 server with a Supabase-like `auth` schema. Not on a Supabase project or branch.
+> - **Not tested:** a real Supabase stack (PostgREST, Supavisor, its own `auth` schema), any phone, simulator or room of real devices.
+> - **Proposal only:** models B and C, the soft zone, the 34 season asset slots (names only, no artwork).
+> - **Production approval needed:** applying the migration, creating Season 1 with dates, publishing rewards, Auth settings (per-IP limit, CAPTCHA), Apple/Google account linking.
+>
+> No season row exists anywhere, so no XP is earned anywhere today.
 >
 > The tables in "Computed tables" are generated from `src/progress/proposal/` and checked by `src/progress/proposal/proposal.test.ts`, so they always match the formulas. To regenerate them after a change, run `UPDATE_PROPOSAL=1 npx vitest run src/progress/proposal`.
 
 This document supersedes the XP and level sections of `SEASON_PASS_PROPOSAL.md`, which proposed a flat 100 XP per game and 30 levels.
 
-## 1. What exists today (audit)
+## 1. Audit before this branch (kept for the record)
+
+The table describes the code **before** the verified sessions migration. Part 6 describes what replaced it.
 
 | Area | What is built | Gap against the brief |
 |---|---|---|
@@ -19,7 +28,7 @@ This document supersedes the XP and level sections of `SEASON_PASS_PROPOSAL.md`,
 | Room identity | A room member is a random `clientId` per install (`net/profile.ts`), sent by the phone itself. Rooms run over Supabase Realtime broadcast or public MQTT; the database never sees who played. | No server-side proof that a real, distinct account took part in a game. |
 | Accounts | Every phone signs in anonymously to Supabase on first cloud use; the social profile (friend code) is optional. | One person can make many anonymous accounts (one per browser or install). |
 
-**Conclusion:** none of the requirements on dynamic XP, anti-farming or verified multiplayer can be met by the current XP path. They need one new server-side building block, **verified game sessions** (part 6). Everything else in this proposal sits on top of it.
+**Conclusion then:** none of the requirements on dynamic XP, anti-farming or verified multiplayer could be met by that XP path. They needed one new server-side building block, **verified game sessions** (part 6), now implemented.
 
 ## 2. Approved decisions (kept)
 
@@ -27,6 +36,10 @@ This document supersedes the XP and level sections of `SEASON_PASS_PROPOSAL.md`,
 - Two tracks on the same XP: the **Free track** for everyone, and an **additional Premium track**. Premium users get the same Free track, not a better one.
 - Premium rewards need a server-verified Premium (or that season's pass), are claimable for levels already reached after upgrading, and never come from the phone's own state.
 - **Season rewards are exclusive to their season** and separate from the regular Collection. Premium does not unlock them by itself; they must be earned on the track.
+- **Model A** (2026-12-09): 40 levels, 9,480 XP, daily cap 1,000, weekly limit 1,800 on all season XP, achievement release 600 a week. A strict weekly limit, no soft zone.
+- **Season weeks** start on the player's own first season game day; the game day resets at 10:00 UTC.
+- **Achievement bank:** separate from game XP, released only in weeks with a verified game, inside the weekly limit, carried over in full, never discarded.
+- **Reward tracks:** free rares at levels 16 and 24, legendary at 40; premium track 24 rewards (8 rare, 5 legendary).
 
 ## 3. The XP economy (all three models share this design)
 
@@ -65,7 +78,7 @@ xp = round( base[length] × time × (1 + bonus) × factor )
 | Repeat one short game all night | the repeat factor, then the daily cap and the weekly limit |
 | Switch phones or reinstall | caps and the ledger belong to the account, not the phone. A new account starts at zero and gets nothing from a farmer's old one. |
 | Fake crew members, extra accounts in a room | only distinct verified accounts count, stricter for higher-value achievements (part 4); crew entries never do |
-| Play idle in real time with a script | possible within the cap. The caps bound it: the season still takes the "fastest season" days in the table (30 or more), the same as a real heavy player. |
+| Play idle in real time with a script | possible within the cap. The caps bound it: the season still takes the "fastest season" days in the table (36 or more), the same as a real heavy player. |
 
 **What the phone still reports**, because the server cannot see a game: that the end was reached, how many cards or rounds were played, a solitaire being solved, and who won. The server limits what such a claim is worth:
 - only after a real stretch of server time;
@@ -81,7 +94,7 @@ The first version of this proposal capped only the day. A deliberately maximal p
 **Three limits, all applied by the server:**
 
 1. **Daily cap on game XP** (1,000 XP in A, about 10 normal games) per **game day**. It keeps one night from being worth a week.
-2. **Weekly limit on all season XP**, games and achievements together (1,800 XP in A, about 17 normal games), per **season week**. Season weeks are counted from the season's first game day, so every player's weeks start on the same day. This is what sets the pace of a season.
+2. **Weekly limit on all season XP**, games and achievements together (1,800 XP in A, about 17 normal games), per **season week**. A player's season weeks are counted from **their own first game day in that season** (the first game or win in the ledger), so a player who starts late gets whole weeks too. This is what sets the pace of a season.
 3. **Weekly achievement release.** Achievement XP goes into the account's **bank** first. Each season week, up to 600 XP (A) moves from the bank into the season. It is counted **first** inside the weekly limit, and games fill the rest. It moves only in weeks with at least one verified game, so a bank cannot fill a season for someone who no longer plays.
 
 **Why the achievement XP goes first:** with games first, heavy players filled the weekly limit with games every week and their achievement XP never arrived (banks of 3,000–5,000 XP at the season's end). With achievements first, every simulated player's bank is empty at the end, and the weekly limit still holds.
@@ -95,13 +108,20 @@ The first version of this proposal capped only the day. A deliberately maximal p
 
 #### Why a 10-day season is impossible now
 
-- **Any 10 days touch at most 3 season weeks:** the last day of one, a whole one, and the first 2 days of the next.
-- So 10 days can add at most 3 weekly limits. In every model, 3 weekly limits are less than the season: A 5,400 of 9,480, B 4,650 of 7,980, C 7,800 of 16,800. This is a property of the limits, not of the simulation, and a test checks it for each model.
-- The exact maximum, trying every start day with maximal play on every day (achievement release plus the daily cap), is **5,200 XP in A (55 % of the season)**, 53 % in B and 42 % in C.
-- **The fastest season** needs as many season weeks as `total ÷ weekly limit`, rounded up: 6 in A and B, 7 in C. The shortest run of days that touches 6 season weeks is 1 + 4 × 7 + 1 = 30 days. That is the fastest anyone can finish A or B, from the best start day. From the season's first day it takes 36 days in A and B. In C the fastest is 37 days, or 43 from the first day.
+- **Any 10 days touch at most 3 of a player's season weeks:** the last day of one, a whole one, and the first 2 days of the next. So 10 days add at most 3 weekly limits, less than a season in every model (A 5,400 of 9,480, B 4,650 of 7,980, C 7,800 of 16,800).
+- The exact maximum in any 10 days, trying every start with maximal play every day (achievement release plus the daily cap), is **5,200 XP in A (55 % of the season)**, 53 % in B and 42 % in C. A test checks it for each model.
+- **The fastest season** needs as many season weeks as `total ÷ weekly limit`, rounded up: 6 in A and B, 7 in C. Weeks start on the player's first game day, so 6 weeks are 5 × 7 + 1 = **36 days in A and B, from any start day**; 43 in C.
 - **One evening** is at most 1,600 XP in A (the daily cap plus a week's release), 17 % of the season.
 
-The 30 days assume the farmer from the "Farming" table: plays every day, reaches the daily cap every day with the shortest game, and has a full achievement bank. Normal play is slower.
+The 36 days assume the farmer from the "Farming" table: plays every day, reaches the daily cap every day with the shortest game, and has a full achievement bank. Normal play is slower.
+
+#### Contradiction with the approved table, and the proposed correction
+
+The approved model A table says the fastest completion is **30 days from an arbitrary start day** and 36 from day 1. Those figures were computed with weeks anchored to the **season's** first day: a player starting on its last day of week 1 touches 6 season weeks in 1 + 4 × 7 + 1 = 30 days. The same approval asks for weeks anchored to **the player's own** first game day. With that anchor nobody can start on the last day of a week, so the fastest is **36 days from any start**.
+
+- The caps are unchanged (1,000 / 1,800 / 600, 9,480 XP). Only the fastest figure moves, and in the stricter direction.
+- **Proposed correction (implemented):** keep player-anchored weeks and read the approved figure as 36 days from any start. Day-1 players are unaffected (36 either way); late starters can no longer finish faster than day-1 players.
+- **Alternative:** season-anchored weeks (30 days from the best start). In the migration this is one line in `private.season_progress` (the week's anchor); in `economy.ts` the anchor of `seasonWeek` and `fastestFrom`.
 
 #### The trade-off of a hard weekly limit
 
@@ -124,19 +144,19 @@ The 30 days assume the farmer from the "Farming" table: plays every day, reaches
 | **Capped carry-over** (e.g. one season's release, 4,800) | Bounds the bank | The rest is discarded unless converted, so it needs one of the other options as well |
 | **Convert** to a profile score, title or currency | Keeps the value visible | No currency exists; a new feature with its own design and abuse questions |
 
-**Recommended: full carry-over.** Hoarding cannot skip a season: carried XP comes out at most 600 a week, inside the same weekly limit, so the fastest season stays 30 days whatever the bank holds. A full bank only means fewer games are needed in each week; it does not raise the weekly ceiling.
+**Approved and implemented: full carry-over.** Hoarding cannot skip a season: carried XP comes out at most 600 a week, inside the same weekly limit, so the fastest season stays 36 days whatever the bank holds. A full bank only means fewer games are needed in each week; it does not raise the weekly ceiling.
 
-The proposal SQL implements this as `private.carry_over(from, to)`: it refuses a season that is still running, writes the unreleased bank into the next season once (`carry:<from>` ledger row on the next season's first game day), and does nothing when called again. Nothing calls it yet; a scheduled job would call it when a season ends.
+**How the server does it:** achievement ledger rows belong to the account, not to a season (`season` is null). `private.season_progress(owner, season)` replays every season with rules in start order up to the one asked, releasing at most 600 a week in each, and carries what is left. So nothing is copied and no job has to run at a season's end: the carry-over is the same pure computation as the release, and running it again gives the same result. A game outside any season still counts toward achievements, and their XP waits in the bank for the next season.
 
 ## 4. Achievements: audit and verification policy
 
 The catalog (26 achievements, the 9 existing ids kept) is in "Achievement catalog" below, with each achievement's condition, rarity, verification tier, guard, the attacks it was checked against and what stops them, the risk that remains, and what is true in the live app today.
 
-### 4.1 What is wrong today
+### 4.1 What was wrong, and what changed
 
-- All 9 live achievements are computed on the phone from its own local stats (`progress/achievements.ts`). Nothing is checked by a server, so every one can be unlocked by editing local storage. They pay no XP today, so nothing is lost yet.
-- **"Full house" (`big-crew`) counts the crew list on one phone:** eight typed names unlock it today.
-- The **one-phone "solved"** flag is the phone's word in every design. It stays a small bonus.
+- **Before:** all 9 achievements were computed on the phone from its own local stats, so every one could be unlocked by editing local storage; "Full house" (`big-crew`) counted eight names typed into one phone.
+- **Now:** `private.evaluate_achievements(owner)` decides all 26 on the server from `private.plays` (verified games), `private.wins` (settled room wins), room seats and friendships. It runs after every finish and settle, and from `public.achievements_mine()`, which the app calls to show them. Each unlock is a row with a primary key and pays its XP once (`ach:<id>` in the ledger). The phone shows only what the server returned; it never unlocks anything itself.
+- The **one-phone "solved"** flag stays the phone's word. It is a small bonus and a single Common.
 
 ### 4.2 Attacks checked against each achievement
 
@@ -164,9 +184,9 @@ Further per-achievement limits (all in the catalog): a friendship counts only af
 
 ## 5. Registration for high-value achievements
 
-The app has only anonymous Supabase accounts today (`signInAnonymously`, `src/net/cloud.ts`). There is no Apple or Google sign-in and no account linking.
+The app has only anonymous Supabase accounts (`signInAnonymously`, `src/net/cloud.ts`). There is no Apple or Google sign-in and no account linking.
 
-| | (A) Sign-in required for some achievements | (B) Stronger Auth per-IP limits on anonymous accounts | Hybrid (**recommended**) |
+| | (A) Sign-in required for some achievements | (B) Stronger Auth per-IP limits on anonymous accounts | Hybrid (**approved**) |
 |---|---|---|---|
 | What | Selected achievements need an account linked to Apple or Google | Lower Supabase Auth limit on new anonymous accounts per IP, optional CAPTCHA | Anonymous accounts stay for everything; only the 3 strong-tier Legendary achievements need a linked account; plus (B) as a general brake |
 | Cost per fake | One Apple or Google account each: real effort | One new IP each (mobile data, VPN): low | High where it matters, low friction elsewhere |
@@ -174,92 +194,109 @@ The app has only anonymous Supabase accounts today (`signInAnonymously`, `src/ne
 | Personal data | Provider id; Apple can hide the e-mail | None | Provider id, only for those who link |
 | Work | Apple and Google linking (Supabase identity linking), the UI for it; Sign in with Apple is required on iOS when Google sign-in is offered | A dashboard setting | Both, linking only for 3 achievements |
 
-**Recommendation: hybrid.** Everything stays playable and earnable without an account, except three Legendary achievements whose value is high enough to be worth faking. Linking keeps the existing anonymous account and its progress (no new account, no data move).
+**What is implemented:** the server checks the link itself. `private.linked(account)` is true only for a row in `auth.identities` with provider `apple` or `google`; `email` or `anonymous` do not count. Until it is true, `big-crew`, `wins-50` and `people-25` are not even evaluated, so they stay locked for everyone today. The app shows "Needs an Apple or Google account link" on them.
 
-Not changed: Auth settings, CAPTCHA and mandatory registration are owner decisions. Nothing in the app or in Supabase was changed for this.
+**Not implemented (dependency):** linking itself (Supabase `linkIdentity`, the Apple and Google provider setup, the UI, and on iOS Sign in with Apple). Nothing fakes or bypasses it.
+
+**Auth settings, for the owner (not changed):**
+- *Per-IP limit on anonymous sign-ins:* Supabase Auth → Rate limits. Recommended conservative, for example 30 an hour per IP: a bar on one Wi-Fi still gets a table's phones in, a script gets few accounts. It is the general brake on account farming.
+- *CAPTCHA:* Supabase supports hCaptcha and Cloudflare Turnstile for anonymous sign-ins. Turning it on also needs a token in `signInAnonymously({ options: { captchaToken } })`, which the app does not send yet: turning CAPTCHA on without that change would break sign-in. Recommended only if the per-IP limit proves too weak.
+- *Data:* none of this adds personal data. Linking stores a provider id, only for those who link.
 
 ## 6. Verified sessions: security review
 
-The proposal is `supabase/proposals/season_sessions.sql`, tested by `supabase/tests/seasonSessions.test.ts` (PGlite, 26 tests) and by a multi-connection harness against real Postgres (`supabase/proposals/concurrency/run.sh`, 6.3). None of it is in `supabase/migrations`; nothing was applied anywhere.
+Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollback: `supabase/rollbacks/20261210000000_verified_sessions_down.sql`). **Not applied anywhere.** Tested by `supabase/tests/verifiedSessions.test.ts` (PGlite, 42 tests) and the concurrency harness `supabase/concurrency/run.sh` (6.3).
 
 ### 6.1 How it works
 
-1. `session_open(game, room)` opens a session for the signed-in account. One-phone games start at once (server time); an earlier open session of the account is abandoned, and the account leaves any other open seat.
-2. Rooms: every phone calls `session_join(id)` in the lobby; the host calls `session_begin(id)`. After that nobody can join.
-3. `session_finish(id, completed, winner, solved)` closes the account's seat. The server computes the XP itself from the server times, the game's minimum length and the repeat rule, and writes one ledger row (`game:<session>`).
-4. A room win (`win:<session>`) is paid once, when more than half of the lobby's established accounts (at least 3) name the same winner and that winner is a real participant. `session_settle(id)`, callable by any seat 30 minutes after the first report, settles it without the seats that never reported.
-5. The ledger keeps raw XP. `private.season_progress` applies the daily cap, the weekly limit and the achievement release **when reading**, so the caps never depend on the order or timing of writes.
+1. `session_open(game, room)` opens a session for the signed-in account. One-phone games start at once (server time); an earlier open session of the account is abandoned, and the account leaves any other open seat. At most 100 opens a day.
+2. Rooms: every phone calls `session_join(id)` in the lobby; the host calls `session_begin(id)`. After that nobody can join; at most 16 seats.
+3. `session_finish(id, completed, winner, solved)` closes the account's seat. The server takes the time from its own clock, checks the game's minimum length (`private.games`, the app's 27 games), writes a verified play (`private.plays`) and, if the session opened in a running season, one ledger row (`game:<session>`) computed from model A's rules (`private.season_rules`) and the repeat rule.
+4. A room win is settled once (`private.wins`), when more than half of the lobby's established accounts (at least 3) name the same winner and that winner is a real participant; the win bonus goes to the ledger (`win:<session>`). `session_settle(id)`, callable by any seat 30 minutes after the first report, settles it without the seats that never reported.
+5. After each finish and settle the server evaluates the achievements of everyone in the session (`private.evaluate_achievements`).
+6. The ledger keeps raw XP. `private.season_progress` applies the daily cap, the weekly limit and the achievement release **when reading**, so the caps never depend on the order or timing of writes.
+7. `season_current()` shows the capped XP and the bank; `season_claim` checks the level against the same capped XP.
+
+**A season earns XP only with a rules row** (`private.season_rules`, defaults = model A). A season row without rules earns nothing and cannot be claimed from. Season 1 has neither.
+
+**On the phone** (`src/progress/sessions.ts`): a game opens a session when it starts, but only on a phone that is already signed in (no account is created for this). The end screen finishes it; leaving a game without an end screen reports it as not completed. A finish that fails (offline) is kept and sent again on the next season or reward load; a finish the server no longer knows (`P0002`) is dropped. **Room games are reported as one-phone sessions on each phone for now:** the room session calls (`join`, `begin`) are built and tested on the server, but the app uses them only after the real-device room test (`shortcut:` comment in `sessions.ts`). So room achievements and win bonuses are not reachable from the app yet.
 
 ### 6.2 Findings
 
 | Threat | Status | How |
 |---|---|---|
-| Replay, double finish | Fixed | One report per seat (`finished_at is null`); unique `(owner, source)` in the ledger |
-| Invented sessions | Fixed | Ids come only from `session_open`; only seats can report |
-| Late join | Fixed | `session_join` refuses a started room (55000); counted seats must have joined before the start |
-| Overlapping seats (two games at once) | Fixed | Opening or joining leaves every other open seat (`leave_open_seats`) |
-| Session spam | Fixed | At most 100 opens a day per account (54000) |
-| False finish (rushed) | Fixed | Under the game's minimum length: 0 and not counted |
-| Win manipulation | Fixed, with a limit | Majority of the established lobby (at least 3), winner must be a real participant, paid once; colluding established accounts remain possible (4.3) |
-| A quiet seat blocking the win | Fixed | `session_settle` after 30 minutes counts only the seats that reported |
-| Concurrent payouts | Fixed | Unique keys; the harness runs 20 identical finishes at once: 1 row |
-| Daily cap and weekly limit under concurrency | Fixed | Caps applied when reading, nothing to race; the repeat rule is serialized by the account's own lock (harness check 2, with a negative control) |
-| Deadlocks | Fixed | No function takes another account's lock; the old design locked the winner's account while holding one's own |
-| Client timestamps | Not used | All times are `now()` on the server; the game day is computed from server time |
-| Client counts | Not used | Participants come from server seats, never from a number the phone sends |
-| Expired season | Fixed | No session opens; a finish after the end pays 0; claims stop at `ends_at` |
+| Replay, double finish | Closed | One report per seat (`finished_at is null`); unique `(owner, source)` in the ledger; one play per `(owner, session)` |
+| Invented sessions | Closed | Ids come only from `session_open`; only seats can report |
+| Client XP, timestamps, durations, counts | Closed | `session_finish` takes no XP, time or count; the old `xp_game` is dropped (a call fails with 42883); all times are `now()` on the server |
+| Late join | Closed | `session_join` refuses a started room (55000); counted seats must have joined before the start |
+| Overlapping seats (two games at once) | Closed | Opening or joining leaves every other open seat (`leave_open_seats`) |
+| Session spam | Closed | At most 100 opens a day per account (54000) |
+| False finish (rushed) | Closed | Under the game's minimum length: 0 XP and no verified play |
+| Win manipulation | Closed, with a limit | Majority of the established lobby (at least 3), winner must be a real participant, paid once |
+| Fake participants | Closed, with a limit | Seats must have joined before the start, have a verified play, and meet the tier (account age and earlier verified games, from `auth.users` and `private.plays`) |
+| Achievement conditions from the phone | Closed | Evaluated on the server only; `private` functions are not callable by phones |
+| Concurrent payouts | Closed | Unique keys; harness checks 1, 3, 7, 8 |
+| Daily cap and weekly limit under concurrency | Closed | Caps applied when reading, nothing to race; the repeat rule is serialized by the account's own lock (harness check 2) |
+| Deadlocks | Closed | Each function locks only the caller's own account (`lock_xp`); evaluating other seats writes with `on conflict do nothing` and takes no lock (harness checks 5, 9) |
+| Expired season | Closed | A finish after the end pays 0 (the play still counts for achievements); premium-track claims stop at `ends_at` |
+| Premium owning season items | Closed | Part 7 |
 | Anonymous accounts | Limited | Tiers (4.3) and the hybrid (5) |
-| One-phone completion | **Remains** | A modified app can claim its own one-phone game ended. Bounded by the minimum length and the caps: no more XP per hour than honest play |
-| A room seat that did not play | **Remains** | It can report a completed finish after the minimum length. Possible improvement: pay room seat XP only when the room's majority reports completion |
-| "Solved" | **Remains** | The phone's word; a small bonus only |
-| The last reports of a room at the very same moment | **Note** | Each transaction may not yet see the other's report and both miss the majority; `session_settle` then pays the win. The phones should call it 30 minutes after the end. |
-
-**Still to do before a migration:** the server-side achievement evaluator (the proposal has only `achievement_award`, the pay-once step); moving `season_claim` from `public.xp_events` to `season_progress`; the game list per season (`season_games`, with floor and full times from the registry); and the phone side (open, join, begin, finish in every game's end screen).
+| **Collusion** | **Remains** | A group of real, established accounts can agree on a winner or play together to unlock each other's room achievements. Bounded by the per-group and per-day limits (4.3). Cannot be closed without watching the games. |
+| **Modified client** | **Remains** | A changed app can claim its own one-phone game ended normally, or "solved". Bounded by the minimum length and the caps: no more XP per hour than honest play, "solved" one Common. A room seat that did not play can also report a completed finish after the minimum length. |
+| The last reports of a room at the very same moment | Note | Each transaction may not yet see the other's report and both miss the majority; `session_settle` then pays the win. |
+| Cost of `achievements_mine` | Note | No rate limit. Each call evaluates the account's achievements; room counters (the expensive ones) are skipped once their achievements are unlocked. Watch it once room sessions are on; a limit like the one on lookups can be added. |
 
 ### 6.3 Concurrency: evidence, not a claim
 
-PGlite has a single connection, so its tests prove keys and idempotency, not locks. The harness `supabase/proposals/concurrency/run.sh` runs against a real Postgres 16 server with many connections at once:
+PGlite has a single connection, so its tests prove keys and idempotency, not locks. The harness `supabase/concurrency/run.sh` runs against a real PostgreSQL server with many connections at once:
 
-- It creates a throwaway database, applies a minimal Supabase-like `auth` schema (`bootstrap.sql`), all migrations and the proposal, and drops the database at the end. It refuses any host other than a local socket or `localhost`.
+- It creates a throwaway database, applies a minimal Supabase-like `auth` schema (`bootstrap.sql`: the API roles, `auth.uid()`, `auth.users`, `auth.identities`) and **every migration**, adds one running season with default (model A) rules, and drops the database at the end. It refuses any host other than a local socket or `localhost`.
 - Workers wait on a shared advisory lock held by a gate, then all start at the same moment.
 
-| # | Scenario | Expected | Result |
+| # | Scenario | Expected | Result (2026-12-09) |
 |---|---|---|---|
 | 1 | 20 identical finishes of one session | 1 ledger row, 150 XP | Pass |
-| 2 | 20 sessions of one account finished at once | ledger 1,950 (repeat rule), season XP 1,000 (daily cap) | Pass |
+| 2 | 20 sessions of one account finished at once | ledger 1,950 (repeat rule), counted game XP 1,000 (daily cap) | Pass |
 | 3 | 20 awards of one achievement | 1 unlock, 1 row, 1 `true` | Pass |
 | 4 | 10 joins into a room with 14 seats | 16 seats, 8 "room full" | Pass |
 | 5 | A room of 8 reporting at once | 1 win row to the named winner, 8 game rows, no errors | Pass |
 | 6 | 20 opens by one account at once | 1 open session, 1 open seat | Pass |
+| 7 | 20 `achievements_mine` and a finish of one account at once | unlocks = achievement ledger rows, `first-game` once, no errors | Pass |
+| 8 | 20 claims of one reward at once | 1 claim row, 20 answers with the item | Pass |
+| 9 | A room of 8: 8 finishes and 8 `achievements_mine` at once | no errors, `room-first` once per seat | Pass |
 
-All 15 checks pass. **Negative control:** with the account lock removed from `session_finish`, check 2 fails ("expected 1950, got 3000"), so the harness does detect a missing lock.
+All 22 checks passed in three runs in a row on PostgreSQL 16 (local, disposable). The negative control (removing the account lock from `session_finish` makes check 2 fail) was shown on the earlier proposal SQL and not repeated on the migration.
 
-**Not covered:** Supabase's own `auth` schema, PgBouncer (Supavisor) pooling and RLS paths through PostgREST. Next step, needs approval because a branch is billed: run the same harness on a Supabase preview branch.
+**Supabase-compatible test procedure** (repeatable, free, never against production):
+1. `npx vitest run supabase/tests` (PGlite, no server).
+2. A disposable PostgreSQL 16: `initdb -D <dir> -A trust -U postgres`, then `pg_ctl -D <dir> -o "-k <dir> -p 54329 -c listen_addresses=" start`.
+3. `PGHOST=<dir> PGPORT=54329 PGUSER=postgres supabase/concurrency/run.sh` (exits non-zero on any failed check), then `pg_ctl -D <dir> stop` and delete the directory.
+4. Optional, not tried: the same harness against `supabase start` (Docker, `PGHOST=localhost PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres`). It creates its own database there, so the local stack's data is not touched.
+
+**Not covered:** Supabase's own `auth` schema, Supavisor pooling, RLS and grants through PostgREST, and real phones. Next step, needs approval because it is billed: the harness and a smoke test of the app on a Supabase preview branch.
 
 ## 7. Exclusive season rewards
 
-### 7.1 A leak in the live code
+### 7.1 The leak, closed
 
-- Season rewards today are `{"item": "<id>"}` and the app adds them as `item:<id>` (`src/premium/store.ts`, `setRewards`).
-- Premium grants **every** `item:`, both on the phone (`grants()`, `src/premium/entitlements.ts`) and on the server (`private.has_entitlement`, `20261201000000_premium.sql`).
-- So **a Premium user owns every season reward without playing**, which breaks the approved decision. No season and no season reward exists yet, so nobody is affected today. A test pins this behaviour, so the fix will show up as a test change.
+- Season rewards were `{"item": "<id>"}` and the app added them as `item:<id>`, which Premium covers. A Premium user would have owned every season reward without playing. No season or reward existed, so nobody was affected.
+- **Fixed:** `season_rewards()` returns `{season, item}`, and the app owns each as `season_item:<season>:<item>` (`src/premium/store.ts`, `setRewards`). Neither `grants()` (phone) nor `private.has_entitlement` (server) covers `season_item:` with Premium, and ids of that shape coming from a native receipt are ignored. Tests: `src/premium/entitlements.test.ts`, `src/premium/store.test.ts`, and "season rewards" in `supabase/tests/verifiedSessions.test.ts`.
 
 ### 7.2 Architecture
 
-- **Namespace:** `season_item:<season>:<reward>`. Neither `grants()` nor `has_entitlement` covers it with Premium (tested on both sides).
-- **To implement** (not done): add the namespace to the `Entitlement` type and its `SHAPE` check; make `setRewards` produce `season_item:`; give season looks `requires: season_item:…` in the cosmetics list; add a "Season" shelf in Collection & Studio, grouped by season. Season looks use the existing categories (card backs, tables, dice, …) so games can use them, but never appear in the shop or the Premium list.
+- **Namespace:** `season_item:<season>:<reward>`, in the `Entitlement` type and its `SHAPE` check. Existing Premium items keep `item:<id>` and behave as before.
 - **Separate tracks:** the free and premium tracks share one XP; the premium track additionally needs `premium` or `season_pass:<id>`, checked on the server in `season_claim`.
-- **Retroactive claims:** XP earned before upgrading counts; levels already reached can be claimed after buying.
-- **Owner decision:** `season_claim` checks the entitlement at the moment of the claim. So buying Premium after a season ended does not help (claims stop at `ends_at`), but buying it on the last day unlocks the whole premium track of that season. That fits "claimable after upgrading"; a grace window after the end is possible if wanted.
-- **Idempotent claims:** primary key `(owner, season, level, track)` with `on conflict do nothing`; a claim sent twice counts once.
+- **Level first:** every claim, free or premium, needs the level reached by the **capped** season XP (`season_progress`), never raw ledger XP.
+- **Retroactive claims:** levels reached before upgrading can be claimed after buying. Levels not reached cannot, with or without Premium. So buying Premium on the last day gives the premium rewards of the levels the player **has reached**, not the whole track.
+- **After the season:** premium-track claims stop at `ends_at` (55000), so Premium bought after the end does not reach back. Free rewards that were earned stay claimable.
+- **Idempotent claims:** primary key `(owner, season, level, track)` with `on conflict do nothing`; a claim sent twice (or 20 times at once, harness check 8) counts once and answers with the same item.
 - **Expired seasons:** claimed rewards stay owned. **Never delete a season row**: its claims would cascade away.
-- **Ownership:** only the server's claims prove ownership; the phone's list is a copy.
+- **Ownership:** only the server's claims prove ownership; the phone's list is a copy, never in a backup.
+- **Not built:** season looks in the cosmetics list (`requires: season_item:…`) and a "Season" shelf in Collection & Studio. There is no season artwork yet, so there is nothing to show.
 
 ### 7.3 Distribution
 
-Model A's tracks give 34 rewards a season (list below, placeholder names only, no artwork). The 5-a-week player reaches about level 27, so 6 of 10 free rewards and one of the two free Rares (level 16).
-
-**Suggestion, not applied:** move the second free Rare from level 28 to 24, so occasional players get both.
+Model A's tracks give 34 rewards a season (list below, placeholder names only, no artwork; a documented asset list for review, nothing published). The second free Rare is now at **level 24** (was 28), so the 5-a-week player, who reaches about level 27, gets both free Rares.
 
 ## 8. iOS widget and Quick Actions
 
@@ -275,9 +312,10 @@ See `docs/NATIVE_RELEASE_CHECKS.md`. In short: the App Group (`group.<bundle id>
 | 10 games a week | done in week 8 | level 36 (88 %) |
 | 20 games a week | done in week 6 | done in week 6 |
 | 40 games a week | done in week 6 | done in week 6 |
-| Fastest possible (maximal play every day) | 30 days | 31 days |
+| Fastest possible (maximal play every day) | 36 days | 36 days |
 
 - It meets every target: meaningful but incomplete progress at 5, completion at the end at 10, several weeks for 20, much faster than 10 days for 40, and nobody in one evening (at most 17 %) or 10 days (at most 55 %).
+- **Approved** on 2026-12-09, with a strict weekly limit (no soft zone).
 - **Model B** fits a mostly once-a-week audience: its 10-a-week player finishes in week 6, not week 8.
 - **Model C** suits a hardcore audience: the 10-a-week player ends at level 37 of 50, and it needs 39 assets a season.
 - **If 20 and 40 a week should finish at different times,** add the soft zone (3.3).
@@ -706,51 +744,47 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 
 26 achievements: 10 common, 10 rare, 6 legendary. All of them together are worth 5,750 XP in A, 5,750 XP in B, 7,400 XP in C (once per account, ever). Model A season total for scale: 9,480.
 
-| Id | Name | Rarity | Condition | Multiplayer | Tier | Guard | Attacks and what stops them | Risk left | Today | XP (A / B / C) |
+| Id | Name | Rarity | Condition | Multiplayer | Tier | Guard | Attacks and what stops them | Risk left | Status | XP (A / B / C) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `first-game` (existing) | First round | common | 1 verified game (one-time) | no | Solo session | Once per account. | rushed or skipped games (no XP, no count under the game's minimum length); edited phone storage (the server counts, not the phone) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 75 / 75 / 100 |
-| `games-10` (existing) | Getting started | common | 10 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. | rushed or skipped games (no XP, no count under the game's minimum length); repeated or replayed reports (one ledger row per session); edited phone storage (the server counts, not the phone) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 75 / 75 / 100 |
-| `tried-5` (existing) | Explorer | common | verified games of 5 different games (cumulative) | no | Solo session | Each game counts once. | rushed or skipped games (no XP, no count under the game's minimum length); edited phone storage (the server counts, not the phone) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 75 / 75 / 100 |
-| `night-3` | Proper night | common | 3 verified games on one game day (10:00–10:00 UTC) (one-time) | no | Solo session | Sessions may not overlap: opening or joining a session ends the account's open one. | overlapping sessions (one open seat per account); rushed or skipped games (no XP, no count under the game's minimum length) | low | Not validatable: does not exist yet; needs verified sessions. | 75 / 75 / 100 |
-| `categories-3` | Variety | common | verified games in 3 of the 6 categories (cumulative) | no | Solo session | Category from the server's game list. | rushed or skipped games (no XP, no count under the game's minimum length) | low | Not validatable: does not exist yet; needs verified sessions. | 75 / 75 / 100 |
-| `long-5` | In for the long haul | common | 5 verified long games (Pub Quiz, 5000, President, 4er, Spellbound, Party) at full length (cumulative) | no | Solo session | Full length only (time factor 1). | leaving a game open (counted only at full length, and the phone still reports the end); rushed or skipped games (no XP, no count under the game's minimum length) | low | Not validatable: does not exist yet; needs verified sessions. | 75 / 75 / 100 |
-| `room-first` | Table for two | common | 1 verified room game with at least 1 other account (tier: room, basic) (one-time) | yes | Room, basic | Once per account; worth a Common only. | a second phone with a fresh account: possible, and accepted for a one-time Common; typed-in crew never counts | medium | Not validatable: does not exist yet; needs verified sessions and every room phone reporting to the server. | 75 / 75 / 100 |
-| `friend-game` | With friends | common | 1 verified room game with an account that was on your friend list for at least 24 hours before the start (one-time) | yes | Room, basic | Friendship (accepted by both) older than 24 hours at the start. | befriending one's own second account: costs a second phone and a day; accepted for a Common | medium | Not validatable: does not exist yet; needs verified sessions and every room phone reporting to the server. | 75 / 75 / 100 |
-| `win-1` | Winner | common | 1 verified room win against at least 2 other accounts; the winner named by more than half of the room's accounts (one-time) | yes | Room, basic | Majority of the whole lobby, counted on the server. | three phones with fresh accounts naming one winner: possible, one-time Common; the repeatable win XP bonus uses the stronger "established" tier | medium | Not validatable: does not exist yet; needs verified sessions and every room phone reporting to the server. | 75 / 75 / 100 |
-| `solved-1` (hidden) | Solved it | common | solve Accordion or Beat the Deck in a verified session at least 2 minutes long (one-time) | no | Solo session | "Solved" is reported by the phone, so the reward stays a Common. A server-dealt deck with the moves sent back would make it checkable (new infrastructure). | a changed app reporting "solved": not detectable; limited by the session minimum and a single Common | medium | Not validatable: does not exist yet; needs verified sessions. Even then, "solved" stays the phone's word. | 75 / 75 / 100 |
-| `games-50` (existing) | Seasoned | rare | 50 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. | back-to-back shortest games (at least 2 minutes each, at most 15 a day: 4 game days minimum); rushed or skipped games (no XP, no count under the game's minimum length); repeated or replayed reports (one ledger row per session) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 200 / 200 / 250 |
-| `games-100` (existing) | Hundred club | rare | 100 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. | back-to-back shortest games (7 game days minimum); repeated or replayed reports (one ledger row per session) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 200 / 200 / 250 |
-| `tried-15` (existing) | Globetrotter | rare | verified games of 15 different games (cumulative) | no | Solo session | Each game counts once, at its own minimum length. | rushed or skipped games (no XP, no count under the game's minimum length) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 200 / 200 / 250 |
-| `nights-10` (existing) | Game night regular | rare | verified games on 10 different game days (cumulative) | no | Solo session | Game days from the server clock; cannot be sped up. | changing the phone clock (the server clock is used) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 200 / 200 / 250 |
-| `weeks-4` | Every week | rare | 4 calendar weeks (UTC) in a row with at least 3 verified games each (cumulative) | no | Solo session | Weekly, not daily: no pressure to play every day. Cannot be sped up. | phone clock (server clock is used) | low | Not validatable: does not exist yet; needs verified sessions. | 200 / 200 / 250 |
-| `categories-all` | All-rounder | rare | verified games in all 6 categories (cumulative) | no | Solo session | Category from the server's game list. | rushed or skipped games (no XP, no count under the game's minimum length) | low | Not validatable: does not exist yet; needs verified sessions. | 200 / 200 / 250 |
-| `long-25` | Marathon | rare | 25 verified long games at full length (cumulative) | no | Solo session | Full length only; at least 6 hours of real time. | leaving a long game open without playing (the end is still reported by the phone): a known limit of one-phone games | medium | Not validatable: does not exist yet; needs verified sessions. | 200 / 200 / 250 |
-| `wins-10` | Champion | rare | 10 verified room wins, each against at least 2 other established accounts, named by the room's majority (cumulative) | yes | Room, established accounts | At most 3 counted wins a game day against the same group of accounts. | friends taking turns to let one win (real people: accepted); alternate accounts (each needs 7 days and 5 verified games) | medium | Not validatable: does not exist yet; needs verified sessions and every room phone reporting to the server. | 200 / 200 / 250 |
-| `crew-6` | Big table | rare | 1 verified room game with 6 distinct accounts (you included), the 5 others established (one-time) | yes | Room, established accounts | All six in the lobby before the start; all six report a completed finish. | typed-in crew (never counts); one account in two seats (counts once); five alternate accounts (5 phones, each 7 days and 5 games) | medium | Exists today only as big-crew's local crew size; not validatable. | 200 / 200 / 250 |
-| `friends-5` | The crew | rare | verified room games with 5 different established accounts from your friend list, each friendship older than 7 days at the game's start (cumulative) | yes | Room, established accounts | Friendships older than 7 days at the start. | befriending one's own alternate accounts: 5 phones, each established, plus a week | medium | Not validatable: does not exist yet; needs verified sessions and every room phone reporting to the server. | 200 / 200 / 250 |
-| `tried-all` (existing) | Completionist | legendary | a verified full-length game of every game that has been in the app for at least 30 days (cumulative) | no | Solo session | Full length only. | leaving games open (full length still needs a normal end); rushed or skipped games (no XP, no count under the game's minimum length) | low | Not validatable: counted on the phone today (local stats), so a changed app or edited storage can unlock it. | 500 / 500 / 650 |
-| `games-250` | Lifer | legendary | 250 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. At least 17 game days. | back-to-back shortest games: slowed to 17 game days at least, and XP stays under the daily cap and weekly limit | low | Not validatable: does not exist yet; needs verified sessions. | 500 / 500 / 650 |
-| `weeks-12` | Twelve weeks | legendary | 12 calendar weeks in a row with at least 3 verified games each (longer than one season) (cumulative) | no | Solo session | Cannot be done inside one season or sped up. | none beyond three short verified games a week | low | Not validatable: does not exist yet; needs verified sessions. | 500 / 500 / 650 |
-| `big-crew` (existing) | Full house | legendary | 1 verified room game with 8 distinct accounts (you included), the 7 others strong (14 days, 10 games on 3 game days) (one-time) | yes | Room, strong | All eight in the lobby before the start and reporting a completed finish at full length; unlocking account linked (if approved). | typed-in crew (today's local version counts it: the main hole); 7 alternate accounts (7 phones, each 14 days and 10 games on 3 days) | medium | Exists today and is fakeable: it reads the crew size typed into one phone. | 500 / 500 / 650 |
-| `wins-50` | Hall of fame | legendary | 50 verified room wins against strong accounts, at most 3 a game day against the same group, against at least 8 different opponents, no group giving more than 10 (cumulative) | yes | Room, strong | Spread over opponents and days; unlocking account linked (if approved). | a small ring of accounts trading wins: capped per group and per day, needs 8 different strong opponents | medium | Not validatable: does not exist yet; needs verified sessions and every room phone reporting to the server. | 500 / 500 / 650 |
-| `people-25` | Social butterfly | legendary | verified room games with 25 different strong accounts, at most 8 new ones counted a game day (cumulative) | yes | Room, strong | Strong accounts only; at most 8 new people a game day; unlocking account linked (if approved). | a farm of 25 accounts: each needs 14 days and 10 games on 3 days: the highest-effort attack in the catalog; anonymous sign-ups are the weak point (see the registration decision) | high | Not validatable: does not exist yet; needs verified sessions and every room phone reporting to the server. | 500 / 500 / 650 |
+| `first-game` (existing) | First round | common | 1 verified game (one-time) | no | Solo session | Once per account. | rushed or skipped games (no XP, no count under the game's minimum length); edited phone storage (the server counts, not the phone) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 75 / 75 / 100 |
+| `games-10` (existing) | Getting started | common | 10 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. | rushed or skipped games (no XP, no count under the game's minimum length); repeated or replayed reports (one ledger row per session); edited phone storage (the server counts, not the phone) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 75 / 75 / 100 |
+| `tried-5` (existing) | Explorer | common | verified games of 5 different games (cumulative) | no | Solo session | Each game counts once. | rushed or skipped games (no XP, no count under the game's minimum length); edited phone storage (the server counts, not the phone) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 75 / 75 / 100 |
+| `night-3` | Proper night | common | 3 verified games on one game day (10:00–10:00 UTC) (one-time) | no | Solo session | Sessions may not overlap: opening or joining a session ends the account's open one. | overlapping sessions (one open seat per account); rushed or skipped games (no XP, no count under the game's minimum length) | low | Server-evaluated from verified plays. Tested locally (PGlite). | 75 / 75 / 100 |
+| `categories-3` | Variety | common | verified games in 3 of the 6 categories (cumulative) | no | Solo session | Category from the server's game list. | rushed or skipped games (no XP, no count under the game's minimum length) | low | Server-evaluated from verified plays. Tested locally (PGlite). | 75 / 75 / 100 |
+| `long-5` | In for the long haul | common | 5 verified long games (Pub Quiz, 5000, President, 4er, Spellbound, Party) at full length (cumulative) | no | Solo session | Full length only (time factor 1). | leaving a game open (counted only at full length, and the phone still reports the end); rushed or skipped games (no XP, no count under the game's minimum length) | low | Server-evaluated from verified plays. Tested locally (PGlite). | 75 / 75 / 100 |
+| `room-first` | Table for two | common | 1 verified room game with at least 1 other account (tier: room, basic) (one-time) | yes | Room, basic | Once per account; worth a Common only. | a second phone with a fresh account: possible, and accepted for a one-time Common; typed-in crew never counts | medium | Server-evaluated from room seats and plays. Tested locally (PGlite); the app does not open room sessions yet (blocked on the real-device room test). | 75 / 75 / 100 |
+| `friend-game` | With friends | common | 1 verified room game with an account that was on your friend list for at least 24 hours before the start (one-time) | yes | Room, basic | Friendship (accepted by both) older than 24 hours at the start. | befriending one's own second account: costs a second phone and a day; accepted for a Common | medium | Server-evaluated from room seats and plays. Tested locally (PGlite); the app does not open room sessions yet (blocked on the real-device room test). | 75 / 75 / 100 |
+| `win-1` | Winner | common | 1 verified room win against at least 2 other accounts; the winner named by more than half of the room's accounts (one-time) | yes | Room, basic | Majority of the whole lobby, counted on the server. | three phones with fresh accounts naming one winner: possible, one-time Common; the repeatable win XP bonus uses the stronger "established" tier | medium | Server-evaluated from room seats and plays. Tested locally (PGlite); the app does not open room sessions yet (blocked on the real-device room test). Stricter than proposed: a win is settled only by a majority of established accounts. | 75 / 75 / 100 |
+| `solved-1` (hidden) | Solved it | common | solve Accordion or Beat the Deck in a verified session at least 2 minutes long (one-time) | no | Solo session | "Solved" is reported by the phone, so the reward stays a Common. A server-dealt deck with the moves sent back would make it checkable (new infrastructure). | a changed app reporting "solved": not detectable; limited by the session minimum and a single Common | medium | Server-evaluated from verified plays. Tested locally (PGlite). "Solved" stays the phone's word. | 75 / 75 / 100 |
+| `games-50` (existing) | Seasoned | rare | 50 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. | back-to-back shortest games (at least 2 minutes each, at most 15 a day: 4 game days minimum); rushed or skipped games (no XP, no count under the game's minimum length); repeated or replayed reports (one ledger row per session) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 200 / 200 / 250 |
+| `games-100` (existing) | Hundred club | rare | 100 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. | back-to-back shortest games (7 game days minimum); repeated or replayed reports (one ledger row per session) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 200 / 200 / 250 |
+| `tried-15` (existing) | Globetrotter | rare | verified games of 15 different games (cumulative) | no | Solo session | Each game counts once, at its own minimum length. | rushed or skipped games (no XP, no count under the game's minimum length) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 200 / 200 / 250 |
+| `nights-10` (existing) | Game night regular | rare | verified games on 10 different game days (cumulative) | no | Solo session | Game days from the server clock; cannot be sped up. | changing the phone clock (the server clock is used) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 200 / 200 / 250 |
+| `weeks-4` | Every week | rare | 4 calendar weeks (UTC) in a row with at least 3 verified games each (cumulative) | no | Solo session | Weekly, not daily: no pressure to play every day. Cannot be sped up. | phone clock (server clock is used) | low | Server-evaluated from verified plays. Tested locally (PGlite). | 200 / 200 / 250 |
+| `categories-all` | All-rounder | rare | verified games in all 6 categories (cumulative) | no | Solo session | Category from the server's game list. | rushed or skipped games (no XP, no count under the game's minimum length) | low | Server-evaluated from verified plays. Tested locally (PGlite). | 200 / 200 / 250 |
+| `long-25` | Marathon | rare | 25 verified long games at full length (cumulative) | no | Solo session | Full length only; at least 6 hours of real time. | leaving a long game open without playing (the end is still reported by the phone): a known limit of one-phone games | medium | Server-evaluated from verified plays. Tested locally (PGlite). | 200 / 200 / 250 |
+| `wins-10` | Champion | rare | 10 verified room wins, each against at least 2 other established accounts, named by the room's majority (cumulative) | yes | Room, established accounts | At most 3 counted wins a game day against the same group of accounts. | friends taking turns to let one win (real people: accepted); alternate accounts (each needs 7 days and 5 verified games) | medium | Server-evaluated from room seats and plays. Tested locally (PGlite); the app does not open room sessions yet (blocked on the real-device room test). | 200 / 200 / 250 |
+| `crew-6` | Big table | rare | 1 verified room game with 6 distinct accounts (you included), the 5 others established (one-time) | yes | Room, established accounts | All six in the lobby before the start; all six report a completed finish. | typed-in crew (never counts); one account in two seats (counts once); five alternate accounts (5 phones, each 7 days and 5 games) | medium | Server-evaluated from room seats and plays. Tested locally (PGlite); the app does not open room sessions yet (blocked on the real-device room test). | 200 / 200 / 250 |
+| `friends-5` | The crew | rare | verified room games with 5 different established accounts from your friend list, each friendship older than 7 days at the game's start (cumulative) | yes | Room, established accounts | Friendships older than 7 days at the start. | befriending one's own alternate accounts: 5 phones, each established, plus a week | medium | Server-evaluated from room seats and plays. Tested locally (PGlite); the app does not open room sessions yet (blocked on the real-device room test). | 200 / 200 / 250 |
+| `tried-all` (existing) | Completionist | legendary | a verified full-length game of every game that has been in the app for at least 30 days (cumulative) | no | Solo session | Full length only. | leaving games open (full length still needs a normal end); rushed or skipped games (no XP, no count under the game's minimum length) | low | Server-evaluated from verified plays; was local before (now shown only once the server unlocks it). Tested locally (PGlite). | 500 / 500 / 650 |
+| `games-250` | Lifer | legendary | 250 verified games (cumulative) | no | Solo session | At most 15 verified games a game day count toward game counts. At least 17 game days. | back-to-back shortest games: slowed to 17 game days at least, and XP stays under the daily cap and weekly limit | low | Server-evaluated from verified plays. Tested locally (PGlite). | 500 / 500 / 650 |
+| `weeks-12` | Twelve weeks | legendary | 12 calendar weeks in a row with at least 3 verified games each (longer than one season) (cumulative) | no | Solo session | Cannot be done inside one season or sped up. | none beyond three short verified games a week | low | Server-evaluated from verified plays. Tested locally (PGlite). | 500 / 500 / 650 |
+| `big-crew` (existing) | Full house | legendary | 1 verified room game with 8 distinct accounts (you included), the 7 others strong (14 days, 10 games on 3 game days) (one-time) | yes | Room, strong | All eight in the lobby before the start and reporting a completed finish at full length; unlocking account linked to Apple or Google. | typed-in crew (the old local version counted it; the server never does); 7 alternate accounts (7 phones, each 14 days and 10 games on 3 days) | medium | Server-evaluated, but locked for everyone: needs an Apple or Google link, which the app cannot make yet. Tested locally (PGlite). | 500 / 500 / 650 |
+| `wins-50` | Hall of fame | legendary | 50 verified room wins against strong accounts, at most 3 a game day against the same group, against at least 8 different opponents, no group giving more than 10 (cumulative) | yes | Room, strong | Spread over opponents and days; unlocking account linked to Apple or Google. | a small ring of accounts trading wins: capped per group and per day, needs 8 different strong opponents | medium | Server-evaluated, but locked for everyone: needs an Apple or Google link, which the app cannot make yet. Tested locally (PGlite). | 500 / 500 / 650 |
+| `people-25` | Social butterfly | legendary | verified room games with 25 different strong accounts, at most 8 new ones counted a game day (cumulative) | yes | Room, strong | Strong accounts only; at most 8 new people a game day; unlocking account linked to Apple or Google. | a farm of 25 accounts: each needs 14 days and 10 games on 3 days: the highest-effort attack in the catalog; anonymous sign-ups are the weak point (see the registration decision) | high | Server-evaluated, but locked for everyone: needs an Apple or Google link, which the app cannot make yet. Tested locally (PGlite). | 500 / 500 / 650 |
 <!-- generated:end -->
 
-## 11. What needs approval
+## 11. Decided, open, and production steps
 
-1. One of the three models, or changes to it; the weekly limit and the weekly achievement release.
-2. The soft zone above the weekly limit (3.3), or not.
-3. The game-day reset at 10:00 UTC and season weeks counted from the season's first game day.
-4. Full carry-over of the achievement bank into the next season (3.4).
-5. Verified sessions (part 6): new tables and functions, and a change to every game's end screen to open and close a session. This replaces the current `xp_game`. Before a migration: the server-side achievement evaluator, `season_claim` on `season_progress`, and a run of the concurrency harness on a Supabase branch (billed).
-6. The verification tiers (4.3) and the per-achievement limits.
-7. Registration: the hybrid (part 5), that is, Apple and Google account linking for the three strong-tier achievements, and the Auth per-IP limit and CAPTCHA for new anonymous accounts.
-8. The achievement catalog, including the rarity changes:
-   - `games-100`, `tried-15` and `nights-10` become Rare;
-   - `tried-all` and `big-crew` become Legendary;
-   - `big-crew` now needs 8 verified accounts instead of 8 crew names.
-9. The `season_item:` namespace and the Season shelf (7.2), which also closes the Premium leak (7.1).
-10. Premium bought on a season's last day unlocks its whole premium track, or a different rule (7.2).
-11. The season asset list (artwork), and moving the second free Rare to level 24.
+**Decided (2026-12-09):** model A; the strict weekly limit and 600-a-week release; the 10:00 UTC game day; player-anchored weeks; full carry-over; verified sessions; the verification tiers; the hybrid registration; the catalog with its rarity changes; the `season_item:` namespace; free rares at 16 and 24.
+
+**Open, for the owner:**
+1. The fastest-season figure: 36 days from any start with player-anchored weeks (implemented), or season-anchored weeks for 30 (3.3).
+2. Apple and Google account linking (needed for the three strong-tier achievements, which stay locked until then).
+3. The Auth per-IP limit for anonymous sign-ins, and CAPTCHA (part 5).
+4. When the app may open room sessions (after the real-device room test).
+5. The season artwork (34 slots) and the Season shelf.
+
+**Production steps (none done, each needs approval):** apply the migration to a preview branch and run the harness there (billed); apply it to production; create Season 1 with dates, levels and rewards plus its `private.season_rules` row; publish rewards.
 
 The app is not released yet, so changing the existing achievements affects no one's unlocks today.

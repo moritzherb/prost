@@ -92,6 +92,14 @@ Before this change the plugin fell back to the same values and printed "using fa
 
 The generated `ios/` and `android/` folders stay out of git (`mobile/.gitignore`); every EAS build runs a fresh prebuild.
 
+## Season sessions in the store app
+
+The store app runs the web app, so verified game sessions (`src/progress/sessions.ts`) need no native code. Two things are native-specific and belong in the device test:
+- **Backgrounding:** a game left in the background and killed by the system never sends its finish; it counts as not completed. A finish that failed while offline is sent again the next time the pass or rewards load.
+- **Signed-in only:** sessions open only when the phone already has its anonymous account (first cloud use). A fresh install that never used the cloud earns nothing until it does.
+
+Verified here on 2026-12-09: `npm run test:mobile` and `npm run check` (both passed). Not tested on a simulator or a device, and no migration applied to a test project, so a session has never reached a server from a phone.
+
 ## iOS: build and device test (owner)
 
 1. EAS development build for iOS (`eas build --profile development --platform ios`). Let EAS create the App Group and the extension's profile when asked. **This is the first time the Swift is compiled.**

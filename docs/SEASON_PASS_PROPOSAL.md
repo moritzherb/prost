@@ -1,5 +1,7 @@
 # Season Pass: proposed configuration (for review)
 
+> **Superseded in part (2026-12-09):** XP, levels, caps and rewards follow approved model A in `docs/SEASON_ECONOMY_PROPOSAL.md`. The flat `xp_game` / `xp_per_game` path described below is removed by `20261210000000_verified_sessions.sql` (not applied yet); a season now also needs a `private.season_rules` row. The rest is kept for reference.
+>
 > **Status: PROPOSAL ONLY. Nothing here is configured, activated or approved.**
 > No season row exists in any database. Every number below except the 8-week length (approved in the product brief, §5.5) is a **proposal** for the owner to accept, change or reject. Prices are not part of this document.
 
