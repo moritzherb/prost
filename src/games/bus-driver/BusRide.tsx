@@ -109,7 +109,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
             daily={day ?? undefined}
           />
         ) : (
-          <BoardRide key={drive.road} driver={driver} mode={drive.road} length={drive.length} onFinish={setStats} />
+          <BoardRide key={drive.road} driver={driver} mode={drive.road} length={drive.length} rowQuestions={drive.ride?.rows} onFinish={setStats} />
         )}
         {bus}
       </>

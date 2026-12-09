@@ -77,3 +77,26 @@ describe('custom rides', () => {
     expect(cleanRide({ road: 'diamond', length: 'short', onWrong: 'start', questions: ['color'] })).toEqual({ road: 'diamond', length: 'short', onWrong: 'start' });
   });
 });
+
+describe('custom board rides: a question per row', () => {
+  it('keeps each row’s question on Diamond and 1-2-1-2-1, and the board asks them', () => {
+    const rows = ['color', 'color', 'higher-lower', 'color', 'higher-lower'] as const;
+    const r = { road: 'diamond' as const, length: 'classic' as const, onWrong: 'start' as const, rows: [...rows] };
+    expect(cleanRide(r)).toEqual(r);
+    expect(boardLayout('diamond', 'classic', [...rows]).questions).toEqual([...rows]);
+    expect(startBoard('diamond', newDeck(), 'classic', [...rows]).questions).toEqual([...rows]);
+    const zig = { road: 'zigzag' as const, length: 'short' as const, onWrong: 'start' as const, rows: ['color', 'higher-lower', 'higher-lower'] as ('color' | 'higher-lower')[] };
+    expect(cleanRide(zig)).toEqual(zig);
+  });
+  it('refuses rows that don’t fit the board or start with higher or lower', () => {
+    const base = { road: 'diamond' as const, length: 'classic' as const, onWrong: 'start' as const };
+    expect(cleanRide({ ...base, rows: ['color', 'color'] })).toBeNull();
+    expect(cleanRide({ ...base, rows: ['higher-lower', 'color', 'color', 'color', 'color'] })).toBeNull();
+    expect(cleanRide({ ...base, rows: ['color', 'suit', 'color', 'color', 'color'] })).toBeNull();
+  });
+  it('plays a ride saved before rows existed on the road’s usual questions', () => {
+    const old = cleanRide({ road: 'zigzag', length: 'classic', onWrong: 'start' })!;
+    expect(old.rows).toBeUndefined();
+    expect(boardLayout('zigzag', 'classic', old.rows).questions).toEqual(['color', 'higher-lower', 'color', 'higher-lower', 'color']);
+  });
+});

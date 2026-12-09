@@ -51,9 +51,9 @@ export interface BoardState {
 
 const key = (c: Card) => `${c.value}${c.suit}`;
 
-export function startBoard(mode: BoardMode, deck: Card[] = shuffle(newDeck()), length: RideLength = 'classic'): BoardState {
+export function startBoard(mode: BoardMode, deck: Card[] = shuffle(newDeck()), length: RideLength = 'classic', own?: BoardQuestion[]): BoardState {
   const rest = [...deck];
-  const { rows, questions } = boardLayout(mode, length);
+  const { rows, questions } = boardLayout(mode, length, own);
   const cards = rows.map((n) => rest.splice(0, n));
   return { mode, rows, questions, cards, up: cards.map((r) => r.map(() => false)), path: [], deck: rest, attempt: 1, drunk: 0, drawn: 0, done: false };
 }

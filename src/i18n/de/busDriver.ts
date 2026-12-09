@@ -224,6 +224,10 @@ const busDriver: Record<string, string> = {
   'Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.': 'Die Karten von heute, für alle gleich, die heute Bus fahren. Die klassische Fahrt: je weniger Karten, desto besser.',
   'Your best today: {n} cards.': 'Dein Bestwert heute: {n} Karten.',
   '{n} cards. Your best today: {best} cards.': '{n} Karten. Dein Bestwert heute: {best} Karten.',
+  // Ride editor: a board road's question per row
+  'Each row’s question, bottom first': 'Die Frage jeder Reihe, von unten nach oben',
+  'Row {n} · {cards}': 'Reihe {n} · {cards}',
+  '1 card': '1 Karte',
 };
 
 export default busDriver;

@@ -19,6 +19,8 @@ export interface CustomRide {
   onWrong: OnWrong;
   /** The classic road's questions, in order (else the length decides). */
   questions?: QuestionId[];
+  /** A board road's question per row, bottom first (else the road's usual ones). */
+  rows?: BoardQuestion[];
 }
 
 export interface RideSetup {
@@ -35,14 +37,15 @@ const ROADS: Road[] = ['classic', 'diamond', 'zigzag'];
 const LENGTHS: RideLength[] = ['short', 'classic', 'long'];
 
 /** The rows of a board road, bottom first, and the question each row asks. */
-export function boardLayout(mode: BoardMode, length: RideLength): { rows: number[]; questions: BoardQuestion[] } {
+export function boardLayout(mode: BoardMode, length: RideLength, own?: BoardQuestion[]): { rows: number[]; questions: BoardQuestion[] } {
   const rows =
     mode === 'diamond'
       ? { short: [1, 2, 1], classic: [1, 2, 3, 2, 1], long: [1, 2, 3, 4, 3, 2, 1] }[length]
       : { short: [1, 2, 1], classic: [1, 2, 1, 2, 1], long: [1, 2, 1, 2, 1, 2, 1] }[length];
   // Diamond: red or black at the bottom, then higher or lower. Zigzag: single cards red or black, pairs higher or lower.
-  const questions = rows.map((n, i): BoardQuestion => (mode === 'diamond' ? (i === 0 ? 'color' : 'higher-lower') : n === 1 ? 'color' : 'higher-lower'));
-  return { rows, questions };
+  const usual = rows.map((n, i): BoardQuestion => (mode === 'diamond' ? (i === 0 ? 'color' : 'higher-lower') : n === 1 ? 'color' : 'higher-lower'));
+  // A custom ride's own questions, when they fit this board (cleanRide checks them).
+  return { rows, questions: own && own.length === rows.length ? own : usual };
 }
 
 /** The classic road's questions for a length (classic: all five, as today). */
@@ -65,7 +68,15 @@ export function cleanRide(raw: unknown): CustomRide | null {
   if (r.onWrong !== 'start' && r.onWrong !== 'stay') return null;
   // The rule for a miss is the classic road's; on a board a miss always starts over.
   const out: CustomRide = { road: r.road as Road, length: r.length as RideLength, onWrong: r.road === 'classic' ? r.onWrong : 'start' };
-  if (out.road !== 'classic' || r.questions == null) return out;
+  if (out.road !== 'classic') {
+    if (r.rows == null) return out;
+    // Each row asks red or black, or higher or lower; the bottom row has no card below to compare.
+    const rows = r.rows;
+    const n = boardLayout(out.road, out.length).rows.length;
+    if (!Array.isArray(rows) || rows.length !== n || rows[0] !== 'color' || !rows.every((q) => q === 'color' || q === 'higher-lower')) return null;
+    return { ...out, rows: [...rows] };
+  }
+  if (r.questions == null) return out;
   const q = r.questions;
   if (!Array.isArray(q) || q.length < 1 || q.length > MAX_QUESTIONS) return null;
   if (!q.every((id, i) => IDS.includes(id) && i >= NEEDS[id as QuestionId])) return null;

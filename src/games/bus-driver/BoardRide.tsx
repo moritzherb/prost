@@ -9,7 +9,7 @@ import { useTurnBubble } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import { MAX_RIDE_SIPS, type RideLength } from './premium';
-import { allowedSlots, answerBoard, startBoard, type BoardMode, type BoardState, type BoardStep } from './board';
+import { allowedSlots, answerBoard, startBoard, type BoardMode, type BoardQuestion, type BoardState, type BoardStep } from './board';
 import type { Guess } from './logic';
 import type { RideStats } from './RideFinish';
 import { fitCards, useBox } from '../../lib/useBox';
@@ -18,10 +18,10 @@ import Avatar from '../../components/Avatar';
 const TITLES = { color: tx('Red or black?'), 'higher-lower': tx('Higher or lower?') } as const;
 
 /** Bus ride on a Diamond (1-2-3-2-1) or Zigzag (1-2-1-2-1) board, driven bottom to top. */
-export default function BoardRide({ driver, mode, length = 'classic', onFinish }: { driver: Player; mode: BoardMode; length?: RideLength; onFinish: (stats: RideStats) => void }) {
+export default function BoardRide({ driver, mode, length = 'classic', rowQuestions, onFinish }: { driver: Player; mode: BoardMode; length?: RideLength; rowQuestions?: BoardQuestion[]; onFinish: (stats: RideStats) => void }) {
   useTurnBubble(driver);
   const known = useApp().knows('bus-driver');
-  const [board, setBoard] = useState<BoardState>(() => startBoard(mode, undefined, length));
+  const [board, setBoard] = useState<BoardState>(() => startBoard(mode, undefined, length, rowQuestions));
   const [pick, setPick] = useState<number | null>(null);
   const [step, setStep] = useState<BoardStep | null>(null);
   const answered = useRef(false);
