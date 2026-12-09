@@ -88,6 +88,8 @@ export default defineConfig(({ mode }) =>
         // `npm test`: the web app and the Supabase functions, which install from this folder.
         // The store app (mobile/) has its own packages and tsconfig (it extends expo/tsconfig.base,
         // found only after `npm ci` in mobile/), so its tests run with `npm run test:mobile`.
+        // One web test (src/hub/areas.test.ts) imports mobile/src/links.ts to keep the two link lists
+        // equal, so `npm test` also needs `npm ci` in mobile/ (CI does both).
         test: { include: ['src/**/*.test.{ts,tsx}', 'supabase/**/*.test.ts'] },
       },
 );
