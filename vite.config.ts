@@ -88,8 +88,8 @@ export default defineConfig(({ mode }) =>
         // `npm test`: the web app and the Supabase functions, which install from this folder.
         // The store app (mobile/) has its own packages and tsconfig (it extends expo/tsconfig.base,
         // found only after `npm ci` in mobile/), so its tests run with `npm run test:mobile`.
-        // One web test (src/hub/areas.test.ts) imports mobile/src/links.ts to keep the two link lists
-        // equal, so `npm test` also needs `npm ci` in mobile/ (CI does both).
+        // Web tests may read mobile/ data files (JSON) but never its TypeScript: Vite compiles each
+        // .ts file with its nearest tsconfig, and without mobile/node_modules that one can't load.
         test: { include: ['src/**/*.test.{ts,tsx}', 'supabase/**/*.test.ts'] },
       },
 );

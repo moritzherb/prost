@@ -13,14 +13,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            mobile/package-lock.json
+      # The root packages only, as the website deploy installs them: `npm test` must not need mobile/.
       - run: npm ci
-      # src/hub/areas.test.ts imports mobile/src/links.ts, whose tsconfig extends expo/tsconfig.base:
-      # without mobile/node_modules, Vite's transform of that file fails (TSCONFIG_ERROR).
-      - run: npm ci
-        working-directory: mobile
       - run: npm test
       - run: npm run build
 
