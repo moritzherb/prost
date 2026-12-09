@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSIC } from '../../premium/deck';
 import { FATES } from './fates';
+import { PACKS } from './packs';
 import { allowedWho, cleanWho, CLASSIC_WHO, wheelPool } from './premium';
 
 describe('Who Drinks? Premium', () => {
@@ -10,11 +11,12 @@ describe('Who Drinks? Premium', () => {
     expect(pool.every((x) => x.kind === 'fate')).toBe(true);
   });
 
-  it('packs and cards of your own join the classic fates', () => {
+  it('packs join the classic fates; saved cards of your own (a removed feature) are kept but never dealt', () => {
     const w = cleanWho({ deck: { packs: [CLASSIC, 'party'], custom: [{ id: 'a', text: 'Juggle', cat: '' }] } });
     const pool = wheelPool(w, true);
     expect(pool.filter((x) => x.kind === 'fate')).toHaveLength(FATES.length);
-    expect(pool.filter((x) => x.kind === 'card')).toHaveLength(8 + 1);
+    expect(pool.filter((x) => x.kind === 'card')).toHaveLength(PACKS.find((p) => p.id === 'party')!.cards.length);
+    expect(w.deck.custom).toHaveLength(1);
     // Without Premium, only the classic fates.
     expect(wheelPool(w, false)).toHaveLength(FATES.length);
   });

@@ -7,7 +7,7 @@ import { forgetJoined } from '../net/social';
 import { forgetProgress } from '../progress/season';
 import { Switch } from '../hub/HubPage';
 import BigButton from './BigButton';
-import { CodeCard, CodeForm, cloudMessage, useCloud } from './CloudBits';
+import { CodeCard, CodeForm, CodePending, cloudMessage, useCloud } from './CloudBits';
 import Sheet from './Sheet';
 
 type Open = 'backup' | 'restore' | 'delete' | null;
@@ -60,17 +60,12 @@ function Row({ icon, label, hint, onClick }: { icon: RowGlyph; label: string; hi
 
 function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const run = useMemo(() => (open ? () => backUp().then((code) => (backupMade(), code)) : null), [open]);
-  const { busy, value, error } = useCloud(run);
+  const { busy, value, error, retry } = useCloud(run);
   return (
     <Sheet open={open} onClose={onClose} title={t('Backup code')} closeLabel={t('Done')}>
-      {busy && <p className="lead">{t('One moment…')}</p>}
-      {error && <p className="lead">{error}</p>}
-      {value && (
-        <>
-          <p className="lead">{t('Write it down or send it to yourself. Whoever has it can bring your data onto their phone.')}</p>
-          <CodeCard code={groupCode(value)} text={t('My prost! backup code: {code}', { code: groupCode(value) })} />
-        </>
-      )}
+      {!error && <p className="lead">{t('Write it down or send it to yourself. Whoever has it can bring your data onto their phone.')}</p>}
+      <CodePending busy={busy} error={error} sample="XXXX-XXXX-XXXX" onRetry={retry} />
+      {value && <CodeCard code={groupCode(value)} text={t('My prost! backup code: {code}', { code: groupCode(value) })} />}
     </Sheet>
   );
 }
@@ -119,7 +114,7 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           {state !== 'ask' && state !== 'busy' && <p className="fine-print cloud-error">{state}</p>}
           <BigButton
             variant="danger"
-            disabled={state === 'busy'}
+            busy={state === 'busy'}
             onClick={() => {
               setState('busy');
               deleteMyData().then(

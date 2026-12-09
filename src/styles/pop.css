@@ -347,7 +347,7 @@ html[data-look='pop'] .ph-verdict {
 html[data-look='pop'] .os-home {
   --ic: 60px;
   --gx: 10px;
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   min-height: 0;
   overflow: hidden;
   padding: max(18px, env(safe-area-inset-top)) 20px max(10px, env(safe-area-inset-bottom));
@@ -1721,7 +1721,8 @@ html[data-os='android'] :is(.os-alert-btn, .la-menu-item, .seg-btn) {
 .os-alert-wrap {
   align-items: center;
   padding: 24px;
-  z-index: 600;
+  /* Over any sheet (1500): an alert asked from inside a sheet (delete a preset) shows on top of it. */
+  z-index: 1600;
 }
 
 .os-alert {

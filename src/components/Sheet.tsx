@@ -66,16 +66,26 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     const vv = window.visualViewport;
     const el = backdrop.current;
     if (!open || !vv || !el) return;
-    const fit = () => {
+    let frame = 0;
+    const place = () => {
+      frame = 0;
       const covered = window.innerHeight - vv.height > 1 || vv.offsetTop > 1;
       el.style.top = covered ? `${vv.offsetTop}px` : '';
       el.style.height = covered ? `${vv.height}px` : '';
       el.style.bottom = covered ? 'auto' : '';
+      // The field being typed in stays in sight in the smaller sheet (its list scrolls, not the page).
+      const field = document.activeElement;
+      if (covered && field instanceof HTMLElement && el.contains(field)) field.scrollIntoView({ block: 'nearest' });
     };
-    fit();
+    // Once a frame however often the keyboard's slide reports: no flicker of sizes in between.
+    const fit = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    place();
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', fit);
     return () => {
+      cancelAnimationFrame(frame);
       vv.removeEventListener('resize', fit);
       vv.removeEventListener('scroll', fit);
       el.style.top = '';

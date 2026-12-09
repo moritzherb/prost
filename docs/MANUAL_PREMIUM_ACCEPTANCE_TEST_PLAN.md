@@ -420,56 +420,50 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 WD-00 | Classic regression | L · F | Spin the wheel 10 times. | The classic wheel and fates are unchanged. | – | Not tested | |
-| 🔴 WD-01 | Locks | L · F | In Wheel & fates, tap Points, Harmless tasks, each Premium pack, "Write your own cards, with categories", "Turn categories on and off", "Save and share your decks", and the Premium wheels. | Lock check. | Nothing changes. | Not tested | |
+| 🔴 WD-01 | Locks | L · F | In Wheel & fates, tap Points, Harmless tasks, each Premium pack, "Turn categories on and off", "Save and share your decks", and the Premium wheels. | Lock check. | Nothing changes. | Not tested | |
 | WD-02 | Fate packs | L · P | Turn each pack on and off, then spin. | Only the fates of the packs that are on appear. | Locked for F. | Not tested | |
-| WD-03 | Your own fates | L · P | Add fates with categories; edit one, delete one. | They appear on the wheel. | Locked for F. | Not tested | |
-| WD-04 | Category filters | L · P | Turn categories off. | Fates of those categories never appear. | Locked for F. | Not tested | |
+| WD-03 | Own cards removed | L · P | Open Wheel & fates with a deck that held cards of your own from an older version. | No "Cards of your own" section; the saved cards stay in storage but never appear on the wheel. | – | Not tested | Removed in the overhaul. |
+| WD-04 | Category filters | L · P | Turn packs off under Categories. | Fates of those packs never appear. | Locked for F. | Not tested | |
 | WD-05 | Saved decks | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | 🔴 WD-06 | Without alcohol | L · P | Playing for Points, then Harmless tasks; spin 20 times each. | **No drinking fate appears.** Points add up per player. | Locked for F. | Not tested | |
 | WD-07 | Wheels | L · P | Pick Neon, gold, candy, then spin. | The look, motion and sound change; the result stays fair. | Preview only for F. | Not tested | |
 | WD-08 | Share and load a deck | SB+RC · P | Share and load. | Same deck. | F can't load. | Blocked (SB+RC) | |
-| 🔴 WD-09 | Premium lapse | L · P→F | Premium lapse with packs, your own fates and points. | The classic fates come back, and Sips. | – | Not tested | |
+| 🔴 WD-09 | Premium lapse | L · P→F | Premium lapse with packs and points. | The classic fates come back, and Sips. | – | Not tested | |
 
 ### 1.16 Princess / King Treatment (one phone)
 
 - **Free:** the basic game and the default verdicts (Bare Minimum / Treatment).
 - **Premium:**
   - Packs: Dating, Relationships, Luxury, Funny, Toxic Traits, Couples.
-  - Your own cards and categories; category filters; saved decks.
-  - Your own verdicts (label, colour, icon).
+  - Pack filters; saved decks. (Cards of your own and verdicts of your own were removed in the overhaul.)
   - Card designs and tables.
 - **Note:** the "voting visuals" are the card designs and verdict colours; no characters were built (feature matrix).
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 PT-00 | Classic regression | L · F | Play through a deck. | The default verdicts work. | – | Not tested | |
-| 🔴 PT-01 | Locks | L · F | Tap "Green Flag or Red Flag, 10/10 or Dealbreaker…", the Premium packs, your own cards, filters, decks and the Premium looks. | Lock check. | Nothing changes. | Not tested | |
+| 🔴 PT-01 | Locks | L · F | Tap the Premium packs, decks and the Premium looks. | Lock check. | Nothing changes. | Not tested | |
 | PT-02 | Card packs | L · P | Turn packs on and off and play. | Only those cards appear. | Locked for F. | Not tested | |
-| PT-03 | Your own cards and categories | L · P | Add, edit and delete cards with categories. | They appear in play. | Locked for F. | Not tested | |
-| PT-04 | Category filters | L · P | Turn categories off. | Those cards never appear. | Locked for F. | Not tested | |
-| PT-05 | Your own verdicts | L · P | 1. Make a pair with labels, colours and icons. 2. Turn on "Play with these verdicts" and start. 3. Change the verdicts mid-game. | The pair shows in play and is fixed at the start. Off: "Bare Minimum or Treatment, as always." | Locked for F. | Not tested | |
+| PT-03 | Own cards and verdicts removed | L · P | Open the setup with a setup saved by an older version that had cards and verdicts of your own. | No such sections; play uses Bare Minimum / Treatment and the packs only; the saved data stays in storage. | – | Not tested | Removed in the overhaul. |
 | PT-06 | Saved decks | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | PT-07 | Card designs and tables | L · P | Pick Neon, paper, gold. | Readable. | Preview only for F. | Not tested | |
 | PT-08 | Share and load a deck | SB+RC · P | Share and load. | Same deck. | F can't load. | Blocked (SB+RC) | |
-| 🔴 PT-09 | Premium lapse | L · P→F | Premium lapse with your own verdicts on. | The default verdicts and the classic cards come back. | – | Not tested | |
+| 🔴 PT-09 | Premium lapse | L · P→F | Premium lapse with packs on. | The classic cards come back. | – | Not tested | |
 
 ### 1.17 He's a 10/10, but… (one phone)
 
 - **Free:** the basic game and the classic modes.
 - **Premium:**
   - Packs: Dating, Relationships, Red Flags, Green Flags, Funny, Toxic Traits, Couples.
-  - Your own cards and categories; category filters; saved decks.
-  - Your own modes: up to 6, each with a name and its own wording.
+  - Saved decks. (Cards of your own and modes of your own were removed in the overhaul.)
   - Card designs and tables.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 TEN-00 | Classic regression | L · F | Play with each classic mode under "Who's it about?". | As before. | – | Not tested | |
-| 🔴 TEN-01 | Locks | L · F | Tap "Your wording, like "They're a 10, but…"", the Premium packs, your own cards, filters, decks and the looks. | Lock check. | Nothing changes. | Not tested | |
-| TEN-02 | Your own modes | L · P | 1. Add a mode with a name and a lead ("They're a 10, but…"). 2. Add 6, then try a 7th. 3. Play one. 4. Delete one. | Cards start with your wording. A 7th mode is refused. | Locked for F. | Not tested | |
+| 🔴 TEN-01 | Locks | L · F | Tap the Premium packs, decks and the looks. | Lock check. | Nothing changes. | Not tested | |
+| TEN-02 | Own modes and cards removed | L · P | Open the setup with a setup saved by an older version that had modes and cards of your own. | Only He, She and Mixed; only pack cards are dealt; the saved data stays in storage. | – | Not tested | Removed in the overhaul. |
 | TEN-03 | Card packs | L · P | Turn packs on and off. | Only those cards appear. | Locked for F. | Not tested | |
-| TEN-04 | Your own cards and categories | L · P | Add, edit, delete. | They appear in play. | Locked for F. | Not tested | |
-| TEN-05 | Category filters | L · P | Turn categories off. | Those cards never appear. | Locked for F. | Not tested | |
 | TEN-06 | Saved decks | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | TEN-07 | Card designs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
 | TEN-08 | Share and load | SB+RC · P | Share and load. | Same deck. | F can't load. | Blocked (SB+RC) | |
@@ -573,27 +567,27 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 
 ### 1.22 Number Flip (one phone)
 
-- **Free:** Classic and 4 players; the 1–9 and 1–12 boxes; Normal and Hard.
+- **Free:** Classic (with 2 or more, a tournament of 1–10 rounds) and 4 players; the 1–9 and 1–12 boxes; Normal and Hard.
 - **Premium:**
-  - Tournament, Survival, Daily challenge, Time attack.
+  - Survival, Daily challenge, Time attack.
   - Challenges: save, rename, edit, delete, share, load by code, report.
-  - Advanced settings: Custom box 1–6 to 1–12, rounds, how a tournament is won, Time attack's limit.
+  - Advanced settings: Time attack's limit. (The custom box was removed; a saved custom box plays on 1–9.)
   - 2 v 2 teams; box and dice designs.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 NF-00 | Classic regression | L · F | 1. Classic with 2 players on the 1–9 box, Normal. 2. Then 1–12, Hard. 3. Then "4 players". | The rules are as before. Lowest score wins the round. Hard: only the total, or the two dice themselves. | – | Not tested | |
-| 🔴 NF-01 | Locks | L · F | Under Mode, tap Tournament, Survival, Daily challenge, Time attack, Challenges. Tap "Custom box", "2 v 2 teams", "Your challenges", and the Premium tiles in "Dice & box". | Lock check on each. 1–9, 1–12, Normal, Hard, Classic and 4 players stay free. | Nothing changes. | Not tested | |
-| NF-02 | Tournament | L · P | Play several rounds; change the rounds and how it is won (lowest total, or most rounds won). | Scores add up and the ranking is right. | Locked for F. | Not tested | |
+| 🔴 NF-01 | Locks | L · F | In the Mode dropdown, pick Survival, Daily challenge, Time attack, Challenges. Tap "2 v 2 teams", "Your challenges", and the Premium tiles in "Dice & box". | Lock check on each. 1–9, 1–12, Normal, Hard, Classic and 4 players stay free. | Nothing changes. | Not tested | |
+| NF-02 | Classic tournament | L · F | Classic with 2, 3 and 5 players; set the rounds; play to the end. | Each round: 2 players 1/0 points, 3 players 2/1/0, more 3/2/1 and the rest 0; a tie shares the better place. The round's box scores show apart from the tournament points. Level on points: the lower total of all boxes is ahead. Play again, Change the mode, Back to games. | Free. | Not tested | |
 | NF-03 | Survival | L · P | Play Survival. | 3 lives each; the highest score of a round loses one. | Locked for F. | Not tested | |
 | NF-04 | Daily challenge | L · P | Play on two phones on the same day. | The same dice on both. "Beat the others, and your best." | Locked for F. | Not tested | |
 | NF-05 | Time attack | L · P | Play, and change the time limit. | Whatever is still open when time runs out counts. | Locked for F. | Not tested | |
-| NF-06 | Custom box | L · P | Pick Custom, from 1–6 to 1–12. | The box has those flaps. | Locked for F. | Not tested | |
+| NF-06 | Custom box removed | L · P | Open the setup with a custom box saved by an older version. | Only 1–9 and 1–12 show; the game plays on 1–9. | Same for F. | Not tested | |
 | NF-07 | 2 v 2 teams | L · P | 4 players, teams on. | 1st and 3rd play against 2nd and 4th. The lower team total wins; team rankings show. | Locked for F. | Not tested | |
 | NF-08 | Challenges | L · P | Make a row of dice, a box and a level; save, rename, edit, delete; play it. | Everyone plays the same rolls. | Locked for F. | Not tested | |
 | NF-09 | Share, load and report a challenge | SB+RC · P | Share; load it on a second phone; report it there. | It loads. Reporting confirms and deletes it from that phone. | F can't load. | Blocked (SB+RC) | |
 | NF-10 | Dice and box designs | L · P | Pick Premium box and dice designs. | The numbers on the flaps and the dice stay readable. | Preview only for F. | Not tested | |
-| 🔴 NF-11 | Premium lapse | L · P→F | Premium lapse with Tournament, a custom box and teams. | The next game is Classic with a free box. | – | Not tested | |
+| 🔴 NF-11 | Premium lapse | L · P→F | Premium lapse with Survival and teams. | The next game is Classic with a free box. | – | Not tested | |
 
 ### 1.23 Mega Tic Tac Toe (one phone)
 

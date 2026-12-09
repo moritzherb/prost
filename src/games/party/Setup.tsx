@@ -15,6 +15,7 @@ import { FetchBoardSheet, ShareBoardSheet } from './BoardCode';
 import type { Board, Draft } from './boards';
 import { loadFigures, PAWNS, type PawnDef } from './pawns';
 import Glyph from '../../components/Glyph';
+import { PlusIcon } from '../../components/Icons';
 import type { GlyphName } from '../../lib/glyphs';
 
 // The 3D figures start loading as soon as the setup is opened, before the picker needs them.
@@ -63,9 +64,10 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
   const [chosen, setChosen] = useState<PawnDef | null>(null);
   const [sharing, setSharing] = useState<Board | null>(null);
   const [fetching, setFetching] = useState(false);
-  // Sharing a board and loading one by its code: one link, then the two (seldom needed).
-  const [codes, setCodes] = useState(false);
   const board = boards.find((b) => b.id === boardId) ?? boards[0];
+  // The game's own boards (and the packs), then the ones made on this phone or loaded by a code.
+  const builtIn = boards.filter((b) => !b.custom);
+  const own = boards.filter((b) => b.custom);
 
   const pick = (p: Player, def: PawnDef) => {
     // One pawn each: the picker doesn't offer one that someone else has.
@@ -77,9 +79,47 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
   return (
     <div className="bd pt-setup">
       <section className="section no-fold">
-        <h3 className="section-title">{t('Board')}</h3>
+        <h3 className="section-title">{t('Boards')}</h3>
         <div className="pt-boards">
-          {boards.map((b) => (
+          {builtIn.map((b) => (
+            <div key={b.id} className="pt-board-wrap">
+            {!canPlay(b) ? (
+              <Locked key={b.id} feature={b.premium ? 'party.board-packs' : 'party.boards'} locked className="pt-board-card" label={b.custom ? b.name : t(b.name)}>
+                <span className="pt-board-emoji" aria-hidden>
+                  <Glyph name={b.premium ? (b.icon ?? 'dice') : 'pencil'} />
+                </span>
+                <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
+                <span className="pt-board-sub">{b.premium ? t('Board pack · {n} fields', { n: b.fields.length - 1 }) : t('Your own · {n} fields', { n: b.fields.length - 1 })}</span>
+              </Locked>
+            ) : (
+            <button
+              key={b.id}
+              type="button"
+              className={`pt-board-card${b.id === board.id ? ' on' : ''}`}
+              aria-pressed={b.id === board.id}
+              onClick={() => {
+                sfx.tick();
+                buzz(10);
+                onBoard(b.id);
+              }}
+            >
+              <span className="pt-board-emoji" aria-hidden>
+                <Glyph name={b.icon ?? THEME_ICON[b.theme] ?? 'dice'} />
+              </span>
+              <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
+              <span className="pt-board-sub">{b.custom ? t('Your own · {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
+            </button>
+            )}
+            {b.custom && <MoreButton name={b.name} onClick={() => setMenu({ board: b })} />}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="section no-fold">
+        <h3 className="section-title">{t('Custom boards')}</h3>
+        <div className="pt-boards">
+          {own.map((b) => (
             <div key={b.id} className="pt-board-wrap">
             {!canPlay(b) ? (
               <Locked key={b.id} feature={b.premium ? 'party.board-packs' : 'party.boards'} locked className="pt-board-card" label={b.custom ? b.name : t(b.name)}>
@@ -141,64 +181,46 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
             <MoreButton name={d.name} onClick={() => setMenu({ draft: d })} />
             </div>
           ))}
-        </div>
-        <div className="pt-board-tools">
-          {board.custom &&
-            (mayBoards ? (
-              <button type="button" className="text-btn pt-link" onClick={() => onEdit(board, false)}>
-                {t('Edit this board')}
-              </button>
-            ) : (
-              <Locked feature="party.boards" locked className="text-btn pt-link" label={t('Edit this board')}>
-                {t('Edit this board')}
-              </Locked>
-            ))}
           {mayBoards ? (
-            <button type="button" className="text-btn pt-link" onClick={() => onEdit(board, true)}>
-              {t('Make your own board')}
+            <button type="button" className="pt-board-card pt-board-new" onClick={() => onEdit(board, true)}>
+              <span className="pt-board-plus" aria-hidden>
+                <PlusIcon />
+              </span>
+              <span className="pt-board-sub">{own.length + drafts.length ? t('Make another board') : t('Make your own board')}</span>
             </button>
           ) : (
-            <Locked feature="party.boards" locked className="text-btn pt-link" label={t('Make your own board')}>
-              {t('Make your own board')}
+            <Locked feature="party.boards" locked className="pt-board-card pt-board-new" label={t('Make your own board')}>
+              <span className="pt-board-plus" aria-hidden>
+                <PlusIcon />
+              </span>
+              <span className="pt-board-sub">{t('Make your own board')}</span>
             </Locked>
           )}
-          {cloudOn &&
-            (mayShare ? (
-              <button type="button" className="text-btn pt-link" onClick={() => setCodes(true)}>
-                {t('Share or load a board')}
-              </button>
-            ) : (
-              <Locked feature="party.share" locked className="text-btn pt-link" label={t('Share or load a board')}>
-                {t('Share or load a board')}
-              </Locked>
-            ))}
         </div>
         {cloudOn && (
-          <Sheet open={codes} onClose={() => setCodes(false)} title={t('Share or load a board')} closeLabel={t('Cancel')}>
-            <div className="stack">
-              {board.custom && (
-                <BigButton
-                  variant="glass"
-                  onClick={() => {
-                    setCodes(false);
-                    setSharing(board);
-                  }}
-                >
-                  {t('Share this board')}
-                </BigButton>
-              )}
-              <BigButton
-                variant="glass"
-                onClick={() => {
-                  setCodes(false);
-                  setFetching(true);
-                }}
-              >
-                {t('Board from a code')}
-              </BigButton>
-            </div>
-          </Sheet>
+          <div className="pt-board-tools">
+            {mayShare ? (
+              <>
+                <button type="button" className="text-btn pt-link" disabled={!board.custom} onClick={() => setSharing(board)}>
+                  {t('Share board')}
+                </button>
+                <button type="button" className="text-btn pt-link" onClick={() => setFetching(true)}>
+                  {t('Load board')}
+                </button>
+              </>
+            ) : (
+              <>
+                <Locked feature="party.share" locked className="text-btn pt-link" label={t('Share board')}>
+                  {t('Share board')}
+                </Locked>
+                <Locked feature="party.share" locked className="text-btn pt-link" label={t('Load board')}>
+                  {t('Load board')}
+                </Locked>
+              </>
+            )}
+          </div>
         )}
+        {cloudOn && mayShare && !board.custom && <p className="fine-print center">{t('Pick one of your boards to share it.')}</p>}
         {cloudOn && (
           <>
             <ShareBoardSheet board={sharing} onClose={() => setSharing(null)} />
@@ -216,6 +238,33 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
 
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.board?.name ?? menu?.draft?.name ?? ''} closeLabel={t('Cancel')}>
         <div className="stack">
+          {menu?.board &&
+            (mayBoards ? (
+              <BigButton
+                variant="glass"
+                onClick={() => {
+                  onEdit(menu.board!, false);
+                  setMenu(null);
+                }}
+              >
+                {t('Edit this board')}
+              </BigButton>
+            ) : (
+              <Locked feature="party.boards" locked className="big-btn big-btn-lg big-btn-glass" label={t('Edit this board')}>
+                {t('Edit this board')}
+              </Locked>
+            ))}
+          {menu?.board && cloudOn && mayShare && (
+            <BigButton
+              variant="glass"
+              onClick={() => {
+                setSharing(menu.board!);
+                setMenu(null);
+              }}
+            >
+              {t('Share this board')}
+            </BigButton>
+          )}
           <BigButton
             variant="glass"
             onClick={() => {

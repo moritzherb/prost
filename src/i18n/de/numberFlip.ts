@@ -81,8 +81,6 @@ const numberFlip: Record<string, string> = {
   'Challenge': 'Challenge',
   'Challenges': 'Challenges',
   'Custom': 'Eigene',
-  'Custom box': 'Eigener Kasten',
-  'Flaps': 'Klappen',
   'Time': 'Zeit',
   'Your best on this challenge is still {n}': 'Dein Bestwert bei dieser Challenge ist noch {n}',
   'Your best on this challenge: {n}': 'Dein Bestwert bei dieser Challenge: {n}',
@@ -93,7 +91,7 @@ const numberFlip: Record<string, string> = {
   '{n} s': '{n} s',
   '{n} won': '{n} gewonnen',
   'Advanced match settings': 'Erweiterte Spieleinstellungen',
-  'Boxes from 1–6 to 1–12, and the time limit of Time attack.': 'Kästen von 1–6 bis 1–12 und das Zeitlimit von Zeitangriff.',
+  'Set the time limit of Time attack, from 15 seconds to 2 minutes.': 'Stell das Zeitlimit von Zeitrennen ein, von 15 Sekunden bis 2 Minuten.',
   'Four players in two teams: both boxes of a team add up, the lower team total wins.': 'Vier Spieler in zwei Teams: die Kästen eines Teams zählen zusammen, die niedrigere Teamsumme gewinnt.',
   'Make your own row of dice, save it, and share it: everyone plays the same rolls.': 'Bau deine eigene Würfelreihe, speichere und teile sie: alle spielen dieselben Würfe.',
   'Less': 'Weniger',
@@ -102,6 +100,12 @@ const numberFlip: Record<string, string> = {
   'Turn box sideways': 'Box seitlich drehen',
   'Box upright': 'Box aufrecht',
   'That’s the most challenges this phone keeps. Delete one to save another.': 'Mehr Challenges hebt dieses Handy nicht auf. Lösche eine, um eine weitere zu speichern.',
+  // Classic as a tournament
+  '{n} pt': '{n} P.',
+  'This round': 'Diese Runde',
+  'Tournament points': 'Turnierpunkte',
+  'Final standings': 'Endstand',
+  'Level on points: the lower total of all boxes is ahead.': 'Gleich viele Punkte: Wer über alle Kästen weniger offen hatte, liegt vorn.',
 };
 
 export default numberFlip;

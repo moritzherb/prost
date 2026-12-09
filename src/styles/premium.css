@@ -165,6 +165,11 @@
   opacity: 0.5;
 }
 
+.paywall-product-skel {
+  height: 60px;
+  border-radius: var(--radius);
+}
+
 .paywall-product-title {
   font-weight: 700;
 }
@@ -822,6 +827,19 @@ html[data-table] .fk-cup-hint {
   box-sizing: border-box;
 }
 
+.kc-changing {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  box-shadow: inset 0 0 0 2px var(--accent, #ffb03a);
+}
+
+.kc-changing-text {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
 .nf-opt-note.bad {
   color: var(--bad, #d93a3a);
 }
@@ -1118,50 +1136,6 @@ html[data-talk-card] .vt-card-in {
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
 }
 
-/* ---------- Princess/King Treatment: verdicts of your own ---------- */
-
-.ph-choices.own {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
-
-.ph-own {
-  display: grid;
-  place-items: center;
-  gap: 6px;
-  min-width: 128px;
-  min-height: 96px;
-  padding: 12px 16px;
-  border-radius: 20px;
-  background: var(--verdict);
-  color: #fff;
-  font-weight: 800;
-  font-size: 18px;
-  transition:
-    transform 0.2s var(--spring, ease),
-    opacity 0.2s;
-}
-
-.ph-own.chosen {
-  transform: scale(1.08) translateY(-4px);
-}
-
-.ph-own.other {
-  opacity: 0.4;
-  transform: scale(0.94);
-}
-
-.verdict-color {
-  width: 32px;
-  min-width: 32px;
-  background: var(--verdict) !important;
-}
-
-.verdict-color.on {
-  box-shadow: 0 0 0 3px var(--ink, #151612);
-}
-
 /* The talking games: a picked table lies under the card, with rounded corners. */
 html[data-table] .vt-stage {
   border-radius: var(--radius-lg, 20px);
@@ -1188,6 +1162,75 @@ html[data-table] .vt-stage {
   display: grid;
   gap: 4px;
   padding-left: 1.4em;
+}
+
+/* Pub Quiz's own questions: a switch (in the quiz or not), the question, change it, delete it. */
+.pq-own-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pq-own-toggle .switch {
+  transform: scale(0.8);
+}
+
+.pq-own-toggle.on .switch {
+  background: var(--accent);
+}
+
+.pq-own-toggle.on .switch-knob {
+  background: var(--on-accent);
+  transform: translateX(20px);
+}
+
+.pq-own-text {
+  cursor: default;
+}
+
+.pq-own-row.off .pq-own-text {
+  color: var(--muted);
+}
+
+/* Beat the Deck's played cards (switched on in Modes & challenges): in order, small, a green or red rim. */
+.sol-history-btn {
+  flex: none;
+}
+
+.btd-history {
+  --cw: 52px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 12px 8px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.btd-history li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.btd-history-n {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.btd-history li .sol-card {
+  border-radius: 6px;
+}
+
+.btd-history li.right .sol-card {
+  box-shadow: 0 0 0 2px var(--good);
+}
+
+.btd-history li.wrong .sol-card {
+  box-shadow: 0 0 0 2px var(--bad);
 }
 
 /* ---------- Mega Tic Tac Toe board designs (html[data-ttt]) ---------- */
@@ -1601,6 +1644,8 @@ html[data-race-show='arcade'] .hs-finish-card {
 }
 
 .looks-preview > * {
+  /* Its own size, scaled: as a flex item it was squeezed to the box's width only (a round wheel turned oval). */
+  flex: none;
   transform: scale(0.55);
   transform-origin: center;
 }
@@ -1670,4 +1715,28 @@ html[data-table] .play-screen.tabled .kc-ring::before {
   display: block;
   width: 72px;
   height: auto;
+}
+
+/* Party: the "+" card that makes a board of your own, always last in Custom boards. */
+.pt-board-card.pt-board-new {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+
+.pt-board-plus {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 18px;
 }

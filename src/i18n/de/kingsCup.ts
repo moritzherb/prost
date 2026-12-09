@@ -95,6 +95,8 @@ const kingsCup: Record<string, string> = {
   '{name} drew the last King': '{name} hat den letzten König gezogen',
   '{n} of {total} Kings drawn': '{n} von {total} Königen gezogen',
   'That was the last King. Down the whole cup!': 'Das war der letzte König. Den ganzen Becher auf ex!',
+  'Changing “{name}”': 'Du änderst „{name}“',
+  'Save changes': 'Änderungen speichern',
 };
 
 export default kingsCup;

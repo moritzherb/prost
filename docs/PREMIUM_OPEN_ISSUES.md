@@ -138,8 +138,8 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 76 | Each Premium pack holds 8 cards (English and German). More cards per pack is content work, not code. | `*/packs.ts` | content |
 | 77 | Princess/King Treatment's "alternative voting designs, animations, characters" are covered by the card designs, the verdicts' colours and icons, and a press animation; no new drawn characters besides the classic heads. | Princess/King | owner may ask for more |
 | 78 | Who Drinks? points: the wheel picks a player and a task; "Done" adds 1–3 points. The scores live in memory for the session. | `WhoDrinks.tsx` | minor |
-| 79 | With many modes of your own, the "Mixed" tile in 10/10 shows all their icons and gets crowded. | `vote/CardGame.tsx` | minor |
-| 80 | Cards of your own live in the deck (setup and presets), at most 200 per game; their text goes through the store-safe check when shown, and when loaded from a code. | `premium/deck.ts` | note |
+| 79 | With many modes of your own, the "Mixed" tile in 10/10 shows all their icons and gets crowded. | `vote/CardGame.tsx` | gone (modes of your own removed in the overhaul) |
+| 80 | Cards of your own were removed in the overhaul. Ones saved earlier stay in the deck in storage (cleaned, at most 200 per game) and are never dealt or shown. | `premium/deck.ts` | note |
 | 81 | Fixed after review: a mode that's gone (deleted, or Premium ended) falls back to the default at the deal; categories of your own are filtered apart from the packs (`cat:`); "Back to the classic cards" keeps your cards but leaves them out; the free pack can't be switched off without Premium; harmless/points fall back only to packs not turned off; Princess/King presets save the verdicts with the cards; a blank verdict label keeps the last complete pair in play; categories are trimmed; no drinking wording in the non-alcohol modes. | batch 6b | done |
 | 82 | Presets of Who Drinks? and 10/10 save the deck (cards, packs, filters); the scoring and the modes of your own are not part of a preset. Princess/King's presets also save the verdicts (spec: "cards and modes"). | presets | owner may ask for more |
 

@@ -7,13 +7,13 @@ import { useBarButton, useCrewButton } from '../../lib/turn';
 import type { GameProps } from '../types';
 import { pick } from '../../lib/random';
 import Sheet from '../../components/Sheet';
-import DeckPanel, { typedCard } from '../../premium/DeckPanel';
+import DeckPanel from '../../premium/DeckPanel';
 import { LooksButton, ModeSeg, useMay, useStored } from '../../premium/RulesBits';
 import { wheelLook } from '../../premium/cosmetics';
 import { PACKS } from './packs';
 import { allowedWho, cleanWho, wheelPool, type WhoSetup } from './premium';
 
-const DECK_FEATURES = { packs: 'who-drinks.packs', cards: 'who-drinks.cards', filters: 'who-drinks.filters', presets: 'who-drinks.presets' } as const;
+const DECK_FEATURES = { packs: 'who-drinks.packs', filters: 'who-drinks.filters', presets: 'who-drinks.presets' } as const;
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import FitText from '../../components/FitText';
@@ -24,6 +24,8 @@ export default function WhoDrinks({ players }: GameProps) {
   const [result, setResult] = useState<{ index: number; fate: string } | null>(null);
   const [setup, setSetup] = useStored<WhoSetup & { id?: string }>('who-drinks:setup', (raw) => ({ ...cleanWho(raw), id: typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id : undefined }));
   const [open, setOpen] = useState(false);
+  // The settings when the sheet opened: Cancel puts them back.
+  const [before, setBefore] = useState(setup);
   const may = useMay();
   // Counted as a game from the first spin on.
   const [spun, setSpun] = useState(false);
@@ -33,7 +35,7 @@ export default function WhoDrinks({ players }: GameProps) {
   // Someone joins the table mid-game: the crew button beside the rules.
   useCrewButton('crew');
   // Wheel & fates live behind an options button in the bar, so the wheel keeps the whole screen.
-  useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => setOpen(true) });
+  useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => (setBefore(setup), setOpen(true)) });
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -56,7 +58,7 @@ export default function WhoDrinks({ players }: GameProps) {
         // Premium checked at every spin: without it, the classic wheel.
         const w = allowedWho(setup, may);
         const slice = pick(wheelPool(w, true));
-        const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : slice.custom ? typedCard(slice.text) : t(slice.text);
+        const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : t(slice.text);
         setResult({ index: winner, fate });
         setSpun(true);
         celebrate();
@@ -103,7 +105,13 @@ export default function WhoDrinks({ players }: GameProps) {
         ))}
       </div>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title={t('Wheel & fates')} closeLabel={t('Done')}>
+      <Sheet
+        open={open}
+        onClose={() => (setSetup(before), setOpen(false))}
+        title={t('Wheel & fates')}
+        closeLabel={t('Cancel')}
+        action={<BigButton onClick={() => setOpen(false)}>{t('Save')}</BigButton>}
+      >
         <section className="section">
           <h3 className="section-title">{t('Playing for')}</h3>
           <ModeSeg

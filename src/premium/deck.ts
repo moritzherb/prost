@@ -1,8 +1,9 @@
 /*
  * Card decks for the talking games (Who Drinks?, Princess/King Treatment, He's a 10/10 but…):
- * packs of built-in cards (the classic one free, the others Premium), cards of your own with a
- * category, and categories to turn off. A deck is what a preset saves and shares. Built-in cards
- * are English keys (translated when shown); cards of your own are shown as typed (store-safe).
+ * packs of built-in cards (the classic one free, the others Premium) and packs to turn off. A deck
+ * is what a preset saves and shares. Built-in cards are English keys (translated when shown).
+ * `custom` holds cards of your own from before that feature was removed: still cleaned and saved,
+ * never dealt, so nobody's data is lost.
  */
 
 export const CLASSIC = 'classic';
@@ -60,33 +61,24 @@ export function cleanDeck(raw: unknown, packs: readonly Pack[]): Deck {
 
 export interface PoolCard {
   text: string;
-  /** Typed by the group: shown as typed (store-safe), not translated. */
-  custom: boolean;
 }
 
 /**
- * The cards to play: the packs in play and cards of your own, minus categories turned off. Without
- * Premium only the free pack. Nothing left: the free pack.
+ * The cards to play: the packs in play, minus the ones turned off. Without Premium only the free
+ * pack. Nothing left: the free pack. Cards of your own (a removed feature) stay saved but are not
+ * dealt.
  */
 export function poolOf(deck: Deck, packs: readonly Pack[], premium: boolean): PoolCard[] {
-  const free = packs.filter((p) => p.free).flatMap((p) => p.cards.map((text) => ({ text, custom: false })));
+  const free = packs.filter((p) => p.free).flatMap((p) => p.cards.map((text) => ({ text })));
   if (!premium) return free;
-  const built = packs.filter((p) => deck.packs.includes(p.id) && !deck.off.includes(p.id)).flatMap((p) => p.cards.map((text) => ({ text, custom: false })));
-  const own = deck.custom.filter((c) => !deck.off.includes(catKey(c.cat))).map((c) => ({ text: c.text, custom: true }));
-  const pool = [...built, ...own];
+  const pool = packs.filter((p) => deck.packs.includes(p.id) && !deck.off.includes(p.id)).flatMap((p) => p.cards.map((text) => ({ text })));
   return pool.length ? pool : free;
 }
 
-/** What of a deck may be played: packs, cards of your own and filters each only with their feature. */
-export function allowedDeck(deck: Deck, may: { packs: boolean; cards: boolean; filters: boolean }): Deck {
-  return { packs: may.packs ? deck.packs : [CLASSIC], custom: may.cards ? deck.custom : [], off: may.filters ? deck.off : [] };
+/** What of a deck may be played: packs and filters each only with their feature (saved cards of your own kept as they are). */
+export function allowedDeck(deck: Deck, may: { packs: boolean; filters: boolean }): Deck {
+  return { packs: may.packs ? deck.packs : [CLASSIC], custom: deck.custom, off: may.filters ? deck.off : [] };
 }
 
-/** A category of your own as the filter keeps it (apart from the packs' ids). */
-export const catKey = (cat: string) => `cat:${cat}`;
-
-/** The categories of your own cards (for the filter; '' for cards without one). */
-export const customCats = (deck: Deck) => [...new Set(deck.custom.map((c) => c.cat))];
-
-/** Only the free pack in play, your own cards kept but filtered out. */
-export const classicOnly = (deck: Deck): Deck => ({ packs: [CLASSIC], custom: deck.custom, off: customCats(deck).map(catKey) });
+/** Only the free pack in play (saved cards of your own kept). */
+export const classicOnly = (deck: Deck): Deck => ({ packs: [CLASSIC], custom: deck.custom, off: [] });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import Glyph from '../components/Glyph';
 import { t } from '../i18n';
 import { FEATURES, type FeatureId } from './catalog';
@@ -25,6 +25,7 @@ export function Locked({
   className = '',
   label,
   radio,
+  style,
   children,
 }: {
   feature: FeatureId;
@@ -34,12 +35,15 @@ export function Locked({
   label?: string;
   /** One choice of a radiogroup (screen readers count it among the choices; never the checked one). */
   radio?: boolean;
+  /** The button's own style (a stagger index, like the unlocked choices beside it). */
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   if (!locked) return <>{children}</>;
   return (
     <button
       type="button"
+      style={style}
       {...(radio ? { role: 'radio', 'aria-checked': false } : {})}
       className={`${className} premium-locked`.trim()}
       aria-label={`${label ?? t(FEATURES[feature].name)}. ${t('Premium feature, locked. Tap to learn more.')}`}

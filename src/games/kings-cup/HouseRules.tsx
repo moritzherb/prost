@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import BigButton from '../../components/BigButton';
 import Glyph from '../../components/Glyph';
 import Sheet from '../../components/Sheet';
 import Stepper from '../../components/Stepper';
@@ -10,7 +11,7 @@ import { unlocked, type FeatureId } from '../../premium/catalog';
 import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
-import { savePreset } from '../../premium/presets';
+import { savePreset, type Preset } from '../../premium/presets';
 import { useEntitlements } from '../../premium/store';
 import { CLASSIC_COUNTS, cleanDeck, cleanRules, DECK_LIMITS, VALUES, type CustomRules } from './premium';
 import { CARD_RULES, KING } from './rules';
@@ -37,11 +38,50 @@ export const typed = (text: string) => userText(text, t('House rule'), storeSafe
  * Kings Cup's house rules, before the first card: a rule of your own for any value, your own deck,
  * presets of both, and the card looks. Rules and deck are Premium; free players see them locked.
  */
-export default function HouseRules({ open, onClose, setup, onChange }: { open: boolean; onClose: () => void; setup: KcSetup; onChange: (s: KcSetup) => void }) {
+export default function HouseRules({ open, onClose, onCancel, setup, onChange }: {
+  open: boolean;
+  /** Save: keep the changes. */
+  onClose: () => void;
+  /** Cancel: put back the setup as it was when the sheet opened. */
+  onCancel: () => void;
+  setup: KcSetup;
+  onChange: (s: KcSetup) => void;
+}) {
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
   const [editing, setEditing] = useState<number | null>(null);
   const [looks, setLooks] = useState(false);
+  // A saved rule set or deck being changed (its pen): the rows above change it, Save writes it back,
+  // Cancel puts back what it was.
+  const [changing, setChanging] = useState<{ kind: 'rules' | 'deck'; preset: Preset<CustomRules> | Preset<Record<number, number>> } | null>(null);
+  const saveChange = () => {
+    if (!changing) return;
+    const { kind, preset } = changing;
+    const data = kind === 'rules' ? cleanRules(setup.rules) : cleanDeck(setup.deck);
+    if (!data || !savePreset({ ...preset, data, updatedAt: Date.now() })) return;
+    onChange(kind === 'rules' ? { ...setup, rulesId: preset.id } : { ...setup, deckId: preset.id });
+    setChanging(null);
+  };
+  const cancelChange = () => {
+    if (!changing) return;
+    const { kind, preset } = changing;
+    onChange(kind === 'rules' ? { ...setup, rules: preset.data as CustomRules, rulesId: preset.id } : { ...setup, deck: preset.data as Record<number, number>, deckId: preset.id });
+    setChanging(null);
+  };
+  const changeBar = (kind: 'rules' | 'deck') =>
+    changing?.kind === kind && (
+      <div className="panel kc-changing" role="group" aria-label={t('Changing “{name}”', { name: changing.preset.name })}>
+        <p className="kc-changing-text">{t('Changing “{name}”', { name: changing.preset.name })}</p>
+        <div className="preset-actions">
+          <BigButton disabled={kind === 'deck' && !deckOk} onClick={saveChange}>
+            {t('Save changes')}
+          </BigButton>
+          <BigButton variant="glass" onClick={cancelChange}>
+            {t('Cancel')}
+          </BigButton>
+        </div>
+      </div>
+    );
   const total = VALUES.reduce((s, v) => s + (setup.deck[v] ?? 0), 0);
   const deckOk = cleanDeck(setup.deck) != null;
 
@@ -59,9 +99,18 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={() => (setChanging(null), setEditing(null), onCancel())}
+      action={<BigButton onClick={() => {
+        // Saved halfway through changing a saved one: the changes count for this game, the saved one stays as it was.
+        if (changing) {
+          const same = JSON.stringify(changing.kind === 'rules' ? setup.rules : setup.deck) === JSON.stringify(changing.preset.data);
+          if (!same) onChange(changing.kind === 'rules' ? { ...setup, rulesId: undefined } : { ...setup, deckId: undefined });
+          setChanging(null);
+        }
+        onClose();
+      }}>{t('Save')}</BigButton>}
       title={t('Rules & deck')}
-      closeLabel={t('Done')}
+      closeLabel={t('Cancel')}
     >
       <section className="section">
         <h3 className="section-title">{t('Rules')}</h3>
@@ -95,6 +144,7 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
               })}
             </div>
             <p className="nf-opt-note on">{t('A rule needs a name and what happens; until then the classic one is played.')}</p>
+            {changeBar('rules')}
             <PresetShelf
               feature="kings-cup.rules"
               spec={RULES_SPEC}
@@ -102,7 +152,10 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
               title={t('Rule sets')}
               onPick={(p) => onChange({ ...setup, rules: p.data, rulesId: p.id })}
               onEdit={(p) => {
-                if (p) return onChange({ ...setup, rules: p.data, rulesId: p.id });
+                if (p) {
+                  setChanging({ kind: 'rules', preset: p });
+                  return onChange({ ...setup, rules: p.data, rulesId: p.id });
+                }
                 const id = newId('rules');
                 if (savePreset({ v: 1, id, game: 'kings-cup', kind: 'rules', name: t('Our rules'), data: cleanRules(setup.rules), updatedAt: Date.now() })) onChange({ ...setup, rulesId: id });
               }}
@@ -138,6 +191,7 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
             <button type="button" className="text-btn" onClick={() => onChange({ ...setup, deck: CLASSIC_COUNTS, deckId: undefined })}>
               {t('Back to the classic deck')}
             </button>
+            {changeBar('deck')}
             <PresetShelf
               feature="kings-cup.deck"
               spec={DECK_SPEC}
@@ -145,7 +199,10 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
               title={t('Decks')}
               onPick={(p) => onChange({ ...setup, deck: p.data, deckId: p.id })}
               onEdit={(p) => {
-                if (p) return onChange({ ...setup, deck: p.data, deckId: p.id });
+                if (p) {
+                  setChanging({ kind: 'deck', preset: p });
+                  return onChange({ ...setup, deck: p.data, deckId: p.id });
+                }
                 const deck = cleanDeck(setup.deck);
                 const id = newId('deck');
                 if (deck && savePreset({ v: 1, id, game: 'kings-cup', kind: 'deck', name: t('Our deck'), data: deck, updatedAt: Date.now() })) onChange({ ...setup, deckId: id });

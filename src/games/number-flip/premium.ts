@@ -1,10 +1,10 @@
-import { allowedMode, hashString, type BoardSize, type Level, type Mode, type ModeFeatureId } from './logic';
+import { allowedMode, hashString, ROUNDS, type BoardSize, type Level, type Mode, type ModeFeatureId } from './logic';
 
 /*
  * Number Flip's Premium settings, as plain data and rules (the screens are in NumberFlip.tsx):
- * boxes of 6–12 flaps, the time
- * limit of Time attack, 2 v 2 teams, and challenges (a fixed row of dice, played like the daily
- * one). Free: Classic, boxes 1–9 and 1–12, Normal and Hard.
+ * the time limit of Time attack, 2 v 2 teams, and challenges (a fixed row of dice, played like
+ * the daily one; a challenge may have a box of 6–12 flaps). Free: Classic and its rounds, boxes
+ * 1–9 and 1–12, Normal and Hard.
  */
 
 export interface NfSetup {
@@ -19,9 +19,12 @@ export interface NfSetup {
   teams?: boolean;
   /** The saved challenge to play (its preset id). */
   challenge?: string;
+  /** Classic: rounds in the tournament (free; 3 when not set). */
+  rounds?: number;
 }
 
 export const FREE_SIZES: BoardSize[] = [9, 12];
+/** A challenge's box (the setup's own box is 1–9 or 1–12). */
 export const SIZES = { min: 6, max: 12 };
 export const FREE_TIME = 45;
 export const TIME = { min: 15, max: 120 };
@@ -35,8 +38,9 @@ const clamp = (n: number, r: { min: number; max: number }) => Math.min(r.max, Ma
 export function allowedSetup(s: NfSetup, unlocked: (id: Feature) => boolean): NfSetup {
   const mode = allowedMode(s.mode, unlocked);
   const out: NfSetup = { ...s, mode };
-  // Box size: 9 and 12 for all; 6–12 with Premium; anything else is the usual 9.
-  if (!FREE_SIZES.includes(s.size)) out.size = inRange(s.size, SIZES) && unlocked('number-flip.advanced') ? s.size : 9;
+  // Box size: 1–9 or 1–12. Anything else (a custom box saved by an older version) is the usual 9.
+  if (!FREE_SIZES.includes(s.size)) out.size = 9;
+  if (s.rounds != null) out.rounds = typeof s.rounds === 'number' && Number.isFinite(s.rounds) ? clamp(s.rounds, ROUNDS) : ROUNDS.start;
   if (s.timeLimit != null && s.timeLimit !== FREE_TIME) out.timeLimit = typeof s.timeLimit === 'number' && unlocked('number-flip.advanced') ? clamp(s.timeLimit, TIME) : FREE_TIME;
   if (s.teams) out.teams = unlocked('number-flip.teams');
   if (mode !== 'challenge') out.challenge = mode === s.mode ? s.challenge : undefined;

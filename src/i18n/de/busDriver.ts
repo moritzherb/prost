@@ -224,6 +224,30 @@ const busDriver: Record<string, string> = {
   'Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.': 'Die Karten von heute, für alle gleich, die heute Bus fahren. Die klassische Fahrt: je weniger Karten, desto besser.',
   'Your best today: {n} cards.': 'Dein Bestwert heute: {n} Karten.',
   '{n} cards. Your best today: {best} cards.': '{n} Karten. Dein Bestwert heute: {best} Karten.',
+  // Ride editor: a board road's question per row
+  'Each row’s question, bottom first': 'Die Frage jeder Reihe, von unten nach oben',
+  'Row {n} · {cards}': 'Reihe {n} · {cards}',
+  '1 card': '1 Karte',
+  // Several phones
+  'Tiebreaker on {name}’s phone…': 'Stechen läuft auf dem Handy von {name}…',
+  '{name} says the answer, {host} taps it in.': '{name} sagt die Antwort, {host} tippt sie ein.',
+  'the host': 'der Host',
+  'Waiting for {name} to lay out the pyramid…': 'Warte, bis {name} die Pyramide auslegt…',
+  'Waiting for {host}…': 'Warte auf {host}…',
+  'Same value? Lay it here.': 'Gleicher Wert? Leg sie hierhin.',
+  '{name} turns the cards.': '{name} deckt die Karten auf.',
+  'Tap your card, then the turned card. Or drag it there.': 'Tipp deine Karte an, dann die aufgedeckte. Oder zieh sie einfach hin.',
+  'Nothing to lay on this one.': 'Auf diese passt nichts von dir.',
+  'Wait for the first card.': 'Warte auf die erste Karte.',
+  '{name} picks your road…': '{name} sucht deine Strecke aus…',
+  '{name} picks the road…': '{name} sucht die Strecke aus…',
+  '{name} gets on the bus…': '{name} steigt in den Bus…',
+  'Same value. {name} drinks double.': 'Gleicher Wert. {name} trinkt doppelt.',
+  'Wrong. {name} drinks and starts over.': 'Falsch. {name} trinkt und fängt von vorn an.',
+  '{name} drives on their phone.': '{name} fährt auf dem eigenen Handy.',
+  '{name}’s phone is offline.': 'Das Handy von {name} ist offline.',
+  'End the ride': 'Fahrt beenden',
+  'Lay your card here': 'Deine Karte hierhin legen',
 };
 
 export default busDriver;

@@ -6,7 +6,7 @@ import { Skeleton, SkeletonCard, SkeletonGroup, SkeletonList, SkeletonRow } from
 import { GameGlyph } from '../home/AppIcon';
 import { findGame } from '../games/registry';
 import { getLang, t } from '../i18n';
-import { isNative, toNative } from '../lib/native';
+import { useShareNote } from '../lib/share';
 import { loadStats } from '../lib/stats';
 import { CloudError } from '../net/cloud';
 import { useProfile } from '../net/profile';
@@ -55,14 +55,16 @@ const problem = (e: unknown) =>
       ? t('That’s the limit for now. Try again tomorrow, or remove some first.')
       : t('That didn’t work. Try again in a moment.');
 
-async function share(text: string) {
-  try {
-    if (isNative) return toNative({ type: 'share', title: 'prost!', text, url: '' });
-    if (navigator.share) return await navigator.share({ title: 'prost!', text });
-    await navigator.clipboard.writeText(text);
-  } catch {
-    /* cancelled */
-  }
+/** Sends a code on; where it lands on the clipboard instead, the chip says so for a moment. */
+function ShareChip({ label, text }: { label: string; text: string }) {
+  const [note, share] = useShareNote();
+  return (
+    <button type="button" className="chip" onClick={() => void share({ text })}>
+      <span key={note ?? 'share'} className="swap-in" aria-live="polite">
+        {note === 'copied' ? t('Copied') : note === 'failed' ? t('Couldn’t copy') : label}
+      </span>
+    </button>
+  );
 }
 
 /** A leaderboard that didn't load: the server's own Premium check says no, or the usual. */
@@ -181,7 +183,7 @@ export default function Social() {
     return (
       <>
         <p className="notice bad">{error}</p>
-        <BigButton variant="light" disabled={busy} onClick={() => void act(async () => undefined)}>
+        <BigButton variant="light" busy={busy} onClick={() => void act(async () => undefined)}>
           {t('Try again')}
         </BigButton>
       </>
@@ -194,7 +196,7 @@ export default function Social() {
         <div className="hub-card">
           <p className="setting-hint">{t('Friends add you with your code. They see your name, your colour and which games you finish; you can turn that off. Nothing else leaves this phone.')}</p>
           {error && <p className="notice bad">{error}</p>}
-          <BigButton disabled={busy || !profile.name.trim()} onClick={() => void act(() => joinSocial(profile.name, profile.color))}>
+          <BigButton busy={busy} disabled={!profile.name.trim()} onClick={() => void act(() => joinSocial(profile.name, profile.color))}>
             {t('Get my friend code')}
           </BigButton>
           {!profile.name.trim() && <p className="fine-print">{t('Put your name in My Profile first.')}</p>}
@@ -216,9 +218,7 @@ export default function Social() {
         <h2 className="section-title">{t('Your friend code')}</h2>
         <div className="friends-code">
           <strong>{handleText(me.handle)}</strong>
-          <button type="button" className="chip" onClick={() => void share(t('Add me on prost!: {code}', { code: handleText(me.handle) }))}>
-            {t('Share my code')}
-          </button>
+          <ShareChip label={t('Share my code')} text={t('Add me on prost!: {code}', { code: handleText(me.handle) })} />
         </div>
         <AddFriend busy={busy} onAdd={(code) => act(async () => {
           const r = await addFriend(code);
@@ -340,7 +340,9 @@ function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (code: string) => Pr
       }}
     >
       <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Their friend code')} aria-label={t('Their friend code')} maxLength={9} type="search" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
-      <BigButton disabled={busy || clean.length !== 8}>{t('Add friend')}</BigButton>
+      <BigButton type="submit" disabled={busy || clean.length !== 8}>
+        {t('Add friend')}
+      </BigButton>
     </form>
   );
 }
@@ -536,9 +538,7 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
             <div className="friends-code">
               <span className="setting-hint">{t('Group code')}</span>
               <strong>{open.code}</strong>
-              <button type="button" className="chip" onClick={() => void share(t('Join my group “{name}” on prost!: {code}', { name: open.name, code: open.code }))}>
-                {t('Share the code')}
-              </button>
+              <ShareChip label={t('Share the code')} text={t('Join my group “{name}” on prost!: {code}', { name: open.name, code: open.code })} />
             </div>
             <h3 className="section-title">{t('Members')}</h3>
             <ul className="friends-list">

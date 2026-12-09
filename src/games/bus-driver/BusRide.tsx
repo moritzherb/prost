@@ -18,6 +18,8 @@ import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
 import { dayKey } from '../../premium/solo';
 import { recordDaily } from './daily';
+import type { RideProgress, RideRun } from './online-logic';
+import type { RideSetup } from './premium';
 
 type RideMode = Road;
 
@@ -55,15 +57,54 @@ const MODES: { id: RideMode; name: string; layout: number[]; explain: string }[]
   },
 ];
 
+/** The road's name, already translated. */
+export const roadName = (road: Road) => t(MODES.find((m) => m.id === road)!.name);
+
+/** The ride itself on the road picked: one phone, or the driver's own in a room. */
+export function RideRoad({ driver, drive, day, onFinish, onProgress, resume }: {
+  driver: Player;
+  drive: RideSetup;
+  day: string | null;
+  onFinish: (stats: RideStats) => void;
+  onProgress?: (p: RideProgress, run: RideRun) => void;
+  /** On several phones: the ride the room kept, to carry on after a reload. */
+  resume?: RideRun | null;
+}) {
+  return drive.road === 'classic' ? (
+    <ClassicRide
+      driver={driver}
+      onFinish={onFinish}
+      ids={drive.ride?.questions ?? classicQuestions(drive.length)}
+      onWrong={drive.ride?.onWrong}
+      daily={day ?? undefined}
+      onProgress={onProgress}
+      resume={resume?.kind === 'classic' ? resume : undefined}
+    />
+  ) : (
+    <BoardRide
+      key={drive.road}
+      driver={driver}
+      mode={drive.road}
+      length={drive.length}
+      rowQuestions={drive.ride?.rows}
+      onFinish={onFinish}
+      onProgress={onProgress}
+      resume={resume?.kind === 'board' ? resume.s : undefined}
+    />
+  );
+}
+
 interface Props {
   driver: Player;
   /** Start part 1 again with everyone. */
   onPlayAgain: () => void;
   onExit: () => void;
+  /** On several phones: the host picks the road here and the driver drives on their own phone. */
+  online?: { start: (drive: RideSetup, day: string | null) => void };
 }
 
 /** Part 3: pick how the bus is driven, drive it, arrive. */
-export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
+export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) {
   const known = useApp().knows('bus-driver');
   const [mode, setMode] = useState<RideMode>('classic');
   const [length, setLength] = useState<RideLength>('classic');
@@ -97,20 +138,15 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
   if (started) {
     return (
       <>
-        {drive.road === 'classic' ? (
-          <ClassicRide
-            driver={driver}
-            onFinish={(s) => {
-              if (day) setDailyResult(recordDaily(s.drawn, day));
-              setStats(s);
-            }}
-            ids={drive.ride?.questions ?? classicQuestions(drive.length)}
-            onWrong={drive.ride?.onWrong}
-            daily={day ?? undefined}
-          />
-        ) : (
-          <BoardRide key={drive.road} driver={driver} mode={drive.road} length={drive.length} onFinish={setStats} />
-        )}
+        <RideRoad
+          driver={driver}
+          drive={drive}
+          day={day}
+          onFinish={(s) => {
+            if (day) setDailyResult(recordDaily(s.drawn, day));
+            setStats(s);
+          }}
+        />
         {bus}
       </>
     );
@@ -213,6 +249,7 @@ export default function BusRide({ driver, onPlayAgain, onExit }: Props) {
 
         <div className="sticky-action">
           <BigButton size="xl" onClick={() => {
+            if (online) return online.start(choice, daily ? dayKey() : null);
             setDriving(choice);
             setDay(daily ? dayKey() : null);
             setBoarding(true);

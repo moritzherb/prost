@@ -15,7 +15,7 @@ import { useProfile } from '../net/profile';
 import { normalizeCode } from '../net/protocol';
 import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
-import { isNative, toNative } from '../lib/native';
+import { useShareNote } from '../lib/share';
 
 
 export default function Room({ joinCode }: { joinCode: string | null }) {
@@ -30,7 +30,9 @@ export default function Room({ joinCode }: { joinCode: string | null }) {
 function Start({ joinCode }: { joinCode: string | null }) {
   const room = useRoom();
   const { profile, setName, rerollColor } = useProfile();
-  const [code, setCode] = useState(joinCode ? normalizeCode(joinCode) : '');
+  // A join that failed comes back here: keep the code typed, to fix or try again.
+  const failed = room.status === 'error' && room.role === 'guest' ? room.code : null;
+  const [code, setCode] = useState(() => (joinCode ? normalizeCode(joinCode) : (failed ?? '')));
   const [nameMissing, setNameMissing] = useState(false);
   const fromLink = !!joinCode;
 
@@ -159,7 +161,7 @@ function Lobby() {
   const { profile } = useProfile();
   const { replacePlayers } = useApp();
   const [armLeave, setArmLeave] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [note, shareNote] = useShareNote();
   const isHost = room.role === 'host';
   const code = room.code ?? '';
   // Only a phone that joins now pops in; the ones already in the room just show.
@@ -188,23 +190,9 @@ function Lobby() {
     );
   }
 
-  const share = async () => {
-    const url = joinLink(code);
-    try {
-      if (isNative) {
-        toNative({ type: 'share', title: t('prost! room'), text: t('Join my prost! room: {code}', { code }), url });
-        return;
-      }
-      if (navigator.share) {
-        await navigator.share({ title: t('prost! room'), text: t('Join my prost! room: {code}', { code }), url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* cancelled */
-    }
+  const share = () => {
+    const text = t('Join my prost! room: {code}', { code });
+    return shareNote({ title: t('prost! room'), text, url: joinLink(code) });
   };
 
   const online = room.members.filter((m) => m.online).length;
@@ -226,9 +214,9 @@ function Lobby() {
         </span>
         <QrCode text={joinLink(code)} label={t('QR code to join room {code}', { code })} />
         <span className="fine-print">{t('Scan with the camera to join')}</span>
-        <button type="button" className={`link-btn${copied ? ' confirmed' : ''}`} onClick={share}>
-          <span key={copied ? 'copied' : 'share'} className="swap-in">
-            {copied ? t('Link copied ✓') : t('Share link')}
+        <button type="button" className={`link-btn${note === 'copied' ? ' confirmed' : ''}`} onClick={() => void share()}>
+          <span key={note ?? 'share'} className="swap-in" aria-live="polite">
+            {note === 'copied' ? t('Link copied ✓') : note === 'failed' ? t('Couldn’t copy') : t('Share link')}
           </span>
         </button>
       </section>
@@ -262,8 +250,23 @@ function Lobby() {
               )}
             </li>
           ))}
+          {/* Holds the place of the first phone to join, so the list doesn't jump when it comes. */}
+          {room.members.length <= 1 && isHost && (
+            <li className="member-row waiting" aria-live="polite">
+              <span className="player-avatar member-waiting-avatar" aria-hidden="true">
+                <span className="member-waiting-dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </span>
+              <span className="member-text">
+                <span className="member-waiting-title">{t('Waiting for the others to join…')}</span>
+                <span className="fine-print">{t('They scan the QR code or type {code}.', { code })}</span>
+              </span>
+            </li>
+          )}
         </ul>
-        {room.members.length <= 1 && isHost && <p className="lead">{t('Waiting for the others to join…')}</p>}
       </section>
 
       <Tap className="cheers-btn" onClick={room.sendCheers}>

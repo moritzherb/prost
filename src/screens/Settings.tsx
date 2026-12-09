@@ -13,6 +13,7 @@ import TopBar from '../components/TopBar';
 import { getLang, LANGS, t, tx } from '../i18n';
 import { buzz, fxSettings, sfx } from '../lib/fx';
 import { openLegal } from '../lib/legal';
+import { useShareNote } from '../lib/share';
 import { appIcon, isNative, onNative, privacyOptions, toNative } from '../lib/native';
 import { type PhoneSetting } from '../lib/platform';
 import { navigate, paths } from '../lib/router';
@@ -217,18 +218,8 @@ function useAppIcon() {
   return state;
 }
 
-/** Friends get a link to prost!: the share sheet, or the link copied where there's none. */
-export async function invite() {
-  const url = `${window.location.origin}${window.location.pathname}`;
-  const text = t('Let’s play prost! together:');
-  try {
-    if (isNative) return toNative({ type: 'share', title: 'prost!', text, url });
-    if (navigator.share) return await navigator.share({ title: 'prost!', text, url });
-    await navigator.clipboard.writeText(url);
-  } catch {
-    /* cancelled */
-  }
-}
+/** What friends get to find prost!: a line and the link (the share sheet, or the link copied where there's none). */
+export const inviteMessage = () => ({ text: t('Let’s play prost! together:'), url: `${window.location.origin}${window.location.pathname}` });
 
 export default function Settings() {
   const { settings, updateSettings } = useApp();
@@ -238,6 +229,7 @@ export default function Settings() {
   const [diceOpen, setDiceOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
+  const [inviteNote, invite] = useShareNote();
   const icons = useAppIcon();
 
   return (
@@ -354,11 +346,11 @@ export default function Settings() {
               <span className="setting-hint">{t('Your code, and the friends you’ve added')}</span>
             </span>
           </button>
-          <button type="button" className="setting-row" onClick={invite}>
+          <button type="button" className="setting-row" onClick={() => void invite(inviteMessage())}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">
               <span className="setting-label">{t('Invite friends')}</span>
-              <span className="setting-hint">{t('Send them prost')}</span>
+              <span className="setting-hint">{inviteNote === 'copied' ? t('Link copied ✓') : inviteNote === 'failed' ? t('Couldn’t copy') : t('Send them prost')}</span>
             </span>
           </button>
           {isNative && (

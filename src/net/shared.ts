@@ -39,9 +39,10 @@ export function acceptsGuest<S>(cur: S, next: S, caps: string[] | undefined, rul
 
 /**
  * `key` tells this game's messages apart (and names its saved copy on the host, so a reloaded host
- * phone carries on where it was).
+ * phone carries on where it was). `guestMove`, when given, is the game's own check of a guest's new
+ * state: only a move that guest may make, built from the host's current state, is taken.
  */
-export function useShared<S>(key: string, initial: S, rulesOf?: (s: S) => unknown, cap?: string) {
+export function useShared<S>(key: string, initial: S, rulesOf?: (s: S) => unknown, cap?: string, guestMove?: (cur: S, next: S, fromId: string) => boolean) {
   const room = useRoom();
   const isHost = room.role === 'host';
   const myId = room.myId ?? '';
@@ -93,13 +94,13 @@ export function useShared<S>(key: string, initial: S, rulesOf?: (s: S) => unknow
       const cur = boxRef.current;
       // A state the host can't take (rules changed, or an older app in a custom game): its real one back.
       if (!acceptsGuest(cur.s, data.s, members.find((m) => m.id === fromId)?.caps, rulesOf, cap)) return sendTo(fromId, stateFor(fromId));
-      if (data.base === cur.v) setBox({ s: data.s, v: cur.v + 1 });
-      // Made from an old state: this phone gets the real one back.
+      if (data.base === cur.v && (!guestMove || guestMove(cur.s, data.s, fromId))) setBox({ s: data.s, v: cur.v + 1 });
+      // Made from an old state, or a move this guest may not make: this phone gets the real one back.
       else sendTo(fromId, stateFor(fromId));
     });
     // isMsg only depends on key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHost, onGame, sendTo, stateFor, fresh, setBox, members]);
+  }, [isHost, onGame, sendTo, stateFor, fresh, setBox, members, guestMove]);
 
   /* ---------- Guest ---------- */
   const nextMove = useMoveNumbers();
