@@ -76,3 +76,17 @@ describe('productsFrom', () => {
     expect(native.productsFrom([ok, null, 'x'])).toEqual([ok]);
   });
 });
+
+describe('links into the app', () => {
+  it('opens only Hub routes from a prost:// link', async () => {
+    const { native } = await load(true);
+    const win = window as unknown as { __prostNative: (m: unknown) => void; location: { hash: string } };
+    win.__prostNative({ type: 'route', path: '/hub/friends' });
+    expect(win.location.hash).toBe('/hub/friends');
+    for (const path of ['/settings', '/hub/../x', '/hub/a/b', 42]) {
+      win.__prostNative({ type: 'route', path });
+      expect(win.location.hash).toBe('/hub/friends');
+    }
+    expect(native.isLinkRoute('/hub')).toBe(true);
+  });
+});

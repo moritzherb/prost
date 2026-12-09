@@ -14,9 +14,9 @@ This file is the roadmap and the progress log. Each phase gets its own task-leve
 | 3 | Per-game Premium features (27 games) | done in code (batches 1–7; batch 8: 5000 rooms, Horse Race finish and labels, Pub Quiz first-release boundaries) | see git log: `Batch …` commits |
 | – | Release readiness (batch 8) | audit and real-device room test plan written; **release blocked** on the room test, migrations, function deploy and billing (owner) | `docs/PREMIUM_RELEASE_READINESS.md`, `docs/PREMIUM_ROOM_TEST_PLAN.md` |
 | – | Pre-release hardening (batch 9) | billing UX, a11y, identity review, Edge Function hardening and rate limit (migration not applied), Mystery Race safety tests, privacy docs; **release still blocked** on the room test, migrations, deploy, billing and store forms (owner) | `docs/PREMIUM_RELEASE_READINESS.md` |
-| 4 | Hub (5 areas), friends, groups, feed, Game Nights, Host Mode, Cloud Sync | not started | |
-| 5 | Achievements, Season Pass, XP ledger, store items | not started | |
-| 6 | iOS WidgetKit, Android widgets and shortcuts, deep links | not started | |
+| 4 | Hub (5 areas), friends, groups, feed, Game Nights, Host Mode, Cloud Sync | done in code except Advanced Host Mode and Premium profile styling; social and cloud sync migrations not applied (owner) | see git log: `Hub (Phase 4…)` commits |
+| 5 | Achievements, Season Pass, XP ledger, store items | done in code; progress migration not applied, no season or reward configured (owner content) | see git log: `Progression (Phase 5)…` |
+| 6 | iOS WidgetKit, Android widgets and shortcuts, deep links | deep links and Android shortcuts/widget done in code (device check by the owner); iOS Home Screen widget (`expo-widgets`) and Quick Actions done in code, not yet compiled or device-tested (`docs/NATIVE_RELEASE_CHECKS.md`) | see git log: `Native (Phase 6)…` |
 | 7 | Final QA and handoff | not started | |
 
 ## Audit baseline (2026-12-01, branch `claude/busy-mccarthy-am20vd` at `b148c7d`, clean tree)

@@ -48,5 +48,14 @@ describe('isEntitlement', () => {
     expect(isEntitlement(1)).toBe(false);
     expect(isEntitlement('item:')).toBe(false);
     expect(isEntitlement('item:<script>')).toBe(false);
+    expect(isEntitlement('season_item:s1:gold')).toBe(true);
+    expect(isEntitlement('season_item:s1')).toBe(false);
+    expect(isEntitlement('season_item::gold')).toBe(false);
+  });
+
+  it('never covers a season item with Premium', () => {
+    expect(grants(set('premium'), 'season_item:s1:gold')).toBe(false);
+    expect(grants(set('premium', 'season_pass:s1'), 'season_item:s1:gold')).toBe(false);
+    expect(grants(set('season_item:s1:gold'), 'season_item:s1:gold')).toBe(true);
   });
 });

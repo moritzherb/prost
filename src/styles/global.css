@@ -20649,3 +20649,468 @@ html.kb-open .screen {
 .section.fold:not(.folded) > .section-title > .fold-sum {
   display: none;
 }
+
+/* ---------- The prost! Hub (src/hub): five areas as apps, then each area's own page ---------- */
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 22px;
+  column-gap: 12px;
+  justify-items: center;
+  margin-top: 8px;
+  --ic: 72px;
+}
+
+.hub-grid .app-label {
+  font-size: 13px;
+  white-space: normal;
+  text-align: center;
+}
+
+.hub-grid .app-emoji .glyph {
+  color: #fff;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+
+.hub-section .setting-emoji .app-duo,
+.hub-section .setting-emoji > svg:not(.glyph) {
+  font-size: 0.9em;
+}
+
+.hub-section .setting-emoji {
+  font-size: 20px;
+}
+
+/* A locked row: what it is stays readable, muted; the lock and "Premium" at its end, in its own line. */
+.hub-muted {
+  opacity: 0.58;
+  filter: saturate(0.3);
+}
+
+.hub-section .setting-row.premium-locked > .premium-badge {
+  position: static;
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 3px 8px 3px 6px;
+  font-size: 0.6875rem;
+  gap: 3px;
+}
+
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* A game night: the games in their order, the one up now marked, the ones played ticked. */
+.gn-steps,
+.gn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gn-steps li,
+.gn-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.gn-steps li.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.gn-steps li.done {
+  opacity: 0.6;
+}
+
+.gn-glyph {
+  flex: none;
+  width: 28px;
+  font-size: 22px;
+  text-align: center;
+}
+
+.gn-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.gn-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gn-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.gn-btn:disabled {
+  opacity: 0.35;
+}
+
+.gn-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gn-editor .section-title {
+  margin: 8px 0 0;
+}
+
+.gn-add {
+  align-self: flex-start;
+}
+
+.gn-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.gn-repeat .seg-btn {
+  min-height: 48px;
+}
+
+.gn-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.gn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* Long-term stats (hub/LongStats.tsx): a word in a number's place, and a game's change against the 30 days before. */
+.stat-num.stat-word {
+  font-size: 1.25rem;
+}
+
+.stat-trend {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stat-trend.up {
+  color: var(--good, #2fa36b);
+}
+
+.stat-trend.down {
+  color: var(--ink-3, #8a8a8e);
+}
+
+/* The Hub's Friends (hub/Social.tsx): people with their actions, the leaderboard, head-to-head. */
+.hub-loading {
+  padding: 12px 4px;
+}
+
+.hub-person {
+  gap: 10px;
+}
+
+.hub-person-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.hub-person-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.hub-add {
+  margin-top: 12px;
+}
+
+.hub-inline {
+  gap: 8px;
+}
+
+.hub-inline .friends-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+
+.hub-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hub-board {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.hub-board li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.hub-board li.mine {
+  background: var(--fill);
+}
+
+.hub-rank {
+  width: 20px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-h2h {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-h2h th,
+.hub-h2h td {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--fill);
+  text-align: right;
+}
+
+.hub-h2h th[scope='row'],
+.hub-h2h thead th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+
+.hub-h2h th[scope='row'] .gn-glyph {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 18px;
+}
+
+.hub-h2h td.lead {
+  font-weight: 800;
+  color: var(--accent-ink, var(--ink));
+}
+
+/* Achievements and badges (hub/Achievements.tsx): a medal per achievement, muted until unlocked. */
+.badge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.badge-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+  color: var(--ink-3, #8a8a8e);
+}
+
+.badge-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.badge.done .badge-icon,
+.badge-row .badge-icon {
+  background: #ffc83d;
+  color: #1b1300;
+}
+
+.badge-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.badge-name {
+  font-weight: 700;
+}
+
+.badge-desc,
+.badge-state {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+}
+
+.badge-state {
+  flex: none;
+  min-width: 4.5em; /* same bar length on every row */
+  font-weight: 700;
+  text-align: end;
+}
+
+.badge-bar,
+.pass-bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+}
+
+.badge-bar > span,
+.pass-bar > span {
+  display: block;
+  width: var(--p);
+  height: 100%;
+  border-radius: inherit;
+  background: #ffc83d;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 12px 4px;
+  list-style: none;
+}
+
+/* The Season Pass (hub/SeasonPass.tsx): the season's head, then a card per level with both tracks. */
+.pass-name {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.pass-xp {
+  margin: 0;
+  font-weight: 700;
+}
+
+.pass-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pass-level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pass-level-n {
+  font-weight: 700;
+}
+
+.pass-level-xp {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+}
+
+.pass-level .pass-bar {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.pass-track {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.pass-track-name {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.pass-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.pass-cell.ready {
+  background: #ffc83d;
+  color: #1b1300;
+  font-weight: 700;
+}
+
+.pass-cell.claimed,
+.pass-cell.empty {
+  color: var(--ink-2, #6b6b70);
+}

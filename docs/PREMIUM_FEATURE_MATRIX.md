@@ -20,9 +20,9 @@ Rejected features (must stay absent): listed per game under "Excluded".
 | No Ads (Premium or standalone) | NA/P | wired (`mobile/App.tsx` `adFree`); real once billing is live | |
 | Long-term stats across all games | P | todo (Phase 4) | |
 | Cosmetic inventory (cards, tables, dice, icons, avatars, sounds) | P/I/SP/F (achievements) | partial: inventory model; **card backs** (every card game), **card reveals** (Kings Cup), **wheels** (Who Drinks?), **talking-game card designs**, **Mega TTT boards**, **Spellbound card designs**, **Pub Quiz designs**, **race looks** (Horse Race figures, tracks, commentators), **dice** (Number Flip, Party, 5000, Mäxchen), **tables** (5000, Mäxchen, Schweinerei, Kings Cup, Klatschen, Palace, President, Arschloch, Speed), **Number Flip box**, **Party worlds**, **throw characters**; gallery with previews; icons, avatars and sounds later | `src/premium/cosmetics.ts`, `Collection.tsx`; `cosmetics.test.ts` |
-| Achievements | F | todo (Phase 5) | |
-| Season pass, 8 weeks, two tracks, retroactive claim | F/P/SP | todo (Phase 5) | |
-| Store: design, avatar, card/dice/table packs, quiz packs, season passes, No Ads | I | todo (Phase 5) | |
+| Achievements | F | **done** (Phase 5): nine achievements from what the phone records (games finished, games tried, crew size, nights; never drinking), badges and a wearable title in My Profile, `#/hub/achievements`. Achievement rewards: none configured (owner's content) | `src/progress/achievements.ts`, `src/hub/Achievements.tsx`; `achievements.test.ts` |
+| Season pass, 8 weeks (56 days), two tracks, retroactive claim | F/P/SP | **done in code** (Phase 5, reworked 2026-12-09): seasons are server rows the owner adds (dates 56 days apart, levels, rewards, and a rules row; none exists yet, so the app shows "no season running"); XP from server-verified games with model A's caps (1,000 a day, 1,800 a week, achievements 600 a week; 9,480 XP for level 40, at the earliest in 36 days, early completion intended), free and Premium tracks, Premium rewards of levels already reached claimable after buying; claimed rewards become `season_item:` entitlements in memory, which Premium never covers. Migrations `20261208000200_progress.sql` and `20261210000000_verified_sessions.sql` **not applied** | `src/progress/season.ts`, `src/hub/SeasonPass.tsx`; `season.test.ts`, `SeasonPass.test.tsx`, `supabase/tests/social.test.ts` |
+| Store: design, avatar, card/dice/table packs, quiz packs, season passes, No Ads | I | **done in code** (Phase 5): `#/hub/store` shows what is owned and opens the paywall, which lists the store's products with their store prices (none configured yet). Avatar and sound packs: no products or content exist | `src/hub/Store.tsx` |
 | Server-side entitlement table + webhook | – | done in code; needs migration applied, secrets and deploy (owner) | `supabase/migrations/20261201000000_premium.sql`, `supabase/functions/{revenuecat-webhook,sync-entitlements,_shared}`; `premium.test.ts`, `_shared/revenuecat.test.ts` |
 | Versioned presets (save, rename, delete) + sharing (server-side Premium check) + report | P | done as foundation; used per game in Phase 3 | `src/premium/presets.ts`, `net/cloud.ts`; `presets.test.ts`, `premium.test.ts` |
 
@@ -62,18 +62,18 @@ Rejected features (must stay absent): listed per game under "Excluded".
 
 | Area | Free | Premium | Status |
 |---|---|---|---|
-| Discover | games, achievements, Free Pass, previews | Premium modes/packs, events, Premium Pass claims | todo |
-| My Profile | basic profile, stats, badges | styling, exclusive cosmetics, long-term stats, history | todo |
-| Friends | add/invite, profiles, list, join sessions/groups | private leaderboards, head-to-head, rivalries, group stats | todo |
-| Game Nights | normal sessions | planner, order/duration, presets, recurring, Host Mode, session rules; free guests join | todo |
-| Collection & Studio | free designs, achievement rewards, standard presets | Premium designs, themes, icons, avatar/sound packs, loadouts, personal presets | todo |
-| Activity Feed / Titles & Badges / Shared Groups | basic groups free | advanced analytics | todo |
-| Cloud Sync | – | – | todo; extends the existing backup |
+| Discover | games, achievements, Free Pass, previews | Premium modes/packs, events, Premium Pass claims | **done**: all games, challenges, Premium modes and packs per game, Progress (Achievements, Season Pass, Store). Events: none exist |
+| My Profile | basic profile, stats, badges | styling, exclusive cosmetics, long-term stats, history | **partial**: profile, stats, badges and titles (free); long-term stats and history (Premium, `profile.long-term-stats`). **Not built:** Premium profile styling |
+| Friends | add/invite, profiles, list, join sessions/groups | private leaderboards, head-to-head, rivalries, group stats | **done in code**: friend codes, requests, block, groups, activity feed, privacy (free); leaderboards, head-to-head and group stats checked on the server (`friends.boards`). Needs migration `20261208000000_social.sql` (**not applied**); cloud off keeps the local friend list. Rivalries are the head-to-head table |
+| Game Nights | normal sessions | planner, order/duration, presets, recurring, Host Mode, session rules; free guests join | **partial**: play now (free); planner with order, duration, date, repeat, duplicate (Premium, `game-nights.planner`), running night with next game. **Not built:** Advanced Host Mode and session rules (room protocol work, needs the real-device room test) |
+| Collection & Studio | free designs, achievement rewards, standard presets | Premium designs, themes, icons, avatar/sound packs, loadouts, personal presets | **done** for what exists: the Collection by group, designs, presets per game. Achievement rewards, avatar and sound packs, loadouts: no content exists |
+| Activity Feed / Titles & Badges / Shared Groups | basic groups free | advanced analytics | **done in code**: feed and groups (free), titles and badges (free), group stats (Premium) |
+| Cloud Sync | – | – | **done in code** (free, off by default): keeps the backup up to date under the same code when the app goes to the background. Needs migration `20261208000100_backup_sync.sql` (**not applied**) |
 
 ## Native (Phase 6)
 
 | Item | Status |
 |---|---|
-| iOS WidgetKit (Today View, Home, Lock Screen) | todo; device verification by the owner |
-| Android widgets + launcher shortcuts | todo; device verification by the owner |
-| Deep links `prost://hub/...` | todo |
+| iOS WidgetKit (Today View, Home, Lock Screen) | Home Screen widget (small, medium) **built in code** with the official `expo-widgets` (SDK 58); Today View and Lock Screen not built. iOS Quick Actions built in `withHubLinks` (no dependency). Not compiled or device-tested yet: see `docs/NATIVE_RELEASE_CHECKS.md` |
+| Android widgets + launcher shortcuts | **done in code** (`mobile/plugins/withHubLinks.js`): four static shortcuts and a Hub widget with four buttons. Checked with `expo prebuild`; not compiled here (no Android SDK); device check by the owner |
+| Deep links `prost://hub/...` | **done**: `mobile/src/links.ts`, page route guard `isLinkRoute` (`src/lib/native.ts`); tests on both sides |

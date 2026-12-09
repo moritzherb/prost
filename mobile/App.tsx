@@ -16,6 +16,8 @@ import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } 
 import { ADS, WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
 import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
+import { linkRoute } from './src/links';
+import { syncHubWidget } from './src/hubWidget';
 import { manageTarget } from './src/manage';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
@@ -35,15 +37,16 @@ type PageRef = InstanceType<typeof Page>;
 /** The bundled page, shown as if it came from the website (same origin, so its links point there). */
 const SOURCE = { html, baseUrl: WEB_URL };
 
-export default function App() {
+// quickAction: the iOS Quick Action that cold-started the app (plugins/withHubLinks.js).
+export default function App({ quickAction }: { quickAction?: string }) {
   return (
     <SafeAreaProvider>
-      <Shell />
+      <Shell quickAction={quickAction} />
     </SafeAreaProvider>
   );
 }
 
-function Shell() {
+function Shell({ quickAction }: { quickAction?: string }) {
   const dark = useColorScheme() === 'dark';
   const bg = dark ? BG.dark : BG.light;
   const insets = useSafeAreaInsets();
@@ -128,6 +131,26 @@ function Shell() {
     });
   }, [shown, adult, send]);
 
+  // prost://hub/… links (widgets, launcher shortcuts): opened once the page is ready.
+  const pendingRoute = useRef<string | null>(null);
+  const openLink = useCallback(
+    (url: string | null | undefined) => {
+      const path = linkRoute(url);
+      if (!path) return;
+      if (pageReady.current) send({ type: 'route', path });
+      else pendingRoute.current = path;
+    },
+    [send],
+  );
+  useEffect(() => {
+    syncHubWidget(loadSaved());
+  }, []);
+  useEffect(() => {
+    void Linking.getInitialURL().then((url) => openLink(url ?? quickAction), () => openLink(quickAction));
+    const sub = Linking.addEventListener('url', (e) => openLink(e.url));
+    return () => sub.remove();
+  }, [openLink, quickAction]);
+
   // Android's back button: the page decides (close a sheet, the escape button, or leave the app).
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -172,6 +195,8 @@ function Shell() {
           setShown(true);
           send({ type: 'ads', privacyOptions: ads.privacyOptions });
           send({ type: 'icon', supported: supportsAlternateIcons, current: getAppIconName() });
+          if (pendingRoute.current) send({ type: 'route', path: pendingRoute.current });
+          pendingRoute.current = null;
           void refreshOwned();
           break;
         case 'products':
@@ -269,11 +294,13 @@ function Shell() {
         case 'store':
           if (typeof msg.key === 'string') setItem(msg.key, typeof msg.value === 'string' ? msg.value : null);
           if (msg.key === 'prost:age-ok' && msg.value === 'true') setAdult(true);
+          if (msg.key === 'prost:settings') syncHubWidget(loadSaved());
           break;
         case 'store-all':
           if (msg.items && typeof msg.items === 'object') {
             replaceAll(msg.items);
             if (msg.items['prost:age-ok'] === 'true') setAdult(true);
+            syncHubWidget(msg.items);
           }
           break;
       }

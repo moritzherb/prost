@@ -6,10 +6,12 @@
  *   no_ads             – the standalone No Ads purchase: nothing else
  *   season_pass:<id>   – one season's Premium track
  *   item:<id>          – one pack (a quiz pack, a design pack, …)
+ *   season_item:<season>:<id> – a season reward, owned only through a claim on the server
+ *                        (season_rewards). Never sold, never covered by Premium.
  */
-export type Entitlement = 'premium' | 'no_ads' | `season_pass:${string}` | `item:${string}`;
+export type Entitlement = 'premium' | 'no_ads' | `season_pass:${string}` | `item:${string}` | `season_item:${string}:${string}`;
 
-const SHAPE = /^(premium|no_ads|(season_pass|item):[a-z0-9][a-z0-9._-]{0,63})$/;
+const SHAPE = /^(premium|no_ads|(season_pass|item):[a-z0-9][a-z0-9._-]{0,63}|season_item:[a-z0-9-]{1,32}:[a-z0-9][a-z0-9._-]{0,63})$/;
 
 export const isEntitlement = (x: unknown): x is Entitlement => typeof x === 'string' && SHAPE.test(x);
 
@@ -19,7 +21,7 @@ export const isEntitlement = (x: unknown): x is Entitlement => typeof x === 'str
  */
 export const SOLD_SEPARATELY: readonly Entitlement[] = [];
 
-/** Whether owning `owned` gives `required`. */
+/** Whether owning `owned` gives `required`. A season item only by owning it: Premium never covers it. */
 export function grants(owned: ReadonlySet<Entitlement>, required: Entitlement, separately: readonly Entitlement[] = SOLD_SEPARATELY): boolean {
   if (owned.has(required)) return true;
   if (!owned.has('premium')) return false;

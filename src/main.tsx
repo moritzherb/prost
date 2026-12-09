@@ -29,6 +29,8 @@ import { installRadioKeys } from './lib/radioKeys';
 import ErrorBoundary from './components/ErrorBoundary';
 import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
+import { watchBackupSync } from './net/backupSync';
+import { loadRewards } from './progress/season';
 
 // An app, not a page: no pinching it bigger or smaller. iPhones ignore user-scalable=no, but not
 // these gesture events (Safari only); and two-finger moves are kept from zooming as well. That last
@@ -86,6 +88,10 @@ watchTyping();
 // Android's touch ripple on the app's buttons (lib/ripple.ts).
 watchRipples();
 installRadioKeys();
+// Cloud Sync: the backup kept up to date on the way to the background, when turned on (net/backupSync.ts).
+watchBackupSync();
+// Season Pass rewards claimed earlier, owned again (progress/season.ts).
+loadRewards();
 
 void fontsReady().then(() => {
   createRoot(document.getElementById('root')!).render(

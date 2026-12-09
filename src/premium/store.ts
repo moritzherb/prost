@@ -8,12 +8,30 @@ import { grants, isEntitlement, type Entitlement } from './entitlements';
  */
 
 let owned: ReadonlySet<Entitlement> = new Set();
+let bought: Entitlement[] = [];
+let rewards: Entitlement[] = [];
 const listeners = new Set<() => void>();
 
-function set(list: Entitlement[]) {
-  owned = new Set(list);
+function publish() {
+  owned = new Set([...bought, ...rewards]);
   listeners.forEach((fn) => fn());
 }
+
+function set(list: Entitlement[]) {
+  bought = list;
+  publish();
+}
+
+/** Rewards claimed in a season pass, as the server lists them ({ season, item }): season items, never `item:`. */
+export function setRewards(list: unknown) {
+  rewards = (Array.isArray(list) ? list : [])
+    .map((r) => r as { season?: unknown; item?: unknown } | null)
+    .map((r) => (typeof r?.season === 'string' && typeof r.item === 'string' ? `season_item:${r.season}:${r.item}` : null))
+    .filter(isEntitlement);
+  publish();
+}
+
+const seasonItem = (e: Entitlement) => e.startsWith('season_item:');
 
 export const getEntitlements = () => owned;
 
@@ -22,7 +40,8 @@ export const has = (required: Entitlement) => grants(owned, required);
 /** The app's `entitlements` message: the full list, replacing the last one. Anything odd is dropped. */
 export function applyNative(msg: unknown) {
   const active = (msg as { active?: unknown } | null)?.active;
-  set(Array.isArray(active) ? active.filter(isEntitlement) : []);
+  // Season items come only from the server's claims, never from the store app.
+  set(Array.isArray(active) ? active.filter(isEntitlement).filter((e) => !seasonItem(e)) : []);
 }
 
 /** Pretend to own things while developing. Production builds can't: Vite sets DEV false there. */

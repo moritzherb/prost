@@ -39,13 +39,21 @@ export class CloudError extends Error {
   }
 }
 
-async function signedIn() {
+export async function signedIn() {
   const sb = db();
   const { data } = await sb.auth.getSession();
   if (data.session) return sb;
   const { error } = await sb.auth.signInAnonymously();
   if (error) throw new CloudError(navigator.onLine === false ? 'offline' : 'failed');
   return sb;
+}
+
+/** The backend, only if this phone is signed in already (never makes an account); null otherwise. */
+export async function alreadySignedIn(): Promise<SupabaseClient | null> {
+  if (!cloudOn) return null;
+  const sb = db();
+  const { data } = await sb.auth.getSession();
+  return data.session ? sb : null;
 }
 
 /** This phone's backend user id (signing in if needed); null when the backend is off or unreachable. */
@@ -153,12 +161,19 @@ export async function reportContent(code: string, reason: string) {
 
 /* ---------- Backups ---------- */
 
-/** Everything the app keeps on this phone, except the sign-in. */
+/**
+ * Tied to this phone's sign-in, never part of a backup (and kept when one is brought in): the
+ * sign-in, Cloud Sync's switch, the joined friend code, the joined season and its unsent games.
+ * Another phone is another user on the server; these would point it at the old one's data.
+ */
+const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending']);
+
+/** Everything the app keeps on this phone, except what belongs to its sign-in. */
 export function collectBackup(storage: Storage = localStorage): Record<string, string> {
   const all: Record<string, string> = {};
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
-    if (!key || !key.startsWith('prost:') || key === AUTH_KEY) continue;
+    if (!key || !key.startsWith('prost:') || PHONE_ONLY.has(key)) continue;
     const value = storage.getItem(key);
     if (value != null) all[key] = value;
   }
@@ -168,11 +183,11 @@ export function collectBackup(storage: Storage = localStorage): Record<string, s
 /** Put a backup on this phone: its keys replace what's here (the sign-in stays). */
 export function applyBackup(data: unknown, storage: Storage = localStorage) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new CloudError('not-found');
-  const entries = Object.entries(data).filter(([k, v]) => k.startsWith('prost:') && k !== AUTH_KEY && typeof v === 'string');
+  const entries = Object.entries(data).filter(([k, v]) => k.startsWith('prost:') && !PHONE_ONLY.has(k) && typeof v === 'string');
   if (!entries.length) throw new CloudError('not-found');
   for (let i = storage.length - 1; i >= 0; i--) {
     const key = storage.key(i);
-    if (key?.startsWith('prost:') && key !== AUTH_KEY) storage.removeItem(key);
+    if (key?.startsWith('prost:') && !PHONE_ONLY.has(key)) storage.removeItem(key);
   }
   for (const [k, v] of entries) storage.setItem(k, v as string);
 }

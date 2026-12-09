@@ -9,6 +9,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import RoomGameRedirect from './components/RoomGameRedirect';
 import AgeGate from './screens/AgeGate';
 import GameDetail from './screens/GameDetail';
+import Hub from './hub/Hub';
 import Home from './screens/Home';
 import Library from './screens/Library';
 import OnlinePlay from './screens/OnlinePlay';
@@ -44,6 +45,8 @@ function Screen() {
       return <Settings />;
     case 'profile':
       return <Profile />;
+    case 'hub':
+      return <Hub key={second ?? ''} area={second} />;
     case 'room':
       return <Room joinCode={null} />;
     case 'join':

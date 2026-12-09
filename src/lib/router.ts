@@ -604,6 +604,8 @@ export const paths = {
   players: (next?: string) => (next ? `/players?next=${encodeURIComponent(next)}` : '/players'),
   settings: '/settings',
   profile: '/profile',
+  /** The Hub, or one of its areas (hub/areas.ts). */
+  hub: (area?: string) => (area ? `/hub/${area}` : '/hub'),
   room: '/room',
   online: (id: string) => `/online/${id}`,
   join: (code: string) => `/join/${code}`,

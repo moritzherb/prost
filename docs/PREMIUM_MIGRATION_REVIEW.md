@@ -107,3 +107,67 @@ I could not confirm a database backup: the MCP tools here don't show backups or 
 - `get_content` has no rate limit against guessing codes. There are 31⁶ ≈ 887 million codes, and the same holds for `get_board`.
 - The 200-per-owner cap in `share_content` is not serialized, so a burst can go slightly over.
 - `sync-entitlements` has no per-user rate limit. Each call reads RevenueCat once.
+
+## Phases 4–5 migrations (2026-12-08)
+
+**Not applied.** Written and tested in PGlite only (`supabase/tests/social.test.ts`, 23 tests: closed tables, every RPC's checks, rate limits, Premium checks on the server, `delete_my_data`, and the rollbacks down and forward again).
+
+| File | sha256 |
+|---|---|
+| `supabase/migrations/20261208000000_social.sql` | `8fde1a515a924ab5ce4d14c75e615c674ad6de12c2a61b45726ceb19b4ce9c44` |
+| `supabase/migrations/20261208000100_backup_sync.sql` | `7de442643f80521b971144f994130a97aa7245dac287210fa67be14d298ddbcc` |
+| `supabase/migrations/20261208000200_progress.sql` | `289189d76d115630a207cb99bf9ecc619b8a51b7c39a9b4384e6217c2e18e0eb` |
+| `supabase/rollbacks/20261208000000_social_down.sql` | `5779f32bd12357b2f686b4185582c102f129c70a06dfa1282a2d038d85253eef` |
+| `supabase/rollbacks/20261208000100_backup_sync_down.sql` | `90b3d5ba5803ade1aae8032beee7a9089dd3b43da4e7cd97d1fee6ecc4161c35` |
+| `supabase/rollbacks/20261208000200_progress_down.sql` | `d7e844d1e49f9c136a73d1980cbff3d3f42b28cecd7bae1096318447e7945928` |
+
+What they change, in order:
+
+1. **`20261208000000_social.sql`**: new tables (`social_profiles`, `friend_requests`, `friendships`, `blocks`, `social_groups`, `group_members`, `social_activity`, `private.friend_request_log`), RLS on, all table privileges revoked from `anon` and `authenticated`; every access through `security definer` functions with `search_path = ''`, executable by `authenticated` only. Leaderboards check `private.has_entitlement(…, 'premium')`. `delete_my_data` also leaves groups (ownership passes on) and deletes the social profile (everything else cascades).
+2. **`20261208000100_backup_sync.sql`**: one function, `sync_backup(jsonb)`, which replaces the caller's own backup data under the same code. No table change.
+3. **`20261208000200_progress.sql`**: `seasons` (written only by the service role), `xp_events` (one row per event, so a repeat counts once; 60 a day), `season_claims`; functions `season_current`, `xp_game`, `season_claim` (Premium track checks `season_pass:<id>`, which Premium covers), `season_rewards`. `delete_my_data` also deletes XP and claims.
+
+Before applying, check the hashes above, then apply in this order after the batch-9 migrations. Production has no user data (see above), so nothing existing is rewritten.
+
+## Release audit: corrective migration `20261209000000_hub_hardening.sql` (2026-12-08)
+
+**Not applied.** The audit found problems in the three 2026-12-08 migrations. None of them has been applied anywhere, but they are not rewritten: the fixes are a new migration that replaces the affected functions. Tested in PGlite (`supabase/tests/social.test.ts`, describe "hardening (20261209)", plus the rollback chain down and forward again).
+
+| File | sha256 |
+|---|---|
+| `supabase/migrations/20261209000000_hub_hardening.sql` | `e5d228d201a8bb32d80f96685dcffe8c54d52d41b42aa2282e6e865f6d22b8c5` |
+| `supabase/rollbacks/20261209000000_hub_hardening_down.sql` | `55b49583ab6bd874563d4a1bc6255ee712208112637ea150a0852b99b098e644` |
+
+What it fixes:
+
+| Function | Problem found | Fix |
+|---|---|---|
+| `social_join` | Two concurrent first calls of the same user could hit the primary key, and the old retry loop treated any unique violation as a code clash, so it could loop forever. | Selects the existing profile first; inserts with `on conflict (user_id) do nothing`; only a clash on the code draws a new one. |
+| `friend_add`, `group_join` | Codes could be guessed without limit (no per-user cap on lookups). | `private.lookup()`: at most 100 code lookups per user per 24 h, counted in `private.code_lookups` under a per-user advisory lock; over the limit it raises `54000`. |
+| `friend_add`, `friend_answer` | The 200-friend limit was checked only for the caller. | Checked for both people, before anything changes. |
+| `group_join` | Two joins at once could pass the 30-member check together. | The group row is locked (`for update`) while counting. |
+| `xp_game` | Concurrent calls could pass the 60-a-day cap together; an event already counted was refused once the cap was hit. | Per-user advisory lock; the cap applies only to new events. A repeat still returns the total. |
+| `sync_backup` | No rate limit: a phone could rewrite its backup in a tight loop. | At most once a minute per backup (`54000`). |
+
+The client maps `54000` to its "too many" message, and stops sending XP quietly when it gets one.
+
+### Full apply order (none applied anywhere yet)
+
+1. `20261103000000_init.sql` (already in production)
+2. `20261201000000_premium.sql`
+3. `20261202000000_party_premium.sql`
+4. `20261203000000_sync_rate_limit.sql`
+5. `20261208000000_social.sql`
+6. `20261208000100_backup_sync.sql`
+7. `20261208000200_progress.sql`
+8. `20261209000000_hub_hardening.sql`
+
+Roll back in reverse order with the matching `supabase/rollbacks/*_down.sql`. Check every hash in this document before applying.
+
+### Known weaknesses that remain (documented, not fixed by a migration)
+
+- **Anonymous identity:** every social and season limit is per user, and the app signs in anonymously. A script can make new anonymous users to get round per-user limits. The defence is Supabase Auth's per-IP rate limit for anonymous sign-ins (and optionally a captcha). Check it in the dashboard before release.
+- **One phone, one identity:** a friend code, friendships, groups and season XP belong to the anonymous user of one install. Reinstalling, or restoring a backup on a new phone, does not bring them along. Purchases are different: they come back through RevenueCat's restore and transfer.
+- **Blocks and groups:** blocking someone stops friend requests and hides them from friend lists. It does not remove them from a shared group, where both still see each other's name and board entries.
+- **Deleting a season** cascades its claims away. Let seasons end; never delete one (`SEASON_PASS_PROPOSAL.md`).
+- **Overlapping seasons:** `season_current` shows only the one with the latest start.

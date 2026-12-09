@@ -171,6 +171,34 @@ export const FEATURES = {
     offline: true,
     cloud: false,
   },
+  'game-nights.planner': local(
+    'game-nights',
+    tx('Game Night Planner'),
+    tx('Plan a night of several games: their order, how long it should take, and a day it comes round again. Save, copy and change your plans.'),
+  ),
+  'profile.long-term-stats': local(
+    'profile',
+    tx('Long-term stats'),
+    tx('Every game night on this phone: the games you tried, your busiest night, your favourite night of the week, trends game by game and your recent games.'),
+  ),
+  'season.premium-track': {
+    area: 'season',
+    name: tx('Season Pass: Premium track'),
+    description: tx('A second row of rewards in every season. Levels you reached before count: their rewards open the moment you unlock it.'),
+    requires: 'premium',
+    preview: true,
+    offline: false,
+    cloud: true,
+  },
+  'friends.boards': {
+    area: 'friends',
+    name: tx('Leaderboards and head-to-head'),
+    description: tx('Who of your friends and groups played most, game by game, and you against each friend. Only games finished: never anything about drinking.'),
+    requires: 'premium',
+    preview: false,
+    offline: false,
+    cloud: true,
+  },
 } satisfies Record<string, Feature>;
 
 export type FeatureId = keyof typeof FEATURES;

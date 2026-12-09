@@ -51,6 +51,16 @@ describe('backups', () => {
     expect(s.getItem('prost:cloud-auth')).toBeNull();
   });
 
+  it('keeps what belongs to this phone’s sign-in out of a backup, and on the phone when one comes in', () => {
+    const own = { 'prost:social': '"ABCDEFGH"', 'prost:season': '{"until":1}', 'prost:season-claimed': 'true', 'prost:xp-pending': '["game:1"]', 'prost:backup-sync': '{"on":true}' };
+    expect(collectBackup(memory({ ...phone, ...own }))).toEqual({ 'prost:players': '[1]', 'prost:settings': '{}' });
+    const s = memory({ 'prost:social': '"NEWPHONE"' });
+    applyBackup({ 'prost:players': '[3]', ...own, 'prost:social': '"OLDPHONE"' }, s);
+    expect(s.getItem('prost:social')).toBe('"NEWPHONE"');
+    expect(s.getItem('prost:xp-pending')).toBeNull();
+    expect(s.getItem('prost:players')).toBe('[3]');
+  });
+
   it('refuses something that is no backup, and changes nothing then', () => {
     const s = memory(phone);
     for (const bad of [null, [], 'x', {}, { evil: 'x' }]) {

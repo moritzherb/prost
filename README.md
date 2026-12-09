@@ -12,7 +12,7 @@ npm install
 npm run dev       # dev server – open the "Network" URL on your phone (same Wi-Fi)
 npm run build     # production build into dist/
 npm run preview   # serve the production build
-npm test          # game logic tests (vitest)
+npm test          # game logic tests (vitest); also needs `npm ci` in mobile/ (see "store app" below)
 ```
 
 `dist/` is fully static (relative paths + hash routing), so it can be hosted anywhere: GitHub Pages, Netlify, Vercel…

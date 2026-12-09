@@ -43,7 +43,9 @@ export type ToPage =
   | { type: 'purchase'; product: string | null; result: PurchaseResult; owned?: number }
   | { type: 'identified' }
   /** Whether "Manage subscription" has somewhere to go (see manage.ts). */
-  | { type: 'manage'; available: boolean };
+  | { type: 'manage'; available: boolean }
+  /** Open a page route from a prost:// link (links.ts). */
+  | { type: 'route'; path: string };
 
 /** A message from the page, checked: anything else is ignored. */
 export function parseMessage(data: string): FromPage | null {

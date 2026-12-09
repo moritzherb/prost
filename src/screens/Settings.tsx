@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import Alert from '../components/Alert';
-import Friends from '../components/Friends';
 import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
@@ -219,7 +218,7 @@ function useAppIcon() {
 }
 
 /** Friends get a link to prost!: the share sheet, or the link copied where there's none. */
-async function invite() {
+export async function invite() {
   const url = `${window.location.origin}${window.location.pathname}`;
   const text = t('Let’s play prost. together:');
   try {
@@ -235,7 +234,6 @@ export default function Settings() {
   const { settings, updateSettings } = useApp();
   const adChoices = useAdChoices();
   const [lookOpen, setLookOpen] = useState(false);
-  const [friendsOpen, setFriendsOpen] = useState(false);
   const [backsOpen, setBacksOpen] = useState(false);
   const [diceOpen, setDiceOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -349,7 +347,7 @@ export default function Settings() {
               <span className="setting-hint">{t('How the dice, the tables, the Number Flip box and the Party worlds look')}</span>
             </span>
           </button>
-          <button type="button" className="setting-row" onClick={() => setFriendsOpen(true)}>
+          <button type="button" className="setting-row" onClick={() => navigate(paths.hub('friends'))}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">
               <span className="setting-label">{t('Friends')}</span>
@@ -410,9 +408,6 @@ export default function Settings() {
 
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
       <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
-      <Sheet open={friendsOpen} onClose={() => setFriendsOpen(false)} title={t('Friends')} closeLabel={t('Done')}>
-        <Friends />
-      </Sheet>
       <Sheet open={langOpen} onClose={() => setLangOpen(false)} title={t('Language')} closeLabel={t('Done')}>
         <p className="lead">{t('Prost uses your system´s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
         <p className="fine-print">{t('To change it, set the language in your settings.')}</p>
