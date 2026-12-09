@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
@@ -140,7 +141,7 @@ const STAGGER = 90;
 const SHIVER_MS = 900;
 const SHIVER_STAGGER = 40;
 
-export default function NumberFlip({ players }: GameProps) {
+export default function NumberFlip({ players, exit }: GameProps) {
   const known = useApp().knows('number-flip');
   const [setup, setSetup] = useState<Setup>(() => load<Setup>('number-flip-setup', { mode: 'classic', size: 9, level: 'normal' }));
   const [m, setM] = useState<Match | null>(null);
@@ -177,7 +178,7 @@ export default function NumberFlip({ players }: GameProps) {
 
   useCrewButton(m ? null : 'crew');
   if (!m) return <SetupScreen setup={setup} onChange={setSetup} solo={solo} count={players.length} onStart={start} may={may} />;
-  return <Play m={m} setM={setM} players={players} byId={byId} known={known} onSetup={() => setM(null)} onAgain={() => start(m.setup)} />;
+  return <Play m={m} setM={setM} players={players} byId={byId} known={known} onSetup={() => setM(null)} onAgain={() => start(m.setup)} exit={exit} />;
 }
 
 /* ---------- Before the game ---------- */
@@ -365,9 +366,10 @@ interface PlayProps {
   onSetup: () => void;
   /** The same game again: through the start, so a mode no longer unlocked becomes Classic. */
   onAgain: () => void;
+  exit: () => void;
 }
 
-function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
+function Play({ m, setM, players, byId, known, onSetup, onAgain, exit }: PlayProps) {
   const { setup, box } = m;
   const mRef = useRef(m);
   mRef.current = m;
@@ -485,7 +487,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain }: PlayProps) {
 
   /* ---------- The round's end ---------- */
   if (m.phase === 'round' || m.phase === 'over') {
-    return <RoundEnd {...{ m, setM, byId, scores, onSetup, onAgain }} />;
+    return <RoundEnd {...{ m, setM, byId, scores, onSetup, onAgain, exit }} />;
   }
 
   const stat = (p: Player) => {
@@ -730,6 +732,7 @@ function RoundEnd({
   scores,
   onSetup,
   onAgain,
+  exit,
 }: {
   m: Match;
   setM: PlayProps['setM'];
@@ -737,6 +740,7 @@ function RoundEnd({
   scores: Record<string, number>;
   onSetup: () => void;
   onAgain: () => void;
+  exit: () => void;
 }) {
   const { setup } = m;
   const solo = m.order.length < 2;
@@ -859,27 +863,22 @@ function RoundEnd({
               : t('Your best today is still {n}', { n: dayBest.now })}
         </p>
       )}
-      <div className="sticky-action nf-end-actions">
-        {last ? (
-          <>
-            <BigButton size="xl" onClick={again}>
-              {t('Play again')}
-            </BigButton>
-            <button type="button" className="text-btn" onClick={onSetup}>
-              {t('Change the mode')}
-            </button>
-          </>
-        ) : (
-          <>
-            <BigButton size="xl" onClick={next}>
-              {t('Next round')}
-            </BigButton>
-            <button type="button" className="text-btn" onClick={onSetup}>
-              {t('Change the mode')}
-            </button>
-          </>
-        )}
-      </div>
+      {last ? (
+        <EndActions again={again} exit={exit}>
+          <BigButton variant="glass" onClick={onSetup}>
+            {t('Change the mode')}
+          </BigButton>
+        </EndActions>
+      ) : (
+        <div className="sticky-action nf-end-actions">
+          <BigButton size="xl" onClick={next}>
+            {t('Next round')}
+          </BigButton>
+          <button type="button" className="text-btn" onClick={onSetup}>
+            {t('Change the mode')}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

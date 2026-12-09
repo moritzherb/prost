@@ -1,5 +1,6 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import NextName from '../../components/NextName';
 import DeckCount from '../../components/DeckCount';
 import Sheet from '../../components/Sheet';
@@ -236,19 +237,13 @@ export default function KingsCup({ players, exit }: GameProps) {
           </p>
         </div>
         {effects}
-        <div className="sticky-action stack">
-          <BigButton
-            onClick={() => {
-              dealt.current = configKey;
-              setS(fresh(config()));
-            }}
-          >
-            {t('Play again')}
-          </BigButton>
-          <BigButton variant="glass" onClick={exit}>
-            {t('Back to games')}
-          </BigButton>
-        </div>
+        <EndActions
+          again={() => {
+            dealt.current = configKey;
+            setS(fresh(config()));
+          }}
+          exit={exit}
+        />
       </div>
     );
   }

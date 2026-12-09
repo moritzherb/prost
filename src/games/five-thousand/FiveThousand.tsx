@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import FitText from '../../components/FitText';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import NextName from '../../components/NextName';
 import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
@@ -195,24 +196,16 @@ export function FiveThousandTable({
           <h2 className="bd-title big">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</h2>
         </div>
         <Standings g={g} players={players} />
-        <div className="sticky-action stack">
-          {onAgain && (
-            <BigButton
-              onClick={() => {
-                setPodium(false);
-                onAgain();
-              }}
-            >
-              {t('Play again')}
-            </BigButton>
-          )}
-          {exit && (
-            <BigButton variant="glass" onClick={exit}>
-              {t('Back to games')}
-            </BigButton>
-          )}
-          {!onAgain && !exit && <p className="lead center">{t('Waiting for the host to start a new game…')}</p>}
-        </div>
+        <EndActions
+          again={
+            onAgain &&
+            (() => {
+              setPodium(false);
+              onAgain();
+            })
+          }
+          exit={exit}
+        />
       </div>
     );
   }

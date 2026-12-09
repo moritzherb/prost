@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -575,15 +576,7 @@ function Over({
           </span>
         ))}
       </div>
-      <div className="sticky-action">
-        {isHost ? (
-          <BigButton size="xl" onClick={onNewGame}>
-            {t('Play again')}
-          </BigButton>
-        ) : (
-          <p className="fine-print">{t('The host starts the next game.')}</p>
-        )}
-      </div>
+      <EndActions again={isHost ? onNewGame : undefined} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import { t } from '../../i18n';
 import { useEnded } from '../../lib/turn';
@@ -20,14 +20,7 @@ export default function SoloEnd({ game, won, title, lead, kicker, onAgain, exit 
         <h2 className="bd-title big">{title}</h2>
         {lead && <p className="lead">{lead}</p>}
       </div>
-      <div className="sticky-action stack">
-        <BigButton size="xl" onClick={onAgain}>
-          {t('Play again')}
-        </BigButton>
-        <BigButton variant="glass" onClick={exit}>
-          {t('Back to games')}
-        </BigButton>
-      </div>
+      <EndActions again={onAgain} exit={exit} />
     </div>
   );
 }

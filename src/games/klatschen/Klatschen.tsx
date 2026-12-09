@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import NextName from '../../components/NextName';
 import Sheet from '../../components/Sheet';
 import { t } from '../../i18n';
@@ -164,12 +165,7 @@ export default function Klatschen({ players, exit }: GameProps) {
           <h2 className="bd-title big">{loser ? t('{name} claps the glass', { name: loser.name }) : t('Deck’s empty')}</h2>
           <p className="lead">{t('All the way down. Cheers')}</p>
         </div>
-        <div className="sticky-action stack">
-          <BigButton onClick={start}>{t('Play again')}</BigButton>
-          <BigButton variant="glass" onClick={exit}>
-            {t('Back to games')}
-          </BigButton>
-        </div>
+        <EndActions again={start} exit={exit} />
       </div>
     );
   }

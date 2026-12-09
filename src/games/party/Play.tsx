@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import Sheet from '../../components/Sheet';
 import { getLang, t } from '../../i18n';
@@ -280,12 +281,7 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
             ))}
           </div>
         </section>
-        <div className="sticky-action stack">
-          <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-          <BigButton variant="glass" onClick={exit}>
-            {t('Back to games')}
-          </BigButton>
-        </div>
+        <EndActions again={onAgain} exit={exit} />
       </div>
     );
   }

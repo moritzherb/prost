@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import { t } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
@@ -207,12 +208,7 @@ export default function CardGame<C>(props: CardGameProps<C>) {
           <h2 className="bd-title big">{t('All cards played')}</h2>
         </div>
         {Summary && <Summary picks={s.picks} mode={s.mode} />}
-        <div className="sticky-action stack">
-          <BigButton onClick={() => setS(deal(s.mode))}>{t('Play again')}</BigButton>
-          <BigButton variant="glass" onClick={exit}>
-            {t('Back to games')}
-          </BigButton>
-        </div>
+        <EndActions again={() => setS(deal(s.mode))} exit={exit} />
       </div>
     );
   }

@@ -971,7 +971,7 @@ function Over({ view, isHost, onNewGame }: { view: PhoneView; isHost: boolean; o
         </ul>
         {isHost ? (
           <BigButton size="xl" onClick={onNewGame}>
-            {t('New game')}
+            {t('Play again')}
           </BigButton>
         ) : (
           <p className="lead center">{t('Waiting for the host…')}</p>

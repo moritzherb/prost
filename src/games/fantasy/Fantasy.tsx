@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { EndMark } from '../../components/Finished';
 import HandFan from '../../components/HandFan';
 import Tap from '../../components/Tap';
@@ -376,12 +377,16 @@ function Table({
             </div>
           ))}
         </div>
-        {isHost && (
-          <div className="sticky-action">
-            <BigButton size="xl" onClick={g.phase === 'over' ? onNewGame : () => act((x) => nextRound(x))}>
-              {g.phase === 'over' ? t('New game') : t('Next round: {n} cards', { n: g.rules ? sizeFor(g.rules, g.round + 1, g.rounds) : g.round + 1 })}
-            </BigButton>
-          </div>
+        {g.phase === 'over' ? (
+          <EndActions again={isHost ? onNewGame : undefined} />
+        ) : (
+          isHost && (
+            <div className="sticky-action">
+              <BigButton size="xl" onClick={() => act((x) => nextRound(x))}>
+                {t('Next round: {n} cards', { n: g.rules ? sizeFor(g.rules, g.round + 1, g.rounds) : g.round + 1 })}
+              </BigButton>
+            </div>
+          )
         )}
       </div>
     );

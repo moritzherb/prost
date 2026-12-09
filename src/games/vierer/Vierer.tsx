@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import Glyph from '../../components/Glyph';
 import SuitIcon from '../../components/Suit';
@@ -215,13 +216,7 @@ function Table({
           ))}
         </ol>
         {g.rules?.teams && <p className="pl-rules center">{t('Team {a}: {x} · Team {b}: {y}', { a: `${seats[0].name} & ${seats[2].name}`, x: teamScores(g)[0], b: `${seats[1].name} & ${seats[3].name}`, y: teamScores(g)[1] })}</p>}
-        {isHost && (
-          <div className="sticky-action">
-            <BigButton size="xl" onClick={onNewGame}>
-              {t('New game')}
-            </BigButton>
-          </div>
-        )}
+        <EndActions again={isHost ? onNewGame : undefined} />
       </div>
     );
   }

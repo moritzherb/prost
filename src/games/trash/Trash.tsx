@@ -400,7 +400,7 @@ export function TrashTable({
               ) : null
             ) : (
               <>
-                {onAgain && <BigButton onClick={onAgain}>{t('Play again')}</BigButton>}
+                {onAgain && <BigButton size="xl" onClick={onAgain}>{t('Play again')}</BigButton>}
                 {exit && (
                   <BigButton variant="glass" onClick={exit}>
                     {t('Back to games')}

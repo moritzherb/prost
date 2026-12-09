@@ -46,7 +46,6 @@ const speed: Record<string, string> = {
   'New cards in': 'Neue Karten in',
 
   // Game over
-  Rematch: 'Revanche',
   'Pick other players': 'Andere Spieler wählen',
   Sort: 'Sortieren',
   'Sort your cards from low to high': 'Karten von klein nach groß sortieren',

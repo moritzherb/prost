@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { EndMark } from '../../components/Finished';
 import HandFan, { SortButton } from '../../components/HandFan';
 import Sheet from '../../components/Sheet';
@@ -273,13 +274,7 @@ function Table({
             </span>
           ))}
         </div>
-        {isHost && (
-          <div className="sticky-action">
-            <BigButton size="xl" onClick={onNewGame}>
-                {t('New game')}
-              </BigButton>
-          </div>
-        )}
+        <EndActions again={isHost ? onNewGame : undefined} />
       </div>
     );
   }

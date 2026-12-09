@@ -115,7 +115,6 @@ const pantsDown: Record<string, string> = {
   'Game over': 'Spiel vorbei',
   'Round {round}': 'Runde {round}',
   'Extra life': 'Extraleben',
-  'New game': 'Neues Spiel',
   'Next round →': 'Nächste Runde →',
   'Waiting for the host…': 'Warte auf den Host…',
   'Waiting for the host to deal the next round…': 'Warte, bis der Host die nächste Runde austeilt…',

@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { EndMark } from '../../components/Finished';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
@@ -183,13 +184,7 @@ function Table({
         <div className="bd-head center">
           <h2 className="bd-title big">{g.winner === me ? t('You have every card') : t('{name} has every card', { name: name(g.winner) })}</h2>
         </div>
-        {isHost && (
-          <div className="sticky-action">
-            <BigButton size="xl" onClick={onNewGame}>
-                {t('New game')}
-              </BigButton>
-          </div>
-        )}
+        <EndActions again={isHost ? onNewGame : undefined} />
       </div>
     );
   }
