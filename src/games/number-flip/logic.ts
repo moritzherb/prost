@@ -136,3 +136,55 @@ export function loseLives(lives: Record<string, number>, scores: Record<string, 
   const { worst } = ranking(scores);
   return Object.fromEntries(Object.entries(lives).map(([id, n]) => [id, worst.includes(id) ? Math.max(0, n - 1) : n]));
 }
+
+/* ---------- Classic as a tournament ---------- */
+
+/** Rounds in a Classic tournament: the player picks how many. */
+export const ROUNDS = { min: 1, max: 10, start: 3 };
+
+/** Points for 1st, 2nd, 3rd… place in a round: 2 players 1/0, 3 players 2/1/0, more 3/2/1 and the rest 0. */
+export const placePoints = (players: number) => (players <= 2 ? [1, 0] : players === 3 ? [2, 1, 0] : [3, 2, 1]);
+
+/**
+ * Places by score, lowest best (0 is 1st). Tied players share the better place and the one after
+ * them skips ahead: scores 2, 2, 5 are places 0, 0, 2.
+ */
+export function places(scores: Record<string, number>, lowFirst = true): Record<string, number> {
+  const ids = Object.keys(scores);
+  const better = (a: number, b: number) => (lowFirst ? a < b : a > b);
+  return Object.fromEntries(ids.map((id) => [id, ids.filter((o) => better(scores[o], scores[id])).length]));
+}
+
+/** One round's tournament points: each player gets the points of their place (a tie shares the better one). */
+export function roundPoints(scores: Record<string, number>): Record<string, number> {
+  const pts = placePoints(Object.keys(scores).length);
+  return Object.fromEntries(Object.entries(places(scores)).map(([id, p]) => [id, pts[p] ?? 0]));
+}
+
+export interface Standing {
+  id: string;
+  /** Tournament points so far. */
+  points: number;
+  /** Every round's box score added up: the tiebreak, lowest best. */
+  boxes: number;
+  /** 0 is 1st; players level on points and boxes share it. */
+  place: number;
+}
+
+/** The table after these rounds: most points first, a tie on points goes to the lower box total. */
+export function standings(rounds: Record<string, number>[]): Standing[] {
+  const ids = [...new Set(rounds.flatMap((r) => Object.keys(r)))];
+  const points: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  const boxes: Record<string, number> = { ...points };
+  for (const r of rounds) {
+    const got = roundPoints(r);
+    for (const id of Object.keys(r)) {
+      points[id] += got[id];
+      boxes[id] += r[id];
+    }
+  }
+  const ahead = (a: string, b: string) => points[a] > points[b] || (points[a] === points[b] && boxes[a] < boxes[b]);
+  return ids
+    .map((id) => ({ id, points: points[id], boxes: boxes[id], place: ids.filter((o) => ahead(o, id)).length }))
+    .sort((a, b) => a.place - b.place);
+}

@@ -9,11 +9,12 @@ import { shake } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
 import { load, save, usePersistentState } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
+import Select from '../../components/Select';
 import Stepper from '../../components/Stepper';
 import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
-import { allowedSetup, challengeKey, cleanChallenge, teamsActive, FREE_TIME, SIZES, teamsOf, teamTotals, TIME, type Challenge, type NfSetup } from './premium';
+import { allowedSetup, challengeKey, cleanChallenge, teamsActive, FREE_TIME, teamsOf, teamTotals, TIME, type Challenge, type NfSetup } from './premium';
 import ChallengeEditor from './ChallengeEditor';
 import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
@@ -32,7 +33,10 @@ import {
   oneDieAllowed,
   ranking,
   rollDie,
+  ROUNDS,
+  roundPoints,
   score,
+  standings,
   sum,
   TIME_LIMIT,
   today,
@@ -209,40 +213,21 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
   useEffect(() => () => box3d?.dropBox3D(), []);
   return (
     <div className="bd nf-setup">
-      <section className="section">
-        <h3 className="section-title">{t('Mode')}</h3>
-        <div className="nf-modes" role="radiogroup" aria-label={t('Mode')}>
-          {PICKS.map((id) => {
+      <section className="panel nf-opts">
+        <Select
+          label={t('Mode')}
+          value={picked}
+          options={PICKS.map((id) => {
             const feature = id === 'four' || id === 'classic' ? null : MODE_FEATURE[id];
-            const inner = (
-              <>
-                <span className="nf-mode-icon" aria-hidden>
-                  <Glyph name={MODE_INFO[id].icon} />
-                </span>
-                <span className="nf-mode-name">{t(MODE_INFO[id].name)}</span>
-              </>
-            );
-            if (feature && !may(feature))
-              return (
-                <Locked key={id} feature={feature} locked radio className="nf-mode" label={t(MODE_INFO[id].name)}>
-                  {inner}
-                </Locked>
-              );
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={picked === id}
-                className={`nf-mode${picked === id ? ' on' : ''}`}
-                disabled={id === 'four' ? count !== 4 : solo && id === 'survival'}
-                onClick={() => set(id === 'four' ? { mode: 'classic', square: true } : { mode: id, square: false })}
-              >
-                {inner}
-              </button>
-            );
+            return {
+              id,
+              name: t(MODE_INFO[id].name),
+              locked: feature && !may(feature) ? feature : undefined,
+              disabled: id === 'four' ? count !== 4 : solo && id === 'survival',
+            };
           })}
-        </div>
+          onChange={(id) => set(id === 'four' ? { mode: 'classic', square: true } : { mode: id, square: false })}
+        />
         {/* Every mode's text in the same place, only the picked one seen: as tall as the longest, so
             nothing below moves when the mode changes. */}
         <div className="nf-mode-texts">
@@ -281,17 +266,7 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
                 {`1–${n}`}
               </button>
             ))}
-            {may('number-flip.advanced') ? (
-              <button type="button" role="radio" aria-checked={![9, 12].includes(shown.size)} className={`nf-pill${![9, 12].includes(shown.size) ? ' on' : ''}`} disabled={square} onClick={() => set({ size: [9, 12].includes(setup.size) ? 10 : setup.size })}>
-                {t('Custom')}
-              </button>
-            ) : (
-              <Locked feature="number-flip.advanced" locked radio className="nf-pill" label={t('Custom box')}>
-                {t('Custom')}
-              </Locked>
-            )}
           </div>
-          {![9, 12].includes(shown.size) && !square && <Stepper label={t('Flaps')} value={shown.size} min={SIZES.min} max={SIZES.max} name={(n) => `1–${n}`} onChange={(n) => set({ size: n })} />}
           <Choice label={t('Level')} options={['normal', 'hard'] as const} value={setup.level} name={(l) => (l === 'hard' ? t('Hard') : t('Normal'))} onPick={(l) => set({ level: l })} />
           <div className="nf-opt-notes">
             <p className={`nf-opt-note${setup.level === 'normal' ? ' on' : ''}`} aria-hidden={setup.level !== 'normal'}>
@@ -301,6 +276,9 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
               {t('Hard: only the total, or the two dice themselves.')}
             </p>
           </div>
+          {mode === 'classic' && !solo && (
+            <Stepper label={t('Rounds')} value={shown.rounds ?? ROUNDS.start} min={ROUNDS.min} max={ROUNDS.max} name={(n) => String(n)} onChange={(n) => set({ rounds: n })} />
+          )}
           {mode === 'time' && <Stepper label={t('Time')} value={shown.timeLimit ?? FREE_TIME} min={TIME.min} max={TIME.max} step={15} name={(n) => t('{n} s', { n })} onChange={(n) => set({ timeLimit: n })} />}
           {teamsPossible && (
             <div className="nf-opt" role="group" aria-label={t('2 v 2 teams')}>
@@ -714,7 +692,9 @@ function TurnTitle({ m, who, setup }: { m: Match; who: Player; setup: Setup }) {
       ? t('Daily challenge · {date}', { date: today() })
       : setup.mode === 'challenge'
         ? t('Challenge')
-        : t('Round {n}', { n: m.round });
+        : setup.mode === 'classic' && m.order.length > 1
+          ? t('Round {n} of {total}', { n: m.round, total: setup.rounds ?? ROUNDS.start })
+          : t('Round {n}', { n: m.round });
   return (
     <div className="nf-turn">
       <span className="nf-turn-round">{round}</span>
@@ -751,16 +731,25 @@ function RoundEnd({
   const lives = setup.mode === 'survival' ? loseLives(m.lives, scores) : m.lives;
   const alive = m.order.filter((id) => lives[id] > 0);
   const fixedDice = setup.mode === 'daily' || setup.mode === 'challenge';
-  const last = setup.mode === 'survival' ? alive.length <= 1 : fixedDice;
+  // Classic with 2 or more is a tournament of a set number of rounds.
+  const tour = setup.mode === 'classic' && !solo;
+  const rounds = setup.rounds ?? ROUNDS.start;
+  const last = setup.mode === 'survival' ? alive.length <= 1 : tour ? m.round >= rounds : fixedDice;
   // 2 v 2: the 1st and 3rd against the 2nd and 4th (not in survival).
   const teams = setup.teams ? teamsOf(m.order) : null;
   const teamRound = teams ? teamTotals(scores, teams) : null;
-  // The winner: the lower team, the most lives, or the lowest box.
+  // The tournament: each team, or each player, collects points for its place in every round.
+  const sides = (r: Record<string, number>) => (teams ? Object.fromEntries(teamTotals(r, teams).map((n, i) => [`team-${i + 1}`, n])) : r);
+  const table = tour ? standings(m.scores.slice(0, m.round).map(sides)) : null;
+  const gained = tour ? roundPoints(sides(scores)) : null;
+  // The winner: the tournament's top, the lower team, the most lives, or the lowest box.
   const final = !last
     ? null
-    : teamRound
-      ? ranking({ 'team-1': teamRound[0], 'team-2': teamRound[1] })
-      : ranking(setup.mode === 'survival' ? Object.fromEntries(m.order.map((id) => [id, -lives[id]])) : scores);
+    : table
+      ? { best: table.filter((x) => x.place === 0).map((x) => x.id) }
+      : teamRound
+        ? ranking({ 'team-1': teamRound[0], 'team-2': teamRound[1] })
+        : ranking(setup.mode === 'survival' ? Object.fromEntries(m.order.map((id) => [id, -lives[id]])) : scores);
 
   // The best on this phone: today's for the daily dice, all-time for a challenge.
   const bestKey =
@@ -816,7 +805,9 @@ function RoundEnd({
         ? t('{n} left open', { n: scores[final.best[0]] })
         : t('{name} wins', { name: winnerName(final.best[0]) })
       : t('A tie')
-    : t('Round {n}', { n: m.round });
+    : tour
+      ? t('Round {n} of {total}', { n: m.round, total: rounds })
+      : t('Round {n}', { n: m.round });
 
   return (
     <div className="bd nf-end">
@@ -826,7 +817,8 @@ function RoundEnd({
         <h2 className="bd-title big">{title}</h2>
         {!last && best.length > 0 && !solo && <p className="lead">{t('Lowest this round: {names}', { names: names(best) })}</p>}
       </div>
-      <section className="panel nf-table">
+      {tour && <h3 className="section-title nf-table-title">{t('This round')}</h3>}
+      <section className="panel nf-table" aria-label={tour ? t('This round') : undefined}>
         {rows.map((id) => {
           const p = byId(id);
           return (
@@ -850,6 +842,22 @@ function RoundEnd({
             </div>
           ))}
         </section>
+      )}
+      {table && gained && (
+        <>
+          <h3 className="section-title nf-table-title">{last ? t('Final standings') : t('Tournament points')}</h3>
+          <section className="panel nf-table nf-standings" aria-label={last ? t('Final standings') : t('Tournament points')}>
+            {table.map((x) => (
+              <div key={x.id} className={`nf-row${last && x.place === 0 ? ' best' : ''}`}>
+                <span className="nf-row-place">{`${x.place + 1}.`}</span>
+                <span className="nf-row-name">{winnerName(x.id)}</span>
+                <span className="nf-row-total">{gained[x.id] ? `+${gained[x.id]}` : ''}</span>
+                <span className="nf-row-score">{x.points === 1 ? t('{n} pt', { n: 1 }) : t('{n} pts', { n: x.points })}</span>
+              </div>
+            ))}
+          </section>
+          {last && <p className="nf-opt-note nf-standings-note">{t('Level on points: the lower total of all boxes is ahead.')}</p>}
+        </>
       )}
       {drinks && <p className="nf-drinks">{drinks}</p>}
       {dayBest && (

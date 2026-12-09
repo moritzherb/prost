@@ -14,8 +14,19 @@ describe('allowedSetup', () => {
     expect(locked).toEqual({ mode: 'classic', size: 9, level: 'hard', timeLimit: 45, teams: false, challenge: undefined });
   });
   it('keeps them with Premium, within their limits', () => {
-    expect(allowedSetup({ ...base, mode: 'survival', size: 6, teams: true }, all)).toMatchObject({ mode: 'survival', size: 6, teams: true });
+    expect(allowedSetup({ ...base, mode: 'survival', size: 12, teams: true }, all)).toMatchObject({ mode: 'survival', size: 12, teams: true });
     expect(allowedSetup({ ...base, size: 5 as never, timeLimit: 3 }, all)).toMatchObject({ size: 9, timeLimit: 15 });
+  });
+  it('turns a custom box saved by an older version into 1–9, even with Premium', () => {
+    expect(allowedSetup({ ...base, size: 6 }, all).size).toBe(9);
+    expect(allowedSetup({ ...base, size: 10 }, all).size).toBe(9);
+  });
+  it('keeps the rounds of a Classic tournament within 1–10, free for everyone', () => {
+    expect(allowedSetup({ ...base, rounds: 5 }, none).rounds).toBe(5);
+    expect(allowedSetup({ ...base, rounds: 40 }, none).rounds).toBe(10);
+    expect(allowedSetup({ ...base, rounds: 0 }, none).rounds).toBe(1);
+    expect(allowedSetup({ ...base, rounds: 'x' as never }, none).rounds).toBe(3);
+    expect(allowedSetup(base, none).rounds).toBeUndefined();
   });
   it('asks per feature', () => {
     const asked = new Set<string>();

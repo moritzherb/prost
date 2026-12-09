@@ -114,7 +114,7 @@ export const FEATURES = {
   'party.settings': local('party', tx('Game settings'), tx('A short game, two dice or a small die, winning by reaching the finish, a 6 rolls again.')),
   'party.share': { ...local('party', tx('Share boards'), tx('Share your boards with a code, and play the boards your friends share.')), cloud: true, offline: false },
   'number-flip.challenges': local('number-flip', tx('Challenges'), tx('Make your own row of dice, save it, and share it: everyone plays the same rolls.')),
-  'number-flip.advanced': local('number-flip', tx('Advanced match settings'), tx('Boxes from 1–6 to 1–12, and the time limit of Time attack.')),
+  'number-flip.advanced': local('number-flip', tx('Advanced match settings'), tx('Set the time limit of Time attack, from 15 seconds to 2 minutes.')),
   'number-flip.teams': local('number-flip', tx('2 v 2 teams'), tx('Four players in two teams: both boxes of a team add up, the lower team total wins.')),
   'number-flip.time-attack': local('number-flip', tx('Time attack'), tx('45 seconds for your whole box. Whatever is still open when time runs out counts.')),
   'cosmetics.box': {

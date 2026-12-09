@@ -573,27 +573,27 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 
 ### 1.22 Number Flip (one phone)
 
-- **Free:** Classic and 4 players; the 1–9 and 1–12 boxes; Normal and Hard.
+- **Free:** Classic (with 2 or more, a tournament of 1–10 rounds) and 4 players; the 1–9 and 1–12 boxes; Normal and Hard.
 - **Premium:**
-  - Tournament, Survival, Daily challenge, Time attack.
+  - Survival, Daily challenge, Time attack.
   - Challenges: save, rename, edit, delete, share, load by code, report.
-  - Advanced settings: Custom box 1–6 to 1–12, rounds, how a tournament is won, Time attack's limit.
+  - Advanced settings: Time attack's limit. (The custom box was removed; a saved custom box plays on 1–9.)
   - 2 v 2 teams; box and dice designs.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 NF-00 | Classic regression | L · F | 1. Classic with 2 players on the 1–9 box, Normal. 2. Then 1–12, Hard. 3. Then "4 players". | The rules are as before. Lowest score wins the round. Hard: only the total, or the two dice themselves. | – | Not tested | |
-| 🔴 NF-01 | Locks | L · F | Under Mode, tap Tournament, Survival, Daily challenge, Time attack, Challenges. Tap "Custom box", "2 v 2 teams", "Your challenges", and the Premium tiles in "Dice & box". | Lock check on each. 1–9, 1–12, Normal, Hard, Classic and 4 players stay free. | Nothing changes. | Not tested | |
-| NF-02 | Tournament | L · P | Play several rounds; change the rounds and how it is won (lowest total, or most rounds won). | Scores add up and the ranking is right. | Locked for F. | Not tested | |
+| 🔴 NF-01 | Locks | L · F | In the Mode dropdown, pick Survival, Daily challenge, Time attack, Challenges. Tap "2 v 2 teams", "Your challenges", and the Premium tiles in "Dice & box". | Lock check on each. 1–9, 1–12, Normal, Hard, Classic and 4 players stay free. | Nothing changes. | Not tested | |
+| NF-02 | Classic tournament | L · F | Classic with 2, 3 and 5 players; set the rounds; play to the end. | Each round: 2 players 1/0 points, 3 players 2/1/0, more 3/2/1 and the rest 0; a tie shares the better place. The round's box scores show apart from the tournament points. Level on points: the lower total of all boxes is ahead. Play again, Change the mode, Back to games. | Free. | Not tested | |
 | NF-03 | Survival | L · P | Play Survival. | 3 lives each; the highest score of a round loses one. | Locked for F. | Not tested | |
 | NF-04 | Daily challenge | L · P | Play on two phones on the same day. | The same dice on both. "Beat the others, and your best." | Locked for F. | Not tested | |
 | NF-05 | Time attack | L · P | Play, and change the time limit. | Whatever is still open when time runs out counts. | Locked for F. | Not tested | |
-| NF-06 | Custom box | L · P | Pick Custom, from 1–6 to 1–12. | The box has those flaps. | Locked for F. | Not tested | |
+| NF-06 | Custom box removed | L · P | Open the setup with a custom box saved by an older version. | Only 1–9 and 1–12 show; the game plays on 1–9. | Same for F. | Not tested | |
 | NF-07 | 2 v 2 teams | L · P | 4 players, teams on. | 1st and 3rd play against 2nd and 4th. The lower team total wins; team rankings show. | Locked for F. | Not tested | |
 | NF-08 | Challenges | L · P | Make a row of dice, a box and a level; save, rename, edit, delete; play it. | Everyone plays the same rolls. | Locked for F. | Not tested | |
 | NF-09 | Share, load and report a challenge | SB+RC · P | Share; load it on a second phone; report it there. | It loads. Reporting confirms and deletes it from that phone. | F can't load. | Blocked (SB+RC) | |
 | NF-10 | Dice and box designs | L · P | Pick Premium box and dice designs. | The numbers on the flaps and the dice stay readable. | Preview only for F. | Not tested | |
-| 🔴 NF-11 | Premium lapse | L · P→F | Premium lapse with Tournament, a custom box and teams. | The next game is Classic with a free box. | – | Not tested | |
+| 🔴 NF-11 | Premium lapse | L · P→F | Premium lapse with Survival and teams. | The next game is Classic with a free box. | – | Not tested | |
 
 ### 1.23 Mega Tic Tac Toe (one phone)
 

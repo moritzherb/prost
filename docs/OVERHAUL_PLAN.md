@@ -76,7 +76,7 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 | Game | Finding |
 | --- | --- |
 | Pub Quiz | A "What came first" question shows the type twice: the card's top line and the question's own lead-in ("What came first: …"). `REPEATS` in `PubQuiz.tsx` lacks it. |
-| Number Flip | "Custom box" is the Premium flap count (`number-flip.advanced`). Removal must clamp saved sizes to 9 or 12. Modes are a radio grid. |
+| Number Flip | Done: modes are a dropdown (`components/Select.tsx`, the phone's own picker; a locked mode opens the paywall and keeps the choice). Classic with 2 or more is a tournament of 1–10 rounds (`logic.ts`: `placePoints`, `roundPoints`, `standings`, tested for 2, 3, 4 and 6 players and ties). Custom box removed: `allowedSetup` plays any saved size other than 9 or 12 on 1–9; `number-flip.advanced` now covers only the Time attack limit. Challenges keep their 6–12 boxes. |
 | Accordion | History (Premium) lists the moves of the game; Undo is separate. Decision in Phase 2. |
 | Who Drinks | "Wheels" is a `LooksButton` in the options sheet. Icon checked in Phase 2. |
 
