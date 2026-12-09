@@ -33,6 +33,12 @@ const solitaire: Record<string, string> = {
   '{n} cards were left in the pile.': '{n} Karten waren noch im Stapel.',
   'Higher or lower than {rank}?': 'Höher oder tiefer als {rank}?',
   'The cards are shuffled and dealt again.': 'Die Karten werden neu gemischt und ausgelegt.',
+  'Played cards': 'Gespielte Karten',
+  'Played cards button': 'Knopf für gespielte Karten',
+  'Every card played, in order': 'Jede gespielte Karte, der Reihe nach',
+  'No cards played yet.': 'Noch keine Karte gespielt.',
+  '{n} cards played': '{n} Karten gespielt',
+  'Moves so far': 'Bisherige Züge',
 };
 
 export default solitaire;

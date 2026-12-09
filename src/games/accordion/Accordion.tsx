@@ -168,11 +168,11 @@ export default function Accordion({ exit }: GameProps) {
       {undoOn && moves.length > 0 && (
         <div className="preset-actions acc-tools">
           <button type="button" className="text-btn" onClick={() => setHistoryOpen(true)}>
-            {t('History')}
+            {t('Moves so far')}
           </button>
         </div>
       )}
-      <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} title={t('History')} closeLabel={t('Done')}>
+      <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} title={t('Moves so far')} closeLabel={t('Done')}>
         <ol className="acc-history">
           {moves.map((m, i) => (
             <li key={i}>{m}</li>

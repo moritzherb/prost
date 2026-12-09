@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BigButton from '../../components/BigButton';
+import Glyph from '../../components/Glyph';
+import Sheet from '../../components/Sheet';
+import type { Card } from '../../lib/cards';
 import { t } from '../../i18n';
 import { rankLabel } from '../../lib/cards';
 import Alert from '../../components/Alert';
@@ -44,6 +47,10 @@ export default function BeatTheDeck({ exit }: GameProps) {
   const [how, setHow] = useState<SoloStart<BtdRules>>({ kind: 'free' });
   const [sheet, setSheet] = useState(false);
   const mayNow = useMay();
+  // The played cards, in order (the history button, off unless switched on in Modes & challenges).
+  const [showHistory, setShowHistory] = useStored<boolean>('beat-the-deck:history', (raw) => raw === true);
+  const [played, setPlayed] = useState<{ card: Card; right: boolean }[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   // Counts the games, so the Time attack clock starts once per game (not per guess).
   const [gameNo, setGameNo] = useState(0);
   const again = (next = how) => {
@@ -53,6 +60,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
     setG(start(next, setup));
     setGameNo((n) => n + 1);
     setPick(null);
+    setPlayed([]);
   };
   // Time attack: the whole deck within the limit, or the deck wins.
   const [left, setLeft] = useState<number | null>(null);
@@ -141,6 +149,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
     }
     const from = pile.current?.getBoundingClientRect();
     if (from) flight.current = { place: pick, from };
+    setPlayed([...played, { card: next.places[pick].top, right: !!next.last?.right }]);
     setG(next);
     if (next.places[pick].dead) setPick(null);
   };
@@ -228,6 +237,19 @@ export default function BeatTheDeck({ exit }: GameProps) {
           )}
           <BigButton onClick={() => (setSheet(false), again({ kind: 'free' }))}>{t('Play with these settings')}</BigButton>
         </section>
+        <section className="section">
+          <div className="settings-list">
+            <button type="button" role="switch" aria-checked={showHistory} className={`setting-row${showHistory ? ' on' : ''}`} onClick={() => setShowHistory(!showHistory)}>
+              <span className="setting-text">
+                <span className="setting-label">{t('Played cards button')}</span>
+                <span className="setting-hint">{t('Every card played, in order')}</span>
+              </span>
+              <span className="switch">
+                <span className="switch-knob" />
+              </span>
+            </button>
+          </div>
+        </section>
       </SoloSheet>
       <div ref={felt} className={`sol-felt btd-grid${g.places.length > 9 ? ' many' : ''}`}>
         {g.places.map((p, i) => {
@@ -253,6 +275,11 @@ export default function BeatTheDeck({ exit }: GameProps) {
           <SoloCard up={false} />
           <Bump className="sol-pile-n" value={g.deck.length} by={1.15} />
         </span>
+        {showHistory && (
+          <button type="button" className="round-btn sol-history-btn" aria-label={t('Played cards')} onClick={() => setHistoryOpen(true)}>
+            <Glyph name="count" />
+          </button>
+        )}
         <div className="btd-guess">
           <BigButton variant="light" disabled={pick == null} onClick={() => play('lower')}>
             {t('Lower')}
@@ -262,6 +289,21 @@ export default function BeatTheDeck({ exit }: GameProps) {
           </BigButton>
         </div>
       </div>
+      <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} title={t('Played cards')} closeLabel={t('Done')}>
+        {played.length ? (
+          <ol className="btd-history" aria-label={t('{n} cards played', { n: played.length })}>
+            {played.map((x, i) => (
+              <li key={i} className={x.right ? 'right' : 'wrong'}>
+                <span className="btd-history-n">{i + 1}</span>
+                <SoloCard card={x.card} />
+                <span className="sr-only">{x.right ? t('Right') : t('Wrong')}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="preset-empty">{t('No cards played yet.')}</p>
+        )}
+      </Sheet>
     </div>
   );
 }
