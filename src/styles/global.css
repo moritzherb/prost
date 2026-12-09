@@ -20832,8 +20832,70 @@ html.kb-open .screen {
 }
 
 /* The Hub's Friends (hub/Social.tsx): people with their actions, the leaderboard, head-to-head. */
-.hub-loading {
-  padding: 12px 4px;
+/* Skeletons (components/Skeleton.tsx): placeholders while a request is in flight. They appear only
+   after 180ms, so a fast answer never flashes them, and they take no taps. */
+.skel-group {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.skel {
+  display: block;
+  width: 100%;
+  height: 1em;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2) 30%, color-mix(in oklab, var(--surface-2) 55%, var(--line)) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
+  animation:
+    skel-in 200ms ease-out 180ms both,
+    skel-shine 1.4s linear 380ms infinite;
+}
+
+.skel-round {
+  flex: none;
+  border-radius: 50%;
+}
+
+.skel-text {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.skel-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.skel-card {
+  pointer-events: none;
+}
+
+@keyframes skel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes skel-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still late, so no flash; but no fade and no shine. */
+  .skel {
+    animation: skel-in 0s 180ms both;
+  }
 }
 
 .hub-person {
