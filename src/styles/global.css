@@ -189,6 +189,9 @@ html {
   overflow-x: clip;
   /* Scroll and swipe, but no pinch zoom. */
   touch-action: pan-x pan-y;
+  /* Turned sideways, iOS would blow the text up on its own; the layout already fits. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {

@@ -339,7 +339,7 @@ function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (code: string) => Pr
         if (!busy && clean.length === 8) void onAdd(clean).then((ok) => ok && setCode(''));
       }}
     >
-      <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Their friend code')} aria-label={t('Their friend code')} maxLength={9} autoCapitalize="characters" autoComplete="off" />
+      <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Their friend code')} aria-label={t('Their friend code')} maxLength={9} type="search" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
       <BigButton disabled={busy || clean.length !== 8}>{t('Add friend')}</BigButton>
     </form>
   );
@@ -508,7 +508,7 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
           if (!busy && name.trim()) void act(() => createGroup(name.trim()), t('Group made. Share its code to invite people.')).then((ok) => ok && setName(''));
         }}
       >
-        <input className="friends-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder={t('New group’s name')} aria-label={t('New group’s name')} />
+        <input className="friends-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder={t('New group’s name')} aria-label={t('New group’s name')} type="search" autoComplete="off" enterKeyHint="done" />
         <button type="submit" className="chip" disabled={busy || !name.trim()}>
           {t('Make')}
         </button>
@@ -524,7 +524,7 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
           }, t('You’re in.')).then((ok) => ok && setCode(''));
         }}
       >
-        <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={7} placeholder={t('Group code')} aria-label={t('Group code')} autoCapitalize="characters" autoComplete="off" />
+        <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={7} placeholder={t('Group code')} aria-label={t('Group code')} type="search" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
         <button type="submit" className="chip" disabled={busy || code.replace(/\W/g, '').length < 6}>
           {t('Join')}
         </button>
