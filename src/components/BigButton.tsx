@@ -14,13 +14,15 @@ interface Props {
   busy?: boolean;
   className?: string;
   ariaLabel?: string;
+  /** "submit" for the button that sends its form (Enter does the same). */
+  type?: 'button' | 'submit';
 }
 
 /** Big pill button. Easy to hit even with a drink in the other hand. */
-export default function BigButton({ children, onClick, variant = 'primary', size = 'lg', disabled, busy, className = '', ariaLabel }: Props) {
+export default function BigButton({ children, onClick, variant = 'primary', size = 'lg', disabled, busy, className = '', ariaLabel, type = 'button' }: Props) {
   return (
     <button
-      type="button"
+      type={type}
       aria-label={ariaLabel}
       className={`big-btn big-btn-${size} big-btn-${variant} ${className}`}
       disabled={disabled || busy}

@@ -45,3 +45,10 @@ describe('a code on its way', () => {
     expect(renderToStaticMarkup(<CodePending busy={false} onRetry={noop} />)).toBe('');
   });
 });
+
+describe('a button in a form', () => {
+  it('is a plain button unless it sends the form', () => {
+    expect(renderToStaticMarkup(<BigButton>Go</BigButton>)).toContain('type="button"');
+    expect(renderToStaticMarkup(<BigButton type="submit">Add friend</BigButton>)).toContain('type="submit"');
+  });
+});

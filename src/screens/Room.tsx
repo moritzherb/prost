@@ -30,7 +30,9 @@ export default function Room({ joinCode }: { joinCode: string | null }) {
 function Start({ joinCode }: { joinCode: string | null }) {
   const room = useRoom();
   const { profile, setName, rerollColor } = useProfile();
-  const [code, setCode] = useState(joinCode ? normalizeCode(joinCode) : '');
+  // A join that failed comes back here: keep the code typed, to fix or try again.
+  const failed = room.status === 'error' && room.role === 'guest' ? room.code : null;
+  const [code, setCode] = useState(() => (joinCode ? normalizeCode(joinCode) : (failed ?? '')));
   const [nameMissing, setNameMissing] = useState(false);
   const fromLink = !!joinCode;
 
