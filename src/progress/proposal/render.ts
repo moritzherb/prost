@@ -63,7 +63,7 @@ function modelSection(m: Model) {
         ['Expected XP of a normal game', expectedGameXp(m).toFixed(1)],
         ['Most XP in one game day', `${n(maxDay(m))} (${pct(maxDay(m) / seasonTotal(m))} of the season)`],
         ['Most XP in any 10 days', `${n(mostIn(m, 10))} (${pct(mostIn(m, 10) / seasonTotal(m))} of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next`],
-        ['Fastest possible season', `${farm.fastest.days} days (starting on day ${farm.fastest.startDay + 1}, done in week ${farm.fastest.week}); from day 1: ${fastestFrom(m, 0).days} days; games only: ${farm.fastestGamesOnly.days} days`],
+        ['Fastest possible season', `${farm.fastest.days} days from any start day (the player's own season week ${farm.fastest.week}); from day 1: ${fastestFrom(m, 0).days} days; games only: ${farm.fastestGamesOnly.days} days`],
         ['Free track', `${Object.keys(m.free).length} rewards: ${count(m.free, 'common')} common, ${count(m.free, 'rare')} rare (levels ${levelsOf(m.free, 'rare')}), ${count(m.free, 'legendary')} legendary (level ${levelsOf(m.free, 'legendary')})`],
         ['Premium track', `${Object.keys(m.premium).length} rewards: ${count(m.premium, 'common')} common, ${count(m.premium, 'rare')} rare (levels ${levelsOf(m.premium, 'rare')}), ${count(m.premium, 'legendary')} legendary (levels ${levelsOf(m.premium, 'legendary')})`],
         ['Season assets needed', `${Object.keys(m.free).length + Object.keys(m.premium).length}`],
@@ -159,7 +159,7 @@ export function renderGenerated() {
   const farm = MODELS.map((m) => {
     const f = farmer(m);
     const day1 = fastestFrom(m, 0);
-    return [m.id, f.perGame, f.gamesPerDay, `${f.minutesPerDay} min`, `${day1.days} days (week ${day1.week})`, `${f.fastest.days} days (start day ${f.fastest.startDay + 1})`, `${f.fastestGamesOnly.days} days`];
+    return [m.id, f.perGame, f.gamesPerDay, `${f.minutesPerDay} min`, `${day1.days} days (week ${day1.week})`, `${f.fastest.days} days`, `${f.fastestGamesOnly.days} days`];
   });
   return [
     '### Comparison',
@@ -171,7 +171,7 @@ export function renderGenerated() {
     ...MODELS.map(modelSection).flatMap((s) => [s, '']),
     '### Farming, by model',
     '',
-    'Best case for a farmer: plays every day of the season, reaches the daily cap every day (Speed, the shortest game, at exactly its full length, alternating games so the repeat rule never applies), and has an unlimited achievement bank releasing the full weekly amount. Only the daily cap and the weekly limit stop them. "Any start day" tries every day of the season as the first day: starting on the last day of a season week uses that week\'s limit in one or two days.',
+    'Best case for a farmer: plays every day of the season, reaches the daily cap every day (Speed, the shortest game, at exactly its full length, alternating games so the repeat rule never applies), and has an unlimited achievement bank releasing the full weekly amount. Only the daily cap and the weekly limit stop them. "Any start day" tries every day of the season as the first day. Season weeks start on each player\'s own first game day, so starting late in a calendar week gains nothing.',
     '',
     table(['Model', 'XP per game', 'Games to hit the daily cap', 'Real time per day', 'Fastest, from day 1', 'Fastest, any start day', 'Fastest, no achievement XP'], farm),
     '',

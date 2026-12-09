@@ -2,11 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../achievements';
 import { MIN_ACCOUNT_AGE_MS, PROPOSED_ACHIEVEMENTS, TIERS, achievementXp, verifiedParticipants, type AccountInfo, type SeatReport } from './achievementsProposal';
-import { GAME_PROFILES, MODELS, PLAYERS, SEASON_WEEKS, fastest, fastestFrom, gameDay, mostIn, gameXp, levelAt, levelTable, maxDay, seasonTotal, seasonWeek, simulate, underCap } from './economy';
+import { GAME_PROFILES, MODELS, PLAYERS, SEASON_WEEKS, fastest, fastestFrom, gameDay, mostIn, gameXp, levelAt, levelTable, maxDay, model, seasonTotal, seasonWeek, simulate, underCap } from './economy';
 import { renderGenerated } from './render';
 import { SEASON_ASSETS } from './assets';
 import { COSMETICS } from '../../premium/cosmetics';
-import { grants, type Entitlement } from '../../premium/entitlements';
 
 const profile = (id: string) => GAME_PROFILES.find((g) => g.id === id)!;
 const A = MODELS[0];
@@ -56,6 +55,19 @@ describe('season economy proposal', () => {
     }
     expect(fastest(m).days).toBeGreaterThanOrEqual(28);
     expect(fastest(m, false).days).toBeGreaterThanOrEqual(fastest(m).days!);
+  });
+
+  it('model A keeps the approved numbers', () => {
+    const a = model('A');
+    expect([a.levels, seasonTotal(a), a.dailyCap, a.weeklyLimit, a.achievementWeekly]).toEqual([40, 9480, 1000, 1800, 600]);
+    // Weeks start on the player's own first game day, so every start day takes as long as day 1.
+    expect(fastestFrom(a, 0).days).toBe(36);
+    expect(fastest(a).days).toBe(36);
+    expect(mostIn(a, 10)).toBe(5200);
+    expect(Object.entries(a.free).filter(([, r]) => r !== 'common')).toEqual([['16', 'rare'], ['24', 'rare'], ['40', 'legendary']]);
+    expect(Object.keys(a.premium)).toHaveLength(24);
+    expect(Object.values(a.premium).filter((r) => r === 'rare')).toHaveLength(8);
+    expect(Object.values(a.premium).filter((r) => r === 'legendary')).toHaveLength(5);
   });
 
   it.each(MODELS)('model $id: no week ever adds more than the weekly limit, achievements included', (m) => {
@@ -152,11 +164,11 @@ describe('season economy proposal', () => {
 });
 
 describe('achievement proposal', () => {
-  it('keeps the nine existing achievement ids', () => {
+  it('is the catalog the app shows, the nine existing ids kept', () => {
     const ids = PROPOSED_ACHIEVEMENTS.map((a) => a.id);
-    for (const a of ACHIEVEMENTS) expect(ids).toContain(a.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(PROPOSED_ACHIEVEMENTS.filter((a) => a.existing).map((a) => a.id).sort()).toEqual(ACHIEVEMENTS.map((a) => a.id).sort());
+    expect(ACHIEVEMENTS.map((a) => a.id).sort()).toEqual([...ids].sort());
+    expect(PROPOSED_ACHIEVEMENTS.filter((a) => a.existing)).toHaveLength(9);
   });
 
   it('has every difficulty, and nothing about drinking', () => {
@@ -260,15 +272,6 @@ describe('season rewards', () => {
     expect(SEASON_ASSETS).toHaveLength(34);
     const categories = new Set(COSMETICS.map((c) => c.category));
     for (const a of SEASON_ASSETS) expect(categories).toContain(a.category);
-  });
-
-  it('Premium grants every item: today (the leak), but never a season_item: (the proposed namespace)', () => {
-    const premium = new Set<Entitlement>(['premium']);
-    // Today a season reward is stored as item:<id>, so every Premium user owns it without the season.
-    expect(grants(premium, 'item:season-card-back')).toBe(true);
-    const seasonItem = 'season_item:s1:card-back' as Entitlement;
-    expect(grants(premium, seasonItem)).toBe(false);
-    expect(grants(new Set([seasonItem]), seasonItem)).toBe(true);
   });
 });
 

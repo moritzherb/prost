@@ -1,9 +1,9 @@
 /*
- * PROPOSAL ONLY: three Season Pass XP economies for the owner to compare (docs/SEASON_ECONOMY_PROPOSAL.md).
- *
- * Nothing in the app imports this file. The live Season Pass still runs on the server's
- * `xp_game` (a flat `xp_per_game` per finished game) until a model is approved. The numbers here
- * exist so the proposal's tables and simulations are computed and tested, not typed by hand.
+ * Three Season Pass XP economies (docs/SEASON_ECONOMY_PROPOSAL.md). Model A is approved and is what
+ * supabase/migrations/20261210000000_verified_sessions.sql seeds as a season's default rules; B and
+ * C stay for comparison. Nothing in the app imports this file: the server computes XP. The numbers
+ * here exist so the proposal's tables and simulations are computed and tested, not typed by hand,
+ * and supabase/tests/verifiedSessions.test.ts checks the server's seeds against them.
  */
 
 export type Rarity = 'common' | 'rare' | 'legendary';
@@ -111,7 +111,7 @@ export const MODELS: Model[] = [
     weeklyLimit: 1800,
     achievementWeekly: 600,
     achievementXp: { common: 75, rare: 200, legendary: 500 },
-    free: track(every(4, 40), [40], [16, 28]),
+    free: track(every(4, 40), [40], [16, 24]),
     premium: track([...every(2, 40), 5, 15, 25, 35].sort((a, b) => a - b), [10, 20, 30, 35, 40], [5, 8, 15, 16, 25, 28, 32, 36]),
   },
   {
@@ -237,10 +237,10 @@ export const GAME_DAY_RESET_UTC_HOUR = 10;
 export const gameDay = (ms: number) => Math.floor((ms - GAME_DAY_RESET_UTC_HOUR * 3_600_000) / 86_400_000);
 
 /**
- * Season weeks count from the season's start (which must fall on a game-day reset, 10:00 UTC), so
- * "week 3 of 8" means the same instant for everyone. 0 is the first week.
+ * Season weeks count from the player's first verified game day of the season (a game-day reset,
+ * 10:00 UTC), as the server does (private.season_progress). 0 is the player's first week.
  */
-export const seasonWeek = (ms: number, seasonStartMs: number) => Math.floor((ms - seasonStartMs) / (7 * 86_400_000));
+export const seasonWeek = (ms: number, firstGameDayMs: number) => Math.floor((ms - firstGameDayMs) / (7 * 86_400_000));
 export const SEASON_WEEKS = 8;
 
 /* ---------------- Eight-week simulations ---------------- */
@@ -342,7 +342,7 @@ export interface Simulation {
  * Week by week: the achievements unlocked by the week's end put their XP in the bank, which releases
  * up to the weekly achievement amount first; each game night's game XP (with catch-up) under the
  * daily cap then fills the rest of the weekly limit. The server computes it the same way, when
- * reading (supabase/proposals/season_sessions.sql).
+ * reading (supabase/migrations/20261210000000_verified_sessions.sql).
  * `unlocked(stats)` returns the XP of every achievement unlocked by those stats.
  */
 export function simulate(m: Model, p: Player, unlocked: ((s: PlayStats) => number) | null): Simulation {
@@ -395,7 +395,9 @@ export interface Fastest {
 /**
  * Someone playing as much as the rules allow, every single day from `startDay` (0 = the season's
  * first day): the daily cap of game XP each day, and (worst case) an unlimited achievement bank that
- * releases the full weekly amount. Only the weekly limit and the daily cap stop them.
+ * releases the full weekly amount. Only the weekly limit and the daily cap stop them. Their season
+ * weeks start on their own first game day (`startDay`), as on the server, so a late start in a
+ * calendar week gains nothing.
  */
 export function fastestFrom(m: Model, startDay: number, achievements = true): Fastest {
   const total = seasonTotal(m);
@@ -403,7 +405,7 @@ export function fastestFrom(m: Model, startDay: number, achievements = true): Fa
   let used = 0;
   let released = 0;
   for (let day = startDay; day < SEASON_WEEKS * 7; day++) {
-    if (day % 7 === 0) {
+    if ((day - startDay) % 7 === 0) {
       used = 0;
       released = 0;
     }
@@ -413,7 +415,7 @@ export function fastestFrom(m: Model, startDay: number, achievements = true): Fa
     const game = Math.min(m.dailyCap, m.weeklyLimit - used);
     used += game;
     sum += game + ach;
-    if (sum >= total) return { days: day - startDay + 1, week: Math.floor(day / 7) + 1, startDay };
+    if (sum >= total) return { days: day - startDay + 1, week: Math.floor((day - startDay) / 7) + 1, startDay };
   }
   return { days: null, week: null, startDay };
 }
@@ -424,7 +426,11 @@ export function fastest(m: Model, achievements = true): Fastest {
   return runs.reduce((best, f) => (f.days! < best.days! ? f : best), runs[0] ?? { days: null, week: null, startDay: 0 });
 }
 
-/** The most season XP anyone can earn in `days` consecutive days, over every start day (maximal play each day). */
+/**
+ * The most season XP anyone can earn in `days` consecutive days (maximal play each day), over every
+ * window and every position of the window inside the player's season weeks (a week boundary on any
+ * day of the window, as a player's own weeks allow).
+ */
 export function mostIn(m: Model, days: number): number {
   let best = 0;
   for (let start = 0; start + days <= SEASON_WEEKS * 7; start++) {

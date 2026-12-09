@@ -297,7 +297,7 @@ See `docs/NATIVE_RELEASE_CHECKS.md`. In short: the App Group (`group.<bundle id>
 | Daily cap (games) | 1,000 | 700 | 1,200 |
 | Weekly limit (all XP) | 1,800 | 1,550 | 2,600 |
 | Achievement XP per week | 600 | 400 | 700 |
-| Fastest season, any start day | 30 days (week 6) | 30 days (week 6) | 37 days (week 7) |
+| Fastest season, any start day | 36 days (week 6) | 36 days (week 6) | 43 days (week 7) |
 | Most XP in any 10 days | 55 % | 53 % | 42 % |
 | Rewards free / premium | 10 / 24 | 10 / 18 | 10 / 29 |
 | 5 games a week: with / without achievements | L27 / L22 | L27 / L23 | L25 / L19 |
@@ -325,8 +325,8 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 | Expected XP of a normal game | 104.1 |
 | Most XP in one game day | 1,600 (17 % of the season) |
 | Most XP in any 10 days | 5,200 (55 % of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next |
-| Fastest possible season | 30 days (starting on day 7, done in week 6); from day 1: 36 days; games only: 31 days |
-| Free track | 10 rewards: 7 common, 2 rare (levels 16, 28), 1 legendary (level 40) |
+| Fastest possible season | 36 days from any start day (the player's own season week 6); from day 1: 36 days; games only: 36 days |
+| Free track | 10 rewards: 7 common, 2 rare (levels 16, 24), 1 legendary (level 40) |
 | Premium track | 24 rewards: 11 common, 8 rare (levels 5, 8, 15, 16, 25, 28, 32, 36), 5 legendary (levels 10, 20, 30, 35, 40) |
 | Season assets needed | 34 |
 
@@ -426,7 +426,7 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 | Expected XP of a normal game | 100.9 |
 | Most XP in one game day | 1,100 (14 % of the season) |
 | Most XP in any 10 days | 4,200 (53 % of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next |
-| Fastest possible season | 30 days (starting on day 7, done in week 6); from day 1: 36 days; games only: 31 days |
+| Fastest possible season | 36 days from any start day (the player's own season week 6); from day 1: 36 days; games only: 36 days |
 | Free track | 10 rewards: 7 common, 2 rare (levels 12, 21), 1 legendary (level 30) |
 | Premium track | 18 rewards: 8 common, 6 rare (levels 5, 8, 14, 15, 22, 26), 4 legendary (levels 10, 20, 25, 30) |
 | Season assets needed | 28 |
@@ -517,7 +517,7 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 | Expected XP of a normal game | 106.9 |
 | Most XP in one game day | 1,900 (11 % of the season) |
 | Most XP in any 10 days | 7,100 (42 % of the season): 10 days touch at most 3 season weeks, the last day of one, a whole one and the first 2 days of the next |
-| Fastest possible season | 37 days (starting on day 7, done in week 7); from day 1: 43 days; games only: 39 days |
+| Fastest possible season | 43 days from any start day (the player's own season week 7); from day 1: 43 days; games only: 43 days |
 | Free track | 10 rewards: 7 common, 2 rare (levels 20, 35), 1 legendary (level 50) |
 | Premium track | 29 rewards: 14 common, 9 rare (levels 6, 15, 16, 24, 25, 28, 35, 36, 44), 6 legendary (levels 10, 20, 30, 40, 45, 50) |
 | Season assets needed | 39 |
@@ -612,13 +612,13 @@ Simulation assumptions (not measured data): 25 % short, 50 % medium, 25 % long g
 
 ### Farming, by model
 
-Best case for a farmer: plays every day of the season, reaches the daily cap every day (Speed, the shortest game, at exactly its full length, alternating games so the repeat rule never applies), and has an unlimited achievement bank releasing the full weekly amount. Only the daily cap and the weekly limit stop them. "Any start day" tries every day of the season as the first day: starting on the last day of a season week uses that week's limit in one or two days.
+Best case for a farmer: plays every day of the season, reaches the daily cap every day (Speed, the shortest game, at exactly its full length, alternating games so the repeat rule never applies), and has an unlimited achievement bank releasing the full weekly amount. Only the daily cap and the weekly limit stop them. "Any start day" tries every day of the season as the first day. Season weeks start on each player's own first game day, so starting late in a calendar week gains nothing.
 
 | Model | XP per game | Games to hit the daily cap | Real time per day | Fastest, from day 1 | Fastest, any start day | Fastest, no achievement XP |
 |---|---|---|---|---|---|---|
-| A | 60 | 17 | 68 min | 36 days (week 6) | 30 days (start day 7) | 31 days |
-| B | 70 | 10 | 40 min | 36 days (week 6) | 30 days (start day 7) | 31 days |
-| C | 50 | 24 | 96 min | 43 days (week 7) | 37 days (start day 7) | 39 days |
+| A | 60 | 17 | 68 min | 36 days (week 6) | 36 days | 36 days |
+| B | 70 | 10 | 40 min | 36 days (week 6) | 36 days | 36 days |
+| C | 50 | 24 | 96 min | 43 days (week 7) | 43 days | 43 days |
 
 ### Game lengths
 
@@ -663,8 +663,8 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | free | 12 | common | Season wheel | `wheel` | Spin wheel colours in the season palette. |
 | free | 16 | rare | Season card back | `card-back` | First Rare: the season motif on every card game, seen by the whole table. |
 | free | 20 | common | Season talk card | `talk-card` | Party card games in the season palette. |
-| free | 24 | common | Season race track | `race-track` | Horse Race ground in the season theme. |
-| free | 28 | rare | Season table | `table` | Second Rare: the table surface behind every game. |
+| free | 24 | rare | Season table | `table` | Second Rare, reached by occasional players too: the table surface behind every game. |
+| free | 28 | common | Season race track | `race-track` | Horse Race ground in the season theme. |
 | free | 32 | common | Season quiz look | `quiz` | Pub Quiz cards in the season palette. |
 | free | 36 | common | Season dice box | `box` | Dice box wood or finish in the season theme. |
 | free | 40 | legendary | Season emblem card back (free) | `card-back` | The free track's goal: the season's signature card back, only for finishing the season. |
