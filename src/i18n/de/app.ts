@@ -73,6 +73,7 @@ const app: Record<string, string> = {
     'Die anderen spielen weiter. Du kannst jederzeit über „Zusammen spielen“ zurück.',
   'Keep playing': 'Weiterspielen',
   'Quit game': 'Spiel beenden',
+  'This game won’t be saved.': 'Dieses Spiel wird nicht gespeichert.',
   '{game} needs a room': '{game} braucht einen Raum',
   'Every player uses their own phone. Open a room, let everyone join, then start the game from there.':
     'Jeder spielt mit dem eigenen Handy. Öffne einen Raum, lass alle beitreten und starte das Spiel von dort.',
