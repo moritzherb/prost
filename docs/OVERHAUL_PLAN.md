@@ -30,11 +30,24 @@ No skill was unavailable.
 - `index.html` disables zoom (`maximum-scale=1, user-scalable=no`). Left as is in this pass; it is a
   known open item and not a keyboard cause.
 
-Plan: one mechanism. The layout height stays fixed while the keyboard is up (no body swap, no
-`--kb-h` relayout); the keyboard overlays the page; only the focused field is scrolled into view
-inside its own scroll container when the visual viewport covers it. Sheets get their bottom padding
-from the keyboard inset so their action stays reachable. Android keeps native resizing in one place
-only.
+Fix (Phase 1): one mechanism.
+
+- Every full-height screen takes its height from `--app-h` (`lib/appHeight.ts`). While a text field
+  has the focus, or for 1.5 s after it lost it, a smaller window at the same width is the keyboard and
+  is ignored, so the page keeps its height. Turning the phone still counts.
+- `lib/keyboard.ts` no longer swaps the body for a fixed box and never scrolls the window itself.
+  `html.kb-open` only sets `scroll-padding-bottom`, so a button row stuck to the bottom doesn't
+  cover the field when the browser scrolls to it.
+- Sheets still stand in the part of the screen the keyboard leaves (`components/Sheet.tsx`), now
+  placed once per frame, and keep the focused field in sight inside the sheet.
+- `mobile/App.tsx` is unchanged: on Android the `KeyboardAvoidingView` is the only thing that
+  resizes (edge-to-edge means the window itself doesn't); the page under it no longer follows.
+
+Checked in Chromium (Android-style: the viewport shrinks by 336 px while a field has the focus):
+Players and Room join kept the screen at 844 px with nothing above the field moving; before the fix
+the screen shrank to 508 and 663 px. In the Pub Quiz question sheet the field and Save stayed in
+sight. Not checked on an iPhone or an Android phone: no device here. On iOS the page is no longer
+locked while typing, so the phone's own panning shows again; that needs a check on a device.
 
 ### Bus Driver (Parts 2 and 3)
 
@@ -72,7 +85,7 @@ only.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Audit and plan | done |
-| 1 | Keyboard and input foundation | |
+| 1 | Keyboard and input foundation | done (device check open) |
 | 2 | Game fixes | |
 | 3 | Bus Driver multi-phone | |
 | 4 | App and social polish | |

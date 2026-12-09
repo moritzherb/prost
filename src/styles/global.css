@@ -345,7 +345,8 @@ li {
 .screen {
   position: relative;
   max-width: var(--max);
-  min-height: 100dvh;
+  /* The window's height, frozen while typing (lib/appHeight.ts): the keyboard doesn't re-lay out the page. */
+  min-height: var(--app-h, 100dvh);
   margin: 0 auto;
   overflow-x: clip;
   padding: max(8px, env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom));
@@ -400,7 +401,7 @@ li {
  * never moves, with the bar, as one that was a few pixels too tall did).
  */
 .screen.play-screen.ended {
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   min-height: 0;
   padding-bottom: 0;
   overflow: hidden;
@@ -438,7 +439,7 @@ li {
  * rules) scrolls, and only when it's longer than its room (else it's still: no scroll, no bounce).
  */
 .screen.game-detail {
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   min-height: 0;
   overflow: hidden;
   padding-bottom: 0;
@@ -1221,7 +1222,7 @@ li {
  * edges, so the bar sits at the edge.
  */
 .screen.library {
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   min-height: 0;
   padding-bottom: 0;
 }
@@ -17973,7 +17974,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 7px;
-  width: min(100%, calc(100dvh - 330px));
+  width: min(100%, calc(var(--app-h, 100dvh) - 330px));
   aspect-ratio: 1;
   margin-inline: auto;
 }
@@ -18692,7 +18693,7 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .hr-side {
-  --side: min(calc((100vw - 2 * var(--gutter) - 40px) / 1.4), calc((100dvh - 220px) / 3.5), 190px);
+  --side: min(calc((100vw - 2 * var(--gutter) - 40px) / 1.4), calc((var(--app-h, 100dvh) - 220px) / 3.5), 190px);
   position: relative;
   width: calc(var(--side) * 1.4);
   height: var(--side);
@@ -20476,27 +20477,15 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 /*
- * A text field has the focus (lib/keyboard.ts): the page is only as tall as what the keyboard
- * leaves, can't be panned or dragged about, and scrolls inside that height if it must.
+ * A text field has the focus (lib/keyboard.ts). Nothing changes size: the browser only keeps room
+ * under the field when it scrolls to it, so a button row stuck to the bottom never covers it.
  */
 html.kb-open {
-  overflow: hidden;
-  height: var(--kb-h);
+  scroll-padding-bottom: 120px;
 }
 
-html.kb-open body {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--kb-h);
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: none;
-}
-
-html.kb-open .screen {
-  min-height: var(--kb-h);
+html.kb-open .sheet-body {
+  scroll-padding-bottom: 12px;
 }
 
 /*
