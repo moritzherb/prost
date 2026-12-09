@@ -12,6 +12,7 @@ import SoloCard, { lie, PileUnder } from '../solo/SoloCard';
 import SoloEnd from '../solo/SoloEnd';
 import { anyMove, deal, deckFor, move, newGame, over, targets, won, type Game } from './logic';
 import { cardName, newDeck } from '../../lib/cards';
+import Select from '../../components/Select';
 import Sheet from '../../components/Sheet';
 import Stepper from '../../components/Stepper';
 import { allowedAcc, CLASSIC_ACC, cleanAcc, DECKS, isClassic, START, type AccRules } from './premium';
@@ -41,6 +42,8 @@ export default function Accordion({ exit }: GameProps) {
   const [how, setHow] = useState<SoloStart<AccRules>>({ kind: 'free' });
   const [g, setG] = useState(() => start({ kind: 'free' }, setup));
   const [sheet, setSheet] = useState(false);
+  // The sheet's changes: kept only when a game starts from it (Cancel drops them).
+  const [draft, setDraft] = useState(setup);
   const mayNow = useMay();
   // Undo and history (Premium, fixed when the game starts): the games before each move, and the moves.
   const [undoOn, setUndoOn] = useState(() => may('accordion.undo'));
@@ -54,7 +57,7 @@ export default function Accordion({ exit }: GameProps) {
     setMoves(moves.slice(0, -1));
     setPick(null);
   };
-  useBarButton('options', !touched ? { label: t('Modes & challenges'), icon: 'options', run: () => setSheet(true) } : null);
+  useBarButton('options', !touched ? { label: t('Modes & challenges'), icon: 'options', run: () => (setDraft(setup), setSheet(true)) } : null);
   useBarButton('undo', undoOn && past.length ? { label: t('Undo'), icon: 'undo', run: undo } : null);
   const step = (next: Game, text: string) => {
     setTouched(true);
@@ -64,12 +67,12 @@ export default function Accordion({ exit }: GameProps) {
     }
     setG(next);
   };
-  const again = (next = how) => {
+  const again = (next = how, rules = setup) => {
     // Without Premium, a daily or challenge start is a free game: said so on the screen too.
     const ok = next.kind === 'free' || may(next.kind === 'challenge' ? 'accordion.challenges' : 'accordion.daily');
     setHow(ok ? next : { kind: 'free' });
     setTouched(false);
-    setG(start(next, setup));
+    setG(start(next, rules));
     setUndoOn(may('accordion.undo'));
     setPast([]);
     setMoves([]);
@@ -185,23 +188,21 @@ export default function Accordion({ exit }: GameProps) {
         onClose={() => setSheet(false)}
         title={t('Modes & challenges')}
         features={{ daily: 'accordion.daily', challenges: 'accordion.challenges' }}
-        rules={setup}
+        rules={draft}
         cleanRules={cleanAcc}
         allCards={(r) => deckFor(r)}
-        onPlay={(next) => again(next)}
+        onPlay={(next) => (setSetup(draft), again(next, draft))}
       >
         <section className="section">
           <h3 className="section-title">{t('Rules')}</h3>
           {mayNow('accordion.rules') ? (
             <div className="panel nf-opts">
-              <div className="nf-opt wrap" role="radiogroup" aria-label={t('Piles match by')}>
-                <span className="nf-opt-label">{t('Piles match by')}</span>
-                {(['both', 'rank', 'suit'] as const).map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={setup.match === m} className={`nf-pill${setup.match === m ? ' on' : ''}`} onClick={() => setSetup({ ...setup, match: m })}>
-                    {m === 'both' ? t('Rank or suit') : m === 'rank' ? t('Rank') : t('Suit')}
-                  </button>
-                ))}
-              </div>
+              <Select
+                label={t('Piles match by')}
+                value={draft.match}
+                options={(['both', 'rank', 'suit'] as const).map((m) => ({ id: m, name: m === 'both' ? t('Rank or suit') : m === 'rank' ? t('Rank') : t('Suit') }))}
+                onChange={(match) => setDraft({ ...draft, match })}
+              />
             </div>
           ) : (
             <Locked feature="accordion.rules" locked className="preset-locked">
@@ -213,38 +214,27 @@ export default function Accordion({ exit }: GameProps) {
           <h3 className="section-title">{t('Difficulty')}</h3>
           {mayNow('accordion.difficulty') ? (
             <div className="panel nf-opts">
-              <div className="nf-opt wrap" role="radiogroup" aria-label={t('Moves')}>
-                <span className="nf-opt-label">{t('Moves')}</span>
-                {(['classic', 'easy', 'hard', 'far'] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    role="radio"
-                    aria-checked={setup.reach === r}
-                    disabled={r === 'far' && !mayNow('accordion.rules')}
-                    className={`nf-pill sm${setup.reach === r ? ' on' : ''}`}
-                    onClick={() => setSetup({ ...setup, reach: r })}
-                  >
-                    {t(REACH_NAME[r])}
-                  </button>
-                ))}
-              </div>
+              <Select
+                label={t('Moves')}
+                value={draft.reach}
+                options={(['classic', 'easy', 'hard', 'far'] as const).map((r) => ({ id: r, name: t(REACH_NAME[r]), locked: r === 'far' && !mayNow('accordion.rules') ? ('accordion.rules' as const) : undefined }))}
+                onChange={(reach) => setDraft({ ...draft, reach })}
+              />
               <div className="nf-opt" role="radiogroup" aria-label={t('Deck')}>
                 <span className="nf-opt-label">{t('Deck')}</span>
                 {DECKS.map((n) => (
-                  <button key={n} type="button" role="radio" aria-checked={setup.deck === n} className={`nf-pill${setup.deck === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, deck: n })}>
+                  <button key={n} type="button" role="radio" aria-checked={draft.deck === n} className={`nf-pill${draft.deck === n ? ' on' : ''}`} onClick={() => setDraft({ ...draft, deck: n })}>
                     {n}
                   </button>
                 ))}
               </div>
-              <Stepper label={t('Cards dealt at the start')} value={setup.start} min={START.min} max={START.max} name={String} onChange={(n) => setSetup({ ...setup, start: n })} />
+              <Stepper label={t('Cards dealt at the start')} value={draft.start} min={START.min} max={START.max} name={String} onChange={(n) => setDraft({ ...draft, start: n })} />
             </div>
           ) : (
             <Locked feature="accordion.difficulty" locked className="preset-locked">
               <span className="preset-locked-title">{t('Deck size, start, easy or hard moves')}</span>
             </Locked>
           )}
-          <BigButton onClick={() => (setSheet(false), again({ kind: 'free' }))}>{t('Play with these settings')}</BigButton>
         </section>
       </SoloSheet>
       <div ref={felt} className="sol-felt acc-line">

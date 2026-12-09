@@ -24,6 +24,8 @@ export default function WhoDrinks({ players }: GameProps) {
   const [result, setResult] = useState<{ index: number; fate: string } | null>(null);
   const [setup, setSetup] = useStored<WhoSetup & { id?: string }>('who-drinks:setup', (raw) => ({ ...cleanWho(raw), id: typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id : undefined }));
   const [open, setOpen] = useState(false);
+  // The settings when the sheet opened: Cancel puts them back.
+  const [before, setBefore] = useState(setup);
   const may = useMay();
   // Counted as a game from the first spin on.
   const [spun, setSpun] = useState(false);
@@ -33,7 +35,7 @@ export default function WhoDrinks({ players }: GameProps) {
   // Someone joins the table mid-game: the crew button beside the rules.
   useCrewButton('crew');
   // Wheel & fates live behind an options button in the bar, so the wheel keeps the whole screen.
-  useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => setOpen(true) });
+  useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => (setBefore(setup), setOpen(true)) });
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -103,7 +105,13 @@ export default function WhoDrinks({ players }: GameProps) {
         ))}
       </div>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title={t('Wheel & fates')} closeLabel={t('Done')}>
+      <Sheet
+        open={open}
+        onClose={() => (setSetup(before), setOpen(false))}
+        title={t('Wheel & fates')}
+        closeLabel={t('Cancel')}
+        action={<BigButton onClick={() => setOpen(false)}>{t('Save')}</BigButton>}
+      >
         <section className="section">
           <h3 className="section-title">{t('Playing for')}</h3>
           <ModeSeg

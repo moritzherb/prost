@@ -32,12 +32,13 @@ import { AppProvider } from './state/AppState';
 import { watchBackupSync } from './net/backupSync';
 import { loadRewards } from './progress/season';
 
-// An app, not a page: no pinching it bigger or smaller. iPhones ignore user-scalable=no, but not
-// these gesture events (Safari only); and two-finger moves are kept from zooming as well. That last
-// one only listens while two fingers are down: a listener that may stop touch moves makes the phone
-// wait for the app before every bit of scrolling.
+// Pinch zoom works everywhere (accessibility) except on a game being played: there two players
+// tap at once (Speed, Rat Screw…), and two fingers must not zoom the table. Safari has its own
+// gesture events for that; the two-finger move listener only listens while two fingers are down,
+// since a listener that may stop touch moves makes the phone wait for the app before every scroll.
+const onTable = (e: Event) => e.target instanceof Element && !!e.target.closest('.play-screen');
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
-  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener(type, (e) => onTable(e) && e.preventDefault(), { passive: false });
 }
 const noPinch = (e: TouchEvent) => {
   if (e.touches.length > 1 && e.cancelable) e.preventDefault();
@@ -45,7 +46,7 @@ const noPinch = (e: TouchEvent) => {
 document.addEventListener(
   'touchstart',
   (e) => {
-    if (e.touches.length > 1) document.addEventListener('touchmove', noPinch, { passive: false });
+    if (e.touches.length > 1 && onTable(e)) document.addEventListener('touchmove', noPinch, { passive: false });
   },
   { passive: true },
 );

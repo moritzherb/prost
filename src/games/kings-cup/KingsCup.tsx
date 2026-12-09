@@ -93,6 +93,8 @@ export default function KingsCup({ players, exit }: GameProps) {
   };
   const [s, setS] = useState<State>(() => fresh(config()));
   const [rulesOpen, setRulesOpen] = useState(false);
+  // The setup when the sheet opened: Cancel puts it back.
+  const [before, setBefore] = useState<KcSetup | null>(null);
   const started = s.taken.some(Boolean) || s.over;
   // A new deal only when what may be played changes (not on opening: the ring would jump).
   const configKey = JSON.stringify(config());
@@ -274,7 +276,7 @@ export default function KingsCup({ players, exit }: GameProps) {
         {/* Small pills in a strip that is always kept free above the circle: nothing ever moves. */}
         <div className="kc-chips">
           {!started && (
-            <button type="button" className="kc-chip" onClick={() => setRulesOpen(true)}>
+            <button type="button" className="kc-chip" onClick={() => (setBefore(setup), setRulesOpen(true))}>
               <span aria-hidden="true">
                 <Glyph name="rule" />
               </span>
@@ -402,6 +404,13 @@ export default function KingsCup({ players, exit }: GameProps) {
       <HouseRules
         open={rulesOpen}
         onClose={() => setRulesOpen(false)}
+        onCancel={() => {
+          if (before) {
+            setSetup(before);
+            save(SETUP_KEY, before);
+          }
+          setRulesOpen(false);
+        }}
         setup={setup}
         onChange={(next) => {
           setSetup(next);

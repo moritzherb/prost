@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
 import { t } from '../i18n';
-import type { Card } from '../lib/cards';
+import { cardName, type Card } from '../lib/cards';
+import PlayingCard from '../components/PlayingCard';
 import { shuffle } from '../lib/random';
 import type { FeatureId } from './catalog';
 import { Locked } from './PremiumLock';
@@ -56,7 +57,7 @@ export default function SoloSheet<R>({
   onClose: () => void;
   title: string;
   features: { daily: FeatureId; challenges: FeatureId; stats?: FeatureId };
-  /** The settings now (saved with a new challenge). */
+  /** The settings as changed here so far (saved with a new challenge, and kept by the game on play). */
   rules: R;
   cleanRules: (raw: unknown) => R;
   /** Every card of the deck for these settings (for a random challenge). */
@@ -66,6 +67,8 @@ export default function SoloSheet<R>({
 }) {
   const may = useMay();
   const [editing, setEditing] = useState<{ id: string | null; name: string; c: Challenge<R> } | null>(null);
+  // The card picked in the challenge editor: a tap on another swaps the two.
+  const [swap, setSwap] = useState<number | null>(null);
   const spec = {
     game,
     kind: 'challenge',
@@ -83,7 +86,15 @@ export default function SoloSheet<R>({
   const parsed = editing ? parseCards(editing.c.cards) : null;
 
   return (
-    <Sheet open={open} onClose={onClose} tall title={title} closeLabel={t('Done')}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      tall
+      title={title}
+      closeLabel={t('Cancel')}
+      action={<BigButton onClick={() => play({ kind: 'free' })}>{t('Play with these settings')}</BigButton>}
+    >
+      <p className="fine-print">{t('Changes count once you start a game from here. Cancel keeps everything as it was.')}</p>
       {children}
 
       <section className="section">
@@ -136,7 +147,7 @@ export default function SoloSheet<R>({
       {editing && (
         <Sheet
           open
-          onClose={() => setEditing(null)}
+          onClose={() => (setEditing(null), setSwap(null))}
           title={editing.id ? t('Change the challenge') : t('New challenge')}
           closeLabel={t('Cancel')}
           action={
@@ -144,7 +155,7 @@ export default function SoloSheet<R>({
               disabled={!editing.name.trim() || !parsed || parsed.length < 8}
               onClick={() => {
                 const id = editing.id ?? `ch-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game, kind: 'challenge', name: editing.name, data: editing.c, updatedAt: Date.now() })) setEditing(null);
+                if (savePreset({ v: 1, id, game, kind: 'challenge', name: editing.name, data: editing.c, updatedAt: Date.now() })) (setEditing(null), setSwap(null));
               }}
             >
               {t('Save')}
@@ -153,12 +164,40 @@ export default function SoloSheet<R>({
         >
           <div className="nf-editor">
             <input className="friends-input preset-input" value={editing.name} maxLength={40} placeholder={t('Name')} aria-label={t('Name')} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+            {parsed && (
+              <>
+                <h3 className="section-title">{t('The cards, in dealing order')}</h3>
+                <div className="sol-ch-cards" role="group" aria-label={t('The cards, in dealing order')}>
+                  {parsed.map((card, i) => (
+                    <button
+                      key={cardCode(card)}
+                      type="button"
+                      className={`sol-ch-card${swap === i ? ' picked' : ''}`}
+                      aria-pressed={swap === i}
+                      aria-label={t('Card {n}: {card}', { n: i + 1, card: cardName(card) })}
+                      onClick={() => {
+                        if (swap === null) return setSwap(i);
+                        if (swap !== i) {
+                          const next = [...parsed];
+                          [next[swap], next[i]] = [next[i], next[swap]];
+                          setEditing({ ...editing, c: { ...editing.c, cards: next.map(cardCode).join(' ') } });
+                        }
+                        setSwap(null);
+                      }}
+                    >
+                      <PlayingCard card={card} size="sm" />
+                    </button>
+                  ))}
+                </div>
+                <p className="nf-opt-note on">{swap === null ? t('Tap two cards to swap them.') : t('Now tap the card to swap it with.')}</p>
+              </>
+            )}
             <textarea
               className="friends-input preset-input kc-rule-text"
               value={editing.c.cards}
               rows={6}
               aria-label={t('The cards, in dealing order')}
-              onChange={(e) => setEditing({ ...editing, c: { ...editing.c, cards: e.target.value } })}
+              onChange={(e) => (setSwap(null), setEditing({ ...editing, c: { ...editing.c, cards: e.target.value } }))}
             />
             <p className={`nf-opt-note on${parsed && parsed.length >= 8 ? '' : ' bad'}`}>
               {parsed ? t('{n} cards in this order, the rest after them in a fixed order. Codes like AS, 10H, QD.', { n: parsed.length }) : t('Codes like AS, 10H, QD, each card once.')}

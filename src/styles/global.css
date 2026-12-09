@@ -295,11 +295,20 @@ body::after {
 }
 
 button,
-input {
+input,
+textarea,
+select {
   font: inherit;
   color: inherit;
   letter-spacing: inherit;
   touch-action: manipulation; /* no accidental double-tap zoom */
+}
+
+/* Pinch zoom stays on (accessibility); iOS zooms into any field under 16px when it gets the focus. */
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
 }
 
 button {
@@ -11420,7 +11429,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .me-profile-link {
-  align-self: flex-start;
+  align-self: center;
   margin-top: -6px;
   color: var(--ink);
   font-weight: 600;
@@ -17089,7 +17098,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
   position: relative;
   display: inline-flex;
   min-width: 0;
-  max-width: 68%;
+  max-width: 74%;
 }
 
 .select {
@@ -20807,13 +20816,21 @@ html.kb-open .sheet-body {
 /* ---------- The prost! Hub (src/hub): five areas as apps, then each area's own page ---------- */
 
 .hub-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Rows of three, a shorter last row in the middle (not hanging off the left), and on wide
+     screens the tiles stay together instead of spreading over the whole column. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   row-gap: 22px;
   column-gap: 12px;
-  justify-items: center;
-  margin-top: 8px;
+  margin: 8px auto 0;
+  max-width: 420px;
   --ic: 72px;
+}
+
+.hub-grid > * {
+  flex: 0 0 calc((100% - 24px) / 3);
+  min-width: 0;
 }
 
 .hub-grid .app-label {
@@ -21329,4 +21346,107 @@ html.kb-open .sheet-body {
 .pass-cell.claimed,
 .pass-cell.empty {
   color: var(--ink-2, #6b6b70);
+}
+
+/* The challenge editor's cards: real cards in dealing order, two taps swap them. */
+.sol-ch-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+}
+
+.sol-ch-card {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  padding: 2px 0;
+  border-radius: 8px;
+  touch-action: manipulation;
+  transition: transform 140ms var(--ease-out);
+}
+
+.sol-ch-card .pcard {
+  --cw: 34px;
+}
+
+.sol-ch-card.picked {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 3px var(--c-yellow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-ch-card {
+    transition: none;
+  }
+}
+
+/* The Hub's start page is a launcher: its title and line sit over the tiles, in the middle. */
+.hub-home > .screen-head .large-title,
+.hub-home > .lead {
+  text-align: center;
+}
+
+.hub-home > .lead {
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+/* The host's room before anyone joined: a row in the list's style keeps the first guest's place. */
+.member-row.waiting {
+  /* As tall as a player's row (name and tags), so the first guest takes its place without a jump. */
+  min-height: 70px;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--line);
+}
+
+.member-waiting-avatar {
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+}
+
+.member-waiting-title {
+  font-weight: 700;
+}
+
+.member-waiting-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.member-waiting-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.35;
+  animation: member-wait 1.2s var(--ease-out) infinite;
+}
+
+.member-waiting-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.member-waiting-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes member-wait {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .member-waiting-dots i {
+    animation: none;
+  }
 }

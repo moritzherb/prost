@@ -101,6 +101,8 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
   const may = useMay();
   const [setup, setSetup] = useStored<TttSetup>('mega-ttt:setup', cleanSetup);
   const [sheet, setSheet] = useState(false);
+  // The settings when the sheet opened: Cancel puts them back.
+  const [before, setBefore] = useState(setup);
   /** A new game: Premium checked now (rules, and a start position of your own). */
   const fresh = (s: TttSetup = setup): Game => {
     const rules = allowedTtt(s.rules, may);
@@ -299,7 +301,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
               </button>
             ) : null}
             {/* Kept (just not seen) once play has begun, so its room stays. */}
-            <button type="button" className="text-btn nf-looks" onClick={() => setSheet(true)} style={g.moves > first ? { visibility: 'hidden' } : undefined} tabIndex={g.moves > first ? -1 : undefined} aria-hidden={g.moves > first || undefined}>
+            <button type="button" className="text-btn nf-looks" onClick={() => (setBefore(setup), setSheet(true))} style={g.moves > first ? { visibility: 'hidden' } : undefined} tabIndex={g.moves > first ? -1 : undefined} aria-hidden={g.moves > first || undefined}>
               {t('Board & rules')}
             </button>
           </div>
@@ -312,6 +314,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
           // The settings apply from the game that starts now.
           restart(false);
         }}
+        onCancel={() => (setSetup(before), setSheet(false))}
         rules={setup.rules}
         onRules={(rules) => setSetup({ ...setup, rules })}
         position={setup.position}

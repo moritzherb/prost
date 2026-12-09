@@ -250,8 +250,23 @@ function Lobby() {
               )}
             </li>
           ))}
+          {/* Holds the place of the first phone to join, so the list doesn't jump when it comes. */}
+          {room.members.length <= 1 && isHost && (
+            <li className="member-row waiting" aria-live="polite">
+              <span className="player-avatar member-waiting-avatar" aria-hidden="true">
+                <span className="member-waiting-dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </span>
+              <span className="member-text">
+                <span className="member-waiting-title">{t('Waiting for the others to join…')}</span>
+                <span className="fine-print">{t('They scan the QR code or type {code}.', { code })}</span>
+              </span>
+            </li>
+          )}
         </ul>
-        {room.members.length <= 1 && isHost && <p className="lead">{t('Waiting for the others to join…')}</p>}
       </section>
 
       <Tap className="cheers-btn" onClick={room.sendCheers}>

@@ -87,6 +87,41 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 - Known limits: a driver who reloads mid-ride starts the ride again from the first question. A
   player who leaves keeps their seat and their cards, so they can still end up driving.
 
+### Phase 4: settings, Hub, Play together, lobby, zoom
+
+- Settings sheets (Part 6). One rule for every sheet that changes how a game plays: the sheet's
+  main button keeps the changes, Cancel (and closing the sheet) puts back what was there when it
+  opened.
+  - Accordion and Beat the Deck ("Modes & challenges", `premium/SoloSheet.tsx`): the changes are a
+    draft. "Play with these settings" saves them and deals a new game (the sheet only opens before the
+    first move), and starting today's, this week's or an own challenge from the sheet does the same.
+    A line at the top says so. The two "Play with these settings" buttons that sat in the middle of
+    the sheet are gone; the Played cards switch of Beat the Deck is part of the draft too.
+  - Mega TTT "Board & rules", Who Drinks "Wheel & fates", King's Cup "Rules & deck": Save and
+    Cancel instead of Done. Cancel restores the setup from when the sheet opened. Saved rule sets,
+    decks, positions and challenges are still saved or deleted by their own buttons right away.
+  - Sheets that only show or pick something (language, app icon, crew, played cards, categories,
+    question types) keep Done.
+  - New challenge (Accordion, Beat the Deck): the cards are now real cards in dealing order; tap one,
+    then another, and they swap. The code field stays for typing or pasting a whole order.
+  - Accordion's "Piles match by" and "Moves" are dropdowns (`components/Select.tsx`), like Number
+    Flip and Mega TTT. Short rows of two or three numbers stay buttons.
+- Hub (Part 17). The page was already in the middle of the screen (measured at 320, 390, 768 and
+  1280 px). What looked off was the second row of tiles hanging off the left, the tiles spreading over
+  the whole column on wide screens, and the title and line sitting left above a centred grid. Now
+  the rows are centred and at most 420 px wide, and the title and line are centred above them.
+- Play together (Part 17). The column was centred; the "Add a photo" link was indented. It is now
+  centred under the name card.
+- Host lobby (Part 18). The loose "Waiting for the others to join…" line under the player list is now
+  a dashed row in the list itself, as tall as a player's row (70 px, measured), with three dots and
+  the room code. The first guest takes its place, so the list doesn't jump. The dots stop with
+  reduced motion.
+- Zoom (Part 21). `index.html` no longer sets `maximum-scale=1, user-scalable=no`, and `main.tsx`
+  only blocks pinching on a game being played (`.play-screen`), where two players touch the screen at
+  once. Every input, textarea and select is at least 16 px, so iOS doesn't zoom into a field.
+- Buttons (Part 19). The earlier audits (end screens, async actions, 27-game flow) still hold; this
+  pass changed the settings sheets above. Not re-checked on a device.
+
 ### King's Cup (Part 4)
 
 - Clean Table icon gone: `usePlayingScreen` treats a screen with `.sticky-action` as a setup
@@ -115,7 +150,7 @@ locked while typing, so the phone's own panning shows again; that needs a check 
 | 1 | Keyboard and input foundation | done (device check open) |
 | 2 | Game fixes | done (King's Cup, Beat the Deck, Pub Quiz, Number Flip, Mega TTT, Party, Bus Driver editor, icons) |
 | 3 | Bus Driver multi-phone | done (two-browser run through a local MQTT broker; no device run) |
-| 4 | App and social polish | |
+| 4 | App and social polish | done (see below; checked in Chromium only) |
 | 5 | Content and removals | |
 | 6 | Skeletons and consistency | |
 | 7 | Regression and docs | |

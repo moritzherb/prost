@@ -38,7 +38,15 @@ export const typed = (text: string) => userText(text, t('House rule'), storeSafe
  * Kings Cup's house rules, before the first card: a rule of your own for any value, your own deck,
  * presets of both, and the card looks. Rules and deck are Premium; free players see them locked.
  */
-export default function HouseRules({ open, onClose, setup, onChange }: { open: boolean; onClose: () => void; setup: KcSetup; onChange: (s: KcSetup) => void }) {
+export default function HouseRules({ open, onClose, onCancel, setup, onChange }: {
+  open: boolean;
+  /** Save: keep the changes. */
+  onClose: () => void;
+  /** Cancel: put back the setup as it was when the sheet opened. */
+  onCancel: () => void;
+  setup: KcSetup;
+  onChange: (s: KcSetup) => void;
+}) {
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
   const [editing, setEditing] = useState<number | null>(null);
@@ -91,17 +99,18 @@ export default function HouseRules({ open, onClose, setup, onChange }: { open: b
   return (
     <Sheet
       open={open}
-      onClose={() => {
-        // Closed halfway through changing a saved one: the changes count for this game, the saved one stays as it was.
+      onClose={() => (setChanging(null), setEditing(null), onCancel())}
+      action={<BigButton onClick={() => {
+        // Saved halfway through changing a saved one: the changes count for this game, the saved one stays as it was.
         if (changing) {
           const same = JSON.stringify(changing.kind === 'rules' ? setup.rules : setup.deck) === JSON.stringify(changing.preset.data);
           if (!same) onChange(changing.kind === 'rules' ? { ...setup, rulesId: undefined } : { ...setup, deckId: undefined });
           setChanging(null);
         }
         onClose();
-      }}
+      }}>{t('Save')}</BigButton>}
       title={t('Rules & deck')}
-      closeLabel={t('Done')}
+      closeLabel={t('Cancel')}
     >
       <section className="section">
         <h3 className="section-title">{t('Rules')}</h3>

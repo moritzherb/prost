@@ -46,18 +46,21 @@ export default function BeatTheDeck({ exit }: GameProps) {
   const [g, setG] = useState(() => start({ kind: 'free' }, setup));
   const [how, setHow] = useState<SoloStart<BtdRules>>({ kind: 'free' });
   const [sheet, setSheet] = useState(false);
+  // The sheet's changes: kept only when a game starts from it (Cancel drops them).
+  const [draft, setDraft] = useState(setup);
   const mayNow = useMay();
   // The played cards, in order (the history button, off unless switched on in Modes & challenges).
   const [showHistory, setShowHistory] = useStored<boolean>('beat-the-deck:history', (raw) => raw === true);
+  const [historyDraft, setHistoryDraft] = useState(showHistory);
   const [played, setPlayed] = useState<{ card: Card; right: boolean }[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   // Counts the games, so the Time attack clock starts once per game (not per guess).
   const [gameNo, setGameNo] = useState(0);
-  const again = (next = how) => {
+  const again = (next = how, rules = setup) => {
     // Without Premium, a daily or challenge start is a free game: said so on the screen too.
     const ok = next.kind === 'free' || may(next.kind === 'challenge' ? 'beat-the-deck.challenges' : 'beat-the-deck.daily');
     setHow(ok ? next : { kind: 'free' });
-    setG(start(next, setup));
+    setG(start(next, rules));
     setGameNo((n) => n + 1);
     setPick(null);
     setPlayed([]);
@@ -115,7 +118,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
     recordPlay('beat-the-deck', { won: won(g), score: g.deck.length });
   }, [done, g]);
   // Start over, in the bar (asked first; not once the end shows, which has its own).
-  useBarButton('options', g.deck.length === 52 - g.places.length && !g.last ? { label: t('Modes & challenges'), icon: 'options', run: () => setSheet(true) } : null);
+  useBarButton('options', g.deck.length === 52 - g.places.length && !g.last ? { label: t('Modes & challenges'), icon: 'options', run: () => (setDraft(setup), setHistoryDraft(showHistory), setSheet(true)) } : null);
   useResetButton(done ? null : () => g.last && setAsking(true));
   useEffect(() => {
     // A moment after the end screen is up, once its own entrance has run: both together stuttered.
@@ -190,15 +193,15 @@ export default function BeatTheDeck({ exit }: GameProps) {
         onClose={() => setSheet(false)}
         title={t('Modes & challenges')}
         features={{ daily: 'beat-the-deck.daily', challenges: 'beat-the-deck.challenges', stats: 'beat-the-deck.stats' }}
-        rules={setup}
+        rules={draft}
         cleanRules={cleanBtd}
         allCards={() => newDeck()}
-        onPlay={(next) => again(next)}
+        onPlay={(next) => (setSetup(draft), setShowHistory(historyDraft), again(next, draft))}
       >
         <section className="section">
           <h3 className="section-title">{t('Mode')}</h3>
           <ModeSeg
-            value={mayNow('beat-the-deck.modes') ? setup.mode : 'classic'}
+            value={mayNow('beat-the-deck.modes') ? draft.mode : 'classic'}
             feature="beat-the-deck.modes"
             modes={[
               { id: 'classic', name: t('Classic') },
@@ -206,7 +209,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
               { id: 'time', name: t('Time attack') },
               { id: 'perfect', name: t('Perfect run') },
             ]}
-            onPick={(mode) => setSetup({ ...setup, mode })}
+            onPick={(mode) => setDraft({ ...draft, mode })}
           />
         </section>
         <section className="section">
@@ -216,7 +219,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
               <div className="nf-opt" role="radiogroup" aria-label={t('Places')}>
                 <span className="nf-opt-label">{t('Places')}</span>
                 {PLACE_COUNTS.map((n) => (
-                  <button key={n} type="button" role="radio" aria-checked={setup.places === n} className={`nf-pill${setup.places === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, places: n })}>
+                  <button key={n} type="button" role="radio" aria-checked={draft.places === n} className={`nf-pill${draft.places === n ? ' on' : ''}`} onClick={() => setDraft({ ...draft, places: n })}>
                     {n}
                   </button>
                 ))}
@@ -224,7 +227,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
               <div className="nf-opt wrap" role="radiogroup" aria-label={t('Level')}>
                 <span className="nf-opt-label">{t('Level')}</span>
                 {(['easy', 'normal', 'hard'] as const).map((l) => (
-                  <button key={l} type="button" role="radio" aria-checked={setup.level === l} className={`nf-pill${setup.level === l ? ' on' : ''}`} onClick={() => setSetup({ ...setup, level: l })}>
+                  <button key={l} type="button" role="radio" aria-checked={draft.level === l} className={`nf-pill${draft.level === l ? ' on' : ''}`} onClick={() => setDraft({ ...draft, level: l })}>
                     {l === 'easy' ? t('Easy') : l === 'hard' ? t('Hard') : t('Normal')}
                   </button>
                 ))}
@@ -235,11 +238,10 @@ export default function BeatTheDeck({ exit }: GameProps) {
               <span className="preset-locked-title">{t('5, 9 or 12 places, easy or hard')}</span>
             </Locked>
           )}
-          <BigButton onClick={() => (setSheet(false), again({ kind: 'free' }))}>{t('Play with these settings')}</BigButton>
         </section>
         <section className="section">
           <div className="settings-list">
-            <button type="button" role="switch" aria-checked={showHistory} className={`setting-row${showHistory ? ' on' : ''}`} onClick={() => setShowHistory(!showHistory)}>
+            <button type="button" role="switch" aria-checked={historyDraft} className={`setting-row${historyDraft ? ' on' : ''}`} onClick={() => setHistoryDraft(!historyDraft)}>
               <span className="setting-text">
                 <span className="setting-label">{t('Played cards button')}</span>
                 <span className="setting-hint">{t('Every card played, in order')}</span>

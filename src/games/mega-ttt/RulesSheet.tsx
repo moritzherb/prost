@@ -19,13 +19,17 @@ const SPEC = { game: 'mega-ttt', kind: 'position', data: cleanPosition };
 export default function RulesSheet({
   open,
   onClose,
+  onCancel,
   rules,
   onRules,
   position,
   onPosition,
 }: {
   open: boolean;
+  /** Save: keep the changes. */
   onClose: () => void;
+  /** Cancel: put back the settings as they were when the sheet opened. */
+  onCancel: () => void;
   rules: TttRules;
   onRules: (r: TttRules) => void;
   position: { id: string; p: Position } | null;
@@ -35,7 +39,7 @@ export default function RulesSheet({
   const [editing, setEditing] = useState<{ id: string | null; name: string; p: Position } | null>(null);
   const set = (x: Partial<TttRules>) => onRules({ ...rules, ...x });
   return (
-    <Sheet open={open} onClose={onClose} title={t('Board & rules')} closeLabel={t('Done')}>
+    <Sheet open={open} onClose={onCancel} title={t('Board & rules')} closeLabel={t('Cancel')} action={<BigButton onClick={onClose}>{t('Save')}</BigButton>}>
       <section className="section">
         <h3 className="section-title">{t('Modes')}</h3>
         {may('mega-ttt.modes') ? (
