@@ -356,7 +356,7 @@ const ART: Record<string, Art> = {
     <Flat id="pawn" box={[18.1,  9.6,  45.0,  54.1]} shape={
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
           <circle cx="350" cy="108" r="62" />
-          <rect x="285" y="176" width="130" height="42" rx="21" />
+          <rect x="285" y="178" width="130" height="42" rx="21" />
           <path d="M312 228H388C388 320 410 380 458 410H242C290 380 312 320 312 228Z" />
           <rect x="215" y="420" width="270" height="72" rx="24" />
         </g>
