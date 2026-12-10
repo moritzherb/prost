@@ -96,7 +96,7 @@ function Die({ value, index, rolls, thrown }: { value: number; index: number; ro
     }
     done.current = rolls;
     // From off the felt on the left, across to its place.
-    const felt = w.closest('.nf-felt')?.getBoundingClientRect();
+    const felt = w.closest('.nf-felt, .dr-table')?.getBoundingClientRect();
     const here = w.getBoundingClientRect();
     const fromX = felt ? felt.left - here.left - here.width * 1.2 - index * 24 : -220;
     const start = performance.now();
