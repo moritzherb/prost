@@ -108,10 +108,11 @@ const ART: Record<string, Art> = {
   ),
   'hose-runter': () => (
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
-      cut={
+      cut={null}
+      extra={
         <>
-          <path d="M17.6 14.2H46.4" fill="none" stroke="#000" strokeWidth="1.5" strokeLinecap="round" />
-          <rect x="29" y="10.6" width="6" height="7.2" rx="1.2" fill="none" stroke="#000" strokeWidth="1.3" />
+          <path d="M16.67 13.45H47.33L47.42 14.95H16.58Z" fill="#17181a" />
+          <rect x="29.3" y="10.95" width="5.4" height="6.5" rx="1.1" fill="none" stroke="#17181a" strokeWidth="1.2" />
         </>
       }
     />
@@ -290,8 +291,8 @@ const ART: Record<string, Art> = {
       }
       extra={
         <>
-          <rect x="17" y="12.6" width="1.1" height="15" fill="#17181a" />
-          <path d="M18.1 12.6L26.4 15.8L18.1 19Z" fill="#e63946" />
+          <rect x="17" y="12.6" width="1.1" height="14.2" fill="#17181a" />
+          <path d="M17 12.6L8.7 15.8L17 19Z" fill="#e63946" />
         </>
       }
     />

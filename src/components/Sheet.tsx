@@ -42,7 +42,14 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const last = useRef({ title, children, closeLabel, action });
   if (open) last.current = { title, children, closeLabel, action };
   useEffect(() => {
-    if (open) return setShown(true);
+    if (open) {
+      const el = box.current;
+      if (el) {
+        delete el.dataset.pulled;
+        el.style.transition = el.style.transform = el.style.opacity = '';
+      }
+      return setShown(true);
+    }
     const id = window.setTimeout(() => setShown(false), OUT);
     return () => window.clearTimeout(id);
   }, [open]);
@@ -180,8 +187,15 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       if (!was?.dragging) return;
       // Far enough, or quick at the end, or a short quick pull all along: closed.
       const quick = speed > FLICK || (dy > 40 && dy / Math.max(1, performance.now() - was.t) > FLICK * 0.7);
-      if (dy > el.offsetHeight * PULL_CLOSE || quick) close.current();
-      else settle();
+      if (dy > el.offsetHeight * PULL_CLOSE || quick) {
+        // Closes from where the finger let go: it carries on down and fades, the dim fades on from
+        // how dark it is now (the closing animations would otherwise start over from the top).
+        el.dataset.pulled = '';
+        el.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
+        el.style.transform = `translateY(${dy + 90}px)`;
+        el.style.opacity = '0';
+        close.current();
+      } else settle();
     };
     const fromTop = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.sheet-grabber, .sheet-title');
     let touchTop = false;
@@ -243,7 +257,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   // A pull's own position stays only until the sheet turns (the animation then takes over from it).
   useLayoutEffect(() => {
     for (const el of [box.current, dimmer.current]) {
-      if (!el) continue;
+      // Pulled closed: it keeps the place the finger left it (see end()), going on down from there.
+      if (!el || (el === box.current && el.dataset.pulled !== undefined && !open)) continue;
       el.style.transform = '';
       el.style.opacity = '';
       el.style.transition = '';
