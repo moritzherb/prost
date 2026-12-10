@@ -74,26 +74,41 @@ const heart = (x: number, y: number, s: number) =>
   `M${x} ${y + s * 0.28}c${-s * 0.12} ${-s * 0.32} ${-s * 0.5} ${-s * 0.34} ${-s * 0.5} ${-s * 0.02}c0 ${s * 0.26} ${s * 0.3} ${s * 0.44} ${s * 0.5} ${s * 0.62}c${s * 0.2} ${-s * 0.18} ${s * 0.5} ${-s * 0.36} ${s * 0.5} ${-s * 0.62}c0 ${-s * 0.32} ${-s * 0.38} ${-s * 0.3} ${-s * 0.5} ${s * 0.02}z`;
 
 /**
- * The flat style of the newer icons: a white shape with parts cut out of it (the tile's colour shows
- * through), on a soft shadow, as in the Bus Driver icon. `shape` is white, `cut` is what's taken away.
+ * The flat style of the newer icons, measured on the supplied Bus Driver icon (a tile 446 px wide):
+ * a white shape, 71.1% of the tile tall and at most 76% wide, centred on it, with parts cut out (the
+ * tile's colour shows through), and a soft shadow 1.5% of the tile down, blurred 2.4% (a standard
+ * deviation), black at 33%. The art is 68% of the tile and 64 units wide, so 1 unit is 1.0625% of
+ * the tile: the shape is 67.1 units tall (71.5 wide at most; drawn 2% larger, which is what measures the same on screen) and the shadow 1.41 down, 2.26 blurred.
+ * `box` is the shape's own extent (x0, y0, x1, y1), scaled and moved here to fit.
  */
-const Flat = ({ id, shape, cut }: { id: string; shape: ReactNode; cut: ReactNode }) => (
-  <>
-    <defs>
-      <mask id={`ga-${id}`}>
-        <g fill="#fff">{shape}</g>
-        <g fill="#000">{cut}</g>
-      </mask>
-    </defs>
-    <rect width="64" height="64" fill="#000" opacity="0.2" mask={`url(#ga-${id})`} transform="translate(0 1.6)" />
-    <rect width="64" height="64" fill="#fff" mask={`url(#ga-${id})`} />
-  </>
-);
+const Flat = ({ id, box, shape, cut }: { id: string; box: [number, number, number, number]; shape: ReactNode; cut: ReactNode }) => {
+  const [x0, y0, x1, y1] = box;
+  const k = Math.min(68.4 / (y1 - y0), 72.9 / (x1 - x0));
+  return (
+    <>
+      <defs>
+        <mask id={`ga-${id}`}>
+          <g fill="#fff">{shape}</g>
+          <g fill="#000">{cut}</g>
+        </mask>
+        <filter id={`ga-${id}-s`} filterUnits="userSpaceOnUse" x="-20" y="-20" width="104" height="104">
+          <feDropShadow dx="0" dy="1.41" stdDeviation="2.26" floodColor="#000" floodOpacity="0.33" />
+        </filter>
+      </defs>
+      <g transform={`translate(32 32) scale(${k}) translate(${-(x0 + x1) / 2} ${-(y0 + y1) / 2})`}>
+        <g filter={`url(#ga-${id}-s)`}>
+          <rect width="64" height="64" fill="#fff" mask={`url(#ga-${id})`} />
+        </g>
+      </g>
+    </>
+  );
+};
 
 const ART: Record<string, Art> = {
   'bus-driver': () => (
     <Flat
       id="bus"
+      box={[10.6, 12, 53.4, 52]}
       shape={
         <>
           <rect x="14" y="12" width="36" height="37" rx="7.5" />
@@ -214,16 +229,17 @@ const ART: Record<string, Art> = {
   'fuck-the-dealer': () => (
     <Flat
       id="ask"
+      box={[10, 9, 54, 54]}
       shape={
         <>
-          <rect x="10" y="9" width="44" height="34" rx="12" />
-          <path d="M19 40L15 54L32 42z" />
+          <rect x="10" y="9" width="44" height="36" rx="12" />
+          <path d="M19 42L15 54L32 44z" />
         </>
       }
       cut={
         <>
-          <path d="M26.5 24a5.5 5.5 0 1 1 8.2 4.8c-1.8 1-2.7 2-2.7 3.7" fill="none" stroke="#000" strokeWidth="3.4" strokeLinecap="round" />
-          <circle cx="32" cy="38" r="2" />
+          <path d="M25.5 23.5A6.5 6.5 0 1 1 35.2 29.1C33 30.4 32 31.3 32 33.2" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
+          <circle cx="32" cy="39" r="2.2" />
         </>
       }
     />
@@ -231,6 +247,7 @@ const ART: Record<string, Art> = {
   'five-thousand': () => (
     <Flat
       id="die"
+      box={[14, 14, 50, 50]}
       shape={<rect x="14" y="14" width="36" height="36" rx="9" />}
       cut={
         <>
@@ -390,6 +407,7 @@ const ART: Record<string, Art> = {
   'horse-race': () => (
     <Flat
       id="shoe"
+      box={[8.4, 7.5, 55.6, 56.5]}
       shape={<path d="M19 13C10 26 12 44 32 51C52 44 54 26 45 13" fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round" />}
       cut={
         <>
@@ -757,6 +775,9 @@ const CENTRE: Record<string, [number, number]> = {
   trash: [0.3, -0.5],
 };
 
+/** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */
+const FLAT = new Set(['bus-driver', 'five-thousand', 'fuck-the-dealer', 'horse-race']);
+
 /** Whether a game has a picture of its own here. */
 export const hasArt = (id: string) => id in ART;
 
@@ -765,7 +786,7 @@ export default function GameArt({ id }: { id: string }) {
   const Draw = ART[id];
   if (!Draw) return null;
   return (
-    <svg className="game-art" viewBox="0 0 64 64" aria-hidden="true">
+    <svg className={FLAT.has(id) ? 'game-art flat' : 'game-art'} viewBox="0 0 64 64" aria-hidden="true">
       {NUDGE[id] || CENTRE[id] ? (
         <g transform={[CENTRE[id] && `translate(${CENTRE[id][0]} ${CENTRE[id][1]})`, NUDGE[id]].filter(Boolean).join(' ')}>
           <Draw />
