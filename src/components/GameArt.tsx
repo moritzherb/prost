@@ -60,10 +60,10 @@ const fanCards = (mark: (i: number) => ReactNode, over = false) =>
     </g>
   ));
 /** The game's own suits (components/Suit.tsx), black, in the middle of a card (the card's middle is 32, 35). */
-const suit = (d: ReactNode) => <g fill="#000" transform="translate(32 35) scale(0.6) translate(-12 -12)">{d}</g>;
+const suit = (d: ReactNode, c: string) => <g fill={c} transform="translate(32 35) scale(0.6) translate(-12 -12)">{d}</g>;
 const pips: ReactNode[] = [
-  suit(<path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />),
-  suit(<path d="M12 1.5 20 12l-8 10.5L4 12z" />),
+  suit(<path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />, '#e63946'),
+  suit(<path d="M12 1.5 20 12l-8 10.5L4 12z" />, '#e63946'),
   suit(
     <>
       <circle cx="12" cy="6.6" r="4.6" />
@@ -72,8 +72,9 @@ const pips: ReactNode[] = [
       <circle cx="12" cy="11.6" r="3.4" />
       <path d="M10.6 12.5h2.8c.3 4.1 1.3 7 3.4 10H7.2c2.1-3 3.1-5.9 3.4-10z" />
     </>,
+    '#17181a',
   ),
-  suit(<path d="M12 1.5C9.2 5.4 3 9 3 13.8a4.6 4.6 0 0 0 7.7 3.4c-.3 2-1.2 3.6-2.9 5.3h8.4c-1.7-1.7-2.6-3.3-2.9-5.3A4.6 4.6 0 0 0 21 13.8C21 9 14.8 5.4 12 1.5z" />),
+  suit(<path d="M12 1.5C9.2 5.4 3 9 3 13.8a4.6 4.6 0 0 0 7.7 3.4c-.3 2-1.2 3.6-2.9 5.3h8.4c-1.7-1.7-2.6-3.3-2.9-5.3A4.6 4.6 0 0 0 21 13.8C21 9 14.8 5.4 12 1.5z" />, '#17181a'),
 ];
 
 const ART: Record<string, Art> = {
@@ -97,6 +98,12 @@ const ART: Record<string, Art> = {
           <circle cx="42.2" cy="40.3" r="3.1" />
         </>
       }
+      extra={
+        <g fill="#ffd23f">
+          <circle cx="21.8" cy="40.3" r="3.3" />
+          <circle cx="42.2" cy="40.3" r="3.3" />
+        </g>
+      }
     />
   ),
   'hose-runter': () => (
@@ -116,6 +123,11 @@ const ART: Record<string, Art> = {
         </>
       }
       cut={<ellipse cx="32" cy="29" rx="12.4" ry="2.5" />}
+      extra={
+        <g transform="translate(32 11.5) scale(0.62) translate(-32 -17.5)">
+          <path d="M12 30L10 9L22 18L32 5L42 18L54 9L52 30Z" fill="#f5b82e" stroke="#f5b82e" strokeWidth="0.8" strokeLinejoin="round" />
+        </g>
+      }
     />
   ),
   klatschen: () => {
@@ -188,6 +200,16 @@ const ART: Record<string, Art> = {
           </>
         }
         cut={null}
+        extra={
+          <>
+            <g transform={die(47, 21, 14)}>
+              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#17181a" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+            <g transform={die(18, 40, -12)}>
+              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#e63946" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          </>
+        }
       />
     );
   },
@@ -272,6 +294,13 @@ const ART: Record<string, Art> = {
         </g>
       }
       cut={null}
+      extra={
+        <g transform="translate(32 32) scale(0.1) translate(-352 -302)" fill="#f5b82e">
+          <circle cx="118" cy="272" r="28" />
+          <circle cx="426" cy="152" r="28" />
+          <circle cx="587" cy="324" r="28" />
+        </g>
+      }
     />
   ),
   'horse-race': () => (
@@ -317,6 +346,13 @@ const ART: Record<string, Art> = {
         </>
       }
       cut={<rect x="19" y="39" width="14" height="2.4" rx="1.2" />}
+      extra={
+        <>
+          <rect x="13" y="19" width="8" height="11" rx="2" fill="#17181a" />
+          <rect x="22" y="19" width="8" height="11" rx="2" fill="#e63946" />
+          <rect x="31" y="19" width="8" height="11" rx="2" fill="#17181a" />
+        </>
+      }
     />
   ),
   'princess-treatment': () => (
@@ -431,6 +467,7 @@ const ART: Record<string, Art> = {
           <path d={starPath(33, 27, 5.8, 2.4)} />
         </>
       }
+      extra={<path d={starPath(33, 27, 6.1, 2.6)} fill="#f5b82e" />}
     />
   ),
   'number-flip': () => (
@@ -467,6 +504,14 @@ const ART: Record<string, Art> = {
         </g>
       }
       cut={null}
+      extra={
+        <g transform="translate(6 6) scale(0.1083) translate(-110 -60)" fill="none" strokeLinecap="round">
+          <path d="M142 92L226 176M226 92L142 176M474 424L558 508M558 424L474 508" stroke="#e63946" strokeWidth="27" />
+          <path d="M142 92L226 176M226 92L142 176M474 424L558 508M558 424L474 508" stroke="#e63946" strokeWidth="27" />
+          <circle cx="350" cy="300" r="42" stroke="#3a86ff" strokeWidth="25" />
+          <circle cx="184" cy="466" r="42" stroke="#3a86ff" strokeWidth="25" />
+        </g>
+      }
     />
   ),
   'beat-the-deck': () => (
@@ -475,6 +520,12 @@ const ART: Record<string, Art> = {
         <>
           <path d="M32 14L43 28H21Z" />
           <path d="M21 36H43L32 50Z" />
+        </>
+      }
+      extra={
+        <>
+          <path d="M32 14L43 28H21Z" fill="#2ec27e" stroke="#2ec27e" strokeWidth="0.6" strokeLinejoin="round" />
+          <path d="M21 36H43L32 50Z" fill="#e63946" stroke="#e63946" strokeWidth="0.6" strokeLinejoin="round" />
         </>
       }
     />
@@ -499,8 +550,27 @@ const ART: Record<string, Art> = {
     <Flat
       id="four"
       box={[4.5,  19.3,  58.9,  54.1]}
-      shape={fanCards((i) => pips[i])}
+      shape={fanCards(() => null)}
       cut={null}
+      extra={
+        <>
+          <defs>
+            {FAN.map((_, i) => (
+              <mask key={i} id={`ga-four-c${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                <rect width="64" height="64" fill="#fff" />
+                {FAN.slice(i + 1).map((a) => (
+                  <rect key={a} x="19.2" y="14.2" width="25.6" height="37.6" rx="5.5" fill="#000" transform={`rotate(${a} 32 64)`} />
+                ))}
+              </mask>
+            ))}
+          </defs>
+          {FAN.map((a, i) => (
+            <g key={a} mask={`url(#ga-four-c${i})`}>
+              <g transform={`rotate(${a} 32 64)`}>{pips[i]}</g>
+            </g>
+          ))}
+        </>
+      }
     />
   ),
   'pub-quiz': () => (

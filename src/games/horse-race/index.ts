@@ -7,7 +7,7 @@ const horseRace: GameDefinition = {
   name: tx('Horse Race'),
   emoji: '🏇',
   tagline: tx('Bet on an Ace. Pray it gallops.'),
-  color: 'var(--c-teal)',
+  color: '#a5a5a5',
   categories: ['cards', 'party', 'quick'],
   minPlayers: 2,
   intensity: 2,

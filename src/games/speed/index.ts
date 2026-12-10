@@ -8,7 +8,7 @@ const speed: GameDefinition = {
   name: tx('Speed'),
   emoji: '⚡',
   tagline: tx('A duel for two. Fastest hands win.'),
-  color: 'var(--c-indigo)',
+  color: 'var(--c-yellow)',
   categories: ['cards', 'quick'],
   minPlayers: 2,
   minutes: [3, 5],
