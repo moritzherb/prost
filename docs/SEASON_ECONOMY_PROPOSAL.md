@@ -674,6 +674,7 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | spin-bottle | short (est.) | 2 min | 5 min | – | the last spin landed, or Finish |
 | rat-screw | medium | 4 min | 10 min | room win | one player holds every card |
 | mega-ttt | medium | 3 min | 8 min | – | a board is won or drawn |
+| geo-bee | medium (est.) | 3 min | 8 min | – | the last round was revealed, or the game was ended |
 | maexchen | medium | 4 min | 10 min | – | one player left |
 | schweinerei | medium | 5 min | 12 min | – | a player reached the target |
 | trash | medium | 5 min | 12 min | room win | a player filled their row |

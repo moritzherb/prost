@@ -588,6 +588,21 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'geo-bee': () => (
+    <Flat id="globe" box={[8, 4, 56, 60]} shape={<path d="M32 4C21 4 12 13 12 24c0 15 20 36 20 36s20-21 20-36C52 13 43 4 32 4Z" />}
+      cut={
+        <>
+          <circle cx="32" cy="24" r="12.5" />
+        </>
+      }
+      extra={
+        <g fill="#fff">
+          <path d="M26 15c3 1 4 3 3 5s-4 2-4 5 3 3 3 6c-4-1-7-4-8-8 1-3 3-6 6-8Z" />
+          <path d="M37 14c3 2 5 5 6 8-2 1-4 0-5 2s1 4-1 6c-2-2-2-5-4-6s-1-4 1-5 1-3 3-5Z" />
+        </g>
+      }
+    />
+  ),
   'quiz-board': () => (
     <Flat id="qboard" box={[4, 8, 60, 56]} shape={<rect x="4" y="8" width="56" height="48" rx="7" />}
       cut={

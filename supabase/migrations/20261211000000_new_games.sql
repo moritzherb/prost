@@ -4,5 +4,6 @@
 -- NOT APPLIED to any database: deploy with the rest of the release (docs/NEW_GAMES.md).
 insert into private.games (id, length, categories, floor_s, full_s, win) values
   ('spin-bottle', 'short', '{party,quick}', 120, 300, 'none'),
-  ('quiz-board', 'long', '{party,teams}', 480, 900, 'room')
+  ('quiz-board', 'long', '{party,teams}', 480, 900, 'room'),
+  ('geo-bee', 'medium', '{party,quick}', 180, 480, 'none')
 on conflict (id) do nothing;

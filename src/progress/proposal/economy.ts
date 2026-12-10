@@ -42,6 +42,7 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'spin-bottle', length: 'short', floor: 2, full: 5, win: 'none', end: 'the last spin landed, or Finish', estimated: true },
   { id: 'rat-screw', length: 'medium', floor: 4, full: 10, win: 'room', end: 'one player holds every card' },
   { id: 'mega-ttt', length: 'medium', floor: 3, full: 8, win: 'none', end: 'a board is won or drawn' },
+  { id: 'geo-bee', length: 'medium', floor: 3, full: 8, win: 'none', end: 'the last round was revealed, or the game was ended', estimated: true },
   { id: 'maexchen', length: 'medium', floor: 4, full: 10, win: 'none', end: 'one player left' },
   { id: 'schweinerei', length: 'medium', floor: 5, full: 12, win: 'none', end: 'a player reached the target' },
   { id: 'trash', length: 'medium', floor: 5, full: 12, win: 'room', end: 'a player filled their row' },
