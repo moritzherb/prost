@@ -108,7 +108,12 @@ const ART: Record<string, Art> = {
   ),
   'hose-runter': () => (
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
-      cut={null}
+      cut={
+        <>
+          <path d="M17.6 14.2H46.4" fill="none" stroke="#000" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="29" y="10.6" width="6" height="7.2" rx="1.2" fill="none" stroke="#000" strokeWidth="1.3" />
+        </>
+      }
     />
   ),
   'kings-cup': () => (
@@ -240,6 +245,13 @@ const ART: Record<string, Art> = {
         </>
       }
       cut={null}
+      extra={
+        <g transform="translate(46 21) rotate(30)">
+          <path d="M-8.5 -13A8.5 2.6 0 0 1 8.5 -13L13 11A13 4 0 0 1 -13 11Z" fill="#7b4a2b" />
+          <ellipse cx="0" cy="11" rx="13.3" ry="4.3" fill="#925a35" />
+          <ellipse cx="0" cy="11" rx="9.6" ry="2.2" fill="#6a3f24" />
+        </g>
+      }
     />
   ),
   schweinerei: () => (
@@ -258,8 +270,8 @@ const ART: Record<string, Art> = {
     />
   ),
   palace: () => (
-    <Flat id="palace" box={[6.8,  14.2,  56.6,  55.6]} shape={
-        <g transform="translate(0 56) scale(1 0.9025) translate(0 -56)">
+    <Flat id="palace" box={[6.8,  12,  56.6,  55.6]} shape={
+        <g transform="translate(0 56) scale(1 0.8122) translate(0 -56)">
           <rect x="10" y="30" width="44" height="26" />
           <rect x="7" y="20" width="14" height="36" />
           <rect x="43" y="20" width="14" height="36" />
@@ -267,7 +279,7 @@ const ART: Record<string, Art> = {
         </g>
       }
       cut={
-        <g transform="translate(0 56) scale(1 0.9025) translate(0 -56)">
+        <g transform="translate(0 56) scale(1 0.8122) translate(0 -56)">
           <rect x="11" y="17" width="3" height="7" />
           <rect x="47" y="17" width="3" height="7" />
           <rect x="26.5" y="7" width="3" height="7" />
@@ -275,6 +287,12 @@ const ART: Record<string, Art> = {
           <rect x="30.8" y="20" width="2.4" height="6" rx="1.2" />
           <path d="M27 58V43a5 5 0 0 1 10 0V58Z" />
         </g>
+      }
+      extra={
+        <>
+          <rect x="17" y="12.6" width="1.1" height="15" fill="#17181a" />
+          <path d="M18.1 12.6L26.4 15.8L18.1 19Z" fill="#e63946" />
+        </>
       }
     />
   ),
@@ -483,12 +501,12 @@ const ART: Record<string, Art> = {
           <rect x="20" y="18" width="12" height="28" rx="3" />
           <rect x="34" y="34" width="12" height="12" rx="3" />
           <rect x="48" y="18" width="12" height="28" rx="3" />
-          {/* The numbers, each centred on its tile (the tile's middle is y 32). */}
-          <g fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M-2.6 -3.4L1 -6.5V6.5" transform="translate(12 32) scale(0.64 0.608)" />
-            <path d="M-4 -2.6a4 4 0 0 1 8 0c0 3.2-4.2 4.6-8 9.1H4.2" transform="translate(26 32) scale(0.64 0.608)" />
-            <path d="M2.6 6.5V-6.5L-4.2 2.6H4.6" transform="translate(54 32) scale(0.64 0.608)" />
-          </g>
+          {/* The numbers in the game's tile font (display, 800), cut out of the tiles. */}
+          {[['1', 12], ['2', 26], ['4', 54]].map(([n, x]) => (
+            <text key={n} x={x} y="32.5" textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="800" fontFamily="var(--font-display)" fill="#000" style={{ fontVariantNumeric: 'lining-nums' }}>
+              {n}
+            </text>
+          ))}
         </>
       }
       cut={null}
@@ -498,21 +516,20 @@ const ART: Record<string, Art> = {
     <Flat id="ttt" box={[5.8,  5.8,  57.6,  57.6]} shape={
         <g transform="translate(6 6) scale(0.1083) translate(-110 -60)">
           {[110, 275, 441].flatMap((x) => [60, 225, 391].map((y) => <rect key={x + '-' + y} x={x} y={y} width="149" height="149" rx="8" />))}
-          <g fill="none" stroke="#000" strokeWidth="24" strokeLinecap="round">
+          <g fill="none" stroke="#000" strokeWidth="23" strokeLinecap="round">
             <path d="M142 92L226 176M226 92L142 176" />
             <path d="M474 424L558 508M558 424L474 508" />
-            <circle cx="350" cy="300" r="42" strokeWidth="22" />
-            <circle cx="184" cy="466" r="42" strokeWidth="22" />
+            <circle cx="350" cy="300" r="45.5" />
+            <circle cx="184" cy="466" r="45.5" />
           </g>
         </g>
       }
       cut={null}
       extra={
         <g transform="translate(6 6) scale(0.1083) translate(-110 -60)" fill="none" strokeLinecap="round">
-          <path d="M142 92L226 176M226 92L142 176M474 424L558 508M558 424L474 508" stroke="#e63946" strokeWidth="27" />
-          <path d="M142 92L226 176M226 92L142 176M474 424L558 508M558 424L474 508" stroke="#e63946" strokeWidth="27" />
-          <circle cx="350" cy="300" r="42" stroke="#3a86ff" strokeWidth="25" />
-          <circle cx="184" cy="466" r="42" stroke="#3a86ff" strokeWidth="25" />
+          <path d="M142 92L226 176M226 92L142 176M474 424L558 508M558 424L474 508" stroke="#e63946" strokeWidth="26" />
+          <circle cx="350" cy="300" r="45.5" stroke="#3a86ff" strokeWidth="26" />
+          <circle cx="184" cy="466" r="45.5" stroke="#3a86ff" strokeWidth="26" />
         </g>
       }
     />
@@ -522,13 +539,13 @@ const ART: Record<string, Art> = {
       cut={
         <>
           <path d="M32 14L43 28H21Z" />
-          <path d="M21 36H43L32 50Z" />
+          <path d="M21 35.6H43L32 49.6Z" />
         </>
       }
       extra={
         <>
           <path d="M32 14L43 28H21Z" fill="#2ec27e" stroke="#2ec27e" strokeWidth="0.6" strokeLinejoin="round" />
-          <path d="M21 36H43L32 50Z" fill="#e63946" stroke="#e63946" strokeWidth="0.6" strokeLinejoin="round" />
+          <path d="M21 35.6H43L32 49.6Z" fill="#e63946" stroke="#e63946" strokeWidth="0.6" strokeLinejoin="round" />
         </>
       }
     />
@@ -545,6 +562,12 @@ const ART: Record<string, Art> = {
         <>
           <rect x="26.2" y="22" width="1.6" height="20" />
           <rect x="36.2" y="22" width="1.6" height="20" />
+        </>
+      }
+      extra={
+        <>
+          <rect x="3.8" y="7.8" width="10.4" height="48.4" rx="3.2" fill="#e63946" />
+          <rect x="49.8" y="7.8" width="10.4" height="48.4" rx="3.2" fill="#e63946" />
         </>
       }
     />
