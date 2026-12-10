@@ -119,33 +119,26 @@ const ART: Record<string, Art> = {
     />
   ),
   klatschen: () => {
-    // Clapping hands on a 700-wide sheet: each finger a thick round stroke running up to the right; the hand in
-    // front (palm, outer finger, four fingers) is cut off from the one behind by a thin gap.
-    const front = (c: string, w: number) => (
-      <g fill={c} stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx="258" cy="405" rx="102" ry="97" />
-        <path d="M168 318L172 400" fill="none" strokeWidth={50 + w} />
-        {[[262, 213], [327, 235], [378, 266], [418, 316]].map(([x, y]) => (
-          <path key={x} d={`M${x - 64} ${y + 147}L${x} ${y}`} fill="none" strokeWidth={50 + w} />
-        ))}
-      </g>
+    // Two plain hands put together, fingers up, each leaning in a little, with a thumb on the outside.
+    const hand = (
+      <>
+        <rect x="-8" y="-21" width="16" height="42" rx="8" />
+        <rect x="-13.5" y="-3" width="8" height="15" rx="4" transform="rotate(-18 -9.5 4.5)" />
+      </>
     );
     return (
       <Flat
         id="clap"
-        box={[12.9,  10.4,  51.6,  51.5]}
+        box={[8.6,  1.8,  54.8,  60.5]}
         shape={
-          <g transform="translate(32 32) scale(0.0914) translate(-350 -300)">
-            <g fill="none" stroke="#fff" strokeWidth="50" strokeLinecap="round">
-              <path d="M390 306L395 170" transform="rotate(0)" />
-              {[[395, 168], [440, 208], [468, 252], [478, 312]].map(([x, y]) => (
-                <path key={x} d={`M${x - 80} ${y + 180}L${x} ${y}`} />
-              ))}
-              <path d="M448 80V128M504 152L530 130M516 208L556 212" strokeWidth="26" />
-            </g>
-            {front('#000', 34)}
-            {front('#fff', 0)}
-          </g>
+          <>
+            <g transform="translate(23.5 40) rotate(7)">{hand}</g>
+            <g transform="translate(40.5 40) rotate(-7) scale(-1 1)">{hand}</g>
+            <rect x="31.1" y="16" width="1.8" height="48" fill="#000" />
+            <rect x="30.8" y="2" width="2.4" height="9" rx="1.2" />
+            <g transform="rotate(-38 32 24)"><rect x="30.8" y="4" width="2.4" height="8" rx="1.2" /></g>
+            <g transform="rotate(38 32 24)"><rect x="30.8" y="4" width="2.4" height="8" rx="1.2" /></g>
+          </>
         }
         cut={null}
       />
@@ -292,11 +285,11 @@ const ART: Record<string, Art> = {
     />
   ),
   trash: () => (
-    <Flat id="bin" box={[10.2,  8.6,  50.6,  57.6]} shape={
+    <Flat id="bin" box={[10.2,  10.4,  50.6,  57.6]} shape={
         <>
           <g transform="rotate(-16 16 26)">
-            <rect x="11" y="20.5" width="42" height="7" rx="3.5" />
-            <rect x="25" y="14" width="14" height="7" rx="3.5" />
+            <rect x="11" y="21.5" width="42" height="5" rx="2.5" />
+            <rect x="25" y="16" width="14" height="5.5" rx="2.75" />
           </g>
           <path d="M16 31H48L45 58H19Z" />
         </>
@@ -346,12 +339,12 @@ const ART: Record<string, Art> = {
     return (
       <Flat
         id="ten"
-        box={[6.8,  7.8,  58.2,  54.1]}
+        box={[8.7,  9.7,  56.2,  52.1]}
         shape={
           <>
-            <g transform="translate(6 8) scale(0.88)">{ten}</g>
-            <g transform="translate(35 37) scale(0.88)">{ten}</g>
-            <path d="M34.5 24L29.5 40" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" />
+            <g transform="translate(8 10) scale(0.88)">{ten}</g>
+            <g transform="translate(33 35) scale(0.88)">{ten}</g>
+            <path d="M35 22L29 38" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" />
           </>
         }
         cut={null}
@@ -371,27 +364,27 @@ const ART: Record<string, Art> = {
     />
   ),
   'rat-screw': () => {
-    // A hand coming down on a card (the Slap): the open hand on a 700-wide sheet, palm down, over a tilted card.
-    const hand = (c: string, w: number) => (
-      <g fill={c} stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M222 300H420V400C420 460 380 500 330 500H280C245 500 222 470 222 440Z" />
-        <path d="M194 226L232 400" fill="none" strokeWidth={54 + w} />
-        <path d="M262 152L268 300" fill="none" strokeWidth={55 + w} />
-        <path d="M325 126V300" fill="none" strokeWidth={55 + w} />
-        <path d="M394 150L386 300" fill="none" strokeWidth={52 + w} />
-        <path d="M425 412L503 332" fill="none" strokeWidth={54 + w} />
+    // The game's own Slap hand (RatScrew.tsx, HandIcon, drawn on a 24 sheet) coming down on a pile of cards.
+    const hand = (stroke: string, w: number) => (
+      <g fill="none" stroke={stroke} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" transform="translate(10 0) scale(1.75)">
+        <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" />
+        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" />
       </g>
     );
     return (
       <Flat
         id="slap"
-        box={[10.4,  7.9,  48.0,  63.5]}
+        box={[5.1,  1.7,  57.4,  62.0]}
         shape={
-          <g transform="translate(32 32) scale(0.0914) translate(-350 -360)">
-            <rect x="150" y="330" width="340" height="350" rx="34" transform="rotate(-16 320 505)" />
-            {hand('#000', 34)}
-            {hand('#fff', 0)}
-          </g>
+          <>
+            <rect x="8" y="26" width="34" height="34" rx="5" transform="rotate(-14 25 43)" />
+            <rect x="21.8" y="25.8" width="34.4" height="34.4" rx="6" fill="#000" transform="rotate(10 39 43)" />
+            <rect x="22" y="26" width="34" height="34" rx="5" transform="rotate(10 39 43)" />
+            <rect x="13.8" y="27.8" width="38.4" height="36.4" rx="6.2" fill="#000" />
+            <rect x="16" y="30" width="34" height="32" rx="5" />
+            {hand('#000', 1.8 + 2.4)}
+            {hand('#fff', 1.8)}
+          </>
         }
         cut={null}
       />
@@ -442,17 +435,18 @@ const ART: Record<string, Art> = {
   'number-flip': () => (
     <Flat
       id="flip"
-      box={[5.8,  14.7,  59.5,  48.5]}
+      box={[5.8,  17.6,  59.5,  45.5]}
       shape={
         <>
-          <rect x="6" y="15" width="12" height="34" rx="3" />
-          <rect x="20" y="15" width="12" height="34" rx="3" />
-          <rect x="34" y="37" width="12" height="12" rx="3" />
-          <rect x="48" y="15" width="12" height="34" rx="3" />
+          <rect x="6" y="18" width="12" height="28" rx="3" />
+          <rect x="20" y="18" width="12" height="28" rx="3" />
+          <rect x="34" y="34" width="12" height="12" rx="3" />
+          <rect x="48" y="18" width="12" height="28" rx="3" />
+          {/* The numbers, each centred on its tile (the tile's middle is y 32). */}
           <g fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9.6 24.6L12.2 22.6V34" />
-            <path d="M23 25a3.2 3.2 0 0 1 6 1.4c0 2.6-3.4 4-6 7.6H29.4" />
-            <path d="M55 34V23L50.4 30.4H57.4" />
+            <path d="M-2 -3.5L1 -6.5V6.5" transform="translate(12 32)" />
+            <path d="M-3.2 -3.2a3.2 3.2 0 0 1 6.4 0c0 2.6-3.4 4-6.4 9.7H3.4" transform="translate(26 32)" />
+            <path d="M2.4 6.5V-6.5L-3.4 2.4H3.6" transform="translate(54 32)" />
           </g>
         </>
       }
@@ -511,11 +505,8 @@ const ART: Record<string, Art> = {
   'pub-quiz': () => (
     <Flat id="buzz" box={[7.8,  7.8,  55.6,  59.5]} shape={
         <>
-          <path d="M14 30C14 17 22 8 32 8C42 8 50 17 50 30Z" />
-          <path d="M8 41L32 34L56 41L32 48Z" />
-          <path d="M8 44L31 51V60L8 53Z" />
-          <path d="M56 44L33 51V60L56 53Z" />
-          <path d="M20 24C20.5 18.5 24 14 29 12.5" fill="none" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M14 36C14 19 22 8 32 8C42 8 50 19 50 36Z" />
+          <path d="M8 41L32 34L56 41V53L32 60L8 53Z" />
         </>
       }
       cut={null}
