@@ -18,7 +18,7 @@ type Art = () => ReactElement;
  */
 const Flat = ({ id, box, shape, cut, extra }: { id: string; box: [number, number, number, number]; shape: ReactNode; cut: ReactNode; extra?: ReactNode }) => {
   const [x0, y0, x1, y1] = box;
-  const k = Math.min(63.4 / (y1 - y0), 67.6 / (x1 - x0));
+  const k = Math.min(57.06 / (y1 - y0), 60.84 / (x1 - x0));
   return (
     <>
       <defs>
@@ -101,7 +101,7 @@ const ART: Record<string, Art> = {
   ),
   'hose-runter': () => (
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
-      cut={null}
+      cut={<path d="M18.6 12Q26 13 27.5 24M45.4 12Q38 13 36.5 24" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" />}
     />
   ),
   'kings-cup': () => (
@@ -247,7 +247,7 @@ const ART: Record<string, Art> = {
           <rect x="26.5" y="10" width="3" height="4" />
           <rect x="34.5" y="10" width="3" height="4" />
           <rect x="30.8" y="20" width="2.4" height="6" rx="1.2" />
-          <path d="M27 56V43a5 5 0 0 1 10 0V56Z" />
+          <path d="M27 58V43a5 5 0 0 1 10 0V58Z" />
         </g>
       }
     />
@@ -292,24 +292,24 @@ const ART: Record<string, Art> = {
     />
   ),
   trash: () => (
-    <Flat id="bin" box={[10.2,  12.4,  50.6,  57.6]} shape={
+    <Flat id="bin" box={[10.6,  13.5,  50.9,  57.5]} shape={
         <>
           <g transform="rotate(-16 16 28)">
-            <rect x="11" y="23.5" width="42" height="4.75" rx="2.4" />
-            <rect x="25" y="18" width="14" height="8" rx="2.75" />
+            <rect x="11" y="24.7" width="42" height="4.75" rx="2.4" />
+            <rect x="25" y="19.2" width="14" height="8" rx="2.75" />
           </g>
           <path d="M16 31H48L45 58H19Z" />
         </>
       }
-      cut={null}
+      cut={<path d="M24.5 37V52M32 37V52M39.5 37V52" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" />}
     />
   ),
   'who-drinks': () => (
-    <Flat id="bandit" box={[-0.5, 7.8, 57.5, 55.6]} shape={
+    <Flat id="bandit" box={[-0.5, 7.8, 58.5, 55.6]} shape={
         <>
           <rect x="6" y="8" width="40" height="48" rx="8" />
-          <path d="M46 38L50 19" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
-          <circle cx="50.5" cy="13.5" r="5.5" />
+          <path d="M47 38L52 21" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
+          <circle cx="52.5" cy="14.5" r="5" />
           <rect x="11" y="17" width="30" height="15" rx="3.5" fill="#000" />
           <rect x="13" y="19" width="8" height="11" rx="2" />
           <rect x="22" y="19" width="8" height="11" rx="2" />
@@ -379,10 +379,10 @@ const ART: Record<string, Art> = {
     return (
       <Flat
         id="slap"
-        box={[1.0,  6.6,  62.2,  59.9]}
+        box={[1.0,  6.5,  62.2,  56.7]}
         shape={
           <>
-            <rect x="12" y="24" width="36" height="35" rx="5" transform="rotate(-6 30 42)" />
+            <rect x="12" y="21" width="36" height="35" rx="5" transform="rotate(-6 30 39)" />
             {hand('#000', 1.8 + 2.4, at)}
             {hand('#fff', 1.8, at)}
             <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
@@ -448,9 +448,9 @@ const ART: Record<string, Art> = {
           <rect x="48" y="18" width="12" height="28" rx="3" />
           {/* The numbers, each centred on its tile (the tile's middle is y 32). */}
           <g fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M-2.6 -3.4L1 -6.5V6.5" transform="translate(12 32) scale(0.76)" />
-            <path d="M-4 -2.6a4 4 0 0 1 8 0c0 3.2-4.2 4.6-8 9.1H4.2" transform="translate(26 32) scale(0.76)" />
-            <path d="M2.6 6.5V-6.5L-4.2 2.6H4.6" transform="translate(54 32) scale(0.76)" />
+            <path d="M-2.6 -3.4L1 -6.5V6.5" transform="translate(12 32) scale(0.8 0.76)" />
+            <path d="M-4 -2.6a4 4 0 0 1 8 0c0 3.2-4.2 4.6-8 9.1H4.2" transform="translate(26 32) scale(0.8 0.76)" />
+            <path d="M2.6 6.5V-6.5L-4.2 2.6H4.6" transform="translate(54 32) scale(0.8 0.76)" />
           </g>
         </>
       }
@@ -507,11 +507,11 @@ const ART: Record<string, Art> = {
     />
   ),
   'pub-quiz': () => (
-    <Flat id="buzz" box={[4.8,  13.7,  58.6,  59.5]} shape={
+    <Flat id="buzz" box={[4.7,  9.6,  58.6,  56.4]} shape={
         <>
-          <path d="M5 39L32 32L59 39V53L32 60L5 53Z" />
-          <path d="M15 35.5C15 23 23 14 32 14S49 23 49 35.5Q49 37 47.5 37H16.5Q15 37 15 35.5Z" />
-          <path d="M15.5 38.2Q32 43 48.5 38.2" fill="none" stroke="#000" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M5 42L32 35L59 42V50L32 57L5 50Z" />
+          <path d="M12 36.5C12 21 21 10 32 10S52 21 52 36.5Q52 38 50.5 38H13.5Q12 38 12 36.5Z" />
+          <path d="M9 39.2Q32 45.5 55 39.2" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round" />
         </>
       }
       cut={null}
