@@ -379,15 +379,12 @@ const ART: Record<string, Art> = {
     return (
       <Flat
         id="slap"
-        box={[1.0,  6.5,  62.2,  56.7]}
+        box={[10.4,  6.5,  52.5,  56.7]}
         shape={
           <>
             <rect x="12" y="21" width="36" height="35" rx="5" transform="rotate(-6 30 39)" />
             {hand('#000', 1.8 + 2.4, at)}
             {hand('#fff', 1.8, at)}
-            <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M4 32L8.5 34.5M2.5 25L7.5 26.5M60 32L55.5 34.5M61.5 25L56.5 26.5" />
-            </g>
           </>
         }
         cut={null}
