@@ -121,10 +121,11 @@ const ART: Record<string, Art> = {
   klatschen: () => {
     // The game's own Slap hand (RatScrew.tsx, HandIcon, drawn on a 24 sheet): its lines in white over a
     // black filling, so nothing behind shows through it.
-    const hand = (stroke: string, w: number, fill: string, at: string) => (
-      <g fill={fill} stroke={stroke} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" transform={at}>
-        <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" />
-        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" />
+    const hand = (stroke: string, w: number, at: string) => (
+      <g strokeLinecap="round" strokeLinejoin="round" transform={at}>
+        <path d="M6 14V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V11Z" fill="#000" stroke="none" />
+        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" fill="#000" stroke={stroke} strokeWidth={w} />
+        <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" fill="none" stroke={stroke} strokeWidth={w} />
       </g>
     );
     const left = 'translate(1 9) scale(1.4)';
@@ -135,10 +136,10 @@ const ART: Record<string, Art> = {
         box={[2.3,  0.0,  61.0,  40.6]}
         shape={
           <>
-            {hand('#000', 1.8 + 2.4, '#000', left)}
-            {hand('#fff', 1.8, '#000', left)}
-            {hand('#000', 1.8 + 2.4, '#000', right)}
-            {hand('#fff', 1.8, '#000', right)}
+            {hand('#000', 1.8 + 2.4, left)}
+            {hand('#fff', 1.8, left)}
+            {hand('#000', 1.8 + 2.4, right)}
+            {hand('#fff', 1.8, right)}
             <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
               <path d="M32 1.5V7M24 4.5L27 8.5M40 4.5L37 8.5" />
             </g>
@@ -192,12 +193,13 @@ const ART: Record<string, Art> = {
   maexchen: () => (
     <Flat
       id="max"
-      box={[6.9,  4.6,  59.4,  59.2]}
+      box={[7.1,  4.6,  59.4,  59.2]}
       shape={
         <>
           <g transform="translate(46 21) rotate(30)">
             <path d="M-8 -14H8L12.5 11H-12.5Z" />
-            <rect x="-14" y="9" width="28" height="8.4" rx="3" />
+            <rect x="-15" y="9" width="30" height="1.8" fill="#000" />
+            <rect x="-12.5" y="10.8" width="25" height="7" rx="2.6" />
           </g>
           <g transform="translate(17 48) rotate(-10)">
             <rect x="-9" y="-9" width="18" height="18" rx="4.5" />
@@ -229,23 +231,23 @@ const ART: Record<string, Art> = {
     />
   ),
   palace: () => (
-    <Flat id="palace" box={[6.8,  9.7,  56.6,  55.6]} shape={
-        <>
+    <Flat id="palace" box={[6.8,  12.0,  56.6,  55.6]} shape={
+        <g transform="translate(0 56) scale(1 0.95) translate(0 -56)">
           <rect x="10" y="30" width="44" height="26" />
           <rect x="7" y="20" width="14" height="36" />
           <rect x="43" y="20" width="14" height="36" />
           <rect x="23" y="10" width="18" height="46" />
-        </>
+        </g>
       }
       cut={
-        <>
+        <g transform="translate(0 56) scale(1 0.95) translate(0 -56)">
           <rect x="11" y="20" width="3" height="4" />
           <rect x="47" y="20" width="3" height="4" />
           <rect x="26.5" y="10" width="3" height="4" />
           <rect x="34.5" y="10" width="3" height="4" />
           <rect x="30.8" y="20" width="2.4" height="6" rx="1.2" />
           <path d="M27 56V43a5 5 0 0 1 10 0V56Z" />
-        </>
+        </g>
       }
     />
   ),
@@ -289,11 +291,11 @@ const ART: Record<string, Art> = {
     />
   ),
   trash: () => (
-    <Flat id="bin" box={[10.2,  10.4,  50.6,  57.6]} shape={
+    <Flat id="bin" box={[10.2,  12.4,  50.6,  57.6]} shape={
         <>
           <g transform="rotate(-16 16 28)">
             <rect x="11" y="23.5" width="42" height="5" rx="2.5" />
-            <rect x="25" y="18" width="14" height="5.5" rx="2.75" />
+            <rect x="25" y="18" width="14" height="8" rx="2.75" />
           </g>
           <path d="M16 31H48L45 58H19Z" />
         </>
@@ -364,10 +366,11 @@ const ART: Record<string, Art> = {
   'rat-screw': () => {
     // The game's own Slap hand (RatScrew.tsx, HandIcon, drawn on a 24 sheet): its lines in white over a
     // black filling, so nothing behind shows through it.
-    const hand = (stroke: string, w: number, fill: string, at: string) => (
-      <g fill={fill} stroke={stroke} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" transform={at}>
-        <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" />
-        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" />
+    const hand = (stroke: string, w: number, at: string) => (
+      <g strokeLinecap="round" strokeLinejoin="round" transform={at}>
+        <path d="M6 14V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V11Z" fill="#000" stroke="none" />
+        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" fill="#000" stroke={stroke} strokeWidth={w} />
+        <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" fill="none" stroke={stroke} strokeWidth={w} />
       </g>
     );
     const at = 'translate(10 0) scale(1.75)';
@@ -378,8 +381,8 @@ const ART: Record<string, Art> = {
         shape={
           <>
             <rect x="14" y="27" width="36" height="35" rx="5" transform="rotate(-6 32 45)" />
-            {hand('#000', 1.8 + 2.4, '#000', at)}
-            {hand('#fff', 1.8, '#000', at)}
+            {hand('#000', 1.8 + 2.4, at)}
+            {hand('#fff', 1.8, at)}
             <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
               <path d="M4 28L8.5 30.5M2.5 21L7.5 22.5M60 28L55.5 30.5M61.5 21L56.5 22.5M32 -1" />
             </g>
@@ -443,9 +446,9 @@ const ART: Record<string, Art> = {
           <rect x="48" y="18" width="12" height="28" rx="3" />
           {/* The numbers, each centred on its tile (the tile's middle is y 32). */}
           <g fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M-2.6 -3.4L1 -6.5V6.5" transform="translate(12 32) scale(0.8)" />
-            <path d="M-4 -2.6a4 4 0 0 1 8 0c0 3.2-4.2 4.6-8 9.1H4.2" transform="translate(26 32) scale(0.8)" />
-            <path d="M2.6 6.5V-6.5L-4.2 2.6H4.6" transform="translate(54 32) scale(0.8)" />
+            <path d="M-2.6 -3.4L1 -6.5V6.5" transform="translate(12 32) scale(0.76)" />
+            <path d="M-4 -2.6a4 4 0 0 1 8 0c0 3.2-4.2 4.6-8 9.1H4.2" transform="translate(26 32) scale(0.76)" />
+            <path d="M2.6 6.5V-6.5L-4.2 2.6H4.6" transform="translate(54 32) scale(0.76)" />
           </g>
         </>
       }
@@ -505,8 +508,8 @@ const ART: Record<string, Art> = {
     <Flat id="buzz" box={[5.8,  11.9,  57.6,  55.6]} shape={
         <>
           <path d="M10 33C10 18 19 11 32 11S54 18 54 33Q54 36 51 36H13Q10 36 10 33Z" transform="translate(32 36) scale(0.95) translate(-32 -36)" />
-          <rect x="6" y="34" width="52" height="22" rx="7" />
-          <path d="M11 37H53" fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M8 34H56Q58 34 58 36V49Q58 56 51 56H13Q6 56 6 49V36Q6 34 8 34Z" />
+          <path d="M12 33.2Q12 36 15 36H49Q52 36 52 33.2" fill="none" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
         </>
       }
       cut={null}
