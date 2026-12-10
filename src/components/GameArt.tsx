@@ -101,7 +101,7 @@ const ART: Record<string, Art> = {
   ),
   'hose-runter': () => (
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
-      cut={<path d="M18.6 12Q26 13 27.5 24M45.4 12Q38 13 36.5 24" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" />}
+      cut={null}
     />
   ),
   'kings-cup': () => (
@@ -194,13 +194,12 @@ const ART: Record<string, Art> = {
   maexchen: () => (
     <Flat
       id="max"
-      box={[7.1,  4.6,  59.4,  59.2]}
+      box={[6.9,  4.9,  59.3,  59.1]}
       shape={
         <>
           <g transform="translate(46 21) rotate(30)">
-            <path d="M-8 -14H8L12.5 11H-12.5Z" />
-            <rect x="-15" y="9" width="30" height="1.8" fill="#000" />
-            <rect x="-12.5" y="10.8" width="25" height="7" rx="2.6" />
+            <path d="M-8 -14H8L12.14 9H-12.14Z" />
+            <rect x="-13" y="10.4" width="26" height="5.5" rx="2.2" />
           </g>
           <g transform="translate(17 48) rotate(-10)">
             <rect x="-9" y="-9" width="18" height="18" rx="4.5" />
@@ -242,10 +241,10 @@ const ART: Record<string, Art> = {
       }
       cut={
         <g transform="translate(0 56) scale(1 0.9025) translate(0 -56)">
-          <rect x="11" y="20" width="3" height="4" />
-          <rect x="47" y="20" width="3" height="4" />
-          <rect x="26.5" y="10" width="3" height="4" />
-          <rect x="34.5" y="10" width="3" height="4" />
+          <rect x="11" y="17" width="3" height="7" />
+          <rect x="47" y="17" width="3" height="7" />
+          <rect x="26.5" y="7" width="3" height="7" />
+          <rect x="34.5" y="7" width="3" height="7" />
           <rect x="30.8" y="20" width="2.4" height="6" rx="1.2" />
           <path d="M27 58V43a5 5 0 0 1 10 0V58Z" />
         </g>
@@ -305,11 +304,11 @@ const ART: Record<string, Art> = {
     />
   ),
   'who-drinks': () => (
-    <Flat id="bandit" box={[-0.5, 7.8, 58.5, 55.6]} shape={
+    <Flat id="bandit" box={[-0.5, 7.8, 57.5, 55.6]} shape={
         <>
           <rect x="6" y="8" width="40" height="48" rx="8" />
-          <path d="M47 38L52 21" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
-          <circle cx="52.5" cy="14.5" r="5" />
+          <path d="M44 38H52V20" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="52" cy="14.5" r="5" />
           <rect x="11" y="17" width="30" height="15" rx="3.5" fill="#000" />
           <rect x="13" y="19" width="8" height="11" rx="2" />
           <rect x="22" y="19" width="8" height="11" rx="2" />
@@ -510,8 +509,8 @@ const ART: Record<string, Art> = {
     <Flat id="buzz" box={[4.7,  9.6,  58.6,  56.4]} shape={
         <>
           <path d="M5 42L32 35L59 42V50L32 57L5 50Z" />
-          <path d="M12 36.5C12 21 21 10 32 10S52 21 52 36.5Q52 38 50.5 38H13.5Q12 38 12 36.5Z" />
-          <path d="M9 39.2Q32 45.5 55 39.2" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round" />
+          <path d="M12 38C12 21 21 10 32 10S52 21 52 38Q32 44.2 12 38Z" />
+          <path d="M10 38.8Q32 45.2 54 38.8" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round" />
         </>
       }
       cut={null}
