@@ -18,7 +18,7 @@ type Art = () => ReactElement;
  */
 const Flat = ({ id, box, shape, cut, extra }: { id: string; box: [number, number, number, number]; shape: ReactNode; cut: ReactNode; extra?: ReactNode }) => {
   const [x0, y0, x1, y1] = box;
-  const k = Math.min(57.06 / (y1 - y0), 60.84 / (x1 - x0));
+  const k = Math.min(62.77 / (y1 - y0), 62.4 / (x1 - x0));
   return (
     <>
       <defs>
