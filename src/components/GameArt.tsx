@@ -109,12 +109,6 @@ const ART: Record<string, Art> = {
   'hose-runter': () => (
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
       cut={null}
-      extra={
-        <>
-          <path d="M16.74 12.25H47.26L47.35 13.75H16.65Z" fill="#17181a" />
-          <rect x="29.57" y="10.08" width="4.86" height="5.85" rx="1" fill="none" stroke="#17181a" strokeWidth="1.1" />
-        </>
-      }
     />
   ),
   'kings-cup': () => (
@@ -181,12 +175,6 @@ const ART: Record<string, Art> = {
         <g transform="translate(32 32) rotate(-10) scale(0.784)">
           <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#000" strokeWidth="4.4" strokeLinecap="round" />
           <circle cx="0" cy="10.5" r="2.5" />
-        </g>
-      }
-      extra={
-        <g transform="translate(32 32) rotate(-10) scale(0.784)">
-          <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#e63946" strokeWidth="4.8" strokeLinecap="round" />
-          <circle cx="0" cy="10.5" r="2.9" fill="#e63946" />
         </g>
       }
     />
@@ -473,7 +461,6 @@ const ART: Record<string, Art> = {
       }
       cut={
         <>
-          <path d="M18.6 44.5Q32 49 45.8 44.5L46.4 41.5Q32 46 18 41.5Z" />
           <path d={starPath(33, 27, 5.8, 2.4)} />
         </>
       }
