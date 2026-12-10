@@ -201,7 +201,7 @@ const ART: Record<string, Art> = {
             <g transform={die(18, 40, -12)}>
               <rect x="-16.5" y="-16.5" width="33" height="33" rx="9" fill="#000" />
               <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
-              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#000" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
+              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#000" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
           </>
         }
@@ -212,7 +212,7 @@ const ART: Record<string, Art> = {
               <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#17181a" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
             <g transform={die(18, 40, -12)}>
-              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#e63946" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
+              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#e63946" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
           </>
         }
@@ -399,7 +399,7 @@ const ART: Record<string, Art> = {
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
           <circle cx="350" cy="108" r="62" />
           <rect x="285" y="178" width="130" height="42" rx="21" />
-          <path d="M312 210H388V228C388 330 430 406 461 406A24 24 0 0 1 485 430V454A24 24 0 0 1 461 478H239A24 24 0 0 1 215 454V430A24 24 0 0 1 239 406C270 406 312 330 312 228V210Z" />
+          <path d="M306 210H394V220A6 6 0 0 0 388 226C388 340 404 406 440 406H455A30 30 0 0 1 485 436V448A30 30 0 0 1 455 478H245A30 30 0 0 1 215 448V436A30 30 0 0 1 245 406H260C296 406 312 340 312 226A6 6 0 0 0 306 220Z" />
         </g>
       }
       cut={null}
