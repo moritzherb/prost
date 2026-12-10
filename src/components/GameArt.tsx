@@ -514,6 +514,11 @@ const ART: Record<string, Art> = {
         </>
       }
       cut={null}
+      extra={
+        <g transform="translate(32 40) scale(0.9) translate(-32 -40)">
+          <path d="M12 38C12 26 21 15 32 15S52 26 52 38A20 6.6 0 0 1 12 38Z" fill="#e63946" stroke="#e63946" strokeWidth="0.5" />
+        </g>
+      }
     />
   ),
 };
