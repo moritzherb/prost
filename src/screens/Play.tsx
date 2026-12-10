@@ -92,28 +92,30 @@ export default function Play({ game }: { game: GameDefinition }) {
 
       <CrewSheet game={game} open={showCrew && !!crewButton} onClose={() => setShowCrew(false)} />
 
-      <Sheet open={confirmExit} onClose={() => setConfirmExit(false)} title={t('Leave the game?')} closeLabel={t('Keep playing')}>
-        {menu ? (
+      <Sheet
+        open={confirmExit}
+        onClose={() => setConfirmExit(false)}
+        title={t('Leave the game?')}
+        closeLabel={t('Keep playing')}
+        action={
           <>
-            <p className="lead center">{menu.text}</p>
-            <BigButton
-              variant="danger"
-              onClick={() => {
-                setConfirmExit(false);
-                menu.run();
-              }}
-            >
-              {t('Back to menu')}
-            </BigButton>
-          </>
-        ) : (
-          <>
-            <p className="lead center">{t('This game won’t be saved.')}</p>
+            {menu && (
+              <BigButton
+                onClick={() => {
+                  setConfirmExit(false);
+                  menu.run();
+                }}
+              >
+                {t('Back to menu')}
+              </BigButton>
+            )}
             <BigButton variant="danger" onClick={exit}>
               {t('Quit game')}
             </BigButton>
           </>
-        )}
+        }
+      >
+        <p className="lead center">{menu ? menu.text : t('This game won’t be saved.')}</p>
       </Sheet>
     </main>
   );

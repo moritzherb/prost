@@ -6,7 +6,7 @@ import TopBar from '../components/TopBar';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
 import { unfill } from '../lib/noAutofill';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
 import Sheet from '../components/Sheet';
 import { findGame } from '../games/registry';
 import { GameGlyph } from '../home/AppIcon';
@@ -63,7 +63,7 @@ export default function Players({ next }: { next: string | null }) {
     input.current?.focus();
   };
 
-  const done = () => navigate(next ?? paths.home);
+  const done = () => navigate(next ?? backTo(paths.home));
 
   return (
     <main className="screen">
