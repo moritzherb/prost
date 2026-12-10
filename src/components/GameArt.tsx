@@ -506,14 +506,13 @@ const ART: Record<string, Art> = {
     />
   ),
   'pub-quiz': () => (
-    <Flat id="buzz" box={[4.7,  -0.1,  58.6,  56.4]} shape={
+    <Flat id="buzz" box={[4.7,  12.8,  58.6,  56.4]} shape={
         <>
           <path d="M5 42L32 35L59 42V50L32 57L5 50Z" />
           <g transform="translate(32 40) scale(0.9) translate(-32 -40)">
             <path d="M12 36C12 21 21 10 32 10S52 21 52 36A20 6 0 0 1 12 36Z" fill="#000" stroke="#000" strokeWidth="4.4" strokeLinejoin="round" />
             <path d="M12 36C12 21 21 10 32 10S52 21 52 36A20 6 0 0 1 12 36Z" />
           </g>
-          <path d="M32 1.5V7M16 8L20.5 11.5M48 8L43.5 11.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
         </>
       }
       cut={null}
