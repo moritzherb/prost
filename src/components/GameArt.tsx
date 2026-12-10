@@ -18,7 +18,7 @@ type Art = () => ReactElement;
  */
 const Flat = ({ id, box, shape, cut, extra }: { id: string; box: [number, number, number, number]; shape: ReactNode; cut: ReactNode; extra?: ReactNode }) => {
   const [x0, y0, x1, y1] = box;
-  const k = Math.min(57.06 / (y1 - y0), 60.84 / (x1 - x0));
+  const k = Math.min(62.77 / (y1 - y0), 62.4 / (x1 - x0));
   return (
     <>
       <defs>
@@ -109,12 +109,6 @@ const ART: Record<string, Art> = {
   'hose-runter': () => (
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
       cut={null}
-      extra={
-        <>
-          <path d="M16.74 12.25H47.26L47.35 13.75H16.65Z" fill="#17181a" />
-          <rect x="29.57" y="10.08" width="4.86" height="5.85" rx="1" fill="none" stroke="#17181a" strokeWidth="1.1" />
-        </>
-      }
     />
   ),
   'kings-cup': () => (
@@ -181,12 +175,6 @@ const ART: Record<string, Art> = {
         <g transform="translate(32 32) rotate(-10) scale(0.784)">
           <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#000" strokeWidth="4.4" strokeLinecap="round" />
           <circle cx="0" cy="10.5" r="2.5" />
-        </g>
-      }
-      extra={
-        <g transform="translate(32 32) rotate(-10) scale(0.784)">
-          <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#e63946" strokeWidth="4.8" strokeLinecap="round" />
-          <circle cx="0" cy="10.5" r="2.9" fill="#e63946" />
         </g>
       }
     />
@@ -404,7 +392,7 @@ const ART: Record<string, Art> = {
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
           <circle cx="350" cy="108" r="62" />
           <rect x="285" y="178" width="130" height="42" rx="21" />
-          <path d="M306 210H394V220A6 6 0 0 0 388 226C388 340 404 406 440 406H455A30 30 0 0 1 485 436V448A30 30 0 0 1 455 478H245A30 30 0 0 1 215 448V436A30 30 0 0 1 245 406H260C296 406 312 340 312 226A6 6 0 0 0 306 220Z" />
+          <path d="M313 205H387V215C387 262 410 305 437 341C455 372 476 400 481 440V450A17 17 0 0 1 464 467H236A17 17 0 0 1 219 450V440C224 400 245 372 263 341C290 305 313 262 313 215Z" />
         </g>
       }
       cut={null}
@@ -473,7 +461,6 @@ const ART: Record<string, Art> = {
       }
       cut={
         <>
-          <path d="M18.6 44.5Q32 49 45.8 44.5L46.4 41.5Q32 46 18 41.5Z" />
           <path d={starPath(33, 27, 5.8, 2.4)} />
         </>
       }

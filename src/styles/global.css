@@ -21393,24 +21393,6 @@ html.kb-open .sheet-body {
   }
 }
 
-/* The Hub's start page is a launcher: its title and line sit over the tiles, in the middle. */
-.hub-home > .screen-head .large-title,
-.hub-home > .lead {
-  text-align: center;
-}
-
-.hub-home > .lead {
-  max-width: 420px;
-  margin-inline: auto;
-}
-
-/* The tiles sit in the middle of what's left of the screen, up and down as well. */
-.hub-home > .hub-grid {
-  margin-block: auto;
-  /* The title and line above push it down: this much below balances them, so it sits in the screen's middle. */
-  padding-bottom: 19vh;
-}
-
 /* The host's room before anyone joined: a row in the list's style keeps the first guest's place. */
 .member-row.waiting {
   /* As tall as a player's row (name and tags), so the first guest takes its place without a jump. */
@@ -21467,6 +21449,74 @@ html.kb-open .sheet-body {
 
 @media (prefers-reduced-motion: reduce) {
   .member-waiting-dots i {
+    animation: none;
+  }
+}
+
+/* The Hub's start page: a layer over the home screen. Its tiles fly out of the dock's Hub button (hub/HubOverlay.tsx). */
+.hub-over {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 16px;
+}
+
+.hub-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 12, 14, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: hub-scrim-in 0.28s ease-out both;
+}
+
+@keyframes hub-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hub-over > .hub-over-title,
+.hub-over > .hub-grid {
+  position: relative;
+}
+
+.hub-over-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.hub-over .hub-grid {
+  margin: 0 auto;
+  width: 100%;
+}
+
+.hub-over .hub-grid .app-label {
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* A tile in the air: the same rounded square as its icon, without a face, blurred a little. */
+.hub-ghost {
+  position: fixed;
+  z-index: 0;
+  border-radius: 27%;
+  opacity: 0;
+  filter: blur(1.5px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-scrim {
     animation: none;
   }
 }

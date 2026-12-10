@@ -159,6 +159,7 @@ export default function PopHome() {
       />
       {/* The Hub (your profile, friends, game nights, collection): your own picture on it, not a generic one. */}
       <AppButton
+        anchor="hub"
         label={t('Hub')}
         name={t('prost! Hub')}
         color={me.color}

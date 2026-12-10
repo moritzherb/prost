@@ -387,7 +387,7 @@ html[data-look='pop'] .os-home {
 
 .app-icon {
   --c: #6d6a5f;
-  --tile: linear-gradient(170deg, oklch(from var(--c) calc(l * 0.93) calc(c * 1.05) h), oklch(from var(--c) calc(l * 0.76) c h));
+  --tile: linear-gradient(170deg, oklch(from var(--c) calc(l * 1.05) calc(c * 1.05) h), oklch(from var(--c) calc(l * 0.72) c h));
   position: relative;
   isolation: isolate;
   width: var(--ic, 60px);
@@ -474,9 +474,9 @@ html[data-os='android'] .app-icon::before {
 }
 
 /* Android masks the icon: only its middle 66 of 108 dp (61%) is never cut off. The widest of the flat
-   pictures is 70% of the tile, so it shrinks by 61/70. */
+   pictures is 72% of the tile, so it shrinks by 61/72. */
 html[data-os='android'] .app-icon svg.game-art.flat {
-  transform: scale(0.87);
+  transform: scale(0.85);
 }
 
 .launch-emoji svg.game-art {

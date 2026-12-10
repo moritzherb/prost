@@ -59,6 +59,7 @@ export function IconArt({ color, tone, size, corner, children }: { color?: strin
 /** One app on the home screen: the icon, its name under it, maybe a badge. */
 export function AppButton({
   id,
+  anchor,
   label,
   name,
   color,
@@ -70,6 +71,8 @@ export function AppButton({
   onOpen,
 }: {
   id?: string;
+  /** A name other screens find this app by (the Hub flies its tiles out of the dock's Hub button). Not a game id. */
+  anchor?: string;
   label: string;
   /** The full name, for screen readers (the label may be the short one). */
   name?: string;
@@ -89,6 +92,7 @@ export function AppButton({
       type="button"
       className={`app${returning ? ' returning' : ''}`}
       data-id={id}
+      data-anchor={anchor}
       aria-label={name ?? label}
       onClick={(e) => {
         sfx.pop();
