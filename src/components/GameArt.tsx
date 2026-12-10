@@ -229,37 +229,44 @@ const ART: Record<string, Art> = {
   'fuck-the-dealer': () => (
     <Flat
       id="ask"
-      box={[10, 9, 54, 54]}
+      box={[13.6, 8.7, 50.4, 55.3]}
       shape={
-        <>
-          <rect x="10" y="9" width="44" height="36" rx="12" />
-          <path d="M19 42L15 54L32 44z" />
-        </>
+        <g transform="translate(32 32) rotate(-10)">
+          <rect x="-15" y="-21" width="30" height="42" rx="5" />
+        </g>
       }
       cut={
-        <>
-          <path d="M25.5 23.5A6.5 6.5 0 1 1 35.2 29.1C33 30.4 32 31.3 32 33.2" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
-          <circle cx="32" cy="39" r="2.2" />
-        </>
+        <g transform="translate(32 32) rotate(-10)">
+          <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#000" strokeWidth="3.8" strokeLinecap="round" />
+          <circle cx="0" cy="10.5" r="2.2" />
+        </g>
       }
     />
   ),
-  'five-thousand': () => (
-    <Flat
-      id="die"
-      box={[14, 14, 50, 50]}
-      shape={<rect x="14" y="14" width="36" height="36" rx="9" />}
-      cut={
-        <>
-          <circle cx="23" cy="23" r="3.3" />
-          <circle cx="41" cy="23" r="3.3" />
-          <circle cx="32" cy="32" r="3.3" />
-          <circle cx="23" cy="41" r="3.3" />
-          <circle cx="41" cy="41" r="3.3" />
-        </>
-      }
-    />
-  ),
+  'five-thousand': () => {
+    // Poker dice, as the game's: the King behind, the Ace in front, cut off from it by a thin gap.
+    const die = (cx: number, cy: number, turn: number) => `translate(${cx} ${cy}) rotate(${turn})`;
+    return (
+      <Flat
+        id="dice"
+        box={[2.6, 5.3, 62.7, 55.4]}
+        shape={
+          <>
+            <g transform={die(47, 21, 14)}>
+              <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
+              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+            <g transform={die(18, 40, -12)}>
+              <rect x="-16.5" y="-16.5" width="33" height="33" rx="9" fill="#000" />
+              <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
+              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          </>
+        }
+        cut={null}
+      />
+    );
+  },
   maexchen: () => {
     const die = (x: number, y: number, turn: number, pips: [number, number][]) => (
       <g transform={`rotate(${turn} ${x + 9} ${y + 9})`}>
@@ -407,16 +414,16 @@ const ART: Record<string, Art> = {
   'horse-race': () => (
     <Flat
       id="shoe"
-      box={[8.4, 7.5, 55.6, 56.5]}
-      shape={<path d="M19 13C10 26 12 44 32 51C52 44 54 26 45 13" fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round" />}
+      box={[9.5, 14.5, 54.5, 56.5]}
+      shape={<path d="M21.53 20.6A17 17 0 1 0 42.47 20.6" fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round" />}
       cut={
         <>
-          <circle cx="15.7" cy="19.1" r="1.9" />
-          <circle cx="14.1" cy="32.1" r="1.9" />
-          <circle cx="20.3" cy="43.9" r="1.9" />
-          <circle cx="48.3" cy="19.1" r="1.9" />
-          <circle cx="49.9" cy="32.1" r="1.9" />
-          <circle cx="43.7" cy="43.9" r="1.9" />
+          <circle cx="46.7" cy="25.5" r="1.9" />
+          <circle cx="48.7" cy="36.95" r="1.9" />
+          <circle cx="42.9" cy="47" r="1.9" />
+          <circle cx="17.3" cy="25.5" r="1.9" />
+          <circle cx="15.3" cy="36.95" r="1.9" />
+          <circle cx="21.1" cy="47" r="1.9" />
         </>
       }
     />
