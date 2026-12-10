@@ -588,6 +588,19 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'spin-bottle': () => (
+    <Flat id="bottle" box={[16, 2, 48, 62]} shape={
+        <g transform="rotate(30 32 32)">
+          <path d="M28 2h8v6c0 5 2 9 5 13 3 4 4 8 4 13v24c0 3-2 4-4 4H23c-2 0-4-1-4-4V34c0-5 1-9 4-13 3-4 5-8 5-13z" />
+        </g>
+      }
+      cut={
+        <g transform="rotate(30 32 32)">
+          <rect x="22" y="38" width="20" height="13" rx="2" />
+        </g>
+      }
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */

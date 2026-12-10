@@ -7,6 +7,7 @@ import './styles/apple.css';
 import './styles/material.css';
 import './styles/premium.css';
 import './styles/shot.css';
+import './styles/newgames.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

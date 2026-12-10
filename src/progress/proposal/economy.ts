@@ -38,6 +38,8 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'number-flip', length: 'short', floor: 2, full: 5, win: 'none', end: 'every player had a turn in the last round' },
   { id: 'speed', length: 'short', floor: 2, full: 4, win: 'room', end: 'one player has no cards left' },
   { id: 'horse-race', length: 'short', floor: 2, full: 5, win: 'none', end: 'a horse crossed the line', estimated: true },
+  // New games (not in the server's catalog yet, see docs/NEW_GAMES.md): the same numbers as a game of their kind.
+  { id: 'spin-bottle', length: 'short', floor: 2, full: 5, win: 'none', end: 'the last spin landed, or Finish', estimated: true },
   { id: 'rat-screw', length: 'medium', floor: 4, full: 10, win: 'room', end: 'one player holds every card' },
   { id: 'mega-ttt', length: 'medium', floor: 3, full: 8, win: 'none', end: 'a board is won or drawn' },
   { id: 'maexchen', length: 'medium', floor: 4, full: 10, win: 'none', end: 'one player left' },

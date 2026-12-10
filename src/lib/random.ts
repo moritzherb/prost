@@ -14,3 +14,18 @@ export function shuffle<T>(items: readonly T[]): T[] {
 export function randomInt(min: number, max: number) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
+
+/**
+ * A whole number from 0 to n − 1, each equally likely: from the browser's crypto source, with
+ * rejection so no value is favoured (Math.random where crypto is missing, e.g. very old browsers).
+ */
+export function fairIndex(n: number): number {
+  if (n <= 1) return 0;
+  const c = globalThis.crypto;
+  if (!c?.getRandomValues) return Math.floor(Math.random() * n);
+  const limit = Math.floor(0x100000000 / n) * n;
+  const box = new Uint32Array(1);
+  do c.getRandomValues(box);
+  while (box[0] >= limit);
+  return box[0] % n;
+}
