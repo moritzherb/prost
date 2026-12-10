@@ -20641,6 +20641,14 @@ html.kb-open {
   scroll-padding-bottom: 120px;
 }
 
+/* A sheet is open (components/Sheet.tsx): the page behind it doesn't scroll, not even when the keyboard
+   comes up for a field in the sheet. */
+html.sheet-open,
+html.sheet-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html.kb-open .sheet-body {
   scroll-padding-bottom: 12px;
 }

@@ -24,6 +24,9 @@ const OUT = 220;
 const PULL_CLOSE = 0.3;
 const FLICK = 0.5;
 
+/** Sheets open at once (a sheet over a sheet): the page stays locked until the last one has gone. */
+let locks = 0;
+
 /** Bottom sheet with one big close button. Tapping outside also closes it, and so does pulling it
  *  down (as the grabber on top says). It slides back down the way it came when it closes, its
  *  dimmed backdrop (and the strip under the clock) with it. */
@@ -59,6 +62,24 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  // The page behind stands still while a sheet is open. Without this, a field in the sheet getting the
+  // focus made iOS scroll the page underneath (the screen's header and rows slid into view behind the
+  // dimmed sheet) while the sheet moved up, which looked like twitching.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const { scrollX, scrollY } = window;
+    if (!locks++) root.classList.add('sheet-open');
+    const hold = () => {
+      if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
+    };
+    window.addEventListener('scroll', hold);
+    return () => {
+      window.removeEventListener('scroll', hold);
+      if (!--locks) root.classList.remove('sheet-open');
+    };
+  }, [open]);
 
   // The keyboard up (a field in the sheet): the sheet stands over it, in the part of the screen that
   // still shows, instead of being pushed under it or the page scrolling away beneath it.
