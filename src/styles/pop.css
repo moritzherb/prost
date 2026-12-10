@@ -1212,6 +1212,8 @@ html[data-look='pop'] .os-home.android {
 /* The drawer: all games, A to Z, from the bottom. */
 .la-drawer-wrap {
   align-items: stretch;
+  /* The sheet runs to the screen's edges (no margin left, right or under it): the list scrolls to the very bottom. */
+  padding: 0;
   background: rgba(0, 0, 0, 0.35);
 }
 
@@ -1219,7 +1221,7 @@ html[data-look='pop'] .os-home.android {
   width: 100%;
   max-width: var(--max);
   margin-top: max(56px, calc(env(safe-area-inset-top) + 40px));
-  padding: 10px 20px max(16px, env(safe-area-inset-bottom));
+  padding: 10px 20px 0;
   border-radius: 28px 28px 0 0;
   display: flex;
   flex-direction: column;
@@ -1291,7 +1293,8 @@ html[data-look='pop'] .os-home.android {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
-  padding-bottom: 8px;
+  /* Room for the last row to scroll clear of the gesture bar. */
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
 
 .la-drawer-grid::-webkit-scrollbar {
@@ -2083,6 +2086,15 @@ html[data-look='pop'] .os-search {
       padding-bottom: env(safe-area-inset-top);
     }
   }
+}
+
+/* Holds the picture while it flies on to the game page (lib/launch.ts clips it to the page's card). */
+.launch-clip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: inherit;
 }
 
 .launch-fill {

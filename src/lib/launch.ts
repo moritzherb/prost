@@ -174,24 +174,19 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     const dy = t.top + t.height / 2 - (a.top + a.height / 2);
     const to = `translate(${dx}px, ${dy}px) rotate(${turn}rad) scale(${size / a.width})`;
     const opts = { duration: FADE, fill: 'forwards' as const };
-    emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
-    // The page's picture is cut off by its card (it sticks out past the card's top right): this one
-    // is cut to the card too as it lands, or the cut-off bits pop away at the swap. The card's
-    // corners are taken into the picture's own, tilted, frame.
-    const card = target.closest('.detail-hero')?.getBoundingClientRect();
+    // The page's picture is cut off by its card (it sticks out past the card's top right). This one
+    // is cut by the same edges the whole way, rounded corners and all, from a layer that stays put
+    // (open downward: it starts below the card). Else the bits outside the card show, then pop away.
+    const card = target.closest('.detail-hero');
     if (card) {
-      const e = emoji.getBoundingClientRect();
-      const k = size / a.width;
-      const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-      const local = (x: number, y: number) => {
-        const px = x - (e.left + e.width / 2) - dx;
-        const py = y - (e.top + e.height / 2) - dy;
-        return `${(px * cos + py * sin) / k + e.width / 2}px ${(-px * sin + py * cos) / k + e.height / 2}px`;
-      };
-      const cut = `polygon(${[local(card.left, card.top), local(card.right, card.top), local(card.right, card.bottom), local(card.left, card.bottom)].join(',')})`;
-      const open = 'polygon(-4000px -4000px,4000px -4000px,4000px 4000px,-4000px 4000px)';
-      emoji.animate([{ clipPath: open, offset: 0 }, { clipPath: open, offset: 0.55 }, { clipPath: cut, offset: 0.92 }, { clipPath: cut, offset: 1 }], { ...opts, easing: 'linear' });
+      const c = card.getBoundingClientRect();
+      const wrap = document.createElement('div');
+      wrap.className = 'launch-clip';
+      wrap.style.clipPath = `inset(${c.top}px ${window.innerWidth - c.right}px -4000px ${c.left}px round ${getComputedStyle(card).borderTopRightRadius} ${getComputedStyle(card).borderTopRightRadius} 0 0)`;
+      veil.append(wrap);
+      wrap.append(emoji);
     }
+    emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     // The two pictures trade places over the last 10%.
     emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.9 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
     const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
