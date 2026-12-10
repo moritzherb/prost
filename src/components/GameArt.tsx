@@ -389,12 +389,12 @@ const ART: Record<string, Art> = {
     />
   ),
   'ten-but': () => (
-    // "10/10" set in the game's own display font, like the card text in the game.
+    // "10" set in the game's own display font, like the card text in the game.
     <Flat
       id="ten"
       box={[3.0, 19.1, 61.0, 44.9]}
       shape={
-        <text x="32" y="32" textAnchor="middle" dominantBaseline="central" fontSize="25" fontWeight="800" fontFamily="var(--font-display)" fill="#fff" style={{ fontVariantNumeric: 'lining-nums' }}>10/10</text>
+        <text x="32" y="32" textAnchor="middle" dominantBaseline="central" fontSize="46" fontWeight="800" fontFamily="var(--font-display)" fill="#fff" style={{ fontVariantNumeric: 'lining-nums' }}>10</text>
       }
       cut={null}
     />
