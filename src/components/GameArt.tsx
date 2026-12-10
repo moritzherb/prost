@@ -508,8 +508,8 @@ const ART: Record<string, Art> = {
         <>
           <path d="M5 42L32 35L59 42V50L32 57L5 50Z" />
           <g transform="translate(32 40) scale(0.9) translate(-32 -40)">
-            <path d="M12 36C12 25 21 15 32 15S52 25 52 36A20 4.6 0 0 1 12 36Z" fill="#000" stroke="#000" strokeWidth="4.4" strokeLinejoin="round" />
-            <path d="M12 36C12 25 21 15 32 15S52 25 52 36A20 4.6 0 0 1 12 36Z" />
+            <path d="M12 38C12 26 21 15 32 15S52 26 52 38A20 6.6 0 0 1 12 38Z" fill="#000" stroke="#000" strokeWidth="4.4" strokeLinejoin="round" />
+            <path d="M12 38C12 26 21 15 32 15S52 26 52 38A20 6.6 0 0 1 12 38Z" />
           </g>
         </>
       }
