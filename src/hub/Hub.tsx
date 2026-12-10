@@ -13,9 +13,9 @@ import Store from './Store';
 /**
  * The prost! Hub (spec §7): five areas, each an app of its own with its icon, as on the home screen. Its start
  * page is a layer over the home screen (HubOverlay), so the app pairs it with Home.
- * `area`: the one open (#/hub/<area>); an unknown one shows the Hub itself.
+ * `area`: the one open (#/hub/<area>); an unknown one shows the Hub itself. `still`: no fly-out (coming back from an area).
  */
-export default function Hub({ area }: { area?: string }) {
+export default function Hub({ area, still }: { area?: string; still?: boolean }) {
   if (isHubPath(area)) {
     switch (area) {
       case 'discover':
@@ -36,5 +36,5 @@ export default function Hub({ area }: { area?: string }) {
         return <Store />;
     }
   }
-  return <HubOverlay />;
+  return <HubOverlay still={still} />;
 }

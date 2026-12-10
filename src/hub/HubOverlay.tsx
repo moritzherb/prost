@@ -21,7 +21,7 @@ const centreOf = (r: DOMRect): Point => ({ x: r.left + r.width / 2, y: r.top + r
  * one after another, each on its own arc, with a swift trail in white and its own colour, and fly back
  * into it when the Hub closes. Opens at #/hub; an area opens at #/hub/<id>.
  */
-export default function HubOverlay() {
+export default function HubOverlay({ still = false }: { still?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const running = useRef<Animation[]>([]);
   const closing = useRef(false);
@@ -84,7 +84,7 @@ export default function HubOverlay() {
 
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el || reducedMotion()) return;
+    if (!el || still || reducedMotion()) return;
     running.current = fly(true);
     return () => {
       running.current.forEach((a) => a.cancel());
@@ -111,7 +111,7 @@ export default function HubOverlay() {
   }, []);
 
   return (
-    <div ref={root} className="hub-over" role="dialog" aria-modal="true" aria-label={t('prost! Hub')}>
+    <div ref={root} className={`hub-over${still ? ' still' : ''}`} role="dialog" aria-modal="true" aria-label={t('prost! Hub')}>
       <div className="hub-scrim" onClick={close} />
       <h1 className="hub-over-title">{t('prost! Hub')}</h1>
       <nav className="hub-grid" aria-label={t('prost! Hub')}>

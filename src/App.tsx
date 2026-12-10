@@ -1,5 +1,5 @@
 import { systemLang } from './i18n';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { findGame } from './games/registry';
 import { CATEGORIES, type CategoryId } from './games/types';
 import { useRoute } from './lib/router';
@@ -24,6 +24,12 @@ import { useApp } from './state/AppState';
 function Screen() {
   const { segments, query } = useRoute();
   const [first, second] = segments;
+  // Back from one of the Hub's areas the Hub is simply there: its tiles don't fly out again.
+  const last = useRef<string[]>([]);
+  const fromArea = last.current[0] === 'hub' && isHubPath(last.current[1]);
+  useEffect(() => {
+    last.current = segments;
+  });
 
   switch (first) {
     case 'games': {
@@ -48,7 +54,7 @@ function Screen() {
       return <Profile />;
     case 'hub':
       // The Hub's start page is a layer over the home screen, which stays where it was (same place in the tree as below).
-      return isHubPath(second) ? <Hub key={second} area={second} /> : <><Home /><Hub key="" area={second} /></>;
+      return isHubPath(second) ? <Hub key={second} area={second} /> : <><Home /><Hub key="" area={second} still={fromArea} /></>;
     case 'room':
       return <Room joinCode={null} />;
     case 'join':
