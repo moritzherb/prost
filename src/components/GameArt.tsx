@@ -78,12 +78,12 @@ const heart = (x: number, y: number, s: number) =>
  * a white shape, 71.1% of the tile tall and at most 76% wide, centred on it, with parts cut out (the
  * tile's colour shows through), and a soft shadow 1.5% of the tile down, blurred 2.4% (a standard
  * deviation), black at 33%. The art is 68% of the tile and 64 units wide, so 1 unit is 1.0625% of
- * the tile: the shape is 67.1 units tall (71.5 wide at most; drawn 2% larger, which is what measures the same on screen; then 10% smaller, by request: 64% of the tile tall, 68% wide at most) and the shadow 1.41 down, 2.26 blurred.
+ * the tile: the shape is 67.1 units tall (71.5 wide at most; drawn 2% larger, which is what measures the same on screen; then 7% smaller overall, by request: 66% of the tile tall, 70% wide at most) and the shadow 1.41 down, 2.26 blurred.
  * `box` is the shape's own extent (x0, y0, x1, y1), scaled and moved here to fit.
  */
 const Flat = ({ id, box, shape, cut }: { id: string; box: [number, number, number, number]; shape: ReactNode; cut: ReactNode }) => {
   const [x0, y0, x1, y1] = box;
-  const k = Math.min(61.6 / (y1 - y0), 65.6 / (x1 - x0));
+  const k = Math.min(63.4 / (y1 - y0), 67.6 / (x1 - x0));
   return (
     <>
       <defs>
