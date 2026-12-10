@@ -2074,6 +2074,17 @@ html[data-look='pop'] .os-search {
 /* The colour, coming in evenly all over (lib/launch.ts paints it, in the same sRGB colours as the
    strip under the clock, and sets how much shows each frame). Even along the top, so the strip
    runs on into it. */
+/* On an iPhone home screen the layer comes out taller than the screen, by about the status bar: the
+   picture would stand that much (half of it) too low. Room left at the bottom brings its middle up
+   to the screen's (the colour, absolute, still fills all of it). */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    .launch-veil {
+      padding-bottom: env(safe-area-inset-top);
+    }
+  }
+}
+
 .launch-fill {
   position: absolute;
   inset: 0;
