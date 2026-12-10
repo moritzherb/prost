@@ -472,6 +472,12 @@ html[data-os='android'] .app-icon::before {
   filter: none;
 }
 
+/* Android masks the icon: only its middle 66 of 108 dp (61%) is never cut off. The widest of the flat
+   pictures is 70% of the tile, so it shrinks by 61/70. */
+html[data-os='android'] .app-icon svg.game-art.flat {
+  transform: scale(0.87);
+}
+
 .launch-emoji svg.game-art {
   display: block;
   width: 150px;
