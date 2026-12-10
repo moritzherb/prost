@@ -21475,9 +21475,19 @@ html.kb-open .sheet-body {
   animation: hub-scrim-in 0.28s ease-out both;
 }
 
-/* Back from an area: the layer is just there. */
+/* Back from an area: the layer just fades in, no veil over the screen, no fly-out. */
+.hub-over.still {
+  animation: hub-back 0.18s ease-out both;
+}
+
 .hub-over.still .hub-scrim {
   animation: none;
+}
+
+@keyframes hub-back {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes hub-scrim-in {
