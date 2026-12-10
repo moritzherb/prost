@@ -194,12 +194,13 @@ const ART: Record<string, Art> = {
   maexchen: () => (
     <Flat
       id="max"
-      box={[6.9,  4.9,  59.3,  59.1]}
+      box={[6.9,  4.7,  59.5,  59.1]}
       shape={
         <>
           <g transform="translate(46 21) rotate(30)">
-            <path d="M-8 -14H8L12.14 9H-12.14Z" />
-            <rect x="-13" y="10.4" width="26" height="5.5" rx="2.2" />
+            <path d="M-8.5 -13A8.5 2.6 0 0 1 8.5 -13L13 11A13 4 0 0 1 -13 11Z" />
+            <ellipse cx="0" cy="11" rx="13" ry="4" />
+            <ellipse cx="0" cy="11" rx="9.6" ry="2.2" fill="#000" />
           </g>
           <g transform="translate(17 48) rotate(-10)">
             <rect x="-9" y="-9" width="18" height="18" rx="4.5" />
