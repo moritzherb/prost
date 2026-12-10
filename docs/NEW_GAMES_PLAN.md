@@ -1,6 +1,6 @@
 # Jeopardy, Geography Bee, Spin the Bottle and Shot-o-Clock: audit and plan
 
-Written before the work started (Phase 0). The sections at the end record what was decided while building.
+Written before the work started (Phase 0). What was built is described in `NEW_GAMES.md`; two things changed on the way. "Jeopardy" shipped as Quiz Board, because the name is a trademark. Guests don't send intents: they propose the next state, and the host accepts it only if it is built on the current version and is the one move that guest may make (`guestMove`), which gives the same first-move-wins result with the existing room code.
 
 ## What the code has today (audit)
 
