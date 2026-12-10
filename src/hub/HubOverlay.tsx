@@ -100,6 +100,8 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
     if (reducedMotion() || !origin()) return go();
     running.current.forEach((a) => a.cancel());
     root.current?.querySelectorAll('.hub-ghost').forEach((g) => g.remove());
+    // The title goes at once; it must not outstay the tiles.
+    root.current?.querySelector('.hub-over-title')?.animate([{ opacity: 0 }], { duration: 60, fill: 'forwards' });
     const anims = fly(false);
     Promise.all(anims.map((a) => a.finished)).then(go, go);
   };
