@@ -486,8 +486,8 @@ html[data-os='android'] .app-icon svg.game-art.flat {
 
 .launch-emoji svg.game-art {
   display: block;
-  width: 150px;
-  height: 150px;
+  width: 1.3636em;
+  height: 1.3636em;
 }
 
 .app-icon.lime svg {
@@ -2084,7 +2084,7 @@ html[data-look='pop'] .os-search {
 .launch-emoji {
   position: relative;
   font-size: 110px;
-  filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 0.1455em 0.1091em rgba(0, 0, 0, 0.4));
 }
 
 /* ---------- Settings: the look ---------- */

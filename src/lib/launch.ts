@@ -74,9 +74,13 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   const at = (k: number) => {
     if (k >= 1) return 'none';
     const lift = bow * 4 * k * (1 - k);
-    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) scale(${small + (1 - small) * k})`;
+    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px)`;
   };
+  // Grown by its size, not by scaling a picture: a picture drawn small and scaled up shows soft the
+  // whole way, drawn anew at each size it stays sharp (the drawing and its shadow are in em).
+  const sized = (k: number) => `${110 * (small + (1 - small) * Math.min(k, 1))}px`;
   emoji.style.transform = at(0);
+  emoji.style.fontSize = sized(0);
   veil.append(fill, emoji);
   fill.style.opacity = '1';
   document.body.append(veil);
@@ -101,7 +105,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   if (typeof emoji.animate === 'function') {
     const N = 24;
     glide = emoji.animate(
-      Array.from({ length: N + 1 }, (_, i) => ({ transform: at(inOut(i / N)) })),
+      Array.from({ length: N + 1 }, (_, i) => ({ transform: at(inOut(i / N)), fontSize: sized(inOut(i / N)) })),
       { duration: GROW, easing: 'linear', fill: 'forwards' },
     );
     glide.startTime = start;
@@ -109,6 +113,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     glide.onfinish = () => {
       if (!veil.isConnected) return;
       emoji.style.transform = 'none';
+      emoji.style.fontSize = '';
       glide?.cancel();
     };
   }
@@ -149,7 +154,10 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     else if (now > prev) shown += Math.min(now - prev, 2 * step);
     if (prev && now > prev) step += (Math.min(50, now - prev) - step) * 0.3;
     prev = now;
-    if (!glide) emoji.style.transform = at(1);
+    if (!glide) {
+      emoji.style.transform = at(1);
+      emoji.style.fontSize = '';
+    }
     if (!fade && shown >= fadeAt) {
       veil.style.pointerEvents = 'none';
       if (typeof veil.animate === 'function') {
