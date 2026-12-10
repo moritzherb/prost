@@ -21475,6 +21475,11 @@ html.kb-open .sheet-body {
   animation: hub-scrim-in 0.28s ease-out both;
 }
 
+/* Back from an area: the layer is just there. */
+.hub-over.still .hub-scrim {
+  animation: none;
+}
+
 @keyframes hub-scrim-in {
   from {
     opacity: 0;

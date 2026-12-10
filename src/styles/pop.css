@@ -465,11 +465,16 @@ html[data-os='android'] .app-icon::before {
   filter: drop-shadow(0 calc(var(--ic, 60px) * 0.04) calc(var(--ic, 60px) * 0.04) rgba(0, 0, 0, 0.32));
 }
 
-/* The flat pictures draw their own shadow, and sit dead centre (the tile's bottom padding is 6%, so a
-   top margin of 6% centres a 68% picture). */
+/* The flat pictures' shadow is a CSS one (an SVG filter inside the picture drew it boxy and soft while an icon
+   moved on an iPhone), in em so it follows the picture's size; they sit dead centre (the tile's bottom padding
+   is 6%, so a top margin of 6% centres a 68% picture). */
+svg.game-art.flat {
+  filter: drop-shadow(0 0.032em 0.05em rgba(0, 0, 0, 0.33));
+}
+
 .app-icon svg.game-art.flat {
   margin-top: calc(var(--ic, 60px) * 0.06);
-  filter: none;
+  filter: drop-shadow(0 0.032em 0.05em rgba(0, 0, 0, 0.33));
   text-shadow: none;
 }
 
@@ -2080,7 +2085,6 @@ html[data-look='pop'] .os-search {
   position: relative;
   font-size: 110px;
   filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.4));
-  will-change: transform;
 }
 
 /* ---------- Settings: the look ---------- */
