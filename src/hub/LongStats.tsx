@@ -84,7 +84,7 @@ export default function LongStats() {
 
       <h3 className="section-title">{t('Recent games')}</h3>
       <ul className="profile-games">
-        {s.recent.map((e, i) => {
+        {s.recent.slice(0, 5).map((e, i) => {
           const g = findGame(e.g);
           if (!g) return null;
           return (
