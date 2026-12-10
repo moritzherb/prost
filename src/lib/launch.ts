@@ -167,6 +167,8 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
           { duration: FADE, easing: 'linear', fill: 'forwards' },
         );
         fade.onfinish = done;
+        // The picture is gone well before the colour is: it never lingers, greyed, over the game's own page coming in.
+        emoji.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 0.4, easing: 'ease-out', fill: 'forwards' });
       } else return done();
     }
     // The phone shows the strip a little late (themeColor.ts STRIP_LAG): it is set that much ahead,
