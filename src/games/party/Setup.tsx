@@ -57,6 +57,8 @@ interface Props {
 export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, canPlay, mayBoards, mayShare, mayOpen, mayPawns, maySettings, settings, onSettings, onDeleteBoard, onDeleteDraft, onEdit, drafts, onDraft, onShared, onStart }: Props) {
   // The ⋯ menu of a board or draft of your own, and the delete it asks about.
   const [menu, setMenu] = useState<{ board?: Board; draft?: Draft } | null>(null);
+  // The "+" card rings green a moment before the editor opens, like a board being picked.
+  const [making, setMaking] = useState(false);
   const [looks, setLooks] = useState(false);
   const [deleting, setDeleting] = useState<{ board?: Board; draft?: Draft } | null>(null);
   const [picking, setPicking] = useState<Player | null>(null);
@@ -182,7 +184,20 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
             </div>
           ))}
           {mayBoards ? (
-            <button type="button" className="pt-board-card pt-board-new" onClick={() => onEdit(board, true)}>
+            <button
+              type="button"
+              className={`pt-board-card pt-board-new${making ? ' on' : ''}`}
+              onClick={() => {
+                if (making) return;
+                sfx.tick();
+                buzz(10);
+                setMaking(true);
+                window.setTimeout(() => {
+                  setMaking(false);
+                  onEdit(board, true);
+                }, 260);
+              }}
+            >
               <span className="pt-board-plus" aria-hidden>
                 <PlusIcon />
               </span>
