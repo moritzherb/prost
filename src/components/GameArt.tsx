@@ -73,25 +73,44 @@ const paper = lin('ga-paper', '#ffffff', '#e6e1d6');
 const heart = (x: number, y: number, s: number) =>
   `M${x} ${y + s * 0.28}c${-s * 0.12} ${-s * 0.32} ${-s * 0.5} ${-s * 0.34} ${-s * 0.5} ${-s * 0.02}c0 ${s * 0.26} ${s * 0.3} ${s * 0.44} ${s * 0.5} ${s * 0.62}c${s * 0.2} ${-s * 0.18} ${s * 0.5} ${-s * 0.36} ${s * 0.5} ${-s * 0.62}c0 ${-s * 0.32} ${-s * 0.38} ${-s * 0.3} ${-s * 0.5} ${s * 0.02}z`;
 
+/**
+ * The flat style of the newer icons: a white shape with parts cut out of it (the tile's colour shows
+ * through), on a soft shadow, as in the Bus Driver icon. `shape` is white, `cut` is what's taken away.
+ */
+const Flat = ({ id, shape, cut }: { id: string; shape: ReactNode; cut: ReactNode }) => (
+  <>
+    <defs>
+      <mask id={`ga-${id}`}>
+        <g fill="#fff">{shape}</g>
+        <g fill="#000">{cut}</g>
+      </mask>
+    </defs>
+    <rect width="64" height="64" fill="#000" opacity="0.2" mask={`url(#ga-${id})`} transform="translate(0 1.6)" />
+    <rect width="64" height="64" fill="#fff" mask={`url(#ga-${id})`} />
+  </>
+);
+
 const ART: Record<string, Art> = {
   'bus-driver': () => (
-    <>
-      <defs>
-        {lin('ga-bus', '#ffd970', '#ee9a1c')}
-        {lin('ga-bus-glass', '#bfe6ff', '#3f82c6')}
-      </defs>
-      <rect x="14" y="48" width="10" height="10" rx="3.5" fill="#262626" />
-      <rect x="40" y="48" width="10" height="10" rx="3.5" fill="#262626" />
-      <rect x="11" y="7" width="42" height="46" rx="10" fill="url(#ga-bus)" />
-      <rect x="22" y="9.5" width="20" height="4.5" rx="2.2" fill="#7c4a0d" opacity="0.5" />
-      <rect x="15" y="16" width="34" height="18" rx="4.5" fill="url(#ga-bus-glass)" />
-      <path d="M18 18h11l-6 14h-5z" fill="#fff" opacity="0.4" />
-      <rect x="11" y="36" width="42" height="2" fill="#b86f0f" opacity="0.45" />
-      <circle cx="19" cy="44" r="3.6" fill="#fff8dc" />
-      <circle cx="45" cy="44" r="3.6" fill="#fff8dc" />
-      <rect x="26" y="42" width="12" height="4.5" rx="2.2" fill="#a8640d" />
-      <Gloss d="M15 12c4-3 9-3.5 14-3.5-6 1-10 2.5-14 6z" o={0.5} />
-    </>
+    <Flat
+      id="bus"
+      shape={
+        <>
+          <rect x="14" y="12" width="36" height="37" rx="7.5" />
+          <rect x="10.6" y="21.6" width="4.4" height="8.7" rx="1.6" />
+          <rect x="49" y="21.6" width="4.4" height="8.7" rx="1.6" />
+          <rect x="17.3" y="44" width="6.8" height="8" rx="1.6" />
+          <rect x="39.9" y="44" width="6.8" height="8" rx="1.6" />
+        </>
+      }
+      cut={
+        <>
+          <rect x="18.8" y="20" width="26.4" height="12" />
+          <circle cx="21.8" cy="40.3" r="3.1" />
+          <circle cx="42.2" cy="40.3" r="3.1" />
+        </>
+      }
+    />
   ),
   'hose-runter': () => (
     <>
@@ -193,50 +212,37 @@ const ART: Record<string, Art> = {
     );
   },
   'fuck-the-dealer': () => (
-    <>
-      <defs>
-        {lin('ga-back', '#5b8cff', '#2546b8')}
-        {rad('ga-bubble', '#ffffff', '#e6e1d6')}
-      </defs>
-      <g transform="rotate(-10 28 46)">
-        <rect x="12" y="16.5" width="28" height="40" rx="5" fill="#000" opacity="0.18" />
-        <rect x="12" y="15" width="28" height="40" rx="5" fill="#fff" />
-        <rect x="15" y="18" width="22" height="34" rx="3" fill="url(#ga-back)" />
-        <path d="M15 24l22 22M15 34l12 12M25 18l12 12" stroke="#fff" strokeWidth="1.6" opacity="0.35" />
-      </g>
-      <path d="M46 6a12 12 0 1 1-8.5 20.5l-5 2 2-5A12 12 0 0 1 46 6z" fill="url(#ga-bubble)" />
-      <text x="46" y="23.5" textAnchor="middle" fontFamily={FONT} fontWeight="900" fontSize="16" fill="#d0367a">
-        ?
-      </text>
-    </>
+    <Flat
+      id="ask"
+      shape={
+        <>
+          <rect x="10" y="9" width="44" height="34" rx="12" />
+          <path d="M19 40L15 54L32 42z" />
+        </>
+      }
+      cut={
+        <>
+          <path d="M26.5 24a5.5 5.5 0 1 1 8.2 4.8c-1.8 1-2.7 2-2.7 3.7" fill="none" stroke="#000" strokeWidth="3.4" strokeLinecap="round" />
+          <circle cx="32" cy="38" r="2" />
+        </>
+      }
+    />
   ),
-  'five-thousand': () => {
-    // Poker dice, as the game's: one shows the Ace, one the King.
-    const die = (x: number, y: number, turn: number, letter: string, color: string, front = false) => (
-      <g transform={`rotate(${turn} ${x + 13} ${y + 13})`}>
-        {/* The front one throws a soft shadow up onto the other: two dice, not one lump. */}
-        {front && <rect x={x + 2} y={y - 2.5} width="26" height="28" rx="7" fill="#3d3628" opacity="0.28" filter="url(#ga-die-blur)" />}
-        <rect x={x} y={y + 3} width="26" height="26" rx="6.5" fill="url(#ga-die-s)" />
-        <rect x={x} y={y} width="26" height="26" rx="6.5" fill="url(#ga-die)" />
-        <text x={x + 13} y={y + 20.5} textAnchor="middle" fontFamily={FONT} fontWeight="900" fontSize="19" fill={color}>
-          {letter}
-        </text>
-      </g>
-    );
-    return (
-      <>
-        <defs>
-          {lin('ga-die', '#ffffff', '#dfd9cb')}
-          {lin('ga-die-s', '#c9c1ad', '#9d937b')}
-          <filter id="ga-die-blur" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="1.4" />
-          </filter>
-        </defs>
-        {die(34, 8, 14, 'K', '#1d1d1b')}
-        {die(5, 27, -12, 'A', '#d62d20', true)}
-      </>
-    );
-  },
+  'five-thousand': () => (
+    <Flat
+      id="die"
+      shape={<rect x="14" y="14" width="36" height="36" rx="9" />}
+      cut={
+        <>
+          <circle cx="23" cy="23" r="3.3" />
+          <circle cx="41" cy="23" r="3.3" />
+          <circle cx="32" cy="32" r="3.3" />
+          <circle cx="23" cy="41" r="3.3" />
+          <circle cx="41" cy="41" r="3.3" />
+        </>
+      }
+    />
+  ),
   maexchen: () => {
     const die = (x: number, y: number, turn: number, pips: [number, number][]) => (
       <g transform={`rotate(${turn} ${x + 9} ${y + 9})`}>
@@ -382,20 +388,20 @@ const ART: Record<string, Art> = {
     </>
   ),
   'horse-race': () => (
-    <>
-      <defs>{lin('ga-shoe', '#ffe69a', '#c98a00')}</defs>
-      <path d="M17 10c-9 13-8 36 15 42 23-6 24-29 15-42" fill="none" stroke="#7a5200" strokeWidth="12" strokeLinecap="round" opacity="0.25" transform="translate(0 2)" />
-      <path d="M17 10c-9 13-8 36 15 42 23-6 24-29 15-42" fill="none" stroke="url(#ga-shoe)" strokeWidth="12" strokeLinecap="round" />
-      <g fill="#7a5200" opacity="0.75">
-        <circle cx="14" cy="20" r="1.6" />
-        <circle cx="13" cy="31" r="1.6" />
-        <circle cx="17" cy="42" r="1.6" />
-        <circle cx="50" cy="20" r="1.6" />
-        <circle cx="51" cy="31" r="1.6" />
-        <circle cx="47" cy="42" r="1.6" />
-      </g>
-      <path d="M13 15c-2.5 6-3 13-2 19" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity="0.55" fill="none" />
-    </>
+    <Flat
+      id="shoe"
+      shape={<path d="M19 13C10 26 12 44 32 51C52 44 54 26 45 13" fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round" />}
+      cut={
+        <>
+          <circle cx="15.7" cy="19.1" r="1.9" />
+          <circle cx="14.1" cy="32.1" r="1.9" />
+          <circle cx="20.3" cy="43.9" r="1.9" />
+          <circle cx="48.3" cy="19.1" r="1.9" />
+          <circle cx="49.9" cy="32.1" r="1.9" />
+          <circle cx="43.7" cy="43.9" r="1.9" />
+        </>
+      }
+    />
   ),
   trash: () => (
     <>
@@ -718,7 +724,6 @@ const ART: Record<string, Art> = {
  */
 const NUDGE: Record<string, string> = {
   schweinerei: 'translate(0 1.2)',
-  'horse-race': 'translate(0.4 0)',
   'hose-runter': 'translate(1.6 0)',
   party: 'translate(32 32) scale(0.94) translate(-32 -30.9)',
   vierer: 'translate(0 1.3)',
@@ -746,7 +751,6 @@ const CENTRE: Record<string, [number, number]> = {
   'mega-ttt': [0, -1],
   'number-flip': [0, -1],
   'princess-treatment': [-0.5, 1.8],
-  'bus-driver': [0, 0.5],
   'hose-runter': [0, 0.5],
   'pub-quiz': [0, 0.5],
   spellbound: [0, -1],
