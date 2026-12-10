@@ -112,7 +112,7 @@ const ART: Record<string, Art> = {
       extra={
         <>
           <path d="M16.81 11.05H47.19L47.28 12.55H16.72Z" fill="#17181a" />
-          <rect x="29.57" y="8.88" width="4.86" height="5.85" rx="1" fill="none" stroke="#17181a" strokeWidth="1.1" />
+          <rect x="29.57" y="11.28" width="4.86" height="5.85" rx="1" fill="none" stroke="#17181a" strokeWidth="1.1" />
         </>
       }
     />
@@ -291,8 +291,8 @@ const ART: Record<string, Art> = {
       }
       extra={
         <>
-          <rect x="17" y="13.3" width="1.1" height="13.5" fill="#7b4a2b" />
-          <rect x="9" y="13.3" width="8" height="5.4" fill="#e63946" />
+          <rect x="17" y="14" width="1.1" height="12.8" fill="#7b4a2b" />
+          <path d="M17 14L8.7 16.7L17 19.4Z" fill="#e63946" />
         </>
       }
     />
