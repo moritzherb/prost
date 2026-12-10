@@ -148,6 +148,33 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   const OUT_LAG = 20;
   if (typeof fill.animate === 'function') fill.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 70, easing: 'linear' });
   let fade: Animation | null = null;
+  /**
+   * The picture flies on to the game page's own (top right, tilted) while the colour fades, and is
+   * swapped for it in the last stretch, so it never leaves and comes back as a different picture.
+   * False when the page has no such picture (the splash's picture then just fades).
+   */
+  const flyToPage = () => {
+    const target = document.querySelector<HTMLElement>('.detail-emoji');
+    const there = target?.querySelector('svg.game-art');
+    const here = emoji.querySelector('svg.game-art');
+    if (!target || !there || !here || typeof emoji.animate !== 'function') return false;
+    const a = here.getBoundingClientRect();
+    const t = there.getBoundingClientRect();
+    const m = new DOMMatrix(getComputedStyle(target).transform);
+    const turn = Math.atan2(m.b, m.a);
+    const size = parseFloat(getComputedStyle(there).width) * Math.hypot(m.a, m.b);
+    if (!a.width || !size) return false;
+    const dx = t.left + t.width / 2 - (a.left + a.width / 2);
+    const dy = t.top + t.height / 2 - (a.top + a.height / 2);
+    const to = `translate(${dx}px, ${dy}px) rotate(${turn}rad) scale(${size / a.width})`;
+    const opts = { duration: FADE, fill: 'forwards' as const };
+    emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    // The two pictures trade places over the last 30%.
+    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.7 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
+    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
+    own.onfinish = () => own.cancel();
+    return true;
+  };
   const frame = (now: number) => {
     if (gone || !veil.isConnected) return done();
     if (!prev || now - start < GROW) shown = now - start;
@@ -160,15 +187,15 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     }
     if (!fade && shown >= fadeAt) {
       veil.style.pointerEvents = 'none';
-      if (typeof veil.animate === 'function') {
+      if (typeof fill.animate === 'function') {
         const N = 16;
-        fade = veil.animate(
+        // The colour fades; the picture stays on top and goes on its own (below).
+        fade = fill.animate(
           Array.from({ length: N + 1 }, (_, i) => ({ opacity: 1 - inOut(i / N) })),
           { duration: FADE, easing: 'linear', fill: 'forwards' },
         );
         fade.onfinish = done;
-        // The picture is gone well before the colour is: it never lingers, greyed, over the game's own page coming in.
-        emoji.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 0.4, easing: 'ease-out', fill: 'forwards' });
+        if (!flyToPage()) emoji.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 0.4, easing: 'ease-out', fill: 'forwards' });
       } else return done();
     }
     // The phone shows the strip a little late (themeColor.ts STRIP_LAG): it is set that much ahead,
