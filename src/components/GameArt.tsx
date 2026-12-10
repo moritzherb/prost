@@ -319,10 +319,10 @@ const ART: Record<string, Art> = {
     />
   ),
   'princess-treatment': () => (
-    <Flat id="crowns" box={[9.7,  4.9,  53.4,  57.6]} shape={
+    <Flat id="crowns" box={[9.6,  4.9,  53.4,  59.5]} shape={
         <>
-          <path d="M12 30L10 9L22 18L32 5L42 18L54 9L52 30Z" />
-          <path d="M14 58L18 44L26 51L32 38L38 51L46 44L50 58Z" />
+          <path d="M12 30L10 9L22 18L32 5L42 18L54 9L52 30Z" transform="translate(0 30)" />
+          <path d="M14 58L18 44L26 51L32 38L38 51L46 44L50 58Z" transform="translate(0 -33)" />
         </>
       }
       cut={null}
