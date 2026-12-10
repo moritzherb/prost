@@ -2,7 +2,7 @@ import { systemLang } from './i18n';
 import { Fragment, useEffect, useRef } from 'react';
 import { findGame } from './games/registry';
 import { CATEGORIES, type CategoryId } from './games/types';
-import { useRoute } from './lib/router';
+import { keepHomeStill, useRoute } from './lib/router';
 import CheersToast from './components/CheersToast';
 import Paywall from './premium/Paywall';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -54,7 +54,9 @@ function Screen() {
       return <Profile />;
     case 'hub':
       // The Hub's start page is a layer over the home screen, which stays where it was (same place in the tree as below).
-      return isHubPath(second) ? <Hub key={second} area={second} /> : <><Home /><Hub key="" area={second} still={fromArea} /></>;
+      if (isHubPath(second)) return <Hub key={second} area={second} />;
+      if (fromArea) keepHomeStill(); // (home behind the Hub stays dead still)
+      return <><Home /><Hub key="" area={second} still={fromArea} /></>;
     case 'room':
       return <Room joinCode={null} />;
     case 'join':

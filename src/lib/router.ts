@@ -459,6 +459,13 @@ const EDGE = 18;
 
 /** When the phone last stepped back through the history by itself (a swipe or the back button), 0 if never. */
 let swipedAt = 0;
+
+/** Back from a Hub area onto the Hub: the home screen behind it stays dead still (no zoom, no rise). */
+export function keepHomeStill() {
+  cameBack(true);
+  swipedAt = Date.now();
+}
+
 /**
  * Home was just reached by the phone's own swipe back (it has already moved the picture of home in
  * as you swiped): asked once by home when it shows, which then skips its own zoom, or it would stand
@@ -467,7 +474,8 @@ let swipedAt = 0;
 export function takeSwipedBack() {
   // (Stale after a few seconds: a swipe between other screens never asked.)
   const was = Date.now() - swipedAt < 3000;
-  swipedAt = 0;
+  // (Spent a moment later, not now: a development double-mount asks twice and must get the same answer.)
+  setTimeout(() => (swipedAt = 0), 100);
   return was;
 }
 
