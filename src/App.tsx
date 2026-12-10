@@ -9,6 +9,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import RoomGameRedirect from './components/RoomGameRedirect';
 import AgeGate from './screens/AgeGate';
 import GameDetail from './screens/GameDetail';
+import { isHubPath } from './hub/areas';
 import Hub from './hub/Hub';
 import Home from './screens/Home';
 import Library from './screens/Library';
@@ -46,13 +47,14 @@ function Screen() {
     case 'profile':
       return <Profile />;
     case 'hub':
-      return <Hub key={second ?? ''} area={second} />;
+      // The Hub's start page is a layer over the home screen, which stays where it was (same place in the tree as below).
+      return isHubPath(second) ? <Hub key={second} area={second} /> : <><Home /><Hub key="" area={second} /></>;
     case 'room':
       return <Room joinCode={null} />;
     case 'join':
       return <Room key={second} joinCode={second ?? null} />;
     default:
-      return <Home />;
+      return <><Home /></>;
   }
 }
 
