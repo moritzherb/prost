@@ -1,15 +1,22 @@
 # New games and Shot-o-Clock
 
-Spin the Bottle, Quiz Board, Geography Bee and the app-wide Shot-o-Clock. The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
+Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette, Titanic and the app-wide Shot-o-Clock. The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
 
 ## Spin the Bottle (`src/games/spin-bottle/`)
 
-- Uses the crew (3 or more players). Play a set number of spins (5 to 50) or without a limit, then finish for a tally of who was picked how often.
-- The result is decided before anything moves: `spin()` draws the target with `fairIndex()` (`src/lib/random.ts`, `crypto.getRandomValues` with rejection sampling, so every eligible player has the same chance). The animation then turns the bottle 4 to 6 whole turns plus whatever is needed to point at that player's seat, with a small random offset inside the seat. The angle never decides the result, so there is no angle bias.
-- The spinner is never picked. The spinner is the last player picked (if still seated), otherwise the first seat.
-- The bottle eases out over 4.2 s (`cubic-bezier(0.15, 0.55, 0.12, 1)`); with reduced motion it takes 0.7 s.
-- The landing is stored, so a reload mid-spin shows the same result and does not spin again. `land()` is idempotent.
-- Rooms: the host's state counts. The picked player's phone or the host can spin; a guest's spin is accepted only if it is the one spin that phone may make from the current state (`validGuestSpin`). Two phones spinning at once cannot both win: the host takes the first state built on the current version and refuses the other.
+A board with a bottle on it and a Spin button, nothing else. One phone only; the crew isn't needed.
+
+- Where it stops is drawn first with `fairIndex()` (`src/lib/random.ts`, `crypto.getRandomValues` with rejection sampling): a whole degree from 0 to 359, so every direction is equally likely. The bottle then turns 4 to 6 whole turns plus whatever is needed to reach that degree.
+- It eases out over 4.2 s (`cubic-bezier(0.15, 0.55, 0.12, 1)`); with reduced motion it takes 0.7 s. The button is off while it turns.
+- The angle is stored, so a reload shows the bottle where it stopped.
+
+## Dice Roulette (`src/games/dice-roulette/`)
+
+Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
+
+## Titanic (`src/games/titanic/`)
+
+A full pint with an empty shot glass floating in it. Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
 
 ## Quiz Board (`src/games/quiz-board/`)
 
@@ -65,7 +72,7 @@ An app-wide event, not a game. When it's on, a random timer runs (3 to 8 minutes
 
 While an event shows, or a guest is waiting for the host, the app is held: `#root` is made `inert`, so nothing underneath can be tapped, and games read `useHeld()` to stop their own clocks.
 
-Games whose clocks or automatic steps wait while held: Horse Race (auto mode), Bus Driver (auto next), Beat the Deck (time limit), Mega Tic-Tac-Toe (move clock), Pub Quiz (Speed mode), Speed (3-2-1 start), Number Flip (time attack), Spin the Bottle (landing), Quiz Board (clue reveal), the party cards' chug clock and countdowns, and Trash (auto toss).
+Games whose clocks or automatic steps wait while held: Horse Race (auto mode), Bus Driver (auto next), Beat the Deck (time limit), Mega Tic-Tac-Toe (move clock), Pub Quiz (Speed mode), Speed (3-2-1 start), Number Flip (time attack), Quiz Board (clue reveal), the party cards' chug clock and countdowns, and Trash (auto toss).
 
 Limitations:
 
@@ -80,8 +87,8 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 
 ## Backend and deployment
 
-- New migration `supabase/migrations/20261211000000_new_games.sql` adds the three games to the server's game catalogue (`private.games`) with the same durations, tags and XP limits as existing games of the same length. It is **not applied**. Until it is applied to production, finished games of the new types earn no verified XP; everything else works.
-- `src/progress/proposal/economy.ts` lists the three games with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
+- New migration `supabase/migrations/20261211000000_new_games.sql` adds the five games to the server's game catalogue (`private.games`) with the same durations, tags and XP limits as existing games of the same length. It is **not applied**. Until it is applied to production, finished games of the new types earn no verified XP; everything else works.
+- `src/progress/proposal/economy.ts` lists the five games with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 
 ## Still to test on real phones

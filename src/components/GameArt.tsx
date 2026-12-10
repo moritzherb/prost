@@ -626,6 +626,20 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'dice-roulette': () => (
+    <Flat id="droul" box={[6, 6, 58, 58]} shape={<rect x="6" y="6" width="52" height="52" rx="12" />}
+      cut={
+        <>
+          {[[19, 19], [45, 19], [32, 32], [19, 45], [45, 45]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="5" />)}
+        </>
+      }
+    />
+  ),
+  titanic: () => (
+    <Flat id="pint" box={[12, 4, 52, 62]} shape={<path d="M12 4h40l-4 54c0 2-2 4-4 4H20c-2 0-4-2-4-4z" />}
+      cut={<path d="M25 20h14l-1.5 16h-11z" />}
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */

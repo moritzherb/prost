@@ -218,6 +218,23 @@ export const STORE: Record<string, { en: string; de: string }> = {
   'Shot-o-Clock! Touch something': { en: 'Colour Alarm! Touch something', de: 'Farbalarm! Fasst etwas an in' },
   'Another Shot-o-Clock?': { en: 'Another Colour Alarm?', de: 'Noch ein Farbalarm?' },
   'Turn Shot-o-Clock off': { en: 'Turn Colour Alarm off', de: 'Farbalarm ausschalten' },
+
+  /* ---------- Dice Roulette, Titanic: a small glass, and a drink instead of a whole one ---------- */
+  'Six cups, one die. Fill it or drink it.': { en: 'Six cups, one die. Fill it or drink it.', de: 'Sechs Becher, ein Würfel. Auffüllen oder trinken.' },
+  'It’s full: drink it. Now it’s empty again.': { en: 'It’s full: drink it. Now it’s empty again.', de: 'Ist er voll: trinken. Dann ist er wieder leer.' },
+  'Pour in the shot. Don’t sink it.': { en: 'Pour into the small glass. Don’t sink it.', de: 'Gieß ins kleine Glas. Versenk es nicht.' },
+  'Fill a pint glass and float an empty shot glass in it. Or play it right here on the screen.': {
+    en: 'Fill a big glass and float an empty small glass in it. Or play it right here on the screen.',
+    de: 'Füllt ein großes Glas und lasst ein leeres kleines Glas darin schwimmen. Oder spielt es gleich hier auf dem Bildschirm.',
+  },
+  'Take turns pouring into the shot glass: hold the button, as much or as little as you dare.': {
+    en: 'Take turns pouring into the small glass: hold the button, as much or as little as you dare.',
+    de: 'Gießt reihum ins kleine Glas: Knopf gedrückt halten, so viel oder so wenig, wie du dich traust.',
+  },
+  'Whoever sinks the shot glass chugs the whole drink.': { en: 'Whoever sinks the small glass drinks.', de: 'Wer das kleine Glas versenkt, trinkt.' },
+  '{name} sank it! Chug the whole glass.': { en: '{name} sank it! Time to drink.', de: '{name} hat es versenkt! Jetzt wird getrunken.' },
+  'The shot glass sank': { en: 'The small glass sank', de: 'Das kleine Glas ist gesunken' },
+  'The shot glass is {n}% full': { en: 'The small glass is {n}% full', de: 'Das kleine Glas ist zu {n} % voll' },
 };
 
 /** Game emojis that don't go in the store app (swearing, toilet humour, pants). */

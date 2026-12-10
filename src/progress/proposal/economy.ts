@@ -39,7 +39,9 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'speed', length: 'short', floor: 2, full: 4, win: 'room', end: 'one player has no cards left' },
   { id: 'horse-race', length: 'short', floor: 2, full: 5, win: 'none', end: 'a horse crossed the line', estimated: true },
   // New games (not in the server's catalog yet, see docs/NEW_GAMES.md): the same numbers as a game of their kind.
-  { id: 'spin-bottle', length: 'short', floor: 2, full: 5, win: 'none', end: 'the last spin landed, or Finish', estimated: true },
+  { id: 'spin-bottle', length: 'short', floor: 2, full: 5, win: 'none', end: 'spun a while (it never ends by itself)', estimated: true },
+  { id: 'dice-roulette', length: 'short', floor: 2, full: 5, win: 'none', end: 'rolled a while (it never ends by itself)', estimated: true },
+  { id: 'titanic', length: 'short', floor: 2, full: 5, win: 'none', end: 'the shot glass sank', estimated: true },
   { id: 'rat-screw', length: 'medium', floor: 4, full: 10, win: 'room', end: 'one player holds every card' },
   { id: 'mega-ttt', length: 'medium', floor: 3, full: 8, win: 'none', end: 'a board is won or drawn' },
   { id: 'geo-bee', length: 'medium', floor: 3, full: 8, win: 'none', end: 'the last round was revealed, or the game was ended', estimated: true },
