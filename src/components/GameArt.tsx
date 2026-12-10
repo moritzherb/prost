@@ -388,29 +388,17 @@ const ART: Record<string, Art> = {
       cut={null}
     />
   ),
-  'ten-but': () => {
-    // "10 / 10" in one row: the two tens, the same stroke all over, with a slash between them a little taller.
-    const ten = (
-      <g fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3 6L8 2V18" />
-        <rect x="14" y="2" width="11" height="16" rx="5.5" />
-      </g>
-    );
-    return (
-      <Flat
-        id="ten"
-        box={[3.0, 19.1, 61.0, 44.9]}
-        shape={
-          <>
-            <g transform="translate(2 19.8) scale(0.9)">{ten}</g>
-            <g transform="translate(36.8 26.2) scale(0.9)">{ten}</g>
-            <path d="M34.5 21L29.5 43" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" />
-          </>
-        }
-        cut={null}
-      />
-    );
-  },
+  'ten-but': () => (
+    // "10/10" set in the game's own display font, like the card text in the game.
+    <Flat
+      id="ten"
+      box={[3.0, 19.1, 61.0, 44.9]}
+      shape={
+        <text x="32" y="32" textAnchor="middle" dominantBaseline="central" fontSize="25" fontWeight="800" fontFamily="var(--font-display)" fill="#fff" style={{ fontVariantNumeric: 'lining-nums' }}>10/10</text>
+      }
+      cut={null}
+    />
+  ),
   party: () => (
     <Flat id="pawn" box={[16.8, 7.2, 46.5, 55.1]} shape={
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
