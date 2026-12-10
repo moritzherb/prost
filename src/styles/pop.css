@@ -2085,6 +2085,15 @@ html[data-look='pop'] .os-search {
   }
 }
 
+/* Holds the picture while it flies on to the game page (lib/launch.ts clips it to the page's card). */
+.launch-clip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: inherit;
+}
+
 .launch-fill {
   position: absolute;
   inset: 0;
