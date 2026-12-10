@@ -162,6 +162,8 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     const there = target?.querySelector('svg.game-art');
     const here = emoji.querySelector('svg.game-art');
     if (!target || !there || !here || typeof emoji.animate !== 'function') return false;
+    // The page's picture bobs: held still where it is, so this one lands on exactly it, then let go.
+    target.style.animationPlayState = 'paused';
     const a = here.getBoundingClientRect();
     const t = there.getBoundingClientRect();
     const m = new DOMMatrix(getComputedStyle(target).transform);
@@ -188,12 +190,15 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       };
       const cut = `polygon(${[local(card.left, card.top), local(card.right, card.top), local(card.right, card.bottom), local(card.left, card.bottom)].join(',')})`;
       const open = 'polygon(-4000px -4000px,4000px -4000px,4000px 4000px,-4000px 4000px)';
-      emoji.animate([{ clipPath: open, offset: 0 }, { clipPath: open, offset: 0.25 }, { clipPath: cut, offset: 1 }], { ...opts, easing: 'linear' });
+      emoji.animate([{ clipPath: open, offset: 0 }, { clipPath: open, offset: 0.55 }, { clipPath: cut, offset: 0.92 }, { clipPath: cut, offset: 1 }], { ...opts, easing: 'linear' });
     }
-    // The two pictures trade places over the last 30%.
-    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.7 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
-    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
-    own.onfinish = () => own.cancel();
+    // The two pictures trade places over the last 10%.
+    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.9 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
+    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
+    own.onfinish = () => {
+      own.cancel();
+      target.style.animationPlayState = '';
+    };
     return true;
   };
   const frame = (now: number) => {
