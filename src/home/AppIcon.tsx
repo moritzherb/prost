@@ -95,11 +95,16 @@ export function AppButton({
       data-anchor={anchor}
       aria-label={name ?? label}
       onClick={(e) => {
+        if (e.currentTarget.classList.contains('opened')) return;
         sfx.pop();
         buzz();
-        // The pressed look ends here: iOS can keep the icon pressed in the picture it keeps of home, and it pops back on swiping home.
-        e.currentTarget.classList.add('opened');
-        onOpen(e.currentTarget.querySelector('.app-icon'));
+        // An iPhone keeps a picture of home from the moment the page is pushed (shown on a swipe back). Pushed
+        // right here, it would catch the icon still pressed, and it would pop back to full size on the swipe. So the
+        // pressed look ends first, and the page waits for two frames: one is painted without it.
+        const button = e.currentTarget;
+        const icon = button.querySelector('.app-icon');
+        button.classList.add('opened');
+        requestAnimationFrame(() => requestAnimationFrame(() => onOpen(icon)));
       }}
     >
       <IconArt color={color} tone={tone} corner={removable && <span className="app-x" aria-hidden />}>
