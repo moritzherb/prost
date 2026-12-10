@@ -60,7 +60,7 @@ const fanCards = (mark: (i: number) => ReactNode, over = false) =>
     </g>
   ));
 /** The game's own suits (components/Suit.tsx), black, in the middle of a card (the card's middle is 32, 35). */
-const suit = (d: ReactNode, c: string) => <g fill={c} transform="translate(32 35) scale(0.6) translate(-12 -12)">{d}</g>;
+const suit = (d: ReactNode, c: string, dx = -5.5) => <g fill={c} transform={`translate(${32 + dx} 33) scale(0.46) translate(-12 -12)`}>{d}</g>;
 const pips: ReactNode[] = [
   suit(<path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />, '#e63946'),
   suit(<path d="M12 1.5 20 12l-8 10.5L4 12z" />, '#e63946'),
@@ -74,7 +74,7 @@ const pips: ReactNode[] = [
     </>,
     '#17181a',
   ),
-  suit(<path d="M12 1.5C9.2 5.4 3 9 3 13.8a4.6 4.6 0 0 0 7.7 3.4c-.3 2-1.2 3.6-2.9 5.3h8.4c-1.7-1.7-2.6-3.3-2.9-5.3A4.6 4.6 0 0 0 21 13.8C21 9 14.8 5.4 12 1.5z" />, '#17181a'),
+  suit(<path d="M12 1.5C9.2 5.4 3 9 3 13.8a4.6 4.6 0 0 0 7.7 3.4c-.3 2-1.2 3.6-2.9 5.3h8.4c-1.7-1.7-2.6-3.3-2.9-5.3A4.6 4.6 0 0 0 21 13.8C21 9 14.8 5.4 12 1.5z" />, '#17181a', 0),
 ];
 
 const ART: Record<string, Art> = {
@@ -172,9 +172,15 @@ const ART: Record<string, Art> = {
         </g>
       }
       cut={
-        <g transform="translate(32 32) rotate(-10) scale(0.98)">
-          <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#000" strokeWidth="3.8" strokeLinecap="round" />
-          <circle cx="0" cy="10.5" r="2.2" />
+        <g transform="translate(32 32) rotate(-10) scale(0.784)">
+          <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#000" strokeWidth="4.4" strokeLinecap="round" />
+          <circle cx="0" cy="10.5" r="2.5" />
+        </g>
+      }
+      extra={
+        <g transform="translate(32 32) rotate(-10) scale(0.784)">
+          <path d="M-6.5 -5.5A6.5 6.5 0 1 1 3.2 0.1C1 1.4 0 2.3 0 4.2" fill="none" stroke="#e63946" strokeWidth="4.8" strokeLinecap="round" />
+          <circle cx="0" cy="10.5" r="2.9" fill="#e63946" />
         </g>
       }
     />
@@ -190,12 +196,12 @@ const ART: Record<string, Art> = {
           <>
             <g transform={die(47, 21, 14)}>
               <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
-              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#000" strokeWidth="3.75" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
             <g transform={die(18, 40, -12)}>
               <rect x="-16.5" y="-16.5" width="33" height="33" rx="9" fill="#000" />
               <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
-              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#000" strokeWidth="3.75" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
           </>
         }
@@ -203,10 +209,10 @@ const ART: Record<string, Art> = {
         extra={
           <>
             <g transform={die(47, 21, 14)}>
-              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#17181a" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#17181a" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
             <g transform={die(18, 40, -12)}>
-              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#e63946" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#e63946" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
           </>
         }
@@ -348,9 +354,9 @@ const ART: Record<string, Art> = {
       cut={<rect x="19" y="39" width="14" height="2.4" rx="1.2" />}
       extra={
         <>
-          <rect x="13" y="19" width="8" height="11" rx="2" fill="#17181a" />
-          <rect x="22" y="19" width="8" height="11" rx="2" fill="#e63946" />
-          <rect x="31" y="19" width="8" height="11" rx="2" fill="#17181a" />
+          <rect x="13" y="19" width="8" height="11" rx="2" fill="#e63946" />
+          <rect x="22" y="19" width="8" height="11" rx="2" fill="#2ec27e" />
+          <rect x="31" y="19" width="8" height="11" rx="2" fill="#e63946" />
         </>
       }
     />
@@ -389,12 +395,12 @@ const ART: Record<string, Art> = {
     );
   },
   party: () => (
-    <Flat id="pawn" box={[18.1,  9.6,  45.0,  54.1]} shape={
+    <Flat id="pawn" box={[16.8, 7.2, 46.5, 55.1]} shape={
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
           <circle cx="350" cy="108" r="62" />
           <rect x="285" y="178" width="130" height="42" rx="21" />
           <path d="M312 228H388C388 320 410 380 458 410H242C290 380 312 320 312 228Z" />
-          <rect x="215" y="418" width="270" height="72" rx="24" />
+          <rect x="215" y="406" width="270" height="72" rx="24" />
         </g>
       }
       cut={null}
@@ -559,7 +565,7 @@ const ART: Record<string, Art> = {
               <mask key={i} id={`ga-four-c${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
                 <rect width="64" height="64" fill="#fff" />
                 {FAN.slice(i + 1).map((a) => (
-                  <rect key={a} x="19.2" y="14.2" width="25.6" height="37.6" rx="5.5" fill="#000" transform={`rotate(${a} 32 64)`} />
+                  <rect key={a} x="20.2" y="18.2" width="23.6" height="33.6" rx="5" fill="#000" transform={`rotate(${a} 32 64)`} />
                 ))}
               </mask>
             ))}
