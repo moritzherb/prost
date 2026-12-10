@@ -445,9 +445,9 @@ const ART: Record<string, Art> = {
           <rect x="48" y="18" width="12" height="28" rx="3" />
           {/* The numbers, each centred on its tile (the tile's middle is y 32). */}
           <g fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M-2.6 -3.4L1 -6.5V6.5" transform="translate(12 32) scale(0.8 0.76)" />
-            <path d="M-4 -2.6a4 4 0 0 1 8 0c0 3.2-4.2 4.6-8 9.1H4.2" transform="translate(26 32) scale(0.8 0.76)" />
-            <path d="M2.6 6.5V-6.5L-4.2 2.6H4.6" transform="translate(54 32) scale(0.8 0.76)" />
+            <path d="M-2.6 -3.4L1 -6.5V6.5" transform="translate(12 32) scale(0.64 0.608)" />
+            <path d="M-4 -2.6a4 4 0 0 1 8 0c0 3.2-4.2 4.6-8 9.1H4.2" transform="translate(26 32) scale(0.64 0.608)" />
+            <path d="M2.6 6.5V-6.5L-4.2 2.6H4.6" transform="translate(54 32) scale(0.64 0.608)" />
           </g>
         </>
       }
