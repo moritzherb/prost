@@ -124,6 +124,7 @@ const ART: Record<string, Art> = {
     const hand = (stroke: string, w: number, at: string) => (
       <g strokeLinecap="round" strokeLinejoin="round" transform={at}>
         <path d="M6 14V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V11Z" fill="#000" stroke="none" />
+        <path d="M5 13L10 17.5L18 16V11H6Z" fill="#000" stroke="none" />
         <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" fill="#000" stroke={stroke} strokeWidth={w} />
         <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" fill="none" stroke={stroke} strokeWidth={w} />
       </g>
@@ -339,12 +340,12 @@ const ART: Record<string, Art> = {
     return (
       <Flat
         id="ten"
-        box={[2.8,  18.8,  61.0,  44.5]}
+        box={[3.0, 19.1, 61.0, 44.9]}
         shape={
           <>
-            <g transform="translate(2 18.3) scale(0.9)">{ten}</g>
-            <g transform="translate(37.3 21.3) scale(0.9)">{ten}</g>
-            <path d="M35 21L29.5 43" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" />
+            <g transform="translate(2 19.8) scale(0.9)">{ten}</g>
+            <g transform="translate(36.8 26.2) scale(0.9)">{ten}</g>
+            <path d="M34.5 21L29.5 43" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" />
           </>
         }
         cut={null}
@@ -369,22 +370,23 @@ const ART: Record<string, Art> = {
     const hand = (stroke: string, w: number, at: string) => (
       <g strokeLinecap="round" strokeLinejoin="round" transform={at}>
         <path d="M6 14V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V11Z" fill="#000" stroke="none" />
+        <path d="M5 13L10 17.5L18 16V11H6Z" fill="#000" stroke="none" />
         <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" fill="#000" stroke={stroke} strokeWidth={w} />
         <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" fill="none" stroke={stroke} strokeWidth={w} />
       </g>
     );
-    const at = 'translate(12 0) scale(1.75)';
+    const at = 'translate(13 5) scale(1.75)';
     return (
       <Flat
         id="slap"
-        box={[1.0,  1.7,  62.2,  59.9]}
+        box={[1.0,  6.6,  62.2,  59.9]}
         shape={
           <>
             <rect x="12" y="24" width="36" height="35" rx="5" transform="rotate(-6 30 42)" />
             {hand('#000', 1.8 + 2.4, at)}
             {hand('#fff', 1.8, at)}
             <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M4 28L8.5 30.5M2.5 21L7.5 22.5M60 28L55.5 30.5M61.5 21L56.5 22.5M32 -1" />
+              <path d="M4 32L8.5 34.5M2.5 25L7.5 26.5M60 32L55.5 34.5M61.5 25L56.5 26.5" />
             </g>
           </>
         }
@@ -505,15 +507,11 @@ const ART: Record<string, Art> = {
     />
   ),
   'pub-quiz': () => (
-    <Flat id="buzz" box={[4.8,  8.7,  58.6,  59.4]} shape={
+    <Flat id="buzz" box={[4.8,  13.7,  58.6,  59.5]} shape={
         <>
-          <path d="M15 30.5C15 18 23 9 32 9S49 18 49 30.5Q49 32 47.5 32H16.5Q15 32 15 30.5Z" />
-          <rect x="18.5" y="30" width="27" height="9" />
-          <path d="M5 39L32 32L59 39L32 46Z" />
-          <path d="M5 41.5L31 48.5V60L5 53Z" />
-          <path d="M33 48.5L59 41.5V53L33 60Z" />
-          <path d="M17.5 32.4Q32 35 46.5 32.4" fill="none" stroke="#000" strokeWidth="1.5" />
-          <path d="M18 38Q32 43.5 46 38" fill="none" stroke="#000" strokeWidth="1.5" />
+          <path d="M5 39L32 32L59 39V53L32 60L5 53Z" />
+          <path d="M15 35.5C15 23 23 14 32 14S49 23 49 35.5Q49 37 47.5 37H16.5Q15 37 15 35.5Z" />
+          <path d="M15.5 38.2Q32 43 48.5 38.2" fill="none" stroke="#000" strokeWidth="1.6" strokeLinecap="round" />
         </>
       }
       cut={null}
