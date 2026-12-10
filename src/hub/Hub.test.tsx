@@ -8,7 +8,7 @@ import Hub from './Hub';
 
 describe('the Hub', () => {
   it('has the five approved areas, each an address of its own', () => {
-    expect(HUB_AREAS.map((a) => a.id)).toEqual(['discover', 'profile', 'friends', 'game-nights', 'collection']);
+    expect(HUB_AREAS.map((a) => a.id)).toEqual(['game-nights', 'profile', 'friends', 'discover', 'collection']);
     expect(isHubArea('friends')).toBe(true);
     expect(isHubArea('admin')).toBe(false);
     expect(isHubArea(undefined)).toBe(false);
