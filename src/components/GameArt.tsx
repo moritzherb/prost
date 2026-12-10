@@ -196,12 +196,10 @@ const ART: Record<string, Art> = {
           <>
             <g transform={die(47, 21, 14)}>
               <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
-              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#000" strokeWidth="3.75" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
             <g transform={die(18, 40, -12)}>
               <rect x="-16.5" y="-16.5" width="33" height="33" rx="9" fill="#000" />
               <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
-              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#000" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
           </>
         }
@@ -209,10 +207,10 @@ const ART: Record<string, Art> = {
         extra={
           <>
             <g transform={die(47, 21, 14)}>
-              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#17181a" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
+              <text y="0.5" textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="800" fontFamily="var(--font-display)" fill="#17181a">K</text>
             </g>
             <g transform={die(18, 40, -12)}>
-              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#e63946" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
+              <text y="0.5" textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="800" fontFamily="var(--font-display)" fill="#e63946">A</text>
             </g>
           </>
         }

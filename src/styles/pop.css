@@ -470,6 +470,7 @@ html[data-os='android'] .app-icon::before {
 .app-icon svg.game-art.flat {
   margin-top: calc(var(--ic, 60px) * 0.06);
   filter: none;
+  text-shadow: none;
 }
 
 /* Android masks the icon: only its middle 66 of 108 dp (61%) is never cut off. The widest of the flat
