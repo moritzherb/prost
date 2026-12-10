@@ -13,7 +13,7 @@ export default function FriendsArea() {
   return (
     <HubPage title={t('Friends')} lead={t('Play together, each on their own phone. Adding and inviting friends is free.')}>
       <HubSection>
-        <HubRow icon="people" label={t('Play together')} hint={t('Host a room, or join one with its code')} onClick={() => navigate(paths.room)} />
+        <HubRow icon="people" label={t('Play together')} hint={t('Host a room, or join one with its code')} onClick={() => navigate(paths.room, paths.hub('friends'))} />
         <HubRow icon="share" label={t('Invite friends')} hint={note === 'copied' ? t('Link copied ✓') : note === 'failed' ? t('Couldn’t copy') : t('Send them a link to prost!')} onClick={() => void invite(inviteMessage())} />
       </HubSection>
       {cloudOn ? (

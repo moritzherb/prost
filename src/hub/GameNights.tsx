@@ -2,12 +2,11 @@ import { useState } from 'react';
 import BigButton from '../components/BigButton';
 import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
-import Stepper from '../components/Stepper';
 import { GameGlyph } from '../home/AppIcon';
 import { findGame, GAMES } from '../games/registry';
 import type { GameDefinition } from '../games/types';
 import { PlusIcon } from '../components/Icons';
-import { getLang, t, tx } from '../i18n';
+import { t } from '../i18n';
 import { navigate, paths } from '../lib/router';
 import { usePersistentState } from '../lib/storage';
 import { useFeature } from '../premium/catalog';
@@ -15,46 +14,24 @@ import {
   cleanActive,
   followEdit,
   cleanNights,
-  duplicate,
   MAX_GAMES,
-  MAX_MINUTES,
   MAX_NIGHTS,
-  MIN_MINUTES,
   move,
   NAME_MAX,
   newNight,
-  nextDate,
-  REPEATS,
-  todayString,
   type ActiveNight,
   type GameNight,
-  type Repeat,
 } from './gameNights';
 import { HubPage, HubRow, HubSection } from './HubPage';
 import { shareGameNight } from '../net/social';
-
-const REPEAT_NAME: Record<Repeat, string> = { none: tx('Once'), weekly: tx('Every week'), fortnightly: tx('Every 2 weeks'), monthly: tx('Every month') };
 
 /** How a game is played: on one phone, each on their own, or either. */
 const howPlayed = (g: GameDefinition) => (g.component ? (g.online ? t('One phone, or each on their own') : t('One phone')) : t('Each on their own phone'));
 
 const randomId = () => Math.random().toString(36).slice(2, 10);
 
-/** "2 h 30 min" / "45 min". */
-export function duration(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (!h) return t('{m} min', { m });
-  return m ? t('{h} h {m} min', { h, m }) : t('{h} h', { h });
-}
-
-const day = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(getLang() === 'de' ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-
-/** A plan's line under its name: how many games, how long, when next. */
-function summary(n: GameNight, today: string) {
-  const next = nextDate(n, today);
-  return [t('{n} games', { n: n.games.length }), duration(n.minutes), next && (n.time ? `${day(next)}, ${n.time}` : day(next))].filter(Boolean).join(' · ');
-}
+/** A plan's line under its name: how many games. */
+const summary = (n: GameNight) => t('{n} games', { n: n.games.length });
 
 /** Game Nights (spec §7.2, 4 and §9): start playing (free), and plan nights of several games (Premium). */
 export default function GameNights() {
@@ -63,7 +40,6 @@ export default function GameNights() {
   const [rawActive, setActive] = usePersistentState<ActiveNight | null>('game-night-active', null);
   const active = cleanActive(rawActive, nights);
   const [editing, setEditing] = useState<string | null>(null);
-  const today = todayString();
   const night = nights.find((n) => n.id === editing) ?? null;
   const running = active && nights.find((n) => n.id === active.id);
 
@@ -76,7 +52,7 @@ export default function GameNights() {
   const start = (n: GameNight) => {
     setActive({ id: n.id, at: 0 });
     setEditing(null);
-    navigate(paths.game(n.games[0]));
+    navigate(paths.game(n.games[0]), paths.hub('game-nights'));
   };
 
   return (
@@ -99,13 +75,8 @@ export default function GameNights() {
                 );
               })}
             </ol>
-            <BigButton onClick={() => navigate(paths.game(running.games[active.at]))}>{t('Play {game}', { game: t(findGame(running.games[active.at])!.name) })}</BigButton>
+            <BigButton onClick={() => navigate(paths.game(running.games[active.at]), paths.hub('game-nights'))}>{t('Play {game}', { game: t(findGame(running.games[active.at])!.name) })}</BigButton>
             <div className="gn-actions">
-              {active.at + 1 < running.games.length && (
-                <button type="button" className="chip" onClick={() => setActive({ id: running.id, at: active.at + 1 })}>
-                  {t('Next game')}
-                </button>
-              )}
               <button
                 type="button"
                 className="chip"
@@ -117,26 +88,31 @@ export default function GameNights() {
               >
                 {t('End the night')}
               </button>
+              {active.at + 1 < running.games.length && (
+                <button type="button" className="chip" onClick={() => setActive({ id: running.id, at: active.at + 1 })}>
+                  {t('Next game')}
+                </button>
+              )}
             </div>
           </div>
         </section>
       )}
 
       <HubSection title={t('Play now')}>
-        <HubRow icon="group" label={t('Who’s playing tonight?')} hint={t('The crew on this phone')} onClick={() => navigate(paths.players())} />
-        <HubRow icon="people" label={t('Play together')} hint={t('Host a room, or join one with its code')} onClick={() => navigate(paths.room)} />
+        <HubRow icon="group" label={t('Who’s playing tonight?')} hint={t('The crew on this phone')} onClick={() => navigate(paths.players(), paths.hub('game-nights'))} />
+        <HubRow icon="people" label={t('Play together')} hint={t('Host a room, or join one with its code')} onClick={() => navigate(paths.room, paths.hub('game-nights'))} />
       </HubSection>
 
       <HubSection
         title={t('Your game nights')}
-        note={planner.unlocked ? t('Plans stay on this phone. How long a night takes is a guess, not a timer.') : undefined}
+        note={planner.unlocked ? t('Plans stay on this phone.') : undefined}
       >
         {!planner.unlocked ? (
           <HubRow icon="calendar" label={t('Game Night Planner')} hint={t('Several games in an order, a time and a day')} locked onClick={planner.gate(() => undefined)} />
         ) : (
           <>
             {nights.map((n) => (
-              <HubRow key={n.id} icon="calendar" label={n.name || t('Game night')} hint={summary(n, today)} onClick={() => setEditing(n.id)} />
+              <HubRow key={n.id} icon="calendar" label={n.name || t('Game night')} hint={summary(n)} onClick={() => setEditing(n.id)} />
             ))}
             {nights.length < MAX_NIGHTS && (
               <HubRow
@@ -158,14 +134,8 @@ export default function GameNights() {
           <NightEditor
             key={night.id}
             night={night}
-            canCopy={nights.length < MAX_NIGHTS}
             onChange={update}
             onStart={() => start(night)}
-            onCopy={() => {
-              const copy = duplicate(night, randomId(), t('{name} (copy)', { name: night.name || t('Game night') }));
-              setNights([...nights, copy]);
-              setEditing(copy.id);
-            }}
             onDelete={() => {
               setNights(nights.filter((x) => x.id !== night.id));
               if (active?.id === night.id) setActive(null);
@@ -178,7 +148,7 @@ export default function GameNights() {
   );
 }
 
-function NightEditor({ night, canCopy, onChange, onStart, onCopy, onDelete }: { night: GameNight; canCopy: boolean; onChange: (n: GameNight) => void; onStart: () => void; onCopy: () => void; onDelete: () => void }) {
+function NightEditor({ night, onChange, onStart, onDelete }: { night: GameNight; onChange: (n: GameNight) => void; onStart: () => void; onDelete: () => void }) {
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (patch: Partial<GameNight>) => onChange({ ...night, ...patch });
@@ -225,36 +195,11 @@ function NightEditor({ night, canCopy, onChange, onStart, onCopy, onDelete }: { 
         </button>
       )}
 
-      <h3 className="section-title">{t('When')}</h3>
-      <Stepper label={t('How long')} value={night.minutes} min={MIN_MINUTES} max={MAX_MINUTES} step={15} name={duration} onChange={(minutes) => set({ minutes })} />
-      <div className="gn-when">
-        <label className="me-field">
-          <span className="me-label">{t('Day')}</span>
-          <input className="me-input" type="date" value={night.date ?? ''} onChange={(e) => set({ date: e.target.value || null })} />
-        </label>
-        <label className="me-field">
-          <span className="me-label">{t('Time')}</span>
-          <input className="me-input" type="time" value={night.time ?? ''} onChange={(e) => set({ time: e.target.value || null })} />
-        </label>
-      </div>
-      <div className="seg two gn-repeat" role="radiogroup" aria-label={t('Repeat')}>
-        {REPEATS.map((r) => (
-          <button key={r} type="button" role="radio" aria-checked={night.repeat === r} className={`seg-btn${night.repeat === r ? ' active' : ''}`} onClick={() => set({ repeat: r })}>
-            <span className="seg-main">{t(REPEAT_NAME[r])}</span>
-          </button>
-        ))}
-      </div>
-
       <div className="gn-foot">
         <BigButton disabled={!night.games.length} onClick={onStart}>
           {t('Start the night')}
         </BigButton>
         <div className="gn-actions">
-          {canCopy && (
-            <button type="button" className="chip" onClick={onCopy}>
-              {t('Duplicate')}
-            </button>
-          )}
           <button type="button" className="chip chip-remove" onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}>
             {confirmDelete ? t('Tap again to delete') : t('Delete')}
           </button>

@@ -29,17 +29,17 @@ export function premiumByGame() {
 /** Discover (spec §7.2, 1): every game to start, the challenges, and what Premium adds to each game. */
 export default function Discover() {
   const owned = useEntitlements();
-  const open = (game: string, feature: FeatureId | null) => (feature && !unlocked(feature, owned) ? openPaywall(feature) : navigate(paths.game(game)));
+  const open = (game: string, feature: FeatureId | null) => (feature && !unlocked(feature, owned) ? openPaywall(feature) : navigate(paths.game(game), paths.hub('discover')));
   return (
     <HubPage title={t('Discover')} lead={t('Find your next game: all the games, today’s challenges and what Premium adds to each one.')}>
       <HubSection title={t('Play')}>
-        <HubRow icon="play" label={t('All games')} hint={t('{n} games', { n: GAMES.length })} onClick={() => navigate(paths.games())} />
+        <HubRow icon="play" label={t('All games')} hint={t('{n} games', { n: GAMES.length })} onClick={() => navigate(paths.games(), paths.hub('discover'))} />
       </HubSection>
 
       <HubSection title={t('Progress')}>
-        <HubRow icon="medal" label={t('Achievements')} hint={t('Badges and titles for playing')} onClick={() => navigate(paths.hub('achievements'))} />
-        <HubRow icon="trophy" label={t('Season Pass')} hint={t('Rewards for the games you finish')} onClick={() => navigate(paths.hub('pass'))} />
-        <HubRow icon="cart" label={t('Store')} hint={t('Premium, No Ads, season passes and packs')} onClick={() => navigate(paths.hub('store'))} />
+        <HubRow icon="medal" label={t('Achievements')} hint={t('Badges and titles for playing')} onClick={() => navigate(paths.hub('achievements'), paths.hub('discover'))} />
+        <HubRow icon="trophy" label={t('Season Pass')} hint={t('Rewards for the games you finish')} onClick={() => navigate(paths.hub('pass'), paths.hub('discover'))} />
+        <HubRow icon="cart" label={t('Store')} hint={t('Premium, No Ads, season passes and packs')} onClick={() => navigate(paths.hub('store'), paths.hub('discover'))} />
       </HubSection>
 
       <HubSection title={t('Challenges')} note={t('The same cards or dice for everyone who plays that day or week. Your best stays on this phone.')}>

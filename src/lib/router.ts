@@ -369,7 +369,21 @@ function afterPaint(fn: () => void) {
  *   a running game       [game, game]      standing on the first: nothing to swipe back to
  *   left for a screen    [screen, screen]  the same: it takes the game's place
  */
-export function navigate(to: string) {
+/** Where the back button of a screen leads, when it was opened from somewhere other than its usual parent. */
+const returns = new Map<string, string>();
+const pathKey = (hash: string) => hash.replace(/^#/, '').split('?')[0] || '/';
+
+/** The screen to go back to from the one on show: the one it was opened from (see navigate), else `fallback`. */
+export const backTo = (fallback: string) => returns.get(pathKey(window.location.hash)) ?? fallback;
+
+/** Opens `to`; `from` is the screen its back button leads to (omit it for the screen's usual parent). */
+export function navigate(to: string, from?: string) {
+  if (from) returns.set(pathKey(to), from);
+  else returns.delete(pathKey(to));
+  step(to);
+}
+
+function step(to: string) {
   const hash = `#${to}`;
   if (hash === window.location.hash) return;
   const state = history.state;
@@ -535,7 +549,7 @@ if (typeof window !== 'undefined') {
       if (pendingNav) {
         const to = pendingNav;
         pendingNav = null;
-        navigate(to);
+        step(to);
       }
       return;
     }
@@ -567,7 +581,7 @@ if (typeof window !== 'undefined') {
     if (pendingNav) {
       const to = pendingNav;
       pendingNav = null;
-      navigate(to);
+      step(to);
       return;
     }
     // Swiped forward from home onto the top home entry: back down (it's home too, so nothing

@@ -24,6 +24,9 @@ const OUT = 220;
 const PULL_CLOSE = 0.3;
 const FLICK = 0.5;
 
+/** Sheets open at once (a sheet over a sheet): the page stays locked until the last one has gone. */
+let locks = 0;
+
 /** Bottom sheet with one big close button. Tapping outside also closes it, and so does pulling it
  *  down (as the grabber on top says). It slides back down the way it came when it closes, its
  *  dimmed backdrop (and the strip under the clock) with it. */
@@ -39,7 +42,14 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const last = useRef({ title, children, closeLabel, action });
   if (open) last.current = { title, children, closeLabel, action };
   useEffect(() => {
-    if (open) return setShown(true);
+    if (open) {
+      const el = box.current;
+      if (el) {
+        delete el.dataset.pulled;
+        el.style.transition = el.style.transform = el.style.opacity = '';
+      }
+      return setShown(true);
+    }
     const id = window.setTimeout(() => setShown(false), OUT);
     return () => window.clearTimeout(id);
   }, [open]);
@@ -59,6 +69,24 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  // The page behind stands still while a sheet is open. Without this, a field in the sheet getting the
+  // focus made iOS scroll the page underneath (the screen's header and rows slid into view behind the
+  // dimmed sheet) while the sheet moved up, which looked like twitching.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const { scrollX, scrollY } = window;
+    if (!locks++) root.classList.add('sheet-open');
+    const hold = () => {
+      if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
+    };
+    window.addEventListener('scroll', hold);
+    return () => {
+      window.removeEventListener('scroll', hold);
+      if (!--locks) root.classList.remove('sheet-open');
+    };
+  }, [open]);
 
   // The keyboard up (a field in the sheet): the sheet stands over it, in the part of the screen that
   // still shows, instead of being pushed under it or the page scrolling away beneath it.
@@ -159,8 +187,15 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       if (!was?.dragging) return;
       // Far enough, or quick at the end, or a short quick pull all along: closed.
       const quick = speed > FLICK || (dy > 40 && dy / Math.max(1, performance.now() - was.t) > FLICK * 0.7);
-      if (dy > el.offsetHeight * PULL_CLOSE || quick) close.current();
-      else settle();
+      if (dy > el.offsetHeight * PULL_CLOSE || quick) {
+        // Closes from where the finger let go: it carries on down and fades, the dim fades on from
+        // how dark it is now (the closing animations would otherwise start over from the top).
+        el.dataset.pulled = '';
+        el.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
+        el.style.transform = `translateY(${dy + 90}px)`;
+        el.style.opacity = '0';
+        close.current();
+      } else settle();
     };
     const fromTop = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.sheet-grabber, .sheet-title');
     let touchTop = false;
@@ -222,7 +257,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   // A pull's own position stays only until the sheet turns (the animation then takes over from it).
   useLayoutEffect(() => {
     for (const el of [box.current, dimmer.current]) {
-      if (!el) continue;
+      // Pulled closed: it keeps the place the finger left it (see end()), going on down from there.
+      if (!el || (el === box.current && el.dataset.pulled !== undefined && !open)) continue;
       el.style.transform = '';
       el.style.opacity = '';
       el.style.transition = '';

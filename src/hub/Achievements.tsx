@@ -93,7 +93,7 @@ export function ProfileBadges() {
           ))}
         </ul>
       )}
-      <HubRow icon="medal" label={t('Achievements')} hint={t('{n} of {all} unlocked', { n: done.length, all: list.length })} onClick={() => navigate(paths.hub('achievements'))} />
+      <HubRow icon="medal" label={t('Achievements')} hint={t('{n} of {all} unlocked', { n: done.length, all: list.length })} onClick={() => navigate(paths.hub('achievements'), paths.hub('profile'))} />
       <HubRow icon="crown" label={t('Title')} hint={worn ? t(worn.title) : done.length ? t('None') : t('Unlock an achievement to wear its title')} onClick={done.length ? () => setPicking(true) : undefined} />
       <Sheet open={picking} onClose={() => setPicking(false)} title={t('Title')} closeLabel={t('Done')}>
         <div className="settings-list" role="radiogroup" aria-label={t('Title')}>

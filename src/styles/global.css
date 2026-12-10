@@ -1711,6 +1711,11 @@ html[data-look='pop'] .sheet-dim {
   animation: sheet-down 0.18s ease-in forwards;
 }
 
+/* Pulled closed: it keeps going from where the finger let go (Sheet.tsx), no animation of its own. */
+.sheet.slide-down[data-pulled] {
+  animation: none;
+}
+
 @keyframes sheet-up {
   from {
     opacity: 0;
@@ -20641,6 +20646,14 @@ html.kb-open {
   scroll-padding-bottom: 120px;
 }
 
+/* A sheet is open (components/Sheet.tsx): the page behind it doesn't scroll, not even when the keyboard
+   comes up for a field in the sheet. */
+html.sheet-open,
+html.sheet-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html.kb-open .sheet-body {
   scroll-padding-bottom: 12px;
 }
@@ -21389,6 +21402,13 @@ html.kb-open .sheet-body {
 .hub-home > .lead {
   max-width: 420px;
   margin-inline: auto;
+}
+
+/* The tiles sit in the middle of what's left of the screen, up and down as well. */
+.hub-home > .hub-grid {
+  margin-block: auto;
+  /* The title and line above push it down: this much below balances them, so it sits in the screen's middle. */
+  padding-bottom: 19vh;
 }
 
 /* The host's room before anyone joined: a row in the list's style keeps the first guest's place. */

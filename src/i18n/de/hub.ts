@@ -39,7 +39,7 @@ const hub: Record<string, string> = {
   'Play now': 'Jetzt spielen',
   'The crew on this phone': 'Die Runde auf diesem Handy',
   'Your game nights': 'Deine Spieleabende',
-  'Plans stay on this phone. How long a night takes is a guess, not a timer.': 'Pläne bleiben auf diesem Handy. Die Dauer ist eine Schätzung, kein Timer.',
+  'Plans stay on this phone.': 'Pläne bleiben auf diesem Handy.',
   'Game Night Planner': 'Spieleabend-Planer',
   'Several games in an order, a time and a day': 'Mehrere Spiele in einer Reihenfolge, eine Dauer und ein Tag',
   'New game night': 'Neuer Spieleabend',

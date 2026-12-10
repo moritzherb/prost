@@ -8,7 +8,7 @@ const busDriver: GameDefinition = {
   name: tx('Bus Driver'),
   emoji: '🚌',
   tagline: tx('Guess your cards. Pray you don’t drive the bus.'),
-  color: 'var(--c-yellow)',
+  color: '#0a84ff',
   categories: ['cards', 'pregame', 'party'],
   minPlayers: 2,
   intensity: 3,

@@ -10,7 +10,7 @@ import { findGame, onlineGames } from '../games/registry';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
 import { unfill } from '../lib/noAutofill';
-import { joinLink, navigate, paths } from '../lib/router';
+import { backTo, joinLink, navigate, paths } from '../lib/router';
 import { useProfile } from '../net/profile';
 import { normalizeCode } from '../net/protocol';
 import { useRoom } from '../net/RoomProvider';
@@ -59,7 +59,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
     <main className="screen">
       {/* Back and title stay at the top while the page scrolls under them. */}
       <div className="screen-head">
-        <TopBar onBack={() => navigate(paths.home)} />
+        <TopBar onBack={() => navigate(backTo(paths.home))} />
         <h1 className="large-title">{t('Play together')}</h1>
       </div>
       <p className="lead">{t('Everyone joins the same room with their own phone. One phone hosts, the others scan the QR code or type the room code.')}</p>
@@ -202,7 +202,7 @@ function Lobby() {
     <main className="screen">
       {/* Back and the title stay at the top while the room scrolls under them. */}
       <div className="screen-head">
-        <TopBar onBack={() => navigate(paths.home)} title={isHost ? t('Your room') : t('Room')} />
+        <TopBar onBack={() => navigate(backTo(paths.home))} title={isHost ? t('Your room') : t('Room')} />
       </div>
 
       {room.status === 'reconnecting' && <p className="notice">{t('Connection lost. Reconnecting to the host…')}</p>}

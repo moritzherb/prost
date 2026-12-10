@@ -5,7 +5,7 @@ import { GAMES } from '../games/registry';
 import { CATEGORIES, type CategoryId } from '../games/types';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
 
 export default function Library({ category }: { category: CategoryId | null }) {
   // Playable games first, "coming soon" ones after.
@@ -49,7 +49,7 @@ export default function Library({ category }: { category: CategoryId | null }) {
 
   return (
     <main className="screen library">
-      <TopBar onBack={() => navigate(paths.home)} />
+      <TopBar onBack={() => navigate(backTo(paths.home))} />
       <h1 className="large-title">{current ? t(current.label) : t('All games')}</h1>
 
       <div className="chips" ref={strip}>

@@ -4,7 +4,7 @@ import { ChevronIcon } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { t } from '../i18n';
 import type { GlyphName } from '../lib/glyphs';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
 import { LockBadge } from '../premium/PremiumLock';
 
 /** One Hub area's page: back to the Hub, its title, what it's for, then its sections. */
@@ -12,7 +12,7 @@ export function HubPage({ title, lead, className = '', children }: { title: stri
   return (
     <main className={`screen hub-page ${className}`.trim()}>
       <div className="screen-head">
-        <TopBar onBack={() => navigate(paths.hub())} />
+        <TopBar onBack={() => navigate(backTo(paths.hub()))} />
         <h1 className="large-title">{title}</h1>
       </div>
       {lead && <p className="lead">{lead}</p>}

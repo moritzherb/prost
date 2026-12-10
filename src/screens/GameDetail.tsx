@@ -7,7 +7,7 @@ import TopBar from '../components/TopBar';
 import { playerRange, type GameDefinition } from '../games/types';
 import { GameGlyph } from '../home/AppIcon';
 import { t } from '../i18n';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
 import { useFitWords } from '../lib/useFitWords';
 import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
@@ -53,7 +53,7 @@ export default function GameDetail({ game }: { game: GameDefinition }) {
   return (
     <main className={`screen game-detail${game.online && game.component ? ' two-buttons' : ''}`}>
       {/* New look: back to the home screen the game was opened from. */}
-      <TopBar onBack={() => navigate(paths.home)} />
+      <TopBar onBack={() => navigate(backTo(paths.home))} />
 
       <div ref={middle} className={`detail-middle${scrolls ? ' scrolls' : ''}`}>
       <section className="detail-hero fade-up" style={{ '--card-bg': game.color } as CSSProperties}>
