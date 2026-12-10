@@ -173,6 +173,23 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     const to = `translate(${dx}px, ${dy}px) rotate(${turn}rad) scale(${size / a.width})`;
     const opts = { duration: FADE, fill: 'forwards' as const };
     emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    // The page's picture is cut off by its card (it sticks out past the card's top right): this one
+    // is cut to the card too as it lands, or the cut-off bits pop away at the swap. The card's
+    // corners are taken into the picture's own, tilted, frame.
+    const card = target.closest('.detail-hero')?.getBoundingClientRect();
+    if (card) {
+      const e = emoji.getBoundingClientRect();
+      const k = size / a.width;
+      const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+      const local = (x: number, y: number) => {
+        const px = x - (e.left + e.width / 2) - dx;
+        const py = y - (e.top + e.height / 2) - dy;
+        return `${(px * cos + py * sin) / k + e.width / 2}px ${(-px * sin + py * cos) / k + e.height / 2}px`;
+      };
+      const cut = `polygon(${[local(card.left, card.top), local(card.right, card.top), local(card.right, card.bottom), local(card.left, card.bottom)].join(',')})`;
+      const open = 'polygon(-4000px -4000px,4000px -4000px,4000px 4000px,-4000px 4000px)';
+      emoji.animate([{ clipPath: open, offset: 0 }, { clipPath: open, offset: 0.25 }, { clipPath: cut, offset: 1 }], { ...opts, easing: 'linear' });
+    }
     // The two pictures trade places over the last 30%.
     emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.7 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
     const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
