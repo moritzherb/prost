@@ -105,6 +105,12 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       { duration: GROW, easing: 'linear', fill: 'forwards' },
     );
     glide.startTime = start;
+    // Grown, the splash is drawn afresh at its own size: a picture kept from the start, when it was small, shows soft.
+    glide.onfinish = () => {
+      if (!veil.isConnected) return;
+      emoji.style.transform = 'none';
+      glide?.cancel();
+    };
   }
   const fadeAt = GROW + HOLD;
   /** The time between frames (ms), as it goes: 60 a second, 120, 30 when saving power. */

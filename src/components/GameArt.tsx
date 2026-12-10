@@ -26,14 +26,9 @@ const Flat = ({ id, box, shape, cut, extra }: { id: string; box: [number, number
           <g fill="#fff">{shape}</g>
           <g fill="#000">{cut}</g>
         </mask>
-        <filter id={`ga-${id}-s`} filterUnits="userSpaceOnUse" x="-20" y="-20" width="104" height="104">
-          <feDropShadow dx="0" dy="1.41" stdDeviation="2.26" floodColor="#000" floodOpacity="0.33" />
-        </filter>
       </defs>
       <g transform={`translate(32 32) scale(${k}) translate(${-(x0 + x1) / 2} ${-(y0 + y1) / 2})`}>
-        <g filter={`url(#ga-${id}-s)`}>
-          <rect width="64" height="64" fill="#fff" mask={`url(#ga-${id})`} />
-        </g>
+        <rect width="64" height="64" fill="#fff" mask={`url(#ga-${id})`} />
         {extra}
       </g>
     </>
