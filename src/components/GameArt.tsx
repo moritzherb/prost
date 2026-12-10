@@ -358,7 +358,7 @@ const ART: Record<string, Art> = {
           <circle cx="350" cy="108" r="62" />
           <rect x="285" y="178" width="130" height="42" rx="21" />
           <path d="M312 228H388C388 320 410 380 458 410H242C290 380 312 320 312 228Z" />
-          <rect x="215" y="420" width="270" height="72" rx="24" />
+          <rect x="215" y="418" width="270" height="72" rx="24" />
         </g>
       }
       cut={null}
