@@ -20,6 +20,8 @@ export interface GameNight {
   date: string | null;
   /** HH:MM, or none. */
   time: string | null;
+  /** Shot-o-Clock runs through the night (src/shot). */
+  shot?: boolean;
 }
 
 /** The night being played: which plan, and how far it's got. */
@@ -27,6 +29,8 @@ export interface ActiveNight {
   id: string;
   /** The game up now (an index into the plan's games). */
   at: number;
+  /** When it was started (ms): tells one night of a plan from the next (Shot-o-Clock's schedule is per night). */
+  since?: number;
 }
 
 export const MAX_NIGHTS = 20;
@@ -53,6 +57,7 @@ export function cleanNight(raw: unknown): GameNight | null {
     repeat: REPEATS.includes(r.repeat as Repeat) ? (r.repeat as Repeat) : 'none',
     date: typeof r.date === 'string' && DATE.test(r.date) && !Number.isNaN(Date.parse(r.date)) ? r.date : null,
     time: typeof r.time === 'string' && TIME.test(r.time) ? r.time : null,
+    ...(r.shot === true ? { shot: true } : {}),
   };
 }
 
@@ -74,7 +79,8 @@ export function cleanActive(raw: unknown, nights: GameNight[]): ActiveNight | nu
   const night = nights.find((n) => n.id === r.id);
   const at = Number(r.at);
   if (!night || !Number.isInteger(at) || at < 0 || at >= night.games.length) return null;
-  return { id: night.id, at };
+  const since = Number(r.since);
+  return { id: night.id, at, ...(Number.isFinite(since) && since > 0 ? { since } : {}) };
 }
 
 export const newNight = (id: string): GameNight => ({ id, name: '', games: [], minutes: 120, repeat: 'none', date: null, time: null });
@@ -132,5 +138,5 @@ export function followEdit(active: ActiveNight, before: string[], after: string[
   const current = before[active.at];
   const same = after.indexOf(current, Math.min(active.at, after.length - 1));
   const at = same >= 0 ? same : after.indexOf(current) >= 0 ? after.indexOf(current) : Math.min(active.at, after.length - 1);
-  return { id: active.id, at };
+  return { ...active, at };
 }

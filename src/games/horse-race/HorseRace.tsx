@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useHeld } from '../../lib/hold';
 import { useCrewButton, usePlaying } from '../../lib/turn';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
@@ -77,10 +78,12 @@ export default function HorseRace({ players, exit }: GameProps) {
   usePlaying(!!race);
   useCrewButton(race ? null : 'crew');
   const [auto, setAuto] = useState(false);
+  // Shot-o-Clock over the game: auto play waits (lib/hold.ts).
+  const held = useHeld();
 
   // Auto play: one card after the other, with a longer pause when someone gives out sips.
   useEffect(() => {
-    if (!auto || !race || race.winner) return;
+    if (!auto || !race || race.winner || held) return;
     const sideWithBackers = race.last?.kind === 'side' && players.some((p) => bets[p.id] === (race.last as { by: Suit }).by);
     const id = window.setTimeout(() => go(), sideWithBackers || race.note === 'through' ? AUTO_MS * 2.5 : AUTO_MS);
     return () => window.clearTimeout(id);

@@ -123,6 +123,12 @@ export const SlidersIcon = () => (
  * (These were emoji; emoji stay for the games and the players.)
  */
 const ROW = {
+  alarm: (
+    <>
+      <circle cx="12" cy="13" r="7" />
+      <path d="M12 9.5V13l2.3 1.6M5.2 4.3 2.9 6.5M18.8 4.3l2.3 2.2M7.6 19.2l-1.4 1.6M16.4 19.2l1.4 1.6" />
+    </>
+  ),
   look: (
     <>
       <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.1 0 1.6-.9 1.2-1.8-.5-1.1.2-2.2 1.4-2.2H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7.6 16.7 3.5 12 3.5z" />

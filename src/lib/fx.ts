@@ -178,6 +178,19 @@ export const sfx = {
     noise(0, 0.04, 500, 0.16);
     tone(220, 0.1, 0.36, 'triangle', 0.09, 185);
   },
+  // Shot-o-Clock: an old alarm clock's bell, two short rings (the hammer between two bells), then
+  // it stops. Loud enough to notice, never on a loop.
+  ring: () => {
+    drift = 1;
+    for (const burst of [0, 0.75]) {
+      for (let k = 0; k < 14; k++) {
+        const at = burst + k * 0.036;
+        const f = k % 2 ? 1568 : 1760;
+        tone(f, at, 0.32, 'sine', 0.11);
+        tone(f * 2.76, at, 0.1, 'sine', 0.035);
+      }
+    }
+  },
   // A win: two glasses clinked. A short click, then the glass ringing on its uneven overtones.
   tada: () => {
     vary();

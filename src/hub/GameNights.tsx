@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BigButton from '../components/BigButton';
 import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
@@ -24,6 +24,8 @@ import {
 } from './gameNights';
 import { HubPage, HubRow, HubSection } from './HubPage';
 import { shareGameNight } from '../net/social';
+import { nightChanged } from '../shot/config';
+import { RowIcon } from '../components/Icons';
 
 /** How a game is played: on one phone, each on their own, or either. */
 const howPlayed = (g: GameDefinition) => (g.component ? (g.online ? t('One phone, or each on their own') : t('One phone')) : t('Each on their own phone'));
@@ -42,6 +44,9 @@ export default function GameNights() {
   const [editing, setEditing] = useState<string | null>(null);
   const night = nights.find((n) => n.id === editing) ?? null;
   const running = active && nights.find((n) => n.id === active.id);
+  // Shot-o-Clock follows the night (on with it, off when it ends) at once, not on its next look.
+  const shotKey = `${running?.id}:${active?.since}:${running?.shot}`;
+  useEffect(() => void nightChanged(), [shotKey]);
 
   const update = (n: GameNight) => {
     const before = nights.find((x) => x.id === n.id);
@@ -50,7 +55,7 @@ export default function GameNights() {
     setNights(nights.map((x) => (x.id === n.id ? n : x)));
   };
   const start = (n: GameNight) => {
-    setActive({ id: n.id, at: 0 });
+    setActive({ id: n.id, at: 0, since: Date.now() });
     setEditing(null);
     navigate(paths.game(n.games[0]), paths.hub('game-nights'));
   };
@@ -89,7 +94,7 @@ export default function GameNights() {
                 {t('End the night')}
               </button>
               {active.at + 1 < running.games.length && (
-                <button type="button" className="chip" onClick={() => setActive({ id: running.id, at: active.at + 1 })}>
+                <button type="button" className="chip" onClick={() => setActive({ ...active, at: active.at + 1 })}>
                   {t('Next game')}
                 </button>
               )}
@@ -158,6 +163,23 @@ function NightEditor({ night, onChange, onStart, onDelete }: { night: GameNight;
         <span className="me-label">{t('Name')}</span>
         <input className="me-input" value={night.name} maxLength={NAME_MAX} placeholder={t('Game night')} onChange={(e) => set({ name: e.target.value })} />
       </label>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={!!night.shot}
+        className={`setting-row gn-shot${night.shot ? ' on' : ''}`}
+        onClick={() => set({ shot: !night.shot })}
+      >
+        <span className="setting-emoji" aria-hidden="true"><RowIcon name="alarm" /></span>
+        <span className="setting-text">
+          <span className="setting-label">{t('Shot-o-Clock')}</span>
+          <span className="setting-hint">{t('Runs all night, whatever you play: every few minutes the screen turns a colour')}</span>
+        </span>
+        <span className="switch">
+          <span className="switch-knob" />
+        </span>
+      </button>
 
       <h3 className="section-title">{t('Games')}</h3>
       {night.games.length ? (

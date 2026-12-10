@@ -210,6 +210,14 @@ export const STORE: Record<string, { en: string; de: string }> = {
   'Finish your drink!': { en: 'Drink 3!', de: 'Trink 3!' },
   'Waterfall: you start!': { en: 'Cheers round: you start, everyone drinks 1!', de: 'Prost-Runde: Du fängst an, alle trinken 1!' },
   'Drink up': { en: 'Drink', de: 'Trinken' },
+
+  /* ---------- Shot-o-Clock: the colour event is called Colour Alarm in the store app ---------- */
+  'Shot-o-Clock': { en: 'Colour Alarm', de: 'Farbalarm' },
+  'You’re in a room: the host’s Shot-o-Clock counts for everyone there.': { en: 'You’re in a room: the host’s Colour Alarm counts for everyone there.', de: 'Du bist in einem Raum: Dort zählt der Farbalarm des Hosts für alle.' },
+  'Shot-o-Clock: touch something {color}!': { en: 'Colour Alarm: touch something {color}!', de: 'Farbalarm: Fasst etwas in {color} an!' },
+  'Shot-o-Clock! Touch something': { en: 'Colour Alarm! Touch something', de: 'Farbalarm! Fasst etwas an in' },
+  'Another Shot-o-Clock?': { en: 'Another Colour Alarm?', de: 'Noch ein Farbalarm?' },
+  'Turn Shot-o-Clock off': { en: 'Turn Colour Alarm off', de: 'Farbalarm ausschalten' },
 };
 
 /** Game emojis that don't go in the store app (swearing, toilet humour, pants). */

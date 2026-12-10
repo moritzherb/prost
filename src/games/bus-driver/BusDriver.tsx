@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useHeld } from '../../lib/hold';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
 import NextName from '../../components/NextName';
@@ -185,13 +186,15 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
     }, VERDICT_DELAY_MS);
   };
 
-  // After the verdict, the next player is on by themselves (a tap on the button skips the wait).
+  // After the verdict, the next player is on by themselves (a tap on the button skips the wait);
+  // not while Shot-o-Clock is over the game (lib/hold.ts).
+  const shotHeld = useHeld();
   useEffect(() => {
-    if (!s.reveal || !host) return;
+    if (!s.reveal || !host || shotHeld) return;
     const id = window.setTimeout(next, VERDICT_DELAY_MS + AUTO_NEXT_MS);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.reveal]);
+  }, [s.reveal, shotHeld]);
 
   const next = () => {
     answered.current = false;
