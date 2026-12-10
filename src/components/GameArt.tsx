@@ -48,9 +48,21 @@ const starPath = (cx: number, cy: number, R: number, r: number, n = 5) =>
     return `${i ? 'L' : 'M'}${(cx + d * Math.cos(a)).toFixed(2)} ${(cy + d * Math.sin(a)).toFixed(2)}`;
   }).join('') + 'Z';
 
+/** An open hand, drawn on a 700-wide sheet (thumb left, four fingers up, narrow gaps between them). */
+const HandShape = () => (
+  <>
+    <rect x="281" y="67" width="55" height="300" rx="27.5" />
+    <rect x="350" y="37" width="56" height="330" rx="28" />
+    <rect x="420" y="83" width="55" height="290" rx="27.5" />
+    <rect x="488" y="143" width="57" height="260" rx="28.5" />
+    <path d="M281 290H545V425C545 505 480 562 395 562C320 562 258 520 228 440L262 365L281 340Z" />
+    <rect x="-28" y="-72" width="56" height="144" rx="28" transform="translate(219 361) rotate(-36)" />
+  </>
+);
+
 /** Four cards fanned from a point below them; each is cut off from the one behind by a thin gap. With
  *  `over`, only the marks are drawn (in their own colours, over the white). */
-const FAN = [-24, -8, 8, 24];
+const FAN = [-33, -11, 11, 33];
 const fanCards = (mark: (i: number) => ReactNode, over = false) =>
   FAN.map((a, i) => (
     <g key={i} transform={`rotate(${a} 32 66)`}>
@@ -59,11 +71,21 @@ const fanCards = (mark: (i: number) => ReactNode, over = false) =>
       {mark(i)}
     </g>
   ));
+/** The game's own suits (components/Suit.tsx), black, in the middle of a card (the card's middle is 32, 33). */
+const suit = (d: ReactNode) => <g fill="#000" transform="translate(32 33) scale(0.66) translate(-12 -12)">{d}</g>;
 const pips: ReactNode[] = [
-  <path key="h" d="M28.5 31.5C23.5 28 22.5 24.2 25 22.2C26.8 20.8 28.5 22 28.5 23.6C28.5 22 30.2 20.8 32 22.2C34.5 24.2 33.5 28 28.5 31.5Z" fill="#000" />,
-  <path key="d" d="M28.5 20L33.5 26L28.5 32L23.5 26Z" fill="#000" />,
-  <g key="c" fill="#000"><circle cx="28.5" cy="22.2" r="3" /><circle cx="25.2" cy="27.6" r="3" /><circle cx="31.8" cy="27.6" r="3" /><path d="M28.5 26L30.4 32H26.6Z" /></g>,
-  <path key="s" d="M28.5 20C33.5 23.6 34.5 27.4 32 29.4C30.2 30.8 28.5 29.6 28.5 28C28.5 29.6 26.8 30.8 25 29.4C22.5 27.4 23.5 23.6 28.5 20ZM28.5 28L30.6 32.5H26.4Z" fill="#000" />,
+  suit(<path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />),
+  suit(<path d="M12 1.5 20 12l-8 10.5L4 12z" />),
+  suit(
+    <>
+      <circle cx="12" cy="6.6" r="4.6" />
+      <circle cx="6.6" cy="13.4" r="4.6" />
+      <circle cx="17.4" cy="13.4" r="4.6" />
+      <circle cx="12" cy="11.6" r="3.4" />
+      <path d="M10.6 12.5h2.8c.3 4.1 1.3 7 3.4 10H7.2c2.1-3 3.1-5.9 3.4-10z" />
+    </>,
+  ),
+  suit(<path d="M12 1.5C9.2 5.4 3 9 3 13.8a4.6 4.6 0 0 0 7.7 3.4c-.3 2-1.2 3.6-2.9 5.3h8.4c-1.7-1.7-2.6-3.3-2.9-5.3A4.6 4.6 0 0 0 21 13.8C21 9 14.8 5.4 12 1.5z" />),
 ];
 
 const ART: Record<string, Art> = {
@@ -95,11 +117,12 @@ const ART: Record<string, Art> = {
     />
   ),
   'kings-cup': () => (
-    <Flat id="cup" box={[15.2,  3.3,  48.0,  59.5]} shape={
+    <Flat id="cup" box={[15.2,  3.3,  48.0,  61.2]} shape={
         <>
           <path d="M17 18L15.5 6L24 12L32 3.5L40 12L48.5 6L47 18Z" />
           <ellipse cx="32" cy="29" rx="15" ry="3.8" />
-          <path d="M17 29C17 39 22 44.5 30 46V56H22V60H42V56H34V46C42 44.5 47 39 47 29Z" />
+          <path d="M17 29C17 39 22 44.5 30 46V57H34V46C42 44.5 47 39 47 29Z" />
+          <ellipse cx="32" cy="58.5" rx="10.5" ry="3.2" />
         </>
       }
       cut={
@@ -110,37 +133,29 @@ const ART: Record<string, Art> = {
       }
     />
   ),
-  klatschen: () => {
-    // A hand upright, fingers up, the thumb on the `side` given: palm, four fingers, thumb, in one white piece.
-    const hand = (side: number) => (
-      <>
-        <rect x="-12" y="-1" width="27" height="24" rx="11" />
-        <rect x="-12" y="-14" width="6" height="22" rx="3" />
-        <rect x="-5" y="-21" width="6" height="29" rx="3" />
-        <rect x="2" y="-19" width="6" height="27" rx="3" />
-        <rect x="9" y="-12" width="6" height="20" rx="3" />
-        <g transform={`rotate(${-38 * side} ${14 * side} 14)`}>
-          <rect x={side > 0 ? 12 : 4} y="0" width="6" height="22" rx="3" />
-        </g>
-      </>
-    );
-    return (
-      <Flat
-        id="clap"
-        box={[5.8,  3.8,  57.4,  58.4]}
-        shape={
-          <>
-            <g transform="translate(16.5 41) rotate(8) scale(0.76)">{hand(1)}</g>
-            <g transform="translate(47.5 41) rotate(-8) scale(-0.76 0.76)">{hand(1)}</g>
-            <rect x="30.8" y="4" width="2.4" height="9" rx="1.2" />
-            <g transform="rotate(-36 32 22)"><rect x="30.8" y="5" width="2.4" height="8" rx="1.2" /></g>
-            <g transform="rotate(36 32 22)"><rect x="30.8" y="5" width="2.4" height="8" rx="1.2" /></g>
-          </>
-        }
-        cut={null}
-      />
-    );
-  },
+  klatschen: () => (
+    <Flat
+      id="clap"
+      box={[10.1,  3.3,  60.9,  59.1]}
+      shape={
+        <>
+          <g transform="translate(38 27) rotate(40) scale(0.08) translate(-350 -300)">
+            <HandShape />
+          </g>
+          <g transform="translate(26 38) rotate(40) scale(0.08) translate(-350 -300)">
+            <g fill="#000" stroke="#000" strokeWidth="34" strokeLinejoin="round">
+              <HandShape />
+            </g>
+            <HandShape />
+          </g>
+          <path d="M46 4.5L53 3.5L50 10.5Z" />
+          <path d="M55 8.5L61 12L54 14.5Z" />
+          <path d="M58.5 19L61.5 25L55 23.5Z" />
+        </>
+      }
+      cut={null}
+    />
+  ),
   'fuck-the-dealer': () => (
     <Flat
       id="ask"
@@ -243,25 +258,23 @@ const ART: Record<string, Art> = {
     />
   ),
   president: () => (
-    <Flat id="tie" box={[20.8,  4.8,  42.6,  59.5]} shape={
-        <>
-          <path d="M23 5H41L32 19Z" />
-          <path d="M29 17H35L43 50L32 60L21 50Z" />
-        </>
+    <Flat id="tie" box={[25.2,  10.2,  37.9,  52.9]} shape={
+        <g transform="translate(32 32) scale(0.1) translate(-350 -300)">
+          <path d="M312 85H388L372 143H328Z" />
+          <path d="M328 156H372L415 420L350 515L285 420Z" />
+        </g>
       }
       cut={null}
     />
   ),
   arschloch: () => (
-    <Flat id="fool" box={[5.4,  0.5,  57.7,  56.6]} shape={
-        <>
-          <path d="M20 57C10 50 5 33 10 15C13 26 20 38 32 44V57Z" />
-          <path d="M44 57C54 50 59 33 54 15C51 26 44 38 32 44V57Z" />
-          <path d="M27 57C28 40 30 22 32 8C34 22 36 40 37 57Z" />
-          <circle cx="10" cy="12" r="4.2" />
-          <circle cx="32" cy="5" r="4.2" />
-          <circle cx="54" cy="12" r="4.2" />
-        </>
+    <Flat id="fool" box={[5.6,  14.0,  57.7,  48.7]} shape={
+        <g transform="translate(32 32) scale(0.1) translate(-352 -302)">
+          <path d="M240 458C238 380 205 300 140 262C175 235 245 250 290 285C300 215 350 180 405 165C395 200 410 260 428 302C470 275 540 285 570 320C490 340 468 400 465 458C440 478 260 478 240 458Z" />
+          <circle cx="118" cy="272" r="27" />
+          <circle cx="426" cy="152" r="27" />
+          <circle cx="587" cy="324" r="27" />
+        </g>
       }
       cut={null}
     />
@@ -284,13 +297,13 @@ const ART: Record<string, Art> = {
     />
   ),
   trash: () => (
-    <Flat id="bin" box={[10.1,  4.1,  50.6,  57.6]} shape={
+    <Flat id="bin" box={[10.1,  6.1,  50.6,  57.6]} shape={
         <>
-          <g transform="rotate(-16 16 22)">
-            <rect x="11" y="16" width="42" height="7" rx="3.5" />
-            <rect x="25" y="9.5" width="14" height="7" rx="3.5" />
+          <g transform="rotate(-16 16 24)">
+            <rect x="11" y="18" width="42" height="7" rx="3.5" />
+            <rect x="25" y="11.5" width="14" height="7" rx="3.5" />
           </g>
-          <path d="M16 28H48L45 58H19Z" />
+          <path d="M16 30H48L45 58H19Z" />
         </>
       }
       cut={null}
@@ -318,19 +331,13 @@ const ART: Record<string, Art> = {
     />
   ),
   'princess-treatment': () => (
-    <Flat id="crowns" box={[9.7,  4.8,  53.4,  59.5]} shape={
+    <Flat id="crowns" box={[9.7,  4.9,  53.4,  57.6]} shape={
         <>
-          <path d="M12 26L10 9L22 17L32 5L42 17L54 9L52 26Z" />
-          <rect x="12" y="28" width="40" height="4.5" rx="2" />
-          <path d="M10 58L14 45L23 51L32 36L41 51L50 45L54 58Q32 62 10 58Z" />
+          <path d="M12 30L10 9L22 18L32 5L42 18L54 9L52 30Z" />
+          <path d="M14 58L18 44L26 51L32 38L38 51L46 44L50 58Z" />
         </>
       }
-      cut={
-        <>
-          <circle cx="32" cy="19" r="2.4" />
-          <circle cx="32" cy="51" r="2.4" />
-        </>
-      }
+      cut={null}
     />
   ),
   'ten-but': () => {
@@ -357,29 +364,22 @@ const ART: Record<string, Art> = {
     );
   },
   party: () => (
-    <Flat id="pawn" box={[12.7,  5.3,  50.5,  55.4]} shape={
-        <>
-          <circle cx="32" cy="14" r="8.5" />
-          <path d="M25 24.5H39L36.5 28C37 38 41 43 46 51H18C23 43 27 38 27.5 28Z" />
-          <rect x="13" y="51" width="38" height="8" rx="4" />
-          <path d="M32 5.5A8.5 8.5 0 0 1 32 22.5A5 8.5 0 0 0 32 5.5Z" fill="#8a8a8a" />
-          <path d="M33.5 29H36.5C37 38 41 43 46 51H38C37.5 42 34.5 37 33.5 29Z" fill="#8a8a8a" />
-          <rect x="13" y="55" width="38" height="4" rx="2" fill="#8a8a8a" />
-        </>
+    <Flat id="pawn" box={[18.1,  9.6,  45.0,  54.1]} shape={
+        <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
+          <circle cx="350" cy="108" r="62" />
+          <rect x="285" y="176" width="130" height="42" rx="21" />
+          <path d="M312 228H388C388 320 410 380 458 410H242C290 380 312 320 312 228Z" />
+          <rect x="215" y="420" width="270" height="72" rx="24" />
+        </g>
       }
       cut={null}
     />
   ),
   'rat-screw': () => (
-    <Flat id="hand" box={[5.9,  5.8,  48.5,  56.6]} shape={
-        <>
-          <rect x="17" y="30" width="32" height="27" rx="12" />
-          <rect x="17" y="13" width="7" height="26" rx="3.5" />
-          <rect x="25.3" y="6" width="7" height="30" rx="3.5" />
-          <rect x="33.6" y="8" width="7" height="28" rx="3.5" />
-          <rect x="42" y="15" width="7" height="24" rx="3.5" />
-          <g transform="rotate(-42 17 44)"><rect x="9.5" y="34" width="7.5" height="22" rx="3.75" /></g>
-        </>
+    <Flat id="hand" box={[14.8,  7.8,  49.3,  55.6]} shape={
+        <g transform="translate(32 32) scale(0.0914) translate(-350 -300)">
+          <HandShape />
+        </g>
       }
       cut={null}
     />
@@ -387,10 +387,28 @@ const ART: Record<string, Art> = {
   'color-clash': () => (
     <Flat
       id="clash"
-      box={[2.8,  15.2,  60.5,  53.9]}
+      box={[-0.3,  15.3,  63.5,  56.4]}
       shape={fanCards(() => null)}
       cut={null}
-      extra={fanCards((i) => <rect x="24" y="19.5" width="9" height="12" rx="3" fill={['#e63946', '#f5b400', '#2ec27e', '#3a86ff'][i]} />, true)}
+      extra={
+        <>
+          <defs>
+            {FAN.map((_, i) => (
+              <mask key={i} id={`ga-clash-c${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                <rect width="64" height="64" fill="#fff" />
+                {FAN.slice(i + 1).map((a) => (
+                  <rect key={a} x="19.2" y="14.2" width="25.6" height="37.6" rx="5.5" fill="#000" transform={`rotate(${a} 32 66)`} />
+                ))}
+              </mask>
+            ))}
+          </defs>
+          {FAN.map((a, i) => (
+            <g key={a} mask={`url(#ga-clash-c${i})`}>
+              <circle cx="32" cy="33" r="6.2" fill={['#e63946', '#f5b400', '#2ec27e', '#3a86ff'][i]} transform={`rotate(${a} 32 66)`} />
+            </g>
+          ))}
+        </>
+      }
     />
   ),
   spellbound: () => (
@@ -411,36 +429,34 @@ const ART: Record<string, Art> = {
   'number-flip': () => (
     <Flat
       id="flip"
-      box={[3.8,  6.8,  59.5,  56.1]}
+      box={[5.8,  11.7,  59.5,  51.6]}
       shape={
         <>
-          <rect x="8" y="7" width="11" height="21" rx="2.5" />
-          <rect x="21" y="7" width="11" height="21" rx="2.5" />
-          <rect x="34" y="20" width="11" height="8" rx="2.5" />
-          <rect x="47" y="7" width="11" height="21" rx="2.5" />
-          <rect x="4" y="30.5" width="56" height="26" rx="6" />
-          <path d="M12.6 14L14.6 12.4V22" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M24.2 14.6a2.7 2.7 0 0 1 5.1 1c0 2-2.6 3-5.1 6.4H29.8" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M55 22.5H49M53.2 22.5V12.6L48.6 18.5H55.4" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="6" y="12" width="12" height="40" rx="3" />
+          <rect x="20" y="12" width="12" height="40" rx="3" />
+          <rect x="34" y="40" width="12" height="12" rx="3" />
+          <rect x="48" y="12" width="12" height="40" rx="3" />
+          <g fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9.6 21.6L12.2 19.6V31" />
+            <path d="M23 22a3.2 3.2 0 0 1 6 1.4c0 2.6-3.4 4-6 7.6H29.4" />
+            <path d="M57 31H50.6M55 31V20L50.4 27.4H57.4" />
+          </g>
         </>
       }
       cut={null}
     />
   ),
   'mega-ttt': () => (
-    <Flat id="ttt" box={[7.8,  7.8,  55.6,  55.6]} shape={
-        <>
-          <rect x="21.3" y="8" width="4" height="48" rx="2" />
-          <rect x="38.7" y="8" width="4" height="48" rx="2" />
-          <rect x="8" y="21.3" width="48" height="4" rx="2" />
-          <rect x="8" y="38.7" width="48" height="4" rx="2" />
-          <g transform="translate(32 32) rotate(45)"><rect x="-6" y="-1.9" width="12" height="3.8" rx="1.9" /></g>
-          <g transform="translate(32 32) rotate(-45)"><rect x="-6" y="-1.9" width="12" height="3.8" rx="1.9" /></g>
-          <circle cx="49.3" cy="14.7" r="5.6" />
-          <circle cx="49.3" cy="14.7" r="2.2" fill="#000" />
-          <circle cx="14.7" cy="49.3" r="5.6" />
-          <circle cx="14.7" cy="49.3" r="2.2" fill="#000" />
-        </>
+    <Flat id="ttt" box={[5.8,  5.8,  57.6,  57.6]} shape={
+        <g transform="translate(6 6) scale(0.1083) translate(-110 -60)">
+          {[110, 275, 441].flatMap((x) => [60, 225, 391].map((y) => <rect key={x + '-' + y} x={x} y={y} width="149" height="149" rx="8" />))}
+          <g fill="none" stroke="#000" strokeWidth="24" strokeLinecap="round">
+            <path d="M142 92L226 176M226 92L142 176" />
+            <path d="M474 424L558 508M558 424L474 508" />
+            <circle cx="350" cy="300" r="42" strokeWidth="22" />
+            <circle cx="184" cy="466" r="42" strokeWidth="22" />
+          </g>
+        </g>
       }
       cut={null}
     />
@@ -465,8 +481,8 @@ const ART: Record<string, Art> = {
       }
       cut={
         <>
-          <rect x="26.2" y="19" width="1.6" height="28" />
-          <rect x="36.2" y="17" width="1.6" height="30" />
+          <rect x="26.2" y="22" width="1.6" height="20" />
+          <rect x="36.2" y="22" width="1.6" height="20" />
         </>
       }
     />
@@ -474,17 +490,23 @@ const ART: Record<string, Art> = {
   vierer: () => (
     <Flat
       id="four"
-      box={[2.8,  15.2,  60.5,  53.9]}
+      box={[-0.3,  15.3,  63.5,  56.4]}
       shape={fanCards((i) => pips[i])}
       cut={null}
     />
   ),
   'pub-quiz': () => (
-    <Flat id="buzz" box={[7.8,  13.7,  55.6,  54.6]} shape={
-        <>
-          <path d="M12 42C12 24 20 14 32 14C44 14 52 24 52 42Z" />
-          <rect x="8" y="45" width="48" height="10" rx="5" />
-        </>
+    <Flat id="buzz" box={[7.3,  9.9,  56.1,  52.9]} shape={
+        <g transform="translate(32 32) scale(0.0914) translate(-350 -300)">
+          <path d="M175 228C175 120 245 62 350 62C455 62 525 120 525 228C525 240 512 246 500 246H200C188 246 175 240 175 228Z" />
+          <path d="M195 262C195 272 270 285 350 285C430 285 505 272 505 262V294C505 304 430 308 350 308C270 308 195 304 195 294Z" />
+          <path d="M88 290L350 228L612 288L350 368Z" />
+          <ellipse cx="350" cy="284" rx="172" ry="44" fill="#000" />
+          <path d="M195 262C195 272 270 285 350 285C430 285 505 272 505 262V294C505 304 430 308 350 308C270 308 195 304 195 294Z" />
+          <path d="M82 308L342 384V535L82 462Z" />
+          <path d="M358 384L618 308V462L358 535Z" />
+          <path d="M228 135C240 108 270 90 308 85M205 160L213 182" fill="none" stroke="#000" strokeWidth="11" strokeLinecap="round" />
+        </g>
       }
       cut={null}
     />
