@@ -187,6 +187,13 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       wrap.append(emoji);
     }
     emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    // The shadows grow into the page picture's (its two filters, in pixels, divided by the scale this one lands at, since the scale grows them too), so nothing changes when the pictures trade places.
+    const k = size / a.width;
+    const landed = (f: string) => f.replace(/(-?[\d.]+)px/g, (_, n) => `${parseFloat(n) / k}px`);
+    for (const [from, to2] of [[emoji, target], [here, there]] as const) {
+      const end = getComputedStyle(to2).filter;
+      if (end && end !== 'none') from.animate([{ filter: getComputedStyle(from).filter }, { filter: landed(end) }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    }
     // The two pictures trade places without a dip: the page's turns on (under this one) at 90% and this one goes at the very end. (A crossfade left both half see-through for a few frames.)
     emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.98 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
     const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1, offset: 0.91 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
