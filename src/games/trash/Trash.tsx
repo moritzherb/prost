@@ -5,6 +5,7 @@ import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { rankLabel, type Card } from '../../lib/cards';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
 import { shake } from '../../lib/cardFly';
 import { pick } from '../../lib/random';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
@@ -541,8 +542,10 @@ function HeldCard({
   const tossRef = useRef(onAutoToss);
   tossRef.current = onAutoToss;
   const auto = !!onAutoToss;
+  // Shot-o-Clock over the game: nobody can grab the card, so it waits (and gets its full look after).
+  const held = useHeld();
   useEffect(() => {
-    if (!auto) return;
+    if (!auto || held) return;
     autoTimer.current = window.setTimeout(() => {
       const el = ref.current;
       const pile = document.querySelector('[data-drop="discard"]');
@@ -558,7 +561,7 @@ function HeldCard({
     }, AUTO_TOSS_MS);
     return () => window.clearTimeout(autoTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto]);
+  }, [auto, held]);
 
   return (
     <span
