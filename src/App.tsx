@@ -7,6 +7,7 @@ import CheersToast from './components/CheersToast';
 import Paywall from './premium/Paywall';
 import ErrorBoundary from './components/ErrorBoundary';
 import RoomGameRedirect from './components/RoomGameRedirect';
+import ShotOClock from './shot/ShotOClock';
 import AgeGate from './screens/AgeGate';
 import GameDetail from './screens/GameDetail';
 import { isHubPath } from './hub/areas';
@@ -77,6 +78,11 @@ export default function App() {
         <Paywall />
       </ErrorBoundary>
       <RoomGameRedirect />
+      {ageConfirmed && (
+        <ErrorBoundary>
+          <ShotOClock />
+        </ErrorBoundary>
+      )}
     </Fragment>
   );
 }

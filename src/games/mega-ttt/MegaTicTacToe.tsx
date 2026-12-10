@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useHeld } from '../../lib/hold';
 import Alert from '../../components/Alert';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
@@ -137,7 +138,9 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
   const [paused, setPaused] = useState(false);
   const blitz = g.rules?.blitz ?? 0;
   const first = setup.position && may('mega-ttt.challenges') ? fromPosition(setup.position.p.cells, setup.position.p.turn).moves : 0;
-  const running = !!blitz && !g.winner && !sheet && !asking && !paused && g.moves > first;
+  // Shot-o-Clock over the game holds the clock too (lib/hold.ts).
+  const held = useHeld();
+  const running = !!blitz && !g.winner && !sheet && !asking && !paused && !held && g.moves > first;
   useEffect(() => {
     setLeft(!blitz || g.winner ? null : blitz);
     // A new move (or game) starts the clock again.

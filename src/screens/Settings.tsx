@@ -20,6 +20,10 @@ import { navigate, paths } from '../lib/router';
 import { loadPhoto, readPhoto, savePhoto, WALLPAPERS } from '../lib/wallpaper';
 import { cloudOn } from '../net/cloud';
 import { resetHome } from '../home/order';
+import Stepper from '../components/Stepper';
+import { saveConfig, useShotConfig } from '../shot/config';
+import { MAX_MINUTES, MIN_MINUTES } from '../shot/logic';
+import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
 
 type Toggle = 'sound' | 'haptics' | 'clean' | 'knowAll';
@@ -131,6 +135,54 @@ function WallpaperRow() {
         />
       </span>
     </div>
+  );
+}
+
+/**
+ * Shot-o-Clock on this phone: on or off, and how many minutes between one and the next (a random
+ * moment in between). In a room the host's counts for everyone (src/shot).
+ */
+function ShotSettings() {
+  const config = useShotConfig();
+  const room = useRoom();
+  const guest = room.role === 'guest' && !!room.code;
+  const minutes = (n: number) => t('{n} min', { n });
+  return (
+    <section className="section">
+      <div className="settings-list">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={config.on}
+          className={`setting-row${config.on ? ' on' : ''}`}
+          onClick={() => {
+            saveConfig({ ...config, on: !config.on });
+            sfx.pop();
+            buzz();
+          }}
+        >
+          <span className="setting-emoji" aria-hidden="true"><RowIcon name="alarm" /></span>
+          <span className="setting-text">
+            <span className="setting-label">{t('Shot-o-Clock')}</span>
+            <span className="setting-hint">{t('Every few minutes the screen turns a colour: everyone touches something that colour')}</span>
+          </span>
+          <span className="switch">
+            <span className="switch-knob" />
+          </span>
+        </button>
+        {config.on && (
+          <div className="setting-row shot-range">
+            <Stepper label={t('At the earliest')} value={config.min} min={MIN_MINUTES} max={MAX_MINUTES - 1} name={minutes} onChange={(min) => saveConfig({ ...config, min, max: Math.max(config.max, min + 1) })} />
+            <Stepper label={t('At the latest')} value={config.max} min={MIN_MINUTES + 1} max={MAX_MINUTES} name={minutes} onChange={(max) => saveConfig({ ...config, max, min: Math.min(config.min, max - 1) })} />
+          </div>
+        )}
+      </div>
+      <p className="fine-print">
+        {guest
+          ? t('You’re in a room: the host’s Shot-o-Clock counts for everyone there.')
+          : t('Works while the app is open. A phone that was locked shows it as soon as it’s back. In a room the host’s counts for everyone.')}
+      </p>
+    </section>
   );
 }
 
@@ -283,6 +335,8 @@ export default function Settings() {
           );
         })}
       </div>
+
+      <ShotSettings />
 
       {/* How it looks: one row that opens (most people set it once), so the list stays short. */}
       <section className="section">

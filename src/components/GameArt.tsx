@@ -588,6 +588,58 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'geo-bee': () => (
+    <Flat id="globe" box={[8, 4, 56, 60]} shape={<path d="M32 4C21 4 12 13 12 24c0 15 20 36 20 36s20-21 20-36C52 13 43 4 32 4Z" />}
+      cut={
+        <>
+          <circle cx="32" cy="24" r="12.5" />
+        </>
+      }
+      extra={
+        <g fill="#fff">
+          <path d="M26 15c3 1 4 3 3 5s-4 2-4 5 3 3 3 6c-4-1-7-4-8-8 1-3 3-6 6-8Z" />
+          <path d="M37 14c3 2 5 5 6 8-2 1-4 0-5 2s1 4-1 6c-2-2-2-5-4-6s-1-4 1-5 1-3 3-5Z" />
+        </g>
+      }
+    />
+  ),
+  'quiz-board': () => (
+    <Flat id="qboard" box={[4, 8, 60, 56]} shape={<rect x="4" y="8" width="56" height="48" rx="7" />}
+      cut={
+        <>
+          {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={10 + c * 16} y={14 + r * 13.3} width="12" height="9.3" rx="2.5" />))}
+        </>
+      }
+      extra={<rect x="26" y="27.3" width="12" height="9.3" rx="2.5" fill="#fff" />}
+    />
+  ),
+  'spin-bottle': () => (
+    <Flat id="bottle" box={[16, 2, 48, 62]} shape={
+        <g transform="rotate(30 32 32)">
+          <path d="M28 2h8v6c0 5 2 9 5 13 3 4 4 8 4 13v24c0 3-2 4-4 4H23c-2 0-4-1-4-4V34c0-5 1-9 4-13 3-4 5-8 5-13z" />
+        </g>
+      }
+      cut={
+        <g transform="rotate(30 32 32)">
+          <rect x="22" y="38" width="20" height="13" rx="2" />
+        </g>
+      }
+    />
+  ),
+  'dice-roulette': () => (
+    <Flat id="droul" box={[6, 6, 58, 58]} shape={<rect x="6" y="6" width="52" height="52" rx="12" />}
+      cut={
+        <>
+          {[[19, 19], [45, 19], [32, 32], [19, 45], [45, 45]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="5" />)}
+        </>
+      }
+    />
+  ),
+  titanic: () => (
+    <Flat id="pint" box={[12, 4, 52, 62]} shape={<path d="M12 4h40l-4 54c0 2-2 4-4 4H20c-2 0-4-2-4-4z" />}
+      cut={<path d="M25 20h14l-1.5 16h-11z" />}
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useHeld } from '../../lib/hold';
 import { createPortal } from 'react-dom';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
@@ -31,14 +32,18 @@ export function ModeLine({ q, onTimeUp }: { q: Quiz; onTimeUp?: () => void }) {
   const r = q.rules;
   const speed = r?.mode === 'speed';
   const [left, setLeft] = useState(r?.seconds ?? 0);
+  // Shot-o-Clock over the game: the clock stops, and goes on from where it was (lib/hold.ts).
+  const held = useHeld();
   useEffect(() => {
-    if (!speed || q.phase !== 'ask') return;
-    setLeft(r!.seconds);
-    const id = window.setInterval(() => setLeft((n) => n - 1), 1000);
-    return () => window.clearInterval(id);
+    if (speed && q.phase === 'ask') setLeft(r!.seconds);
     // A new question starts the clock again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.at, q.phase, speed]);
+  useEffect(() => {
+    if (!speed || q.phase !== 'ask' || held) return;
+    const id = window.setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearInterval(id);
+  }, [q.at, q.phase, speed, held]);
   useEffect(() => {
     if (speed && left <= 0 && q.phase === 'ask') onTimeUp?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps

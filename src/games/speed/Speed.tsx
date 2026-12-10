@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useHeld } from '../../lib/hold';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import { SortButton } from '../../components/HandFan';
@@ -165,7 +166,9 @@ function useSpeed() {
   }, [isHost, hostMatch, members, myId, sendTo]);
 
   // Host: the 3-2-1.
-  const counting = isHost && hostMatch?.game.phase === 'count';
+  // Shot-o-Clock over the game holds the 3-2-1 too (lib/hold.ts).
+  const held = useHeld();
+  const counting = isHost && hostMatch?.game.phase === 'count' && !held;
   useEffect(() => {
     if (!counting) return;
     const id = window.setInterval(() => {
@@ -178,7 +181,7 @@ function useSpeed() {
   }, [counting]);
 
   // Host: nobody can play – show it for a moment, then count down to two new middle cards.
-  const isStuck = isHost && !!hostMatch && stuck(hostMatch.game);
+  const isStuck = isHost && !!hostMatch && stuck(hostMatch.game) && !held;
   useEffect(() => {
     if (!isStuck) return;
     const id = window.setTimeout(

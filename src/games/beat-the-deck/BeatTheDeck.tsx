@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useHeld } from '../../lib/hold';
 import BigButton from '../../components/BigButton';
 import Glyph from '../../components/Glyph';
 import Sheet from '../../components/Sheet';
@@ -67,14 +68,19 @@ export default function BeatTheDeck({ exit }: GameProps) {
   };
   // Time attack: the whole deck within the limit, or the deck wins.
   const [left, setLeft] = useState<number | null>(null);
+  // Shot-o-Clock over the game: the clock stops, and goes on from where it was (lib/hold.ts).
+  const held = useHeld();
   useEffect(() => {
-    if (g.rules?.mode !== 'time') return setLeft(null);
-    setLeft(TIME_LIMIT_S);
-    const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
-    return () => window.clearInterval(id);
+    setLeft(g.rules?.mode === 'time' ? TIME_LIMIT_S : null);
     // A new game starts the clock again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameNo, g.rules?.mode]);
+  useEffect(() => {
+    if (g.rules?.mode !== 'time' || held) return;
+    const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameNo, g.rules?.mode, held]);
   useEffect(() => {
     if (left === 0 && !over(g)) setG({ ...g, failed: true });
   }, [left, g]);

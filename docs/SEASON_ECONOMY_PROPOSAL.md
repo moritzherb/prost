@@ -671,8 +671,12 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | number-flip | short | 2 min | 5 min | – | every player had a turn in the last round |
 | speed | short | 2 min | 4 min | room win | one player has no cards left |
 | horse-race | short (est.) | 2 min | 5 min | – | a horse crossed the line |
+| spin-bottle | short (est.) | 2 min | 5 min | – | spun a while (it never ends by itself) |
+| dice-roulette | short (est.) | 2 min | 5 min | – | rolled a while (it never ends by itself) |
+| titanic | short (est.) | 2 min | 5 min | – | the shot glass sank |
 | rat-screw | medium | 4 min | 10 min | room win | one player holds every card |
 | mega-ttt | medium | 3 min | 8 min | – | a board is won or drawn |
+| geo-bee | medium (est.) | 3 min | 8 min | – | the last round was revealed, or the game was ended |
 | maexchen | medium | 4 min | 10 min | – | one player left |
 | schweinerei | medium | 5 min | 12 min | – | a player reached the target |
 | trash | medium | 5 min | 12 min | room win | a player filled their row |
@@ -688,6 +692,7 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | who-drinks | session | 5 min | 15 min | – | no end: at least 15 cards read |
 | ten-but | session | 5 min | 15 min | – | no end: at least 15 cards read |
 | pub-quiz | long | 8 min | 15 min | room win | the last question was scored |
+| quiz-board | long | 8 min | 15 min | room win | the last clue was played, or the quizmaster ended it |
 | five-thousand | long | 8 min | 20 min | room win | a player reached the target |
 | president | long | 8 min | 20 min | room win | the last round ranked everyone |
 | vierer | long | 10 min | 25 min | room win | every round of the sequence was played |

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useHeld } from '../../lib/hold';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
@@ -378,14 +379,26 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain, exit }: PlayPro
 
   // Time attack: the clock runs from the first roll; at 0 the box closes as it is.
   const timed = setup.mode === 'time' && m.phase === 'turn' && !box.over && box.started != null;
+  // Shot-o-Clock over the game: the clock stops, and the time it was held is given back (lib/hold.ts).
+  const held = useHeld();
   useEffect(() => {
-    if (!timed) return;
+    if (!timed || !held) return;
+    const from = Date.now();
+    return () => {
+      const ms = Date.now() - from;
+      update((x) => (x.box.started != null ? { ...x, box: { ...x.box, started: x.box.started + ms } } : x));
+      setNow(Date.now());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timed, held]);
+  useEffect(() => {
+    if (!timed || held) return;
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
-  }, [timed]);
+  }, [timed, held]);
   const left = box.started != null ? Math.max(0, limit - (now - box.started) / 1000) : limit;
   useEffect(() => {
-    if (timed && left <= 0 && !box.rolling) stuckEnd(box.open.length);
+    if (timed && !held && left <= 0 && !box.rolling) stuckEnd(box.open.length);
   });
 
   /** No move left (or no time): the box shows it a moment (the flaps shiver), then the turn ends. */

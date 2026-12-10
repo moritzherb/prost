@@ -1,0 +1,28 @@
+import { tx } from '../../i18n';
+import type { GameDefinition } from '../types';
+import QuizBoard, { QuizBoardOnline } from './QuizBoard';
+
+const quizBoard: GameDefinition = {
+  id: 'quiz-board',
+  table: 'clean',
+  name: tx('Quiz Board'),
+  emoji: '🧩',
+  tagline: tx('Pick a category, beat the buzzer.'),
+  color: 'var(--c-lilac)',
+  categories: ['party', 'teams'],
+  minPlayers: 2,
+  minutes: [20, 40],
+  rules: [
+    tx('The board has five categories with clues worth 200 to 1000 points.'),
+    tx('The quizmaster opens a clue; it appears on the screen bit by bit.'),
+    tx('Once it’s all there, buzz. The first buzz answers.'),
+    tx('Right: you get the points and pick the next clue. Wrong: you lose them, and the others can buzz.'),
+    tx('If nobody knows, the quizmaster shows the answer.'),
+    tx('When the board is empty, the most points win.'),
+  ],
+  component: QuizBoard,
+  online: QuizBoardOnline,
+  phones: tx('One phone to ask, a buzzer for every player'),
+};
+
+export default quizBoard;

@@ -108,9 +108,30 @@ export function useRoute(): Route {
     window.scrollTo(0, back ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
     // iPhones show their picture of the screen while swiping back and drop it once the page paints
     // something new: make sure that happens.
-    if (back) repaint();
+    if (back) {
+      // The picture already showed the screen as it stands: its entrance animations jump to their end
+      // instead of playing again (now, before the first paint, and once more for any started a frame later).
+      settleAnimations();
+      requestAnimationFrame(settleAnimations);
+      repaint();
+    }
   }, [hash]);
   return useMemo(() => parse(hash), [hash]);
+}
+
+/** Every animation on the screen that comes to an end is put at its end (endless ones keep going). */
+function settleAnimations() {
+  const root = document.getElementById('root');
+  if (!root || typeof document.getAnimations !== 'function') return;
+  for (const a of document.getAnimations()) {
+    const el = (a.effect as KeyframeEffect | null)?.target;
+    if (!(el instanceof Element) || !root.contains(el) || a.effect?.getComputedTiming().endTime === Infinity) continue;
+    try {
+      a.finish();
+    } catch {
+      // (One that can't be finished just plays.)
+    }
+  }
 }
 
 /** Marks the history entry that sits on top of the home screen. */

@@ -3,6 +3,7 @@ import BigButton from '../../components/BigButton';
 import { t, tx } from '../../i18n';
 import { storeSafe } from '../../lib/native';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
 import { useApp, type Player } from '../../state/AppState';
 import { BigToss, Countdown, Die, PickPlayer, TOSS_MS, useBigRoll, useRoll } from './bits';
 import { field, FIELDS, param, type Field } from './fields';
@@ -304,8 +305,10 @@ function BridgeCard({ f, pos, lander, canAce, onDone }: Sub & { canAce: boolean 
 function ChugCard({ f, pos, lander, canAce, chosen, onDone }: Sub & { canAce: boolean }) {
   const secs = param(f);
   const [left, setLeft] = useState<number | null>(null);
+  // Shot-o-Clock over the game: the clock stops where it is (lib/hold.ts).
+  const held = useHeld();
   useEffect(() => {
-    if (left == null) return;
+    if (left == null || held) return;
     if (left === 0) {
       buzz([40, 40, 80]);
       sfx.pop();
@@ -314,7 +317,7 @@ function ChugCard({ f, pos, lander, canAce, chosen, onDone }: Sub & { canAce: bo
     sfx.tick();
     const id = window.setTimeout(() => setLeft(left - 1), 1000);
     return () => window.clearTimeout(id);
-  }, [left]);
+  }, [left, held]);
   return (
     <Card f={f} pos={pos} lander={lander} chosen={chosen} text={textOf(f)}>
       {left != null && (

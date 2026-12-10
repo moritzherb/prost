@@ -1,0 +1,38 @@
+// German for Shot-o-Clock (src/shot): the colour event over the whole app, its setting and its Game Night switch.
+const shot: Record<string, string> = {
+  'Shot-o-Clock': 'Shot-o-Clock',
+  'Runs all night, whatever you play: every few minutes the screen turns a colour': 'Läuft die ganze Nacht, egal was ihr spielt: Alle paar Minuten wird der Bildschirm eine Farbe',
+  'Every few minutes the screen turns a colour: everyone touches something that colour': 'Alle paar Minuten wird der Bildschirm eine Farbe: Alle fassen etwas in dieser Farbe an',
+  'At the earliest': 'Frühestens',
+  'At the latest': 'Spätestens',
+  'You’re in a room: the host’s Shot-o-Clock counts for everyone there.': 'Du bist in einem Raum: Dort zählt die Shot-o-Clock des Hosts für alle.',
+  'Works while the app is open. A phone that was locked shows it as soon as it’s back. In a room the host’s counts for everyone.':
+    'Läuft, solange die App offen ist. Ein Handy, das gesperrt war, zeigt sie, sobald es wieder da ist. In einem Raum zählt die des Hosts für alle.',
+  'Shot-o-Clock: touch something {color}!': 'Shot-o-Clock: Fasst etwas in {color} an!',
+  'Shot-o-Clock! Touch something': 'Shot-o-Clock! Fasst etwas an in',
+  '{name} carries on the game once everyone’s back.': '{name} macht mit dem Spiel weiter, sobald alle zurück sind.',
+  'The host carries on the game once everyone’s back.': 'Der Host macht mit dem Spiel weiter, sobald alle zurück sind.',
+  'Another Shot-o-Clock?': 'Noch eine Shot-o-Clock?',
+  'The next one comes at a random moment, {min} to {max} minutes from now.': 'Die nächste kommt zu einem zufälligen Moment, in {min} bis {max} Minuten.',
+  'This counts for everyone in the room.': 'Das gilt für alle im Raum.',
+  'This counts for tonight’s game night.': 'Das gilt für den heutigen Spieleabend.',
+  'This counts for this phone.': 'Das gilt für dieses Handy.',
+  'Start another timer': 'Neuen Timer starten',
+  'No more, for everyone': 'Keine mehr, für alle',
+  'No more tonight': 'Heute keine mehr',
+  'Turn Shot-o-Clock off': 'Shot-o-Clock ausschalten',
+  'Waiting for {name} to carry on…': 'Warte, bis {name} weitermacht…',
+  'Waiting for the host to carry on…': 'Warte, bis der Host weitermacht…',
+  'The host is gone: carry on': 'Der Host ist weg: weiterspielen',
+  RED: 'ROT',
+  BLUE: 'BLAU',
+  GREEN: 'GRÜN',
+  YELLOW: 'GELB',
+  PURPLE: 'LILA',
+  ORANGE: 'ORANGE',
+  PINK: 'PINK',
+  BLACK: 'SCHWARZ',
+  WHITE: 'WEISS',
+};
+
+export default shot;

@@ -1,0 +1,333 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
+import Finished from '../../components/Finished';
+import Stepper from '../../components/Stepper';
+import { getLang, t } from '../../i18n';
+import { celebrate, sfx } from '../../lib/fx';
+import { usePersistentState } from '../../lib/storage';
+import { useCrewButton } from '../../lib/turn';
+import { useShared } from '../../net/shared';
+import type { GameProps } from '../types';
+import GeoMap, { type Pin } from './GeoMap';
+import { addPlayers, allGuessed, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, validGuestGuess, type Contestant, type CountriesData, type Geo, type Point, type Text, type WorldData } from './logic';
+
+type Act = (fn: (g: Geo) => Geo) => void;
+interface Data {
+  world: WorldData;
+  countries: CountriesData;
+}
+const tr = (x: Text) => x[getLang()] ?? x.en;
+
+/** The maps are loaded only when the game opens (about 75 kB compressed). */
+let cache: Data | null = null;
+function useData(): Data | null {
+  const [data, setData] = useState(cache);
+  useEffect(() => {
+    if (cache) return;
+    let live = true;
+    void Promise.all([import('./data/world.json'), import('./data/countries.json')]).then(([w, c]) => {
+      cache = { world: w.default as WorldData, countries: c.default as unknown as CountriesData };
+      if (live) setData(cache);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return data;
+}
+
+interface Setup {
+  mode: string;
+  rounds: number;
+}
+const cleanSetup = (raw: unknown): Setup => {
+  const s = raw as Partial<Setup> | null;
+  const rounds = typeof s?.rounds === 'number' && s.rounds >= MIN_ROUNDS && s.rounds <= MAX_ROUNDS ? s.rounds : DEFAULT_ROUNDS;
+  return { mode: typeof s?.mode === 'string' ? s.mode : 'world', rounds };
+};
+
+/* ---------------- One phone: everyone pins in turn, passing the phone ---------------- */
+
+export default function GeoBee({ players, exit }: GameProps) {
+  const data = useData();
+  const [g, setG] = usePersistentState<Geo | null>('geo-bee:game', null, cleanGeo);
+  const [setup, setSetup] = usePersistentState<Setup>('geo-bee:setup', cleanSetup(null), cleanSetup);
+  useCrewButton('crew');
+  const crew: Contestant[] = players.map((p) => ({ id: p.id, name: p.name, color: p.color }));
+  const key = crew.map((p) => p.id).join();
+  useEffect(() => {
+    setG((cur) => (cur ? addPlayers(cur, crew) : cur));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const act: Act = (fn) => setG((cur) => (cur ? fn(cur) : cur));
+  // Everyone has pinned: the round ends by itself.
+  useEffect(() => {
+    if (data && g?.phase === 'guess' && allGuessed(g)) act((x) => reveal(x, data.world, data.countries));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, g]);
+
+  if (!data) return <Loading />;
+  if (!g) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => setG(newGeo(setup.mode, crew, setup.rounds, data.world, data.countries))} />;
+  if (g.phase === 'over') return <End g={g} again={() => setG(newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries))} exit={exit} />;
+  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={() => act(next)} onEnd={() => act(end)} />;
+  const turn = g.players.find((p) => !(p.id in g.guesses));
+  if (!turn) return <Loading />;
+  return <PassAndGuess key={`${g.at}:${turn.id}`} g={g} data={data} who={turn} onGuess={(p) => act((x) => guess(x, turn.id, p))} />;
+}
+
+/** "Pass the phone to Lena", then her map: nobody else's pins show. */
+function PassAndGuess({ g, data, who, onGuess }: { g: Geo; data: Data; who: Contestant; onGuess: (p: Point) => void }) {
+  const [ready, setReady] = useState(false);
+  if (!ready)
+    return (
+      <div className="bd">
+        <div className="bd-head center">
+          <span className="kicker">{t('Round {n} of {m}', { n: g.at + 1, m: g.rounds.length })}</span>
+          <h2 className="bd-title big" style={{ color: who.color }}>
+            {who.name}
+          </h2>
+          <p className="lead">{t('Pass the phone to {name}. Everyone else: look away.', { name: who.name })}</p>
+        </div>
+        <div className="sticky-action">
+          <BigButton size="xl" onClick={() => setReady(true)}>
+            {t('I’m {name}: show the map', { name: who.name })}
+          </BigButton>
+        </div>
+      </div>
+    );
+  return <Guess g={g} data={data} me={who} onGuess={onGuess} />;
+}
+
+/* ---------------- Rooms: everyone pins on their own phone ---------------- */
+
+interface Shared {
+  g: Geo | null;
+}
+const guestMove = (cur: Shared, nx: Shared, from: string) => !!cur.g && !!nx.g && validGuestGuess(cur.g, nx.g, from);
+
+export function GeoBeeOnline() {
+  const data = useData();
+  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove);
+  const [setup, setSetup] = usePersistentState<Setup>('geo-bee:setup', cleanSetup(null), cleanSetup);
+  useCrewButton(!state.g && isHost ? 'room' : null);
+  const crew: Contestant[] = room.members.map((m) => ({ id: m.id, name: m.name, color: m.color }));
+  const key = crew.map((p) => p.id).join();
+  const g = state.g ? cleanGeo(state.g) : null;
+  const act: Act = (fn) => set((s) => (s.g ? { g: fn(s.g) } : s));
+  useEffect(() => {
+    if (isHost && g) act((x) => addPlayers(x, crew));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, key, !!g]);
+  // The host ends the round once every player has pinned (or earlier, by hand).
+  useEffect(() => {
+    if (isHost && data && g?.phase === 'guess' && allGuessed(g)) act((x) => reveal(x, data.world, data.countries));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, data, g]);
+
+  if (!data) return <Loading />;
+  if (!g) {
+    if (isHost) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => set({ g: newGeo(setup.mode, crew, setup.rounds, data.world, data.countries) })} />;
+    const host = room.members.find((m) => m.host)?.name;
+    return (
+      <div className="bd">
+        <div className="connecting">
+          <h2 className="bd-title">{t('Geography Bee')}</h2>
+          <p className="lead">{host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')}</p>
+        </div>
+      </div>
+    );
+  }
+  if (g.phase === 'over') return <End g={g} again={isHost ? () => set({ g: newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries) }) : undefined} />;
+  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={isHost ? () => act(next) : undefined} onEnd={isHost ? () => act(end) : undefined} me={myId} />;
+  const me = g.players.find((p) => p.id === myId);
+  return (
+    <Guess
+      key={g.at}
+      g={g}
+      data={data}
+      me={me}
+      onGuess={(p) => act((x) => guess(x, myId, p))}
+      onReveal={isHost ? () => act((x) => reveal(x, data.world, data.countries)) : undefined}
+    />
+  );
+}
+
+/* ---------------- Screens ---------------- */
+
+function Loading() {
+  return (
+    <div className="bd">
+      <div className="connecting">
+        <p className="lead">{t('Loading the map…')}</p>
+      </div>
+    </div>
+  );
+}
+
+function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void }) {
+  const modes = [{ id: 'world', name: t('World: find the country') }, ...Object.entries(data.countries.c).map(([id, c]) => ({ id, name: t('{country}: find the city', { country: tr(c) }) }))];
+  return (
+    <div className="bd gb-setup">
+      <div className="bd-head center">
+        <h2 className="bd-title">{t('Geography Bee')}</h2>
+        <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>
+      </div>
+      <div className="gb-modes" role="radiogroup" aria-label={t('Map')}>
+        {modes.map((m) => (
+          <button key={m.id} type="button" role="radio" aria-checked={setup.mode === m.id} className={setup.mode === m.id ? 'on' : ''} onClick={() => onChange({ ...setup, mode: m.id })}>
+            {m.name}
+          </button>
+        ))}
+      </div>
+      <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
+      <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
+      <div className="sticky-action">
+        <BigButton size="xl" onClick={onStart}>
+          {t('Start')}
+        </BigButton>
+      </div>
+    </div>
+  );
+}
+
+function Prompt({ g }: { g: Geo }) {
+  return (
+    <div className="gb-prompt center">
+      <span className="kicker">{t('Round {n} of {m}', { n: g.at + 1, m: g.rounds.length })}</span>
+      <h2 className="bd-title">{t('Where is {place}?', { place: tr(g.rounds[g.at].name) })}</h2>
+    </div>
+  );
+}
+
+function Guess({ g, data, me, onGuess, onReveal }: { g: Geo; data: Data; me?: Contestant; onGuess: (p: Point) => void; onReveal?: () => void }) {
+  const [pin, setPin] = useState<Point | null>(null);
+  const done = me ? g.guesses[me.id] : undefined;
+  const shown = done ?? pin;
+  const count = Object.keys(g.guesses).length;
+  return (
+    <div className="bd gb">
+      <Prompt g={g} />
+      <GeoMap
+        mode={g.mode}
+        world={data.world}
+        countries={data.countries}
+        pins={shown && me ? [{ ...shown, color: me.color }] : []}
+        onPlace={me && !done ? (p) => (setPin(p), sfx.tick()) : undefined}
+        label={t('Map: tap to put your pin, drag to move around, pinch to zoom')}
+      />
+      <div className="sticky-action stack">
+        {!me ? (
+          <p className="lead center">{t('You’re watching this round.')}</p>
+        ) : done ? (
+          <p className="lead center">{t('Pin set. Waiting for the others ({n} of {m})…', { n: count, m: g.players.length })}</p>
+        ) : (
+          <BigButton size="xl" disabled={!pin} onClick={() => pin && onGuess(pin)}>
+            {pin ? t('Lock in my pin') : t('Tap the map to put your pin')}
+          </BigButton>
+        )}
+        {onReveal && (
+          <BigButton variant="glass" onClick={onReveal}>
+            {t('Show the results now ({n} of {m} pins)', { n: count, m: g.players.length })}
+          </BigButton>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const km = (n: number) => (n === 0 ? t('Spot on') : t('{n} km', { n: new Intl.NumberFormat(getLang()).format(n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) }));
+
+function Reveal({ g, data, onNext, onEnd, me }: { g: Geo; data: Data; onNext?: () => void; onEnd?: () => void; me?: string }) {
+  const target = g.rounds[g.at];
+  const res = g.results[g.at] ?? {};
+  const rows = g.players.filter((p) => res[p.id]).sort((a, b) => res[b.id].pts - res[a.id].pts);
+  const pins: Pin[] = rows.map((p) => ({ lat: res[p.id].lat, lon: res[p.id].lon, color: p.color, label: p.name }));
+  if (target.city) pins.push({ lat: target.city.lat, lon: target.city.lon, color: '#fff', goal: true });
+  else {
+    // A star in the middle of the country's biggest part, so a small one is easy to spot.
+    const c = data.world.c.find((x) => x.id === target.country);
+    const ring = c?.r.reduce((a, b) => (b.length > a.length ? b : a), [] as number[]) ?? [];
+    if (ring.length) {
+      let lon = 0;
+      let lat = 0;
+      for (let i = 0; i < ring.length; i += 2) (lon += ring[i]), (lat += ring[i + 1]);
+      const n = ring.length / 2;
+      pins.push({ lat: lat / n / data.world.k, lon: lon / n / data.world.k, color: '#fff', goal: true });
+    }
+  }
+  const lines = target.city ? rows.map((p) => [res[p.id], target.city!, p.color] as [Point, Point, string]) : undefined;
+  useEffect(() => {
+    if (me && res[me]?.pts > 4000) sfx.tada();
+    else sfx.pop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per round
+  }, [g.at]);
+  const last = g.at + 1 >= g.rounds.length;
+  return (
+    <div className="bd gb gb-reveal">
+      <div className="gb-prompt center">
+        <span className="kicker">{t('Round {n} of {m}', { n: g.at + 1, m: g.rounds.length })}</span>
+        <h2 className="bd-title">{tr(target.name)}</h2>
+      </div>
+      <GeoMap mode={g.mode} world={data.world} countries={data.countries} pins={pins} highlight={target.country} lines={lines} label={t('Map with everyone’s pins and the place')} />
+      <ol className="vr-results gb-round">
+        {rows.map((p) => (
+          <li key={p.id} className={p.id === me ? 'won' : ''}>
+            <span className="pq-dot" style={{ background: p.color }} />
+            <span className="vr-results-name">{p.name}</span>
+            <span className="gb-km">{km(res[p.id].km)}</span>
+            <span className="vr-results-n">{res[p.id].pts}</span>
+          </li>
+        ))}
+        {!rows.length && <li className="gb-none">{t('No pins this round.')}</li>}
+      </ol>
+      <div className="sticky-action stack">
+        {onNext ? (
+          <BigButton size="xl" onClick={onNext}>
+            {last ? t('See the final results') : t('Next round')}
+          </BigButton>
+        ) : (
+          <p className="lead center">{t('Waiting for the host…')}</p>
+        )}
+        {onEnd && !last && (
+          <BigButton variant="glass" onClick={onEnd}>
+            {t('End the game')}
+          </BigButton>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function End({ g, again, exit }: { g: Geo; again?: () => void; exit?: () => void }) {
+  const rows = standings(g);
+  const winners = rows.filter((r) => r.place === 1 && r.total > 0);
+  useEffect(() => {
+    if (winners.length) celebrate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="bd">
+      <Finished game="geo-bee" end />
+      <div className="bd-head center">
+        <span className="kicker">{t('{n} rounds', { n: g.results.length })}</span>
+        <h2 className="bd-title big">{winners.length ? t('{name} wins', { name: winners.map((w) => w.name).join(' & ') }) : t('Game over')}</h2>
+      </div>
+      <ol className="vr-results gb-final">
+        {rows.map((r) => (
+          <li key={r.id} className={r.place === 1 && r.total > 0 ? 'won' : ''} style={{ '--chip': r.color } as CSSProperties}>
+            <span className="pq-dot" style={{ background: r.color }} />
+            <span className="vr-results-name">
+              {r.name}
+              <small className="gb-stats">
+                {r.avgKm == null ? t('No pins') : t('Average {km} · best {best}', { km: km(r.avgKm), best: km(r.best!.km) })}
+              </small>
+            </span>
+            <span className="vr-results-n">{r.total}</span>
+          </li>
+        ))}
+      </ol>
+      <EndActions again={again} exit={exit} />
+    </div>
+  );
+}

@@ -12902,6 +12902,8 @@ html[data-look='pop'] .sheet-dim {
 .vt-card-in {
   display: grid;
   min-height: 0;
+  /* Its own layer for good: when it only had one while dealing, iOS left a sliver of the old card behind on the next one. */
+  will-change: transform;
   animation: vt-deal 0.5s var(--spring) both;
 }
 
@@ -19183,6 +19185,8 @@ html.table-phone .game-bar .top-bar-side.right {
    on at the end of .turning (TURN_MS in BeatTheDeck.tsx), face down in .down. Ease in, then ease out
    at the same speed, so the two halves read as one turn. */
 .btd-place.turning {
+  /* Its delayed turn already makes it a layer of its own: lifted, so the card landing on it isn't under the next piles. */
+  z-index: 30;
   animation: btd-turn-away 0.26s cubic-bezier(0.45, 0, 1, 1) 0.94s forwards;
 }
 
