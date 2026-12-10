@@ -2084,7 +2084,12 @@ html[data-look='pop'] .os-search {
 .launch-emoji {
   position: relative;
   font-size: 110px;
-  filter: drop-shadow(0 0.1455em 0.1091em rgba(0, 0, 0, 0.4));
+  /* In pixels, not em: a phone keeps the filter it first drew while the size animates, then jumps to the grown one. */
+  filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.4));
+}
+
+.launch-emoji svg.game-art.flat {
+  filter: drop-shadow(0 3.5px 5.5px rgba(0, 0, 0, 0.33));
 }
 
 /* ---------- Settings: the look ---------- */
