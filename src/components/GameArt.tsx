@@ -125,7 +125,7 @@ const ART: Record<string, Art> = {
       cut={<ellipse cx="32" cy="29" rx="12.4" ry="2.5" />}
       extra={
         <g transform="translate(32 11.5) scale(0.62) translate(-32 -17.5)">
-          <path d="M12 30L10 9L22 18L32 5L42 18L54 9L52 30Z" fill="#f5b82e" stroke="#f5b82e" strokeWidth="0.8" strokeLinejoin="round" />
+          <path d="M12 30L10 9L22 18L32 5L42 18L54 9L52 30Z" fill="#ffc61a" stroke="#ffc61a" strokeWidth="0.8" strokeLinejoin="round" />
         </g>
       }
     />
@@ -196,12 +196,12 @@ const ART: Record<string, Art> = {
           <>
             <g transform={die(47, 21, 14)}>
               <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
-              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#000" strokeWidth="3.75" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.84)" />
+              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#000" strokeWidth="3.75" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
             <g transform={die(18, 40, -12)}>
               <rect x="-16.5" y="-16.5" width="33" height="33" rx="9" fill="#000" />
               <rect x="-13" y="-13" width="26" height="26" rx="6.5" />
-              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#000" strokeWidth="3.75" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.84)" />
+              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#000" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
           </>
         }
@@ -209,10 +209,10 @@ const ART: Record<string, Art> = {
         extra={
           <>
             <g transform={die(47, 21, 14)}>
-              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#17181a" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.84)" />
+              <path d="M-3.5 -7V7M4.5 -7L-3.5 1.2M-1 -1.8L4.8 7" fill="none" stroke="#17181a" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
             <g transform={die(18, 40, -12)}>
-              <path d="M-5.5 7L0 -7L5.5 7M-3 2H3" fill="none" stroke="#e63946" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.84)" />
+              <path d="M-6.5 7L0 -7L6.5 7M-4.3 4.6H4.3" fill="none" stroke="#e63946" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" transform="scale(0.8)" />
             </g>
           </>
         }
@@ -399,8 +399,7 @@ const ART: Record<string, Art> = {
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
           <circle cx="350" cy="108" r="62" />
           <rect x="285" y="178" width="130" height="42" rx="21" />
-          <path d="M312 228H388C388 330 408 385 470 406H230C292 385 312 330 312 228Z" />
-          <rect x="215" y="406" width="270" height="72" rx="24" />
+          <path d="M312 210H388V228C388 330 430 406 461 406A24 24 0 0 1 485 430V454A24 24 0 0 1 461 478H239A24 24 0 0 1 215 454V430A24 24 0 0 1 239 406C270 406 312 330 312 228V210Z" />
         </g>
       }
       cut={null}
