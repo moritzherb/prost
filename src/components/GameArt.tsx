@@ -1,73 +1,12 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Fragment } from 'react';
 
 /*
  * Each game's picture for its app icon, its splash and wherever the game shows as a little picture:
- * our own, drawn here, instead of the phone's emoji. One way of drawing for all of them: a thing
- * from the game, lit from the top left (light to dark), a soft gloss where the light falls, no
- * outlines; 64 × 64. A game without one here keeps its emoji.
+ * our own, drawn here, instead of the phone's emoji. One way of drawing for all of them (see Flat):
+ * a white shape with parts cut out, on a soft shadow; 64 x 64. A game without one here keeps its emoji.
  */
 
 type Art = () => ReactElement;
-
-const FONT = 'system-ui, -apple-system, "SF Pro Display", Roboto, sans-serif';
-
-/** A colour running from light (top left) to dark (bottom right). */
-const lin = (id: string, from: string, to: string) => (
-  <linearGradient id={id} x1="0.15" y1="0" x2="0.85" y2="1">
-    <stop offset="0" stopColor={from} />
-    <stop offset="1" stopColor={to} />
-  </linearGradient>
-);
-
-/** The same, laid over the whole picture (64 × 64): every shape filled with it is one material,
- *  with no seam where two of them meet. */
-const linU = (id: string, from: string, to: string, x1 = 10, y1 = 6, x2 = 54, y2 = 58) => (
-  <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2}>
-    <stop offset="0" stopColor={from} />
-    <stop offset="1" stopColor={to} />
-  </linearGradient>
-);
-
-/** A round thing lit from the top left. */
-const rad = (id: string, from: string, to: string) => (
-  <radialGradient id={id} cx="0.36" cy="0.3" r="0.85">
-    <stop offset="0" stopColor={from} />
-    <stop offset="1" stopColor={to} />
-  </radialGradient>
-);
-
-/** Where the light falls: a soft white sheen. */
-const Gloss = ({ d, o = 0.38 }: { d: string; o?: number }) => <path d={d} fill="#fff" opacity={o} />;
-
-/**
- * The King's crown as he wears it in Princess/King (princess-treatment/Heads.tsx), in that drawing's
- * own units (120 wide; the crown spans x 31 to 89, y 8 to 52): four ball-tipped points, a band, three jewels.
- */
-const KingCrown = () => (
-  <>
-    <path d="M31 50 L31 20 L44 34 L52 12 L60 30 L68 12 L76 34 L89 20 L89 50 Z" fill="#ffd34d" stroke="#d99a00" strokeWidth="2.4" strokeLinejoin="round" />
-    <rect x="31" y="42" width="58" height="9" rx="2.5" fill="#f2b705" stroke="#d99a00" strokeWidth="1.6" />
-    <circle cx="45" cy="46.5" r="3" fill="#e63946" />
-    <circle cx="60" cy="46.5" r="3.6" fill="#3a86ff" />
-    <circle cx="75" cy="46.5" r="3" fill="#2ec27e" />
-    <circle cx="31" cy="20" r="3" fill="#ffd34d" stroke="#d99a00" strokeWidth="1.4" />
-    <circle cx="52" cy="12" r="3" fill="#ffd34d" stroke="#d99a00" strokeWidth="1.4" />
-    <circle cx="68" cy="12" r="3" fill="#ffd34d" stroke="#d99a00" strokeWidth="1.4" />
-    <circle cx="89" cy="20" r="3" fill="#ffd34d" stroke="#d99a00" strokeWidth="1.4" />
-  </>
-);
-
-/** A playing card's white face. */
-const Card = ({ x, y, w = 24, h = 34, r = 4, turn = 0, cx = 32, cy = 58, children }: { x: number; y: number; w?: number; h?: number; r?: number; turn?: number; cx?: number; cy?: number; children?: ReactNode }) => (
-  <g transform={`rotate(${turn} ${cx} ${cy})`}>
-    <rect x={x} y={y + 1.5} width={w} height={h} rx={r} fill="#000" opacity="0.18" />
-    <rect x={x} y={y} width={w} height={h} rx={r} fill="url(#ga-paper)" />
-    {children}
-  </g>
-);
-
-const paper = lin('ga-paper', '#ffffff', '#e6e1d6');
 
 /** A heart, `s` wide, its top middle at (x, y). */
 const heart = (x: number, y: number, s: number) =>
@@ -81,7 +20,7 @@ const heart = (x: number, y: number, s: number) =>
  * the tile: the shape is 67.1 units tall (71.5 wide at most; drawn 2% larger, which is what measures the same on screen; then 7% smaller overall, by request: 66% of the tile tall, 70% wide at most) and the shadow 1.41 down, 2.26 blurred.
  * `box` is the shape's own extent (x0, y0, x1, y1), scaled and moved here to fit.
  */
-const Flat = ({ id, box, shape, cut }: { id: string; box: [number, number, number, number]; shape: ReactNode; cut: ReactNode }) => {
+const Flat = ({ id, box, shape, cut, extra }: { id: string; box: [number, number, number, number]; shape: ReactNode; cut: ReactNode; extra?: ReactNode }) => {
   const [x0, y0, x1, y1] = box;
   const k = Math.min(63.4 / (y1 - y0), 67.6 / (x1 - x0));
   return (
@@ -99,10 +38,37 @@ const Flat = ({ id, box, shape, cut }: { id: string; box: [number, number, numbe
         <g filter={`url(#ga-${id}-s)`}>
           <rect width="64" height="64" fill="#fff" mask={`url(#ga-${id})`} />
         </g>
+        {extra}
       </g>
     </>
   );
 };
+
+/** A star with `n` points, outer radius R, inner r. */
+const starPath = (cx: number, cy: number, R: number, r: number, n = 5) =>
+  Array.from({ length: n * 2 }, (_, i) => {
+    const a = (Math.PI * i) / n - Math.PI / 2;
+    const d = i % 2 ? r : R;
+    return `${i ? 'L' : 'M'}${(cx + d * Math.cos(a)).toFixed(2)} ${(cy + d * Math.sin(a)).toFixed(2)}`;
+  }).join('') + 'Z';
+
+/** Four cards fanned from a point below them; each is cut off from the one behind by a thin gap. With
+ *  `over`, only the marks are drawn (in their own colours, over the white). */
+const FAN = [-27, -9, 9, 27];
+const fanCards = (mark: (i: number) => ReactNode, over = false) =>
+  FAN.map((a, i) => (
+    <g key={i} transform={`rotate(${a} 32 60)`}>
+      {!over && i > 0 && <rect x="19.2" y="14.2" width="25.6" height="37.6" rx="5.5" fill="#000" />}
+      {!over && <rect x="21" y="16" width="22" height="34" rx="4.5" />}
+      {mark(i)}
+    </g>
+  ));
+const pips: ReactNode[] = [
+  <path key="h" d={heart(32, 20, 11)} fill="#000" />,
+  <path key="d" d="M32 19L37.5 25.5L32 32L26.5 25.5Z" fill="#000" />,
+  <g key="c" fill="#000"><circle cx="32" cy="21.5" r="2.8" /><circle cx="28.6" cy="27.4" r="2.8" /><circle cx="35.4" cy="27.4" r="2.8" /></g>,
+  <g key="s" fill="#000"><path d={heart(32, 20, 11)} transform="rotate(180 32 25.5)" /><path d="M32 25L34 31H30Z" /></g>,
+];
 
 const ART: Record<string, Art> = {
   'bus-driver': () => (
@@ -128,102 +94,60 @@ const ART: Record<string, Art> = {
     />
   ),
   'hose-runter': () => (
-    <>
-      <defs>
-        {paper}
-        {rad('ga-swap', '#7ee0a2', '#1f9a52')}
-      </defs>
-      <Card x={18} y={10} turn={-18} />
-      <Card x={18} y={10} turn={0} />
-      <Card x={18} y={10} turn={18}>
-        <text x="21.5" y="19" fontFamily={FONT} fontWeight="800" fontSize="8" fill="#d62d20">
-          A
-        </text>
-        <path d={heart(30, 21, 13)} fill="#d62d20" />
-      </Card>
-      <circle cx="47" cy="47" r="10" fill="url(#ga-swap)" />
-      <path d="M42 46a5.5 5.5 0 0 1 9.3-3.4M52 48a5.5 5.5 0 0 1-9.3 3.4" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M52.4 39.6v4.2h-4.2M41.6 54.4v-4.2h4.2" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </>
+    <Flat id="pants" box={[14.7,  7.8,  48.5,  55.6]} shape={<path d="M18 8H46L49 56H35.5L32 27L28.5 56H15Z" />}
+      cut={
+        <>
+          <rect x="18" y="14" width="28" height="1.8" />
+          <rect x="31.1" y="15" width="1.8" height="12" />
+          <circle cx="38" cy="11" r="1.1" />
+        </>
+      }
+    />
   ),
   'kings-cup': () => (
-    <>
-      <defs>
-        {lin('ga-gold', '#ffe58a', '#d99a00')}
-        {lin('ga-gold-d', '#f2c230', '#a86f00')}
-        {/* The cup's inside: dark under the near rim, lit on the far wall, so it reads as hollow. */}
-        {lin('ga-cup-in', '#6e4300', '#e3ad2a')}
-      </defs>
-      <ellipse cx="32" cy="54" rx="13" ry="4.5" fill="url(#ga-gold-d)" />
-      <rect x="29" y="38" width="6" height="15" rx="2" fill="url(#ga-gold-d)" />
-      <path d="M16 22h32c0 12-6.5 19-16 19s-16-7-16-19z" fill="url(#ga-gold)" />
-      {/* The rim, and the open top inside it. */}
-      <ellipse cx="32" cy="22" rx="16" ry="4.2" fill="#f7cf55" />
-      <ellipse cx="32" cy="22.4" rx="14.2" ry="3.1" fill="url(#ga-cup-in)" />
-      <path d="M19 23.6C23 26.4 41 26.4 45 23.6c-1.6 2.2-6.5 3.4-13 3.4s-11.4-1.2-13-3.4z" fill="#ffe58a" opacity="0.55" />
-      <ellipse cx="27" cy="20.6" rx="5.5" ry="0.9" fill="#fff" opacity="0.25" />
-      <Gloss d="M19 25c1 6 3.5 10 7 12.5-5-1-8-6-8.6-12.5z" o={0.55} />
-      {/* The crown hovers over the cup, a little higher and smaller: hollow, so the inside of its back wall shows between the front points. */}
-      {/* The King's crown from Princess/King, hovering over the cup. */}
-      <g transform="translate(32 0.8) scale(0.36) translate(-60 -8.3)">
-        <KingCrown />
-      </g>
-    </>
+    <Flat id="cup" box={[11.7,  3.8,  51.5,  61.5]} shape={
+        <>
+          <path d="M14 26L12 8L23 16L32 4L41 16L52 8L50 26Z" />
+          <ellipse cx="32" cy="38" rx="16" ry="4" />
+          <path d="M16 38C16 49 22 54 30 55.5V59H21V62H43V59H34V55.5C42 54 48 49 48 38Z" />
+        </>
+      }
+      cut={
+        <>
+          <circle cx="32" cy="19" r="2.4" />
+          <ellipse cx="32" cy="38" rx="13.4" ry="2.7" />
+        </>
+      }
+    />
   ),
   klatschen: () => {
-    // Two hands mid-clap, like the clapping-hands emoji: drawn upright round the wrist (0, 0), then
-    // leant over to the left. Pinky to index: each finger's left edge and tip.
-    const fingers = [
-      [-11.2, -30],
-      [-5.6, -35.5],
-      [0, -37],
-      [5.6, -34.5],
-    ];
-    const hand = (fill: string, thumb: boolean) => (
+    // A hand upright round its middle: palm, thumb on the `side` given, finger slits cut.
+    const hand = (side: number) => (
       <>
-        {thumb && (
-          <g transform="rotate(26 10 -6)">
-            <rect x="6.6" y="-25" width="6.6" height="20" rx="3.3" fill={fill} />
-            <ellipse cx="9.4" cy="-21.6" rx="1.3" ry="2.2" fill="#fff" opacity="0.45" />
-          </g>
-        )}
-        <rect x="-11.2" y="-24" width="22.4" height="27" rx="10.5" fill={fill} />
-        {fingers.map(([x, top], i) => (
-          <g key={x}>
-            {/* A soft groove where it lies on the finger before it (never past that finger's tip). */}
-            {i > 0 && <rect x={x - 0.9} y={fingers[i - 1][1] + 2.8} width="5.6" height={-14 - fingers[i - 1][1] - 2.8} rx="2.8" fill="#a2560a" opacity="0.16" />}
-            <rect x={x} y={top} width="5.6" height={-12 - top} rx="2.8" fill={fill} />
-            <ellipse cx={x + 2.2} cy={top + 3.4} rx="1.2" ry="2.2" fill="#fff" opacity="0.45" />
-          </g>
-        ))}
+        <rect x="-8" y="-15" width="16" height="30" rx="8" />
+        <ellipse cx={8.5 * side} cy="3" rx="3.6" ry="7" />
+        <rect x="-3.4" y="-17" width="1.6" height="11" rx="0.8" fill="#000" />
+        <rect x="1.8" y="-17" width="1.6" height="11" rx="0.8" fill="#000" />
       </>
     );
-    // A motion stroke: round and wide out at (x, y), coming to a point at (tx, ty) by the hands.
-    const ray = (x: number, y: number, tx: number, ty: number, w: number) => {
-      const l = Math.hypot(tx - x, ty - y);
-      const nx = ((y - ty) / l) * (w / 2);
-      const ny = ((tx - x) / l) * (w / 2);
-      return `M${x + nx} ${y + ny}L${tx} ${ty}L${x - nx} ${y - ny}A${w / 2} ${w / 2} 0 0 0 ${x + nx} ${y + ny}z`;
-    };
     return (
-      <>
-        <defs>
-          {linU('ga-clap-b', '#fbc843', '#e38816', 0, -40, 0, 4)}
-          {linU('ga-clap-f', '#ffe476', '#f5aa2a', 0, -40, 0, 4)}
-          {/* Cream, not the emoji's orange: the tile is orange. */}
-          {lin('ga-clap-ray', '#fffaf0', '#ffdc9c')}
-        </defs>
-        {/* The hand behind sits lower left of the one in front, so its pinky side and fingertips show. */}
-        <g transform="translate(46.5 50) rotate(-42) scale(0.92)">
-          <g transform="translate(-6.5 -1)">{hand('url(#ga-clap-b)', false)}</g>
-          {hand('url(#ga-clap-f)', true)}
-        </g>
-        <g fill="url(#ga-clap-ray)">
-          <path d={ray(7.5, 21.5, 14.5, 24.5, 3.6)} />
-          <path d={ray(13, 8.5, 18, 15, 3.6)} />
-          <path d={ray(25.5, 5, 26, 13, 3.6)} />
-        </g>
-      </>
+      <Flat
+        id="clap"
+        box={[10.9,  0.8,  53.3,  54.4]}
+        shape={
+          <>
+            <g transform="translate(43 38) rotate(32) scale(0.92)">{hand(-1)}</g>
+            <g transform="translate(22 42) rotate(-32) scale(0.92)">
+              <rect x="-11" y="-18" width="22" height="36" rx="11" fill="#000" />
+              {hand(1)}
+            </g>
+            <g transform="rotate(-38 32 22)"><rect x="30.8" y="3" width="2.4" height="8" rx="1.2" /></g>
+            <rect x="30.8" y="1" width="2.4" height="8" rx="1.2" />
+            <g transform="rotate(38 32 22)"><rect x="30.8" y="3" width="2.4" height="8" rx="1.2" /></g>
+          </>
+        }
+        cut={null}
+      />
     );
   },
   'fuck-the-dealer': () => (
@@ -267,149 +191,94 @@ const ART: Record<string, Art> = {
       />
     );
   },
-  maexchen: () => {
-    const die = (x: number, y: number, turn: number, pips: [number, number][]) => (
-      <g transform={`rotate(${turn} ${x + 9} ${y + 9})`}>
-        <rect x={x} y={y + 2} width="18" height="18" rx="4.5" fill="#b9b19d" />
-        <rect x={x} y={y} width="18" height="18" rx="4.5" fill="url(#ga-die)" />
-        {pips.map(([px, py], i) => (
-          <circle key={i} cx={x + px} cy={y + py} r="2.1" fill="#d62d20" />
-        ))}
-      </g>
-    );
-    return (
-      <>
-        <defs>
-          {lin('ga-leather', '#c48650', '#5f3818')}
-          {lin('ga-die', '#ffffff', '#dfd9cb')}
-        </defs>
-        {/* Its shadow on the table, under the cup lifted off. */}
-        <ellipse cx="45" cy="56" rx="11" ry="2.4" fill="#000" opacity="0.14" />
-        {/* Mäxchen, now to be seen: a two and a one. */}
-        {die(7, 37, -10, [
-          [5, 5],
-          [13, 13],
-        ])}
-        {die(27, 39, 8, [[9, 9]])}
-        {/* The cup, lifted up and tipped to the side, its open mouth (dark inside) turned to the dice. */}
-        <g transform="translate(38 29) rotate(24) scale(0.68) translate(-30 -44)">
-          <path d="M17 9.5a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3L47 41H13z" fill="url(#ga-leather)" />
-          <Gloss d="M20.5 9.5h4.5l-3 29h-4.5z" o={0.22} />
-          <rect x="10.5" y="38" width="39" height="8" rx="4" fill="#4d2c11" />
-          <ellipse cx="30" cy="45" rx="18" ry="3.6" fill="#24130a" />
-        </g>
-      </>
-    );
-  },
+  maexchen: () => (
+    <Flat
+      id="max"
+      box={[6.9,  6.3,  53.6,  59.2]}
+      shape={
+        <>
+          <g transform="translate(43 22) rotate(14)">
+            <path d="M-8 -14H8L12.5 11H-12.5Z" />
+            <rect x="-14" y="12.4" width="28" height="5" rx="2.5" />
+          </g>
+          <g transform="translate(17 48) rotate(-10)">
+            <rect x="-9" y="-9" width="18" height="18" rx="4.5" />
+            <circle cx="-3.5" cy="-3.5" r="2.2" fill="#000" />
+            <circle cx="3.5" cy="3.5" r="2.2" fill="#000" />
+          </g>
+          <g transform="translate(37 50) rotate(8)">
+            <rect x="-9" y="-9" width="18" height="18" rx="4.5" />
+            <circle cx="0" cy="0" r="2.4" fill="#000" />
+          </g>
+        </>
+      }
+      cut={null}
+    />
+  ),
   schweinerei: () => (
-    <>
-      <defs>
-        {rad('ga-pig', '#ffd6e0', '#f0849f')}
-        {rad('ga-snout', '#ffb3c6', '#e66a8a')}
-        {lin('ga-ear', '#f7a1b6', '#d85c7c')}
-        <clipPath id="ga-pig-clip">
-          <ellipse cx="32" cy="35" rx="22" ry="20" />
-        </clipPath>
-      </defs>
-      {/* Ears, rooted in the head (their feet lie under it), folded forward a little, pink inside. */}
-      <path d="M14.5 28C10 19 10.5 10 15 6.5c5.5 2.5 10.5 7 13 12z" fill="url(#ga-ear)" />
-      <path d="M49.5 28C54 19 53.5 10 49 6.5c-5.5 2.5-10.5 7-13 12z" fill="url(#ga-ear)" />
-      <path d="M16.5 23c-1.5-5-.5-9 2-10.5 3 1.5 6 4 7.5 7z" fill="#ffc4d3" />
-      <path d="M47.5 23c1.5-5 .5-9-2-10.5-3 1.5-6 4-7.5 7z" fill="#ffc4d3" />
-      <ellipse cx="32" cy="35" rx="22" ry="20" fill="url(#ga-pig)" />
-      <ellipse cx="18.5" cy="40" rx="4.5" ry="3" fill="#ff8fab" opacity="0.6" />
-      <ellipse cx="45.5" cy="40" rx="4.5" ry="3" fill="#ff8fab" opacity="0.6" />
-      <ellipse cx="32" cy="41" rx="10" ry="7.5" fill="url(#ga-snout)" />
-      <ellipse cx="28.2" cy="41" rx="2" ry="3" fill="#a8385a" />
-      <ellipse cx="35.8" cy="41" rx="2" ry="3" fill="#a8385a" />
-      <ellipse cx="30" cy="36.5" rx="4" ry="1.6" fill="#fff" opacity="0.45" />
-      <circle cx="23" cy="30" r="3.2" fill="#2b1d22" />
-      <circle cx="41" cy="30" r="3.2" fill="#2b1d22" />
-      <circle cx="24.1" cy="28.9" r="1.1" fill="#fff" />
-      <circle cx="42.1" cy="28.9" r="1.1" fill="#fff" />
-      {/* Clipped to the head: the highlight may not reach past its edge. */}
-      <g clipPath="url(#ga-pig-clip)">
-        <Gloss d="M15 27c2-7 8-11.5 15-12.5-6 3-10 7-11.5 13.5z" o={0.5} />
-      </g>
-    </>
+    <Flat id="snout" box={[6.8,  12.7,  56.6,  50.5]} shape={<ellipse cx="32" cy="32" rx="25" ry="19" />}
+      cut={
+        <>
+          <ellipse cx="22.5" cy="32" rx="4.6" ry="6.6" transform="rotate(8 22.5 32)" />
+          <ellipse cx="41.5" cy="32" rx="4.6" ry="6.6" transform="rotate(-8 41.5 32)" />
+        </>
+      }
+    />
   ),
   speed: () => (
-    <>
-      <defs>{lin('ga-bolt', '#fff58a', '#ffa200')}</defs>
-      {/* Bolt and speed lines as one group, shifted right: the lines on the left made it sit left of the middle. */}
-      <g transform="translate(3 0)">
-      <path d="M36 4L15 36h14l-6 24 26-36H35z" fill="url(#ga-bolt)" />
-      <path d="M36 4L15 36h7z" fill="#fff" opacity="0.45" />
-      <path d="M49 24L23 60l6-24h6z" fill="#c26a00" opacity="0.35" />
-      <path d="M6 22h7M4 30h6M8 46h6" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity="0.8" />
-      </g>
-    </>
+    <Flat id="bolt" box={[13.9,  4.1,  49.3,  59.2]} shape={<path d="M39 4L14 36H27L23 60L50 26H36Z" />}
+      cut={null}
+    />
   ),
   palace: () => (
-    <>
-      <defs>
-        {lin('ga-stone', '#eef0f4', '#a9b0bd')}
-        {lin('ga-stone-d', '#d4d8e0', '#8b93a2')}
-      </defs>
-      <path d="M17 4v14" stroke="#7a5230" strokeWidth="1.8" />
-      <path d="M17.6 4.5h10l-3 3.2 3 3.3h-10z" fill="#e5484d" />
-      <rect x="20" y="28" width="24" height="28" fill="url(#ga-stone-d)" />
-      <rect x="9" y="18" width="15" height="38" rx="1.5" fill="url(#ga-stone)" />
-      <rect x="40" y="18" width="15" height="38" rx="1.5" fill="url(#ga-stone)" />
-      <path d="M9 14h4v5H9zM14.5 14h4v5h-4zM20 14h4v5h-4zM40 14h4v5h-4zM45.5 14h4v5h-4zM51 14h4v5h-4zM22 24h4v5h-4zM30 24h4v5h-4zM38 24h4v5h-4z" fill="url(#ga-stone)" />
-      <path d="M26 56V45a6 6 0 0 1 12 0v11z" fill="#5a3a22" />
-      <rect x="14" y="27" width="5" height="7" rx="2.5" fill="#3a4a66" />
-      <rect x="45" y="27" width="5" height="7" rx="2.5" fill="#3a4a66" />
-      <Gloss d="M10 19h4v36h-4z" o={0.3} />
-    </>
+    <Flat id="palace" box={[6.8,  9.7,  56.6,  55.6]} shape={
+        <>
+          <rect x="10" y="30" width="44" height="26" />
+          <rect x="7" y="20" width="14" height="36" />
+          <rect x="43" y="20" width="14" height="36" />
+          <rect x="23" y="10" width="18" height="46" />
+        </>
+      }
+      cut={
+        <>
+          <rect x="11" y="20" width="3" height="4" />
+          <rect x="47" y="20" width="3" height="4" />
+          <rect x="26.5" y="10" width="3" height="4" />
+          <rect x="34.5" y="10" width="3" height="4" />
+          <rect x="30.8" y="20" width="2.4" height="6" rx="1.2" />
+          <path d="M27 56V43a5 5 0 0 1 10 0V56Z" />
+        </>
+      }
+    />
   ),
   president: () => (
-    <>
-      <defs>
-        <linearGradient id="ga-shirt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#e4e8ef" />
-        </linearGradient>
-        <linearGradient id="ga-tie" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#3d3d42" />
-          <stop offset="0.55" stopColor="#202024" />
-          <stop offset="1" stopColor="#141416" />
-        </linearGradient>
-      </defs>
-      {/* A folded white shirt, as the 👔 emoji draws it: rounded shoulders, the shoulder folds, a standing collar round the neck, its two points over the tie's knot. */}
-      <path d="M9 18Q9 10 17 9.5h30Q55 10 55 18v40q0 2-2 2H11q-2 0-2-2z" fill="url(#ga-shirt)" stroke="#c3cad6" strokeWidth="0.9" />
-      <path d="M11 22.5Q16 20.5 21.5 21M53 22.5Q48 20.5 42.5 21" fill="none" stroke="#d3d8e1" strokeWidth="0.9" strokeLinecap="round" />
-      {/* As the 👔 emoji: the tie first, its knot reaching up under the collar; then the collar in one
-          white shape, its two points meeting in the middle over the knot; the bit of its inside that
-          shows round the neck; the outlines last. */}
-      <path d="M30.4 25.6h3.2l2.6 26.4-4.2 4.6-4.2-4.6z" fill="url(#ga-tie)" />
-      <path d="M31.2 29l-1.2 23" stroke="#fff" strokeWidth="0.8" opacity="0.12" />
-      <path d="M28 18Q32 14.5 36 18L34.2 26Q32 27.4 29.8 26z" fill="#26262a" />
-      <path d="M31 19.5Q33.2 22 32.6 25.6" fill="none" stroke="#000" strokeWidth="0.8" opacity="0.45" strokeLinecap="round" />
-      <path d="M32 17.5L25.6 27 18 15Q17.6 12 19.5 10Q32 2.5 44.5 10Q46.4 12 46 15L38.4 27z" fill="#ffffff" />
-      <path d="M21.4 12Q32 6.3 42.6 12L32 17.5z" fill="#d6dbe4" />
-      <path d="M32 17.5L25.6 27 18 15Q17.6 12 19.5 10Q32 2.5 44.5 10Q46.4 12 46 15L38.4 27z" fill="none" stroke="#c3cad6" strokeWidth="0.9" strokeLinejoin="round" />
-      <path d="M21.4 12Q32 6.3 42.6 12M21.4 12L32 17.5 42.6 12" fill="none" stroke="#c3cad6" strokeWidth="0.9" strokeLinejoin="round" strokeLinecap="round" />
-    </>
+    <Flat id="tie" box={[16.8,  5.8,  46.5,  59.5]} shape={
+        <>
+          <path d="M25 6H39L41 17H23Z" />
+          <path d="M23 19.5H41L47 52L32 60L17 52Z" />
+        </>
+      }
+      cut={
+        <>
+          <path d="M21 33L43 28M20 41L44 36M19 49L45 44" fill="none" stroke="#000" strokeWidth="2.2" />
+        </>
+      }
+    />
   ),
   arschloch: () => (
-    <>
-      <defs>
-        {lin('ga-j1', '#ff7a7a', '#c4202a')}
-        {lin('ga-j2', '#8ee49d', '#23955a')}
-        {lin('ga-j3', '#ffe27a', '#e0a100')}
-        {rad('ga-bell', '#fff3b0', '#d29b00')}
-      </defs>
-      {/* The fool's cap, mirrored exactly about the middle: three points, a bell on each. */}
-      <path d="M15 50C10 37 9 25 5 18c10 2 17 14 19 30z" fill="url(#ga-j1)" />
-      <path d="M49 50c5-13 6-25 10-32-10 2-17 14-19 30z" fill="url(#ga-j2)" />
-      <path d="M22 49c0-15 4-28 10-36 6 8 10 21 10 36z" fill="url(#ga-j3)" />
-      <rect x="12" y="46" width="40" height="11" rx="5.5" fill="#5b3cc4" />
-      <path d="M16 50h32" stroke="#fff" strokeWidth="1.6" opacity="0.3" strokeLinecap="round" />
-      <circle cx="5" cy="17" r="3.8" fill="url(#ga-bell)" />
-      <circle cx="59" cy="17" r="3.8" fill="url(#ga-bell)" />
-      <circle cx="32" cy="11" r="3.8" fill="url(#ga-bell)" />
-    </>
+    <Flat id="fool" box={[8.7,  0.8,  54.6,  53.1]} shape={
+        <>
+          <path d="M10 41C7 26 11 17 18 11C20 22 24 31 29 41Z" />
+          <path d="M23 41C25 24 28 12 32 6C36 12 39 24 41 41Z" />
+          <path d="M54 41C57 26 53 17 46 11C44 22 40 31 35 41Z" />
+          <rect x="9" y="43.5" width="46" height="10" rx="5" />
+          <circle cx="16" cy="9.5" r="3.6" />
+          <circle cx="32" cy="4.6" r="3.6" />
+          <circle cx="48" cy="9.5" r="3.6" />
+        </>
+      }
+      cut={null}
+    />
   ),
   'horse-race': () => (
     <Flat
@@ -429,361 +298,223 @@ const ART: Record<string, Art> = {
     />
   ),
   trash: () => (
-    <>
-      <defs>{lin('ga-bin', '#e8ebf0', '#8d95a3')}</defs>
-      <path d="M14 22h36l-4 36H18z" fill="url(#ga-bin)" />
-      <path d="M22 28l1.5 24M32 28v24M42 28l-1.5 24" stroke="#6f7785" strokeWidth="2.4" strokeLinecap="round" opacity="0.6" />
-      {/* The light on the bin's left, under the lid (which is drawn over it). */}
-      <Gloss d="M16.4 27h4l2.3 29h-3z" o={0.45} />
-      {/* The lid, tipped up a little. */}
-      <g transform="rotate(-10 32 18)">
-        <rect x="11" y="15" width="42" height="7" rx="3.5" fill="#a8afbb" />
-        <rect x="26" y="10.5" width="12" height="5.5" rx="2.75" fill="#7d8594" />
-      </g>
-    </>
+    <Flat id="bin" box={[10.7,  7.8,  52.5,  57.6]} shape={
+        <>
+          <rect x="25" y="8" width="14" height="6" rx="3" />
+          <rect x="11" y="15" width="42" height="6.5" rx="3.25" />
+          <path d="M16 25H48L45 58H19Z" />
+        </>
+      }
+      cut={
+        <>
+          <rect x="24" y="30" width="2.2" height="22" rx="1.1" />
+          <rect x="30.9" y="30" width="2.2" height="22" rx="1.1" />
+          <rect x="37.8" y="30" width="2.2" height="22" rx="1.1" />
+        </>
+      }
+    />
   ),
   'who-drinks': () => (
-    <>
-      <defs>
-        {lin('ga-slot', '#ff7b72', '#b3171f')}
-        {rad('ga-knob', '#ff9a9a', '#b3171f')}
-      </defs>
-      <path d="M54 20v18" stroke="#9aa1ad" strokeWidth="3.4" strokeLinecap="round" />
-      <circle cx="54" cy="16" r="4.6" fill="url(#ga-knob)" />
-      <rect x="6" y="12" width="44" height="44" rx="8" fill="url(#ga-slot)" />
-      <rect x="10" y="22" width="36" height="17" rx="4" fill="#2a1414" />
-      <rect x="12" y="24" width="10" height="13" rx="2" fill="#fff" />
-      <rect x="23" y="24" width="10" height="13" rx="2" fill="#fff" />
-      <rect x="34" y="24" width="10" height="13" rx="2" fill="#fff" />
-      <text x="17" y="34.5" textAnchor="middle" fontFamily={FONT} fontWeight="900" fontSize="10" fill="#d62d20">
-        7
-      </text>
-      <text x="28" y="34.5" textAnchor="middle" fontFamily={FONT} fontWeight="900" fontSize="10" fill="#d62d20">
-        7
-      </text>
-      <text x="39" y="34.5" textAnchor="middle" fontFamily={FONT} fontWeight="900" fontSize="10" fill="#d62d20">
-        7
-      </text>
-      <rect x="16" y="44" width="24" height="6" rx="3" fill="#7d0f15" />
-      <rect x="18" y="14" width="20" height="5" rx="2.5" fill="#ffd54a" />
-      <Gloss d="M9 15c3-2 7-2.5 11-2.5-4 1-7.5 2.5-10 5z" o={0.5} />
-    </>
+    <Flat id="bandit" box={[7.8,  6.8,  55.6,  55.6]} shape={
+        <>
+          <rect x="8" y="8" width="38" height="48" rx="7" />
+          <rect x="13" y="16" width="28" height="15" rx="3" fill="#000" />
+          <circle cx="20" cy="23.5" r="3.2" />
+          <circle cx="27" cy="23.5" r="3.2" />
+          <circle cx="34" cy="23.5" r="3.2" />
+          <rect x="49" y="14" width="4" height="24" rx="2" />
+          <circle cx="51" cy="12" r="5" />
+          <rect x="45" y="30" width="6" height="4" />
+        </>
+      }
+      cut={
+        <>
+          <rect x="18" y="38" width="18" height="3" rx="1.5" />
+          <rect x="13" y="46" width="28" height="4" rx="2" />
+        </>
+      }
+    />
   ),
   'princess-treatment': () => (
-    <>
-      <defs>
-        {lin('ga-gold', '#ffe58a', '#d99a00')}
-        {lin('ga-tiara', '#ffe680', '#ffcc33')}
-      </defs>
-      {/* The King's crown as in the game, behind on the left. */}
-      <g transform="translate(0 -3) rotate(-10 22 36)">
-        <g transform="translate(22 19) scale(0.586) translate(-60 -8.3)">
-          <KingCrown />
-        </g>
-      </g>
-      {/* The Princess's tiara, as she wears it in the game (princess-treatment/Heads.tsx), in front on the right. */}
-      <g transform="translate(44.94 36.2) rotate(8) scale(0.84) translate(-60 -25)">
-        <path d="M37 36L45 22l7 9 8-19 8 19 7-9 8 14z" fill="url(#ga-tiara)" stroke="#d99a00" strokeWidth="1.9" strokeLinejoin="round" />
-        <circle cx="60" cy="25" r="4.4" fill="#ff5fa2" stroke="#d6337f" strokeWidth="1.3" />
-        <circle cx="45.5" cy="29" r="2.5" fill="#7fd6ff" />
-        <circle cx="74.5" cy="29" r="2.5" fill="#7fd6ff" />
-      </g>
-    </>
+    <Flat id="crowns" box={[9.7,  4.8,  53.4,  59.5]} shape={
+        <>
+          <path d="M12 26L10 9L22 17L32 5L42 17L54 9L52 26Z" />
+          <rect x="12" y="28" width="40" height="4.5" rx="2" />
+          <path d="M10 58L14 45L23 51L32 36L41 51L50 45L54 58Q32 62 10 58Z" />
+        </>
+      }
+      cut={
+        <>
+          <circle cx="32" cy="19" r="2.4" />
+          <circle cx="32" cy="51" r="2.4" />
+        </>
+      }
+    />
   ),
-  'ten-but': () => (
-    <>
-      <defs>
-        {lin('ga-plate', '#ffffff', '#e8e2d3')}
-      </defs>
-      {/* A perfect score, and the -1 points it loses flying off it. */}
-      <rect x="4" y="26" width="56" height="30" rx="9" fill="url(#ga-plate)" />
-      <text x="32" y="48" textAnchor="middle" fontFamily={FONT} fontWeight="900" fontSize="19" fill="#1d1d1b" letterSpacing="-1.2">
-        10/10
-      </text>
-      {[
-        [13, 20, 12, -14],
-        [31, 14, 15, 4],
-        [48, 19, 12, 14],
-      ].map(([x, y, size, rot]) => (
-        <text
-          key={x}
-          x={x}
-          y={y}
-          textAnchor="middle"
-          fontFamily={FONT}
-          fontWeight="900"
-          fontSize={size}
-          fill="#e5252f"
-          stroke="#fff"
-          strokeWidth="2.6"
-          paintOrder="stroke"
-          strokeLinejoin="round"
-          transform={`rotate(${rot} ${x} ${y})`}
-        >
-          {/* The minus a little lower, so its outline stays clear of the 1's. */}
-          <tspan dy={size * 0.07}>-</tspan>
-          <tspan dy={-size * 0.07} dx={size * 0.04}>
-            1
-          </tspan>
-        </text>
-      ))}
-    </>
-  ),
-  party: () => (
-    <>
-      <defs>
-        {/* The game's own white pawn (party/pawns.ts outline), as an icon: no outlines, lit from the left. */}
-        <linearGradient id="ga-pawn" gradientUnits="userSpaceOnUse" x1="-18" y1="0" x2="18" y2="0">
-          <stop offset="0" stopColor="#dcd5c8" />
-          <stop offset="0.3" stopColor="#ffffff" />
-          <stop offset="0.62" stopColor="#efe9df" />
-          <stop offset="1" stopColor="#b9b0a1" />
-        </linearGradient>
-        <radialGradient id="ga-pawn-head" gradientUnits="userSpaceOnUse" cx="-3.2" cy="-51.5" r="13">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.55" stopColor="#f0eae0" />
-          <stop offset="1" stopColor="#bdb4a5" />
-        </radialGradient>
-      </defs>
-      <g transform="translate(32 59)">
-        <ellipse cx="0" cy="-3" rx="18" ry="4.8" fill="url(#ga-pawn)" />
-        <rect x="-18" y="-7.8" width="36" height="4.8" fill="url(#ga-pawn)" />
-        <ellipse cx="0" cy="-7.8" rx="18" ry="4.8" fill="#f6f2eb" />
-        <path d="M-16.2 -7.8C-15 -20.4 -6 -26.4 -5.1 -37.2L5.1 -37.2C6 -26.4 15 -20.4 16.2 -7.8A16.2 4.2 0 0 1 -16.2 -7.8z" fill="url(#ga-pawn)" />
-        {/* The shadow the collar throws on the body, then the collar. */}
-        <ellipse cx="0" cy="-35.6" rx="7.6" ry="2.4" fill="#a99f8f" opacity="0.55" />
-        <ellipse cx="0" cy="-37.6" rx="9.6" ry="3" fill="url(#ga-pawn)" />
-        <circle cx="0" cy="-48" r="9.9" fill="url(#ga-pawn-head)" />
-        <Gloss d="M-10.8 -12c1.4-9 6.2-14.6 7.3-22.6h1.6c-1.8 8.4-5.4 13.6-6.2 22.8z" o={0.55} />
-      </g>
-    </>
-  ),
-  'rat-screw': () => (
-    <>
-      <defs>
-        {lin('ga-sand', '#ffd98a', '#c98d32')}
-        {lin('ga-sand-d', '#d9a24a', '#9a6420')}
-        {lin('ga-rat', '#d3d7de', '#7f8591')}
-        {lin('ga-steel', '#f4f6f9', '#8e96a4')}
-      </defs>
-      {/* Egyptian: the pyramid behind, its shaded side on the right. */}
-      <path d="M32 6L6 46h26z" fill="url(#ga-sand)" />
-      <path d="M32 6l26 40H32z" fill="url(#ga-sand-d)" />
-      <path d="M16 31h11M12 37.5h17M21 24.5h8" stroke="#a8702a" strokeWidth="1.4" opacity="0.4" strokeLinecap="round" />
-      {/* The rat, sitting in front, facing right. */}
-      <path d="M14 55c-6 0-9-3-6-6 2-2 5-1 7 0" fill="none" stroke="#c98fa0" strokeWidth="2.2" strokeLinecap="round" />
-      <ellipse cx="24" cy="49" rx="12" ry="9" fill="url(#ga-rat)" />
-      <path d="M30 42c5-3 11-2 15 3l-4 4c-3 2-8 2-11 0z" fill="url(#ga-rat)" />
-      <circle cx="31" cy="39.5" r="4.6" fill="url(#ga-rat)" />
-      <circle cx="31" cy="39.5" r="2.6" fill="#f2a5b8" />
-      <circle cx="38.5" cy="44.5" r="1.5" fill="#1d1d1b" />
-      <circle cx="45" cy="46.5" r="1.6" fill="#e56b8a" />
-      <ellipse cx="21" cy="57.5" rx="3" ry="1.4" fill="#e9a3b5" />
-      <ellipse cx="30" cy="57.5" rx="3" ry="1.4" fill="#e9a3b5" />
-      {/* The screw, standing on the right. */}
-      <g transform="rotate(14 52 46)">
-        <rect x="49" y="40" width="6" height="18" rx="1" fill="url(#ga-steel)" />
-        <path d="M49 43.5l6-2M49 47.5l6-2M49 51.5l6-2M49 55.5l6-2" stroke="#6a7280" strokeWidth="1.4" />
-        <path d="M49 58l3 4 3-4z" fill="#8e96a4" />
-        <ellipse cx="52" cy="40" rx="6.5" ry="2.8" fill="url(#ga-steel)" />
-        <path d="M48.5 40h7" stroke="#5d6472" strokeWidth="1.5" strokeLinecap="round" />
-      </g>
-    </>
-  ),
-  'color-clash': () => {
-    const cards: [string, string, number][] = [
-      ['#ff7a7f', '#c8262d', -24],
-      ['#7fb2ff', '#2459c7', -8],
-      ['#ffd760', '#d99a00', 8],
-      ['#6fdca5', '#178a52', 24],
-    ];
-    return (
+  'ten-but': () => {
+    // "10" in the shape the game's badge has, twice, with a slash between.
+    const ten = (
       <>
-        <defs>{cards.map(([a, b], i) => <Fragment key={i}>{lin(`ga-cc${i}`, a, b)}</Fragment>)}</defs>
-        {cards.map(([, , turn], i) => (
-          <g key={i} transform={`rotate(${turn} 32 60)`}>
-            <rect x="20" y="13.5" width="24" height="36" rx="4.5" fill="#000" opacity="0.18" />
-            <rect x="20" y="12" width="24" height="36" rx="4.5" fill="#fff" />
-            <rect x="22" y="14" width="20" height="32" rx="3" fill={`url(#ga-cc${i})`} />
-            {i === 3 && <ellipse cx="32" cy="30" rx="7" ry="11" fill="#fff" opacity="0.9" transform="rotate(20 32 30)" />}
-          </g>
-        ))}
+        <path d="M7 0H12V20H7Z" />
+        <path d="M7 1.6L0 7V11L7 6Z" />
+        <rect x="14" y="0" width="12" height="20" rx="6" />
+        <rect x="17.4" y="4.6" width="5.2" height="10.8" rx="2.6" fill="#000" />
       </>
     );
+    return (
+      <Flat
+        id="ten"
+        box={[5.8,  6.8,  57.4,  55.6]}
+        shape={
+          <>
+            <g transform="translate(6 7) scale(0.9)">{ten}</g>
+            <g transform="translate(34.5 37) scale(0.9)">{ten}</g>
+            <path d="M40 8H45L25 56H20Z" />
+          </>
+        }
+        cut={null}
+      />
+    );
   },
+  party: () => (
+    <Flat id="pawn" box={[12.7,  5.8,  50.6,  57.6]} shape={
+        <>
+          <circle cx="32" cy="14" r="8" />
+          <rect x="22" y="23" width="20" height="4.5" rx="2.25" />
+          <path d="M26 29.5H38C38 38 41 43 46 48.5H18C23 43 26 38 26 29.5Z" />
+          <rect x="13" y="50" width="38" height="8" rx="4" />
+        </>
+      }
+      cut={null}
+    />
+  ),
+  'rat-screw': () => (
+    <Flat id="ers" box={[2.1,  9.7,  60.7,  61.4]} shape={
+        <>
+          <path d="M26 8L50 52H2Z" />
+          <g transform="rotate(12 54 40)">
+            <rect x="50.5" y="36" width="7" height="22" rx="1" />
+            <rect x="48" y="31" width="12" height="6" rx="3" />
+            <path d="M50.5 58L54 63L57.5 58Z" />
+          </g>
+          <circle cx="12" cy="57" r="3.6" fill="#8a8a8a" />
+        </>
+      }
+      cut={
+        <>
+          <path d="M26 8L26 52" fill="none" stroke="#000" strokeWidth="1.8" />
+          <g transform="rotate(12 54 40)">
+            <rect x="51" y="43" width="6" height="1.5" />
+            <rect x="51" y="47" width="6" height="1.5" />
+            <rect x="51" y="51" width="6" height="1.5" />
+            <rect x="53.1" y="31" width="1.8" height="6" />
+          </g>
+        </>
+      }
+    />
+  ),
+  'color-clash': () => (
+    <Flat
+      id="clash"
+      box={[-0.3,  15.2,  63.5,  56.1]}
+      shape={fanCards(() => null)}
+      cut={null}
+      extra={fanCards((i) => <ellipse cx="32" cy="29" rx="5.6" ry="7.6" transform="rotate(25 32 29)" fill={['#e63946', '#f5b400', '#2ec27e', '#3a86ff'][i]} />, true)}
+    />
+  ),
   spellbound: () => (
-    <>
-      <defs>
-        {lin('ga-hat', '#a58bff', '#4120a8')}
-        {lin('ga-brim', '#7b5cf0', '#2f1780')}
-      </defs>
-      <ellipse cx="32" cy="50" rx="27" ry="8" fill="url(#ga-brim)" />
-      <path d="M14 48C20 34 24 18 34 4c2 8 8 14 6 22l8 22c-12 4-22 4-34 0z" fill="url(#ga-hat)" />
-      <path d="M15 44c11 3.5 22 3.5 32 0l1.6 4.4c-12 4-22 4-34.6 0z" fill="#ffcb2e" />
-      <path d="M30 22l1.4 3 3.2.4-2.4 2.2.7 3.2-2.9-1.6-2.9 1.6.7-3.2-2.4-2.2 3.2-.4zM39 33l1 2 2.2.3-1.6 1.5.4 2.1-2-1.1-2 1.1.4-2.1-1.6-1.5 2.2-.3z" fill="#ffe27a" />
-      <Gloss d="M18 44c5-12 9-24 15-36-3 10-6 22-10 36z" o={0.25} />
-    </>
+    <Flat id="hat" box={[4.8,  5.8,  58.6,  58.1]} shape={
+        <>
+          <ellipse cx="32" cy="52" rx="27" ry="6.5" />
+          <path d="M17 52C22 38 26 22 32 8C33 5.5 36.5 5.5 38 8C43 18 44 36 47 52Z" />
+        </>
+      }
+      cut={
+        <>
+          <path d="M18.6 44.5Q32 49 45.8 44.5L46.4 41.5Q32 46 18 41.5Z" />
+          <path d={starPath(33, 27, 5.8, 2.4)} />
+        </>
+      }
+    />
   ),
   'number-flip': () => (
-    <>
-      <defs>
-        {lin('ga-box', '#d9a066', '#7f4f22')}
-        {lin('ga-tile', '#fff9e8', '#e7dcc0')}
-      </defs>
-      <rect x="4" y="22" width="56" height="30" rx="6" fill="url(#ga-box)" />
-      {/* The light on the box's top edge: rounded at both ends, inside its corners, behind the flaps. */}
-      <rect x="9" y="23.2" width="46" height="1.8" rx="0.9" fill="#fff" opacity="0.3" />
-      <rect x="8" y="26" width="48" height="22" rx="3" fill="#5c3818" />
-      {[0, 1, 2, 3].map((i) =>
-        i === 2 ? (
-          <rect key={i} x={10 + i * 11.5} y="40" width="10" height="7" rx="1.5" fill="#cbbd98" />
-        ) : (
-          <g key={i}>
-            <rect x={10 + i * 11.5} y="14" width="10" height="33" rx="2" fill="url(#ga-tile)" />
-            <text x={15 + i * 11.5} y="35" textAnchor="middle" fontFamily={FONT} fontWeight="800" fontSize="11" fill="#5c3818">
-              {[1, 2, 3, 4][i]}
-            </text>
-          </g>
-        ),
-      )}
-    </>
+    <Flat id="flip" box={[8.7,  8.7,  54.6,  54.6]} shape={<rect x="9" y="9" width="46" height="46" rx="10" />}
+      cut={<g fill="none" stroke="#000" strokeWidth="5" strokeLinecap="round" transform="rotate(180 32 32)"><circle cx="32" cy="38.5" r="8" /><path d="M38.5 16C29 18 24 27 24 38.5" /></g>}
+    />
   ),
   'mega-ttt': () => (
-    <>
-      <defs>{lin('ga-board', '#ffffff', '#dcd6c8')}</defs>
-      <rect x="6" y="8" width="52" height="52" rx="10" fill="#000" opacity="0.16" />
-      <rect x="6" y="6" width="52" height="52" rx="10" fill="url(#ga-board)" />
-      <path d="M24 12v40M40 12v40M12 24h40M12 40h40" stroke="#4a4a46" strokeWidth="3" strokeLinecap="round" />
-      <path d="M13 13l7 7M20 13l-7 7M45 29l7 7M52 29l-7 7M29 45l6 6M35 45l-6 6" stroke="#e5484d" strokeWidth="3.4" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="4.4" fill="none" stroke="#2f6fe0" strokeWidth="3.2" />
-      <circle cx="48.5" cy="16.5" r="4.4" fill="none" stroke="#2f6fe0" strokeWidth="3.2" />
-    </>
+    <Flat id="ttt" box={[7.8,  7.8,  55.6,  55.6]} shape={
+        <>
+          <rect x="21.3" y="8" width="4" height="48" rx="2" />
+          <rect x="38.7" y="8" width="4" height="48" rx="2" />
+          <rect x="8" y="21.3" width="48" height="4" rx="2" />
+          <rect x="8" y="38.7" width="48" height="4" rx="2" />
+          <g transform="translate(14.7 14.7) rotate(45)"><rect x="-6" y="-1.9" width="12" height="3.8" rx="1.9" /></g>
+          <g transform="translate(14.7 14.7) rotate(-45)"><rect x="-6" y="-1.9" width="12" height="3.8" rx="1.9" /></g>
+          <g transform="translate(49.3 49.3) rotate(45)"><rect x="-6" y="-1.9" width="12" height="3.8" rx="1.9" /></g>
+          <g transform="translate(49.3 49.3) rotate(-45)"><rect x="-6" y="-1.9" width="12" height="3.8" rx="1.9" /></g>
+          <circle cx="32" cy="32" r="6" />
+          <circle cx="32" cy="32" r="2.4" fill="#000" />
+        </>
+      }
+      cut={null}
+    />
   ),
   'beat-the-deck': () => (
-    <>
-      <defs>
-        {paper}
-        {rad('ga-up', '#7ee0a2', '#1f9a52')}
-        {rad('ga-down', '#ff8a80', '#c62828')}
-      </defs>
-      <Card x={10} y={14} w={28} h={40} r={5} turn={-6} cx={24} cy={34}>
-        <text x="14.5" y="25" fontFamily={FONT} fontWeight="800" fontSize="10" fill="#1d1d1b">
-          7
-        </text>
-        <path d="M24 28c-3 4-7 6-7 10a4 4 0 0 0 6 3l-1.5 5h5L25 41a4 4 0 0 0 6-3c0-4-4-6-7-10z" fill="#1d1d1b" />
-      </Card>
-      <circle cx="48" cy="20" r="10" fill="url(#ga-up)" />
-      <path d="M48 25v-10M43.5 19.5L48 15l4.5 4.5" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="48" cy="45" r="10" fill="url(#ga-down)" />
-      <path d="M48 40v10M43.5 45.5L48 50l4.5-4.5" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-    </>
+    <Flat id="btd" box={[14.7,  5.8,  48.5,  57.6]} shape={<rect x="15" y="6" width="34" height="52" rx="7" />}
+      cut={
+        <>
+          <path d="M32 14L43 28H21Z" />
+          <path d="M21 36H43L32 50Z" />
+        </>
+      }
+    />
   ),
   accordion: () => (
-    <>
-      <defs>
-        {lin('ga-acc', '#ff7b72', '#a8141c')}
-        {linU('ga-fold-a', '#fff2dc', '#d8b98a', 0, 10, 0, 56)}
-        {linU('ga-fold-b', '#d4ad74', '#8f6a3d', 0, 10, 0, 56)}
-      </defs>
-      <g transform="rotate(-8 32 32)">
-        {/* The bellows: pleats in turn lit and in shade, wider in the middle as it's pulled open. */}
-        {[0, 1, 2, 3, 4, 5].map((i) => {
-          const x = 18 + i * 4.7;
-          return (
-            <g key={i}>
-              <path d={`M${x} ${12 - (i === 2 || i === 3 ? 2 : 0)}h2.35v${44 + (i === 2 || i === 3 ? 4 : 0)}H${x}z`} fill="url(#ga-fold-a)" />
-              <path d={`M${x + 2.35} ${12 - (i === 2 || i === 3 ? 2 : 0)}h2.35v${44 + (i === 2 || i === 3 ? 4 : 0)}h-2.35z`} fill="url(#ga-fold-b)" />
-            </g>
-          );
-        })}
-        {/* The two ends: the treble side with its keys (right), the bass side with its buttons. */}
-        <rect x="4" y="9" width="15" height="48" rx="4" fill="url(#ga-acc)" />
-        <rect x="45" y="9" width="15" height="48" rx="4" fill="url(#ga-acc)" />
-        <rect x="48" y="12" width="9" height="42" rx="2" fill="#fbf7ee" />
-        <g fill="#1d1d1b">
-          {[0, 1, 2, 4, 5].map((i) => (
-            <rect key={i} x="52.5" y={15 + i * 7} width="4.5" height="4" rx="1" />
-          ))}
-        </g>
-        <g fill="#ffe27a">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <circle key={i} cx="11.5" cy={15 + i * 8.5} r="2.4" />
-          ))}
-        </g>
-        <Gloss d="M6 11h3.5v44H6z" o={0.3} />
-      </g>
-    </>
+    <Flat id="acc" box={[3.8,  7.8,  59.5,  55.6]} shape={
+        <>
+          <rect x="4" y="8" width="10" height="48" rx="3" />
+          <rect x="50" y="8" width="10" height="48" rx="3" />
+          <path d="M17 12L24.5 16L32 12L39.5 16L47 12V52L39.5 48L32 52L24.5 48L17 52Z" />
+        </>
+      }
+      cut={
+        <>
+          <rect x="23.7" y="15" width="1.6" height="34" />
+          <rect x="31.2" y="13" width="1.6" height="38" />
+          <rect x="38.7" y="15" width="1.6" height="34" />
+          <circle cx="9" cy="19" r="1.9" />
+          <circle cx="9" cy="27" r="1.9" />
+          <circle cx="9" cy="35" r="1.9" />
+          <circle cx="55" cy="19" r="1.9" />
+          <circle cx="55" cy="27" r="1.9" />
+          <circle cx="55" cy="35" r="1.9" />
+        </>
+      }
+    />
   ),
   vierer: () => (
-    <>
-      <defs>{paper}</defs>
-      <Card x={20} y={10} w={24} h={36} turn={-21} />
-      <Card x={20} y={10} w={24} h={36} turn={-7} />
-      <Card x={20} y={10} w={24} h={36} turn={7} />
-      <Card x={20} y={10} w={24} h={36} turn={21}>
-        <text x="32" y="36" textAnchor="middle" fontFamily={FONT} fontWeight="900" fontSize="22" fill="#d62d20">
-          4
-        </text>
-      </Card>
-    </>
+    <Flat
+      id="four"
+      box={[-0.3,  15.2,  63.5,  56.1]}
+      shape={fanCards((i) => pips[i])}
+      cut={null}
+    />
   ),
   'pub-quiz': () => (
-    <>
-      <defs>
-        {rad('ga-dome', '#ff8a80', '#b3171f')}
-        {lin('ga-base', '#4a4b45', '#141512')}
-      </defs>
-      <ellipse cx="32" cy="50" rx="26" ry="9" fill="#0b0b0a" />
-      <ellipse cx="32" cy="46" rx="26" ry="9" fill="url(#ga-base)" />
-      <path d="M12 44c0-14 9-24 20-24s20 10 20 24c-6 3-13 4.5-20 4.5S18 47 12 44z" fill="url(#ga-dome)" />
-      <ellipse cx="25" cy="29" rx="7" ry="4" fill="#fff" opacity="0.55" transform="rotate(-25 25 29)" />
-      <path d="M32 6v6M17 10l3.5 5M47 10l-3.5 5" stroke="#ffd54a" strokeWidth="3" strokeLinecap="round" />
-    </>
+    <Flat id="buzz" box={[6.8,  12.7,  56.6,  56.6]} shape={
+        <>
+          <path d="M13 40C13 22 21 13 32 13C43 13 51 22 51 40Z" />
+          <rect x="7" y="43" width="50" height="14" rx="6" />
+        </>
+      }
+      cut={<path d="M21.5 33C21.5 26 25.5 21 31 19.5" fill="none" stroke="#000" strokeWidth="2.6" strokeLinecap="round" />}
+    />
   ),
-};
-
-/**
- * Pictures whose drawn parts don't sit in the middle of the 64 x 64 square (measured on their
- * rendered outline: the middle of it is (32, 32)): moved by what they're off, so they sit centred
- * on the tile. The party pawn is also a touch smaller.
- */
-const NUDGE: Record<string, string> = {
-  schweinerei: 'translate(0 1.2)',
-  'hose-runter': 'translate(1.6 0)',
-  party: 'translate(32 32) scale(0.94) translate(-32 -30.9)',
-  vierer: 'translate(0 1.3)',
-  'princess-treatment': 'translate(-0.6 -0.5)',
-};
-
-/**
- * What's still off on the rendered pictures on a round (Android) icon: the middle of each one's drawn
- * parts (measured with getBBox, after NUDGE) moved to (32, 32). The 10/10 badge row is only half
- * way (its pill stays near the middle).
- */
-const CENTRE: Record<string, [number, number]> = {
-  'ten-but': [0, 2.5],
-  accordion: [-0.2, -1.5],
-  'kings-cup': [0, 2.2],
-  klatschen: [-2.3, -1.1],
-  maexchen: [-1, 1.8],
-  speed: [2.5, 0],
-  palace: [0, 2],
-  president: [0, -1.1],
-  'beat-the-deck': [-1, -1.4],
-  'rat-screw': [-1.2, -2.5],
-  'who-drinks': [-0.3, -1.7],
-  'color-clash': [0, -1],
-  'mega-ttt': [0, -1],
-  'number-flip': [0, -1],
-  'princess-treatment': [-0.5, 1.8],
-  'hose-runter': [0, 0.5],
-  'pub-quiz': [0, 0.5],
-  spellbound: [0, -1],
-  trash: [0.3, -0.5],
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */
-const FLAT = new Set(['bus-driver', 'five-thousand', 'fuck-the-dealer', 'horse-race']);
+const FLAT = new Set(Object.keys(ART));
 
 /** Whether a game has a picture of its own here. */
 export const hasArt = (id: string) => id in ART;
@@ -794,13 +525,7 @@ export default function GameArt({ id }: { id: string }) {
   if (!Draw) return null;
   return (
     <svg className={FLAT.has(id) ? 'game-art flat' : 'game-art'} viewBox="0 0 64 64" aria-hidden="true">
-      {NUDGE[id] || CENTRE[id] ? (
-        <g transform={[CENTRE[id] && `translate(${CENTRE[id][0]} ${CENTRE[id][1]})`, NUDGE[id]].filter(Boolean).join(' ')}>
-          <Draw />
-        </g>
-      ) : (
-        <Draw />
-      )}
+      <Draw />
     </svg>
   );
 }
