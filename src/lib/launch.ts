@@ -187,9 +187,9 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       wrap.append(emoji);
     }
     emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
-    // The two pictures trade places over the last 10%.
-    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.9 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
-    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
+    // The two pictures trade places without a dip: the page's turns on (under this one) at 90% and this one goes at the very end. (A crossfade left both half see-through for a few frames.)
+    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.98 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
+    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1, offset: 0.91 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
     own.onfinish = () => {
       own.cancel();
       target.style.animationPlayState = '';

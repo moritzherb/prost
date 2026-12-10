@@ -97,6 +97,8 @@ export function AppButton({
       onClick={(e) => {
         sfx.pop();
         buzz();
+        // The pressed look ends here: iOS can keep the icon pressed in the picture it keeps of home, and it pops back on swiping home.
+        e.currentTarget.classList.add('opened');
         onOpen(e.currentTarget.querySelector('.app-icon'));
       }}
     >
