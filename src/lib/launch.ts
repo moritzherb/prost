@@ -43,8 +43,6 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   strip?.release();
   strip = null;
   const r = icon.getBoundingClientRect();
-  const w = window.innerWidth;
-  const h = window.innerHeight;
   const veil = document.createElement('div');
   veil.className = 'launch-veil';
   veil.setAttribute('aria-hidden', 'true');
@@ -64,13 +62,14 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     }
   // The emoji starts just on the icon's and glides to the middle as the colour comes in: from the
   // same moment, along the same curve, never a moment on its own over the home screen.
-  const dx = r.left + r.width / 2 - w / 2;
-  const dy = r.top + r.height / 2 - h / 2;
+  // (From where the picture really stands once it's on the page: the middle of the layer, not the window's.)
+  let dx = 0;
+  let dy = 0;
   const small = (r.width * 0.5) / 110;
   // Not in a straight line: on a gentle arc, bowed to one side (as a thing tossed moves), the bow
   // largest halfway.
-  const far = Math.hypot(dx, dy) || 1;
-  const bow = Math.min(60, far * 0.18);
+  let far = 1;
+  let bow = 0;
   const at = (k: number) => {
     if (k >= 1) return 'none';
     const lift = bow * 4 * k * (1 - k);
@@ -79,11 +78,16 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   // Grown by its size, not by scaling a picture: a picture drawn small and scaled up shows soft the
   // whole way, drawn anew at each size it stays sharp (the drawing and its shadow are in em).
   const sized = (k: number) => `${110 * (small + (1 - small) * Math.min(k, 1))}px`;
-  emoji.style.transform = at(0);
   emoji.style.fontSize = sized(0);
   veil.append(fill, emoji);
   fill.style.opacity = '1';
   document.body.append(veil);
+  const mid = emoji.getBoundingClientRect();
+  dx = r.left + r.width / 2 - (mid.left + mid.width / 2);
+  dy = r.top + r.height / 2 - (mid.top + mid.height / 2);
+  far = Math.hypot(dx, dy) || 1;
+  bow = Math.min(60, far * 0.18);
+  emoji.style.transform = at(0);
 
   // The colour is there at once all over, and the strip under the clock with it: both set in the
   // same frame from the same number (a compositor animation for the colour would start a moment
