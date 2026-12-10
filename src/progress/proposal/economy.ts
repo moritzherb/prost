@@ -57,6 +57,7 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'who-drinks', length: 'session', floor: 5, full: 15, win: 'none', end: 'no end: at least 15 cards read' },
   { id: 'ten-but', length: 'session', floor: 5, full: 15, win: 'none', end: 'no end: at least 15 cards read' },
   { id: 'pub-quiz', length: 'long', floor: 8, full: 15, win: 'room', end: 'the last question was scored' },
+  { id: 'quiz-board', length: 'long', floor: 8, full: 15, win: 'room', end: 'the last clue was played, or the quizmaster ended it' },
   { id: 'five-thousand', length: 'long', floor: 8, full: 20, win: 'room', end: 'a player reached the target' },
   { id: 'president', length: 'long', floor: 8, full: 20, win: 'room', end: 'the last round ranked everyone' },
   { id: 'vierer', length: 'long', floor: 10, full: 25, win: 'room', end: 'every round of the sequence was played' },

@@ -588,6 +588,16 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'quiz-board': () => (
+    <Flat id="qboard" box={[4, 8, 60, 56]} shape={<rect x="4" y="8" width="56" height="48" rx="7" />}
+      cut={
+        <>
+          {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={10 + c * 16} y={14 + r * 13.3} width="12" height="9.3" rx="2.5" />))}
+        </>
+      }
+      extra={<rect x="26" y="27.3" width="12" height="9.3" rx="2.5" fill="#fff" />}
+    />
+  ),
   'spin-bottle': () => (
     <Flat id="bottle" box={[16, 2, 48, 62]} shape={
         <g transform="rotate(30 32 32)">

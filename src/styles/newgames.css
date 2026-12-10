@@ -71,3 +71,137 @@
     transition: none;
   }
 }
+
+/* ---------- Quiz Board ---------- */
+.qb-scores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.qb-scores li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface, rgba(127, 127, 127, 0.12));
+  border: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 700;
+}
+.qb-scores li::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--chip);
+}
+.qb-scores li.me {
+  border-color: var(--chip);
+}
+.qb-scores li.buzzed {
+  background: var(--chip);
+  color: #111;
+}
+.qb-scores li.out {
+  opacity: 0.45;
+}
+.qb-scores-n {
+  font-variant-numeric: tabular-nums;
+}
+.qb-hint {
+  margin: 4px 0 10px;
+}
+.qb-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+.qb-col {
+  display: grid;
+  grid-template-rows: 52px repeat(5, minmax(48px, 1fr));
+  gap: 5px;
+}
+.qb-cat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-lilac) 35%, transparent);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.qb-cell {
+  border: 0;
+  border-radius: 10px;
+  background: var(--c-lilac);
+  color: #17181a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 120ms var(--ease-out, ease-out);
+}
+.qb-cell:not(:disabled):active {
+  transform: scale(0.94);
+}
+.qb-cell.done {
+  background: rgba(127, 127, 127, 0.14);
+}
+.qb-cell:disabled:not(.done) {
+  opacity: 1;
+}
+.qb-card {
+  width: 100%;
+}
+.qb-value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.qb-clue {
+  margin: 10px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.qb-clue-rest {
+  visibility: hidden;
+}
+.qb-answer {
+  margin-top: 8px;
+}
+.qb-who {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.qb-chip {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: #17181a;
+  font: inherit;
+  font-weight: 800;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.qb-chip:disabled {
+  opacity: 0.35;
+}

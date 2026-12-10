@@ -29,9 +29,10 @@ import accordion from './accordion';
 import vierer from './vierer';
 import pubQuiz from './pub-quiz';
 import spinBottle from './spin-bottle';
+import quizBoard from './quiz-board';
 
 /** Every game in the app. New games get imported and added here. */
-export const GAMES: GameDefinition[] = [busDriver, hoseRunter, kingsCup, klatschen, fuckTheDealer, fiveThousand, maexchen, schweinerei, speed, palace, president, arschloch, horseRace, trash, whoDrinks, princessTreatment, tenBut, party, ratScrew, colorClash, spellbound, numberFlip, megaTicTacToe, beatTheDeck, accordion, vierer, pubQuiz, spinBottle].map(
+export const GAMES: GameDefinition[] = [busDriver, hoseRunter, kingsCup, klatschen, fuckTheDealer, fiveThousand, maexchen, schweinerei, speed, palace, president, arschloch, horseRace, trash, whoDrinks, princessTreatment, tenBut, party, ratScrew, colorClash, spellbound, numberFlip, megaTicTacToe, beatTheDeck, accordion, vierer, pubQuiz, spinBottle, quizBoard].map(
   // The store app: no swearing or pants in the icons (names: i18n/store.ts).
   (g) => (storeSafe && STORE_EMOJI[g.emoji] ? { ...g, emoji: STORE_EMOJI[g.emoji] } : g),
 );

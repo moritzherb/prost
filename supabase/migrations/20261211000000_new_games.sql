@@ -3,5 +3,6 @@
 -- GAME_PROFILES, src/progress/proposal/economy.ts). No economy number changes.
 -- NOT APPLIED to any database: deploy with the rest of the release (docs/NEW_GAMES.md).
 insert into private.games (id, length, categories, floor_s, full_s, win) values
-  ('spin-bottle', 'short', '{party,quick}', 120, 300, 'none')
+  ('spin-bottle', 'short', '{party,quick}', 120, 300, 'none'),
+  ('quiz-board', 'long', '{party,teams}', 480, 900, 'room')
 on conflict (id) do nothing;
