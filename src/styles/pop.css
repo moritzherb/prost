@@ -387,7 +387,7 @@ html[data-look='pop'] .os-home {
 
 .app-icon {
   --c: #6d6a5f;
-  --tile: linear-gradient(170deg, oklch(from var(--c) calc(l * 0.93) calc(c * 1.05) h), oklch(from var(--c) calc(l * 0.76) c h));
+  --tile: linear-gradient(170deg, oklch(from var(--c) calc(l * 1.05) calc(c * 1.05) h), oklch(from var(--c) calc(l * 0.72) c h));
   position: relative;
   isolation: isolate;
   width: var(--ic, 60px);
