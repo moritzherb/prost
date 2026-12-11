@@ -2,8 +2,10 @@ import { fairIndex } from '../../lib/random';
 
 /*
  * Dice Roulette: six cups, numbered 1 to 6, all empty to start. In turn, each player rolls the die.
- * The cup with that number empty: the player fills it (with whatever they like). Full: they drink it,
- * and it's empty again. The roll is drawn first (a fair draw); the screen only shows the die tumbling.
+ * The cup with that number empty: the player fills it (with whatever they like) and the next player is
+ * up. Full: they drink it, it's empty again, and they roll again, until they hit an empty cup. (Clean
+ * table: no filling, so every roll passes the die on.) The roll is drawn first (a fair draw); the screen
+ * only shows the die tumbling.
  */
 
 export const CUPS = 6;
@@ -48,7 +50,7 @@ export const again = (r: Roulette) => newRoulette(r.mode, r.glass);
 /** Whose roll it is now, out of these players. */
 export const rollerOf = (r: Roulette, ids: string[]) => ids[r.turn % Math.max(1, ids.length)] ?? '';
 
-/** The player up rolls: the cup flips (empty to full, or full to empty), and the next player is up. */
+/** The player up rolls: the cup flips (empty to full, or full to empty). Filling one passes the die on; drinking one (classic) keeps it. */
 export function roll(r: Roulette, ids: string[], rnd: Rnd = fairIndex): Roulette {
   if (isClean(r)) return r;
   const n = rnd(CUPS);
@@ -57,7 +59,7 @@ export function roll(r: Roulette, ids: string[], rnd: Rnd = fairIndex): Roulette
   return {
     ...r,
     cups: r.cups.map((c, i) => (i === n && !skipped ? !c : c)),
-    turn: (r.turn + 1) % Math.max(1, ids.length),
+    turn: !filled && !skipped && r.mode === 'classic' ? r.turn : (r.turn + 1) % Math.max(1, ids.length),
     rolls: r.rolls + 1,
     last: skipped ? { n, by: rollerOf(r, ids), filled: false, skipped: true } : { n, by: rollerOf(r, ids), filled },
   };

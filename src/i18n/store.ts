@@ -221,7 +221,7 @@ export const STORE: Record<string, { en: string; de: string }> = {
 
   /* ---------- Dice Roulette, Titanic: a small glass, and a drink instead of a whole one ---------- */
   'Six cups, one die. Fill it or drink it.': { en: 'Six cups, one die. Fill it or drink it.', de: 'Sechs Becher, ein Würfel. Auffüllen oder trinken.' },
-  'It’s full: drink it. Now it’s empty again.': { en: 'It’s full: drink it. Now it’s empty again.', de: 'Ist er voll: trinken. Dann ist er wieder leer.' },
+  'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.': { en: 'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.', de: 'Ist er voll: trinken. Dann ist er wieder leer, und du würfelst weiter, bis du einen leeren Becher triffst.' },
   'Pour in the shot. Don’t sink it.': { en: 'Pour into the small glass. Don’t sink it.', de: 'Gieß ins kleine Glas. Versenk es nicht.' },
   'Fill a pint glass and float an empty shot glass in it. Or play it right here on the screen.': {
     en: 'Fill a big glass and float an empty small glass in it. Or play it right here on the screen.',

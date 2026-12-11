@@ -16,7 +16,7 @@ const diceRoulette: GameDefinition = {
     tx('Put six cups on the table, numbered 1 to 6. They start empty.'),
     tx('Take turns: tap Roll.'),
     tx('The cup with that number is empty: fill it, with as much as you like.'),
-    tx('It’s full: drink it. Now it’s empty again.'),
+    tx('It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.'),
     tx('Play as many rounds as you like.'),
     tx('Or play “clean table”: all six cups start full, empty ones are skipped, and whoever empties the last cup ends the game.'),
   ],
