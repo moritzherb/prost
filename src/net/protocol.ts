@@ -41,6 +41,8 @@ export type ToHost =
   | { t: 'cheers' }
   /** Leaving for good (Leave room): off the member list, not just offline. */
   | { t: 'leave' }
+  /** Who's in, again (the host answers with 'lobby'): a guest that missed a change catches up. */
+  | { t: 'sync' }
   /** Anything a game wants to tell the host (a move, an answer). */
   | { t: 'game'; data: unknown };
 

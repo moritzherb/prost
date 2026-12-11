@@ -11,7 +11,7 @@ import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
 import { CrewButtonContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
-import { usePlayingScreen } from '../lib/usePlayingScreen';
+import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
@@ -33,6 +33,7 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   const [said, setPlaying] = useState<boolean | null>(null);
   const screen = useRef<HTMLElement>(null);
   const playing = usePlayingScreen(screen, said);
+  const scrolls = usePageScrolls(screen);
   useTableDark(!!game && hasTable(game.id));
   useWakeLock();
   // Quitting forgets the rules and modes picked: the next game starts classic.
@@ -70,7 +71,7 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   }
 
   return (
-    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}`}>
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}`}>
       <GameBar game={game} turn={turn} playing={playing} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
 
       {room.status === 'reconnecting' && <p className="notice">{t('Connection lost. Reconnecting…')}</p>}

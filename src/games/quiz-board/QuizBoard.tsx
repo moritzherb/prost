@@ -11,7 +11,7 @@ import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import type { GameProps } from '../types';
 import type { Text } from './clues';
-import { addPlayers, again, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, validGuestBuzz, type Board, type Contestant } from './logic';
+import { addPlayers, again, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
 
 type Act = (fn: (b: Board) => Board) => void;
 const tr = (x: Text) => x[getLang()] ?? x.en;
@@ -43,9 +43,14 @@ interface Shared {
   b: Board | null;
 }
 const guestMove = (cur: Shared, next: Shared, from: string) => !!cur.b && !!next.b && validGuestBuzz(cur.b, next.b, from);
+// A buzz made while the host's state moved on (another buzz, the quizmaster's tap): put on the current one.
+const rebase = (cur: Shared, base: Shared, next: Shared, from: string): Shared | null => {
+  const b = cur.b && base.b && next.b ? rebaseBuzz(cur.b, base.b, next.b, from) : null;
+  return b ? { ...cur, b } : null;
+};
 
 export function QuizBoardOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove);
+  const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove, rebase);
   useCrewButton(!state.b && isHost ? 'room' : null);
   // The host is the quizmaster; everyone else plays.
   const crew: Contestant[] = room.members.filter((m) => !m.host).map((m) => ({ id: m.id, name: m.name, color: m.color }));

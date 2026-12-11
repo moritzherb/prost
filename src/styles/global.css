@@ -6657,9 +6657,9 @@ html[data-look='pop'] .sheet-dim {
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.7rem;
-  transition:
-    transform 0.15s var(--spring),
-    opacity 0.2s var(--ease-out);
+  /* The press only: values that dim after a guess just dim. A fade gave each its own layer for a
+     moment, and iPhones drew those buttons blank for a frame (the recording showed 10 to A gone). */
+  transition: transform 0.15s var(--spring);
 }
 
 .ftd-rank:not(:disabled):active {
@@ -14627,25 +14627,28 @@ button.profile-avatar:not(:disabled):active {
   font-weight: 600;
 }
 
-/* A face-down pile: one hairline per card, so its height shows how many there are. */
+/* A face-down pile: one hairline per card, so its height shows how many there are. Its box is as
+   tall as the whole deck would make it, whatever it holds (the pile grows up inside it): a card
+   changing hands never moves anything else on the screen, the middle least of all. */
 .rs-stack {
   --w: 34px;
+  --step: 0.5px;
   position: relative;
   display: block;
   width: var(--w);
-  height: calc(var(--w) * 1.4 + var(--n) * 0.7px);
+  height: calc(var(--w) * 1.4 + 54 * var(--step));
 }
 
 .rs-stack.big {
   --w: clamp(64px, 11dvh, 92px);
-  height: calc(var(--w) * 1.4 + var(--n) * 1.2px);
+  --step: 0.9px;
 }
 
 /* A classic back: a fine red lattice inside a white border, as on a pub's deck. */
 .rs-stack i {
   position: absolute;
   left: 0;
-  bottom: calc(var(--k) * 0.7px);
+  bottom: calc(var(--k) * var(--step));
   width: var(--w);
   height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.1);
@@ -14653,11 +14656,13 @@ button.profile-avatar:not(:disabled):active {
   box-shadow: inset 0 0 0 calc(var(--w) * 0.07) #f7f4ee, inset 0 0 0 calc(var(--w) * 0.08) rgba(0, 0, 0, 0.12), 0 0.5px 0 rgba(0, 0, 0, 0.35);
 }
 
-.rs-stack.big i {
-  bottom: calc(var(--k) * 1.2px);
-}
-
-.rs-stack.empty {
+.rs-stack.empty::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.12);
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
@@ -14771,6 +14776,10 @@ button.profile-avatar:not(:disabled):active {
   text-align: center;
   font-weight: 700;
   font-size: 1.05rem;
+  /* One line always: a longer status never pushes the middle down. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The middle: the top card big, the ones before it peeking out to the left and up, each a little
@@ -14791,15 +14800,16 @@ button.profile-avatar:not(:disabled):active {
   position: absolute;
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
-  /* Centred: the top card right of the middle, the ones before it peeking out to the left. */
-  transform: translate(calc((var(--k) + var(--half, 0)) * var(--cw) * 0.22), calc(var(--k) * var(--cw) * 0.06)) rotate(var(--tilt));
+  /* The top card always in the very middle (on every phone, however many lie under it), the ones
+     before it peeking out to the left. */
+  transform: translate(calc(var(--k) * var(--cw) * 0.16), calc(var(--k) * var(--cw) * 0.06)) rotate(var(--tilt));
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
   animation: rs-land 0.18s var(--ease-out);
 }
 
 @keyframes rs-land {
   from {
-    transform: translate(calc(var(--half, 0) * var(--cw) * 0.22), -24px) rotate(var(--tilt)) scale(1.06);
+    transform: translateY(-24px) rotate(var(--tilt)) scale(1.06);
     opacity: 0;
   }
 }
@@ -16780,6 +16790,19 @@ button.profile-avatar:not(:disabled):active {
    padding: 8px lower than while playing. Its offset takes that padding back, so the bar never moves. */
 .screen.play-screen.ended > .top-bar {
   top: calc(-1 * max(8px, env(safe-area-inset-top)));
+}
+/* A game screen that doesn't scroll (most tables, every end screen): the bar and the main button just
+   stand where they are (the same place sticky would hold them). iPhones place a sticky part with the
+   scrolling, and a page that changed height without a scroll (a pile growing, a row appearing) could
+   leave it drawn nowhere: its room on the screen, the X or the button gone. Sticky only on a screen
+   that scrolls (usePageScrolls, a long setup); an end screen's own scroller and sheets keep theirs. */
+.screen.play-screen:not(.scrolls) > .top-bar {
+  position: relative;
+  top: auto;
+}
+.screen.play-screen:not(.scrolls, .ended) > .sticky-action,
+.screen.play-screen:not(.scrolls, .ended) > :not(.sheet-backdrop) .sticky-action {
+  position: relative;
 }
 html[data-table] .play-screen.tabled > .top-bar {
   /* The table's top colour, not a copy of its gradient: iPhones ignore `fixed` and drew the gradient's

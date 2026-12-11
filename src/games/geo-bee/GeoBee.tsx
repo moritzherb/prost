@@ -11,7 +11,7 @@ import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
-import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
+import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
 
 type Act = (fn: (g: Geo) => Geo) => void;
 interface Data {
@@ -116,10 +116,15 @@ interface Shared {
   g: Geo | null;
 }
 const guestMove = (cur: Shared, nx: Shared, from: string) => !!cur.g && !!nx.g && validGuestGuess(cur.g, nx.g, from);
+// Two pins at the same moment: the later one is put on the state the first made, not lost.
+const rebase = (cur: Shared, base: Shared, nx: Shared, from: string): Shared | null => {
+  const g = cur.g && base.g && nx.g ? rebaseGuess(cur.g, base.g, nx.g, from) : null;
+  return g ? { ...cur, g } : null;
+};
 
 export function GeoBeeOnline() {
   const data = useData();
-  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove);
+  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove, rebase);
   const [setup, setSetup] = usePersistentState<Setup>('geo-bee:setup', cleanSetup(null), cleanSetup);
   useCrewButton(!state.g && isHost ? 'room' : null);
   const crew: Contestant[] = room.members.map((m) => ({ id: m.id, name: m.name, color: m.color }));

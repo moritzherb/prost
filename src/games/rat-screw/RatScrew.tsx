@@ -10,7 +10,7 @@ import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
-import { isJoker, MAX_PLAYERS, MIN_PLAYERS, newGame, play, slap, slapRule, take, type Card, type Entry, type Game, type SlapRule } from './logic';
+import { isJoker, MAX_PLAYERS, MIN_PLAYERS, newGame, play, rebaseMove, slap, slapRule, take, type Card, type Entry, type Game, type SlapRule } from './logic';
 import { allowedErs, CLASSIC_ERS, cleanErs, isClassic } from './premium';
 import RulesPanel, { cleanSetup, comboText, SLAP_NAME } from './RulesPanel';
 import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
@@ -33,6 +33,14 @@ interface Shared {
 const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanErs(g.rules) } : g);
+// Two phones at once (a card played while the other slapped): the later move is made again on the
+// state the first one made, when it still can be, instead of being turned down.
+const rebase = (cur: Shared, base: Shared, next: Shared, from: string): Shared | null => {
+  const seat = cur.seats.findIndex((s) => s.id === from);
+  if (seat < 0 || !cur.g || !base.g || !next.g || JSON.stringify(base.seats) !== JSON.stringify(cur.seats)) return null;
+  const g = rebaseMove(checked(cur.g), checked(base.g), checked(next.g), seat);
+  return g ? { ...cur, g } : null;
+};
 /** A new game with these rules (the classic game keeps its shape: no rules in it). */
 const gameWith = (players: number, jokers: boolean, rules: typeof CLASSIC_ERS) => newGame(players, jokers, undefined, isClassic(rules) ? undefined : rules);
 
@@ -52,7 +60,7 @@ const FAN = 5;
 
 /** Egyptian Rat Screw: everyone on their own phone, their pile in front of them, one Slap button. */
 export default function RatScrew() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('ers', { g: null, seats: [] }, rulesInPlay, CAP);
+  const { state, set, room, isHost, myId } = useShared<Shared>('ers', { g: null, seats: [] }, rulesInPlay, CAP, undefined, rebase);
   const [setup, setSetup] = useStored('rat-screw:setup', cleanSetup);
   const may = useMay();
   const known = useApp().knows('rat-screw');
@@ -234,7 +242,7 @@ function Table({
       )}
 
       {/* The middle: the top card, the ones before it peeking out under it. */}
-      <div className="rs-middle" style={{ '--half': (fan.length - 1) / 2 } as CSSProperties} aria-label={t('{n} cards in the middle', { n: g.middle.length })}>
+      <div className="rs-middle" aria-label={t('{n} cards in the middle', { n: g.middle.length })}>
         {fan.map((c, k) => (
           <div
             key={`${g.middle.length - fan.length + k}`}

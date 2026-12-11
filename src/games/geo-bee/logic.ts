@@ -261,6 +261,17 @@ export function validGuestGuess(cur: Geo, next: Geo, from: string): boolean {
   return !!p && JSON.stringify(next) === JSON.stringify(guess(cur, from, p)) && next !== cur && !(from in cur.guesses);
 }
 
+/**
+ * Rooms: a guest's pin made while the host's state had already moved on (someone else pinned at the
+ * same moment), put on the current state: same round, still guessing, not pinned yet. Null otherwise.
+ */
+export function rebaseGuess(cur: Geo, base: Geo, next: Geo, id: string): Geo | null {
+  const p = next.guesses?.[id];
+  if (!p || id in base.guesses || base.at !== cur.at || base.rounds[base.at]?.name.en !== cur.rounds[cur.at]?.name.en) return null;
+  const g = guess(cur, id, p);
+  return g === cur ? null : g;
+}
+
 export function cleanGeo(raw: unknown): Geo | null {
   const g = raw as Geo | null;
   if (!g || typeof g !== 'object' || typeof g.mode !== 'string' || !Array.isArray(g.rounds) || !Array.isArray(g.players) || !Array.isArray(g.results)) return null;

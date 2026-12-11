@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, VALUES } from './clues';
-import { addPlayers, buzz, canBuzz, cleanBoard, close, end, FULL, judge, newBoard, pick, ranking, reveal, revealAll, showAnswer, validGuestBuzz, type Board } from './logic';
+import { addPlayers, buzz, canBuzz, cleanBoard, close, end, FULL, judge, newBoard, pick, ranking, rebaseBuzz, reveal, revealAll, showAnswer, validGuestBuzz, type Board } from './logic';
 
 const players = [
   { id: 'a', name: 'Ann', color: '#f00' },
@@ -120,5 +120,18 @@ describe('quiz board', () => {
     expect(cleanBoard(JSON.parse(JSON.stringify(b)))).toEqual(b);
     expect(cleanBoard({ cats: [] })).toBeNull();
     expect(cleanBoard(null)).toBeNull();
+  });
+});
+
+describe('two buzzes at once (rooms)', () => {
+  it('the first to reach the host answers; the later one is dropped, not taken over it', () => {
+    const base = ready(newBoard(players));
+    const first = buzz(base, 'a');
+    expect(rebaseBuzz(first, base, buzz(base, 'b'), 'b')).toBeNull();
+  });
+  it('a buzz made while the state moved on otherwise still counts', () => {
+    const base = ready(newBoard(players));
+    const moved = { ...base, scores: { ...base.scores, a: 0 } };
+    expect(rebaseBuzz(moved, base, buzz(base, 'b'), 'b')?.open?.buzz).toBe('b');
   });
 });
