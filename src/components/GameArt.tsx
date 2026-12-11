@@ -86,7 +86,13 @@ const ART: Record<string, Art> = {
           <rect x="39.9" y="44" width="6.8" height="8" rx="1.6" />
         </>
       }
-      cut={<rect x="18.8" y="20" width="26.4" height="12" />}
+      cut={
+        <>
+          <rect x="18.8" y="20" width="26.4" height="12" />
+          <circle cx="21.8" cy="40.3" r="3.1" />
+          <circle cx="42.2" cy="40.3" r="3.1" />
+        </>
+      }
     />
   ),
   'hose-runter': () => (
