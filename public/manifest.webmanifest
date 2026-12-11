@@ -1,6 +1,6 @@
 {
-  "name": "prost! Drinking Games",
-  "short_name": "prost!",
+  "name": "prost Drinking Games",
+  "short_name": "prost",
   "description": "Drinking games for parties and pregaming.",
   "start_url": "./",
   "scope": "./",

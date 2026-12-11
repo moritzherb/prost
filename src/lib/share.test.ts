@@ -18,7 +18,7 @@ describe('shareOrCopy', () => {
     const share = vi.fn(() => Promise.resolve());
     const copied = browser({ share });
     expect(await shareOrCopy({ text: 'hi', url: 'https://x' })).toBe('shared');
-    expect(share).toHaveBeenCalledWith({ title: 'prost!', text: 'hi', url: 'https://x' });
+    expect(share).toHaveBeenCalledWith({ title: 'prost', text: 'hi', url: 'https://x' });
     expect(copied).toEqual([]);
   });
 

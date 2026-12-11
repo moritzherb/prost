@@ -1,4 +1,4 @@
-# prost! Premium: release readiness audit (batches 8–9, Phases 4–6)
+# prost Premium: release readiness audit (batches 8–9, Phases 4–6)
 
 As of batch 9 (2026-12-03), updated 2026-12-08 for the Hub, progression and native work (Phases 4–6). The app has **not been released**. There are no existing users and no grandfathering. The Premium boundaries apply from the first release.
 

@@ -2,7 +2,7 @@ import { tx } from '../i18n';
 import type { GlyphName } from '../lib/glyphs';
 
 /*
- * The prost! Hub's five areas (spec §7.2). Each is a module of its own: an icon, a landing page and
+ * The prost Hub's five areas (spec §7.2). Each is a module of its own: an icon, a landing page and
  * an address (#/hub/<id>), which the store app's widgets and shortcuts open as prost://hub/<id>.
  */
 export const HUB_AREAS = [

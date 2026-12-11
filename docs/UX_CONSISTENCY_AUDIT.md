@@ -243,7 +243,7 @@ A second pass in December 2026 used two skills from `.claude/skills`. `humanizer
 
 All 3,807 English strings and their German translations were scanned for the skill's tells. They include dashes as connectors, "not X but Y", stock AI words, chatbot phrases and stacked exclamation marks. German was also scanned for formal address, anglicisms and inconsistent spelling. Hub, Premium, Season Pass, errors, confirmations and all 27 game taglines were also read in full. The copy was already plain and specific, so most of the fixes are bugs:
 
-- **The brand name:** an earlier pass that removed exclamation marks had turned "prost!" into "prost." in six share texts and in Settings. The name keeps its "!".
+- **The brand name:** an earlier pass that removed exclamation marks had turned "prost" into "prost." in six share texts and in Settings. The name keeps its "!".
 - **Formal address in German:** "Ihr Code", "Ihr Name" and "Ihr Freundescode" (meant as "their") read as the formal "your" in an app that says "du", so they seemed to ask for your own code. A leading "Sie" or "Ihre" after a colon had the same problem in five rules and the Season Pass Premium-track line. All are reworded, with their meaning unchanged.
 - **Settings:** the language note had a wrong apostrophe and the wrong spelling of the name. The German version pointed at "the settings" from inside the app's own settings; it now says the phone's settings. "anti-alcoholic drink" is now "alcohol-free drink".
 - **Smaller fixes:**
@@ -281,7 +281,7 @@ Checked at 320px, the smallest supported width, in German and English, light and
 
 ### Still open
 
-- **Larger text:** (Update: pinch zoom now works everywhere except on a game being played; see "Zoom" in `docs/OVERHAUL_PLAN.md`. The rest of this point still stands.) When this was written, the page turned off pinch zoom (on purpose: players tap fast during play), and the store app fixes Android's text zoom at 100%. iOS doesn't apply Dynamic Type to web fonts either. Together this means players who set larger text on their phone get no larger text in prost!. The skill counts turning off zoom as an accessibility failure. A fix would read the phone's font scale in `mobile/App.tsx` and pass it to the page. It needs testing on real phones, because the game tables are laid out tightly, so this pass didn't change it.
+- **Larger text:** (Update: pinch zoom now works everywhere except on a game being played; see "Zoom" in `docs/OVERHAUL_PLAN.md`. The rest of this point still stands.) When this was written, the page turned off pinch zoom (on purpose: players tap fast during play), and the store app fixes Android's text zoom at 100%. iOS doesn't apply Dynamic Type to web fonts either. Together this means players who set larger text on their phone get no larger text in prost. The skill counts turning off zoom as an accessibility failure. A fix would read the phone's font scale in `mobile/App.tsx` and pass it to the page. It needs testing on real phones, because the game tables are laid out tightly, so this pass didn't change it.
 - **Real devices:** everything above was checked in code and in Chromium. Sticky hover, keyboard overlap, safe areas and haptics need a check on an iPhone and an Android phone.
 
 ## Multiplayer stability (Bus Driver follow-up)

@@ -42,7 +42,7 @@ export const ACHIEVEMENTS = [
   { id: 'games-100', name: tx('Hundred club'), desc: tx('Finish 100 games.'), title: tx('Legend'), glyph: 'trophy', goal: (s) => n(s, 'games', 100) },
   { id: 'tried-5', name: tx('Explorer'), desc: tx('Finish 5 different games.'), title: tx('Explorer'), glyph: 'map', goal: (s) => n(s, 'tried', 5) },
   { id: 'tried-15', name: tx('Globetrotter'), desc: tx('Finish 15 different games.'), title: tx('Globetrotter'), glyph: 'rocket', goal: (s) => n(s, 'tried', 15) },
-  { id: 'tried-all', name: tx('Completionist'), desc: tx('Finish every game in prost! at its full length.'), title: tx('Completionist'), glyph: 'crown', goal: (s, games) => n(s, 'tried', games) },
+  { id: 'tried-all', name: tx('Completionist'), desc: tx('Finish every game in prost at its full length.'), title: tx('Completionist'), glyph: 'crown', goal: (s, games) => n(s, 'tried', games) },
   { id: 'big-crew', name: tx('Full house'), desc: tx('Finish a room game with 8 players, each on their own phone.'), title: tx('Host'), glyph: 'people', goal: (s) => n(s, 'crew', 8), linked: true },
   { id: 'nights-10', name: tx('Game night regular'), desc: tx('Play on 10 different nights.'), title: tx('Party starter'), glyph: 'calendar', goal: (s) => n(s, 'days', 10) },
   // Common

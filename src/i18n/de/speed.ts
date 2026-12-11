@@ -72,7 +72,7 @@ const speed: Record<string, string> = {
   'A hand limit of 3 to 7 and 10 to 20 cards each to start with. Save and share the whole match.': 'Ein Handlimit von 3 bis 7 und 10 bis 20 Startkarten pro Person. Speichere und teile das ganze Match.',
   'Best of, Sudden Death, Team Relay': 'Best of, Sudden Death, Team-Staffel',
   'Best of 3 or 5; Sudden Death: one short game with 10 cards each; Team Relay: two teams take turns, a duel each.': 'Best of 3 oder 5; Sudden Death: ein kurzes Spiel mit je 10 Karten; Team-Staffel: Zwei Teams wechseln sich ab, je ein Duell.',
-  'Premium: a hand limit of 3 to 7, 10 to 20 cards each, Best of 3 or 5, Sudden Death (one game, 10 cards each) and Team Relay (two teams take turns, a duel each). Every phone needs the newest prost!; otherwise the classic duel is played.': 'Premium: ein Handlimit von 3 bis 7, 10 bis 20 Karten pro Person, Best of 3 oder 5, Sudden Death (ein Spiel, je 10 Karten) und Team-Staffel (zwei Teams wechseln sich ab, je ein Duell). Jedes Handy braucht das neueste prost!, sonst wird das klassische Duell gespielt.',
+  'Premium: a hand limit of 3 to 7, 10 to 20 cards each, Best of 3 or 5, Sudden Death (one game, 10 cards each) and Team Relay (two teams take turns, a duel each). Every phone needs the newest prost; otherwise the classic duel is played.': 'Premium: ein Handlimit von 3 bis 7, 10 bis 20 Karten pro Person, Best of 3 oder 5, Sudden Death (ein Spiel, je 10 Karten) und Team-Staffel (zwei Teams wechseln sich ab, je ein Duell). Jedes Handy braucht das neueste prost, sonst wird das klassische Duell gespielt.',
 };
 
 export default speed;

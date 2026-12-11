@@ -1,4 +1,4 @@
-// Android: launcher shortcuts (long-press the icon) and a home-screen widget, each opening a prost!
+// Android: launcher shortcuts (long-press the icon) and a home-screen widget, each opening a prost
 // Hub area through a prost://hub/<area> link (src/links.ts routes it into the page).
 // No library: static shortcuts are a resource, the widget a small AppWidgetProvider with buttons.
 // iOS: Quick Actions (long-press the icon) as static Info.plist items whose type is that same link;
@@ -22,7 +22,7 @@ const strings = (lang) =>
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
 ${AREAS.map((a) => `  <string name="prost_hub_${key(a.id)}">${esc(a[lang])}</string>`).join('\n')}
-  <string name="prost_hub_widget">${lang === 'de' ? 'prost! Hub' : 'prost! Hub'}</string>
+  <string name="prost_hub_widget">${lang === 'de' ? 'prost Hub' : 'prost Hub'}</string>
   <string name="prost_hub_widget_info">${lang === 'de' ? 'Spring direkt in einen Bereich des Hubs.' : 'Jump straight into an area of the Hub.'}</string>
 </resources>
 `;
@@ -91,7 +91,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
 
-/** The prost! Hub widget: one button per Hub area, each opening prost://hub/<area>. */
+/** The prost Hub widget: one button per Hub area, each opening prost://hub/<area>. */
 class ProstHubWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     val views = RemoteViews(context.packageName, R.layout.prost_hub_widget)

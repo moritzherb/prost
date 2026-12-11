@@ -11,7 +11,7 @@ export const WEB_URL = 'https://moritzherb.github.io/prost/';
 export const PRIVACY_URL = `${WEB_URL}privacy.html`;
 
 /*
- * Ad units from AdMob (Apps → prost! → Ad units), set as EAS environment variables (see
+ * Ad units from AdMob (Apps → prost → Ad units), set as EAS environment variables (see
  * docs/STORE.md). Expo only fills in process.env.EXPO_PUBLIC_… written out in full like below.
  * Without them, and always in development, Google's test units are used: they always fill, never
  * pay, and tapping them can't get the AdMob account banned.

@@ -93,7 +93,7 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
       </ul>
 
       {!native ? (
-        <p className="paywall-note">{t('Premium is bought in the prost! app for iPhone and Android, not in the browser.')}</p>
+        <p className="paywall-note">{t('Premium is bought in the prost app for iPhone and Android, not in the browser.')}</p>
       ) : (
         <>
           {status && (
@@ -191,7 +191,7 @@ export default function Paywall() {
   }, [open]);
 
   return (
-    <Sheet open={open} onClose={closePaywall} title={t('prost! Premium')} closeLabel={t('Not now')}>
+    <Sheet open={open} onClose={closePaywall} title={t('prost Premium')} closeLabel={t('Not now')}>
       <PaywallBody
         feature={feature}
         products={products}

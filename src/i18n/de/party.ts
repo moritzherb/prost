@@ -229,7 +229,7 @@ const party: Record<string, string> = {
   'Snus flip': 'Snus-Wurf',
   'Share this board': 'Brett teilen',
   'Friends load it in Party with this code:': 'Freunde laden es in Party mit diesem Code:',
-  'My prost! Party board “{name}”. Code: {code}': 'Mein prost!-Party-Brett „{name}“. Code: {code}',
+  'My prost Party board “{name}”. Code: {code}': 'Mein prost-Party-Brett „{name}“. Code: {code}',
   'Shared board': 'Geteiltes Brett',
   'This board can’t be played.': 'Dieses Brett lässt sich nicht spielen.',
   'Board from a code': 'Brett per Code laden',

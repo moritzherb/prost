@@ -7,7 +7,7 @@ import { LockBadge, Locked } from './PremiumLock';
 const noop = () => {};
 const base: PaywallProps = { products: null, state: 'idle', native: true, onBuy: noop, onRestore: noop, onManage: noop };
 const html = (p: Partial<PaywallProps>) => renderToStaticMarkup(<PaywallBody {...base} {...p} />);
-const sub: StoreProduct = { id: 'premium_monthly', title: 'prost! Premium', price: '4,99 €', period: 'P1M' };
+const sub: StoreProduct = { id: 'premium_monthly', title: 'prost Premium', price: '4,99 €', period: 'P1M' };
 
 describe('paywall', () => {
   it('says nothing is for sale yet when the store has no products, and shows no price', () => {
@@ -31,7 +31,7 @@ describe('paywall', () => {
 
   it('offers no purchase in a browser', () => {
     const out = html({ native: false, products: [sub] });
-    expect(out).toContain('Premium is bought in the prost! app');
+    expect(out).toContain('Premium is bought in the prost app');
     expect(out).not.toContain('4,99 €');
     expect(out).not.toContain('Restore purchases');
   });

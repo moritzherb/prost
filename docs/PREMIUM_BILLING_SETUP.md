@@ -57,7 +57,7 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
 
 1. **App Store Connect:**
    - Sign the Paid Apps agreement and fill in tax and banking.
-   - Create a subscription group "prost! Premium" with its subscription(s).
+   - Create a subscription group "prost Premium" with its subscription(s).
    - Create non-consumables for No Ads, each season pass and each pack.
    - Enable the In-App Purchase capability, which is on by default for new App IDs.
 2. **Google Play Console:**

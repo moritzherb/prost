@@ -82,7 +82,7 @@ export function PresetList({ items, label, picked, sharing, onPick, onEdit, onRe
 }
 
 const PRESET_ERROR: Record<PresetError['kind'], string> = {
-  version: tx('Made with a newer prost!. Update the app to load it.'),
+  version: tx('Made with a newer prost. Update the app to load it.'),
   game: tx('That code is for another game.'),
   shape: tx('That one can’t be played here.'),
 };

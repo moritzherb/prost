@@ -191,8 +191,8 @@ function Lobby() {
   }
 
   const share = () => {
-    const text = t('Join my prost! room: {code}', { code });
-    return shareNote({ title: t('prost! room'), text, url: joinLink(code) });
+    const text = t('Join my prost room: {code}', { code });
+    return shareNote({ title: t('prost room'), text, url: joinLink(code) });
   };
 
   const online = room.members.filter((m) => m.online).length;

@@ -22,11 +22,11 @@ Needs an Expo account with access to the project. A `preview` build is an intern
    - The build runs `eas-build-post-install`, which builds the web app into the bundle.
    - **Pass:** the build finishes. A Kotlin or manifest error here means the plugin output must be fixed.
 2. Install the APK on an Android phone (Android 8 or newer; open the build page's link on the phone).
-3. **Shortcuts:** long-press the prost! icon.
+3. **Shortcuts:** long-press the prost icon.
    - Expect five shortcuts: Discover, My Profile, Friends, Game Nights, Collection & Studio (German names on a German phone).
    - Tap each one, with the app closed and again with it open in the background. Each must open that Hub area, past the age gate if it has already been answered.
    - Drag one shortcut to the home screen and tap it.
-4. **Widget:** long-press the home screen → Widgets → prost! → place the Hub widget.
+4. **Widget:** long-press the home screen → Widgets → prost → place the Hub widget.
    - Check that the labels are readable in light and dark mode and that the widget fits 4×1.
    - Tap each button, cold start and warm start; each must open its area.
    - Resize the widget, if the launcher allows it; it must not cut a button off.
@@ -44,8 +44,8 @@ Needs an Expo account with access to the project. A `preview` build is an intern
 
 **What it is.** `mobile/widgets/HubWidget.tsx`: a home-screen widget written with `@expo/ui/swift-ui` components and the `'widget'` directive; the `expo-widgets` config plugin (`app.config.ts`) generates the WidgetKit extension target at prebuild.
 
-- **Small:** "prost!", "Your Hub", three area tiles; tapping anywhere opens `prost://hub`.
-- **Medium:** "prost! Hub" and five tiles (Discover, Profile, Friends, Game Nights, Collection), each a `Link` to `prost://hub/<area>`; the rest of the widget opens `prost://hub`.
+- **Small:** "prost", "Your Hub", three area tiles; tapping anywhere opens `prost://hub`.
+- **Medium:** "prost Hub" and five tiles (Discover, Profile, Friends, Game Nights, Collection), each a `Link` to `prost://hub/<area>`; the rest of the widget opens `prost://hub`.
 - Same area colors and SF Symbols as the Hub. The ground follows light/dark. Colors only in full-color mode, so tinted and clear Home Screens stay readable.
 - English or German: the app's language setting, else the phone's language (`mobile/src/widgetLang.ts`, unit-tested).
 - **No private data**: no name, stats, friends or account. **No network**: the widget has no timeline and fetches nothing. The app writes one snapshot (`updateSnapshot({ lang })`) at launch and when the language setting changes, and only when the language actually changed (`mobile/src/hubWidget.ts`). Nothing else ever needs a refresh.
@@ -103,7 +103,7 @@ Verified here on 2026-12-09: `npm run test:mobile` and `npm run check` (both pas
 ## iOS: build and device test (owner)
 
 1. EAS development build for iOS (`eas build --profile development --platform ios`). Let EAS create the App Group and the extension's profile when asked. **This is the first time the Swift is compiled.**
-2. **Widget:** long-press the Home Screen → + → prost! → add Small and Medium.
+2. **Widget:** long-press the Home Screen → + → prost → add Small and Medium.
    - Light, dark, tinted and clear Home Screens: everything readable.
    - Tap Small → Hub. Tap each Medium tile → its area; tap the title → Hub.
    - Switch the app language to Deutsch, return to the Home Screen: the widget shows German.

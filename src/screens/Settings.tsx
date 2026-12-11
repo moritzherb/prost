@@ -270,8 +270,8 @@ function useAppIcon() {
   return state;
 }
 
-/** What friends get to find prost!: a line and the link (the share sheet, or the link copied where there's none). */
-export const inviteMessage = () => ({ text: t('Let’s play prost! together:'), url: `${window.location.origin}${window.location.pathname}` });
+/** What friends get to find prost: a line and the link (the share sheet, or the link copied where there's none). */
+export const inviteMessage = () => ({ text: t('Let’s play prost together:'), url: `${window.location.origin}${window.location.pathname}` });
 
 export default function Settings() {
   const { settings, updateSettings } = useApp();
@@ -367,13 +367,13 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* prost! itself: friends, a rating, its icon (the last two only in the store app). */}
+      {/* prost itself: friends, a rating, its icon (the last two only in the store app). */}
       <section className="section">
         <div className="settings-list">
           <button type="button" className="setting-row" onClick={() => openPaywall()}>
             <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
             <span className="setting-text">
-              <span className="setting-label">{t('prost! Premium')}</span>
+              <span className="setting-label">{t('prost Premium')}</span>
               <span className="setting-hint">{t('No ads, Premium modes, restore purchases')}</span>
             </span>
           </button>
@@ -411,7 +411,7 @@ export default function Settings() {
             <button type="button" className="setting-row" onClick={() => toNative({ type: 'review' })}>
               <span className="setting-emoji" aria-hidden="true"><RowIcon name="star" /></span>
               <span className="setting-text">
-                <span className="setting-label">{t('Rate prost!')}</span>
+                <span className="setting-label">{t('Rate prost')}</span>
                 <span className="setting-hint">{t('A few stars help a lot')}</span>
               </span>
             </button>
@@ -455,7 +455,7 @@ export default function Settings() {
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
       <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
       <Sheet open={langOpen} onClose={() => setLangOpen(false)} title={t('Language')} closeLabel={t('Done')}>
-        <p className="lead">{t('prost! uses your phone’s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
+        <p className="lead">{t('prost uses your phone’s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
         <p className="fine-print">{t('To change it, change your phone’s language.')}</p>
         {isNative && (
           <BigButton onClick={() => toNative({ type: 'settings' })}>{t('Open settings')}</BigButton>

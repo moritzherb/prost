@@ -1,4 +1,4 @@
-# prost! Premium: store privacy forms (preparation)
+# prost Premium: store privacy forms (preparation)
 
 **Status:** preparation only. Nothing here has been entered, submitted or approved. The owner fills in App Store Connect ("App Privacy") and Google Play Console ("Data safety").
 

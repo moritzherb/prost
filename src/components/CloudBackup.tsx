@@ -65,7 +65,7 @@ function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Sheet open={open} onClose={onClose} title={t('Backup code')} closeLabel={t('Done')}>
       {!error && <p className="lead">{t('Write it down or send it to yourself. Whoever has it can bring your data onto their phone.')}</p>}
       <CodePending busy={busy} error={error} sample="XXXX-XXXX-XXXX" onRetry={retry} />
-      {value && <CodeCard code={groupCode(value)} text={t('My prost! backup code: {code}', { code: groupCode(value) })} />}
+      {value && <CodeCard code={groupCode(value)} text={t('My prost backup code: {code}', { code: groupCode(value) })} />}
     </Sheet>
   );
 }
