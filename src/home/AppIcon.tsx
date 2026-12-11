@@ -5,7 +5,7 @@ import type { GameDefinition } from '../games/types';
 import { t, tx } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
 import { launch } from '../lib/launch';
-import { navigate, paths, useRoute } from '../lib/router';
+import { navigate, paths } from '../lib/router';
 
 /** Under the icon a game goes by a short name, as apps do on a home screen. Its page shows the full one. */
 const SHORT: Record<string, string> = {
@@ -91,11 +91,13 @@ export function AppButton({
   const button = useRef<HTMLButtonElement>(null);
   // Home stays on screen behind the Hub: back on it the icon is free to open again (it was kept shut
   // so a double tap opens once). Pages that replace home unmount it, which resets it as well.
-  const { segments } = useRoute();
-  const home = segments.length === 0;
   useEffect(() => {
-    if (home) button.current?.classList.remove('opened');
-  }, [home]);
+    const reset = () => {
+      if (window.location.hash.replace(/^#\/?/, '') === '') button.current?.classList.remove('opened');
+    };
+    window.addEventListener('hashchange', reset);
+    return () => window.removeEventListener('hashchange', reset);
+  }, []);
   return (
     <button
       ref={button}
