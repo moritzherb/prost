@@ -17861,9 +17861,28 @@ html[data-look] .play-screen > .top-bar .round-btn {
   gap: 10px;
 }
 
-/* Room for the circle (left) and the turn button (right), so the hint stays clear of both. */
+/* The hint stands in the strip left of the box, read along it like the numbers (top to bottom). */
 .nf-play.sideways .nf-stage-felt {
-  margin: 0 64px 0 96px;
+  position: absolute;
+  left: 12px;
+  top: 6%;
+  bottom: 6%;
+  width: 64px;
+  margin: 0;
+  padding: 0;
+  flex-direction: row;
+  justify-content: center;
+  writing-mode: vertical-rl;
+}
+.nf-play.sideways .nf-stage-felt .nf-hint-row {
+  min-height: 0;
+  min-width: calc(2 * 1.35 * 15px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nf-play.sideways .nf-stage-felt .nf-hint {
+  font-size: 14px;
 }
 
 /* The turn button stands in the bottom right corner, its label read along the box like the numbers. */
