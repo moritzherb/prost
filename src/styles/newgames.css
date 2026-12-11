@@ -431,6 +431,15 @@
 .gb-final li {
   padding: 6px 12px;
 }
+/* The end screen: title and table together in the middle of the room between the bar and the buttons
+   (a long table fills it and scrolls). */
+.bd.gb-end > .bd-head {
+  margin-top: auto;
+}
+.bd.gb-end > .gb-final {
+  flex: 0 1 auto;
+  margin-bottom: auto;
+}
 .gb-round,
 .gb-final {
   flex: 1 1 0;
