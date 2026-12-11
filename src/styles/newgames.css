@@ -19,8 +19,8 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 15%;
-  height: 45%;
+  width: 22.5%;
+  height: 67.5%;
   will-change: transform;
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));
 }
@@ -445,4 +445,85 @@
   .tt-glass.sunk .tt-shot {
     transition: none;
   }
+}
+
+/* Quiz Board: the clue stands free (no card), and nothing below it ever changes size. */
+.qb-card {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0 4px;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  margin-top: -6px;
+}
+.qb-answer {
+  min-height: 64px;
+  margin: 8px 0 0;
+}
+.qb-peek {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  translate: -50% 0;
+  width: min(86vw, 420px);
+  z-index: 40;
+  pointer-events: none;
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line);
+  font-size: 1.2rem;
+}
+.qb-foot {
+  height: 214px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: content-box;
+}
+.qb-mid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.qb-mid > .lead {
+  margin: 0;
+}
+.qb-btns {
+  flex: none;
+  height: 60px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.qb-btns > .qb-wide {
+  grid-column: 1 / -1;
+}
+.qb-btns > .big-btn {
+  height: 100%;
+  min-height: 0;
+}
+.qb-hold {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.qb-chip {
+  min-height: 44px;
+}
+
+.bd.qb:has(.qb-foot) {
+  justify-content: flex-start;
+  padding-top: 8px;
+}
+.bd.qb:has(.qb-foot) > .qb-scores {
+  margin-top: 0;
+}
+.bd.qb:has(.qb-foot) > .qb-foot {
+  margin-top: auto;
 }

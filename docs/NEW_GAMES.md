@@ -23,11 +23,11 @@ A full pint with an empty shot glass floating in it. Players take turns holding 
 A category board quiz in the style the task called "Jeopardy". It is named Quiz Board (Quiz-Tafel in German) because "Jeopardy!" is a registered trademark; the content and design are original.
 
 - 12 original categories with 5 clues each, in English and German (`clues.ts`, separate from the logic). A game picks 5 categories at random. Values are 200 to 1000 points.
-- Flow: the player whose turn it is picks a clue; the clue appears letter by letter; buzzers open once it is fully shown; the first buzz wins; the quizmaster judges. Right adds the value, marks the clue done and gives that player the turn. Wrong subtracts the value, locks the player out of that clue and reopens the buzzers. When nobody is left, or the quizmaster chooses, the answer is shown and the clue is closed.
+- Flow: the player whose turn it is picks a clue; the clue appears letter by letter; buzzers are open from the start and the first buzz pauses the writing (a wrong verdict lets it go on); the first buzz wins; the quizmaster judges. Right adds the value, marks the clue done and gives that player the turn. Wrong subtracts the value, locks the player out of that clue and reopens the buzzers. When nobody is left, or the quizmaster chooses, the answer is shown and the clue is closed.
 - The reveal is part of the state (`shown`, per mille of the clue), so every phone shows the same amount and a reload carries on from there. The quizmaster can show the whole clue at once.
 - `judge()` only acts for the clue that is open and the player who buzzed, so a second tap on Right or Wrong changes nothing (no duplicate score changes).
 - Rooms: the host is the quizmaster; the other phones are players with a big buzzer. A guest may only change the state by buzzing (`validGuestBuzz`); the host takes the first buzz built on the current version, so the winner is decided by the host's state, never by client clocks. The host's state is saved per room, so a reloaded host carries on.
-- One phone: the quizmaster taps who buzzed and can peek at the answer.
+- One phone: the quizmaster taps who buzzed and can peek at the answer by holding the Peek button (the answer shows in a popup while held). The bottom of the screen has a fixed height, so nothing moves when someone buzzes.
 - Results: ranking with shared places, winner, play again or back.
 
 ## Geography Bee (`src/games/geo-bee/`)

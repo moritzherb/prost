@@ -34,10 +34,12 @@ export function usePersistentState<T>(key: string, fallback: T, clean?: (raw: un
   return [value, setValue] as const;
 }
 
-/** Rules, modes and options picked for a game: gone when the game is quit, so the next one starts classic. */
+/** Rules, modes, options and a running game's state: gone when the game is quit, so the next one starts classic. */
 const SETUP_KEYS = [
   'five-thousand-rules', 'five-thousand-teams', 'maexchen-house', 'maexchen-scoring', 'number-flip-setup',
   'schweinerei-rules', 'schweinerei-challenge', 'kings-cup-setup', 'klatschen-deck', 'ftd:rules', 'party-settings',
+  // Games that keep their running state so a reload carries on: quit, and the next one is a new game.
+  'quiz-board:game', 'geo-bee:game', 'titanic:game', 'dice-roulette:game', 'spin-bottle:board',
 ];
 export function forgetSetups() {
   try {
