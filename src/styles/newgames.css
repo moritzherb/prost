@@ -869,10 +869,11 @@
 .play-screen:not(.ended) .tt-foot .sticky-action {
   margin-bottom: -20px;
 }
-/* An end screen has no bottom room of its own: this gives it back, so the button stays where it was. */
+/* An end screen has no bottom room of its own (no screen padding below it): the foot is the same box
+   as while playing, so the glass stays put, and the button sits where Start game is. */
 .play-screen.ended .tt-foot {
   height: 120px;
-  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  padding-bottom: calc(2px + env(safe-area-inset-bottom));
 }
 
 /* ---------------- Cross Out ---------------- */
