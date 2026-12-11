@@ -14,6 +14,23 @@ describe('Dice Roulette', () => {
     expect(r.last).toEqual({ n: 3, by: 'b', filled: false });
   });
 
+  it('classic: drinking a full cup means rolling again until an empty cup gets filled', () => {
+    let r = newRoulette();
+    r = roll(r, ids, () => 0);
+    r = roll(r, ids, () => 1);
+    r = roll(r, ids, () => 2);
+    expect(rollerOf(r, ids)).toBe('a');
+    for (const n of [0, 1, 2]) {
+      expect(rollerOf(r, ids)).toBe('a');
+      r = roll(r, ids, () => n);
+      expect(r.last).toMatchObject({ by: 'a', filled: false });
+    }
+    expect(rollerOf(r, ids)).toBe('a');
+    r = roll(r, ids, () => 4);
+    expect(r.last).toMatchObject({ by: 'a', filled: true });
+    expect(rollerOf(r, ids)).toBe('b');
+  });
+
   it('goes round the players in order', () => {
     let r = newRoulette();
     const seen: string[] = [];

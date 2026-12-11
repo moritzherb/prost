@@ -78,7 +78,7 @@ export default function DiceRoulette({ players }: GameProps) {
               ? t('Cup {n} is already empty. Next!', { n: last.n + 1 })
               : last.filled
                 ? t('Cup {n} was empty: {name} fills it.', { n: last.n + 1, name: by.name })
-                : t('Cup {n} was full: {name} drinks it!', { n: last.n + 1, name: by.name })}
+                : (r.mode === 'classic' ? t('Cup {n} was full: {name} drinks it and rolls again!', { n: last.n + 1, name: by.name }) : t('Cup {n} was full: {name} drinks it!', { n: last.n + 1, name: by.name }))}
       </p>
       <div className="dr-table">
         <div className="dr-cups">
