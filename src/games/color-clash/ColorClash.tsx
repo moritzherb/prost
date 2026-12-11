@@ -12,7 +12,6 @@ import { buzz, sfx } from '../../lib/fx';
 import { sortByColour, useSortedHand } from '../../lib/handSort';
 import { flyIn, reducedMotion } from '../../lib/cardFly';
 import { useCardDrag } from '../../lib/useCardDrag';
-import { useBox } from '../../lib/useBox';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import {
@@ -178,7 +177,6 @@ function Table({
   const [browse, setBrowse] = useState(false);
   const [sorted, toggleSort] = useSortedHand();
   const table = useRef<HTMLDivElement>(null);
-  const [felt, feltBox] = useBox<HTMLDivElement>();
   // Where the card you just played was (in your hand, or where you let go of it): it flies from there.
   const launch = useRef<{ rect: DOMRect; at: number } | null>(null);
   const name = (i: number) => seats[i]?.name ?? t('Someone');
@@ -225,7 +223,8 @@ function Table({
     seen.current = g.seq;
     const box = table.current;
     if (!box) return;
-    const seatDeck = (i: number) => (i === me ? document.querySelector('.cc-hand') : box.querySelector(`[data-seat="${i}"] .cc-seat-deck`));
+    // (The others sit over the table, not in it: looked up in the whole page.)
+    const seatDeck = (i: number) => (i === me ? document.querySelector('.cc-hand') : document.querySelector(`.cc-others [data-seat="${i}"] .cc-seat-deck`));
     const deck = box.querySelector('.cc-deck-stack');
     let delay = 0;
     for (const e of g.events) {
@@ -240,8 +239,13 @@ function Table({
         const fresh = e.by === me ? [...document.querySelectorAll<HTMLElement>('.cc-hand [data-card]')].filter((el) => !before.has(Number(el.dataset.card))) : [];
         if (deck && fresh.length) delay = flyInto(deck.getBoundingClientRect(), fresh, delay);
         else {
-          const to = seatDeck(e.by)?.getBoundingClientRect();
-          if (deck && to) delay = flyBacks(deck.getBoundingClientRect(), to, e.n, delay);
+          const seat = seatDeck(e.by);
+          const to = seat?.getBoundingClientRect();
+          if (deck && to) {
+            const landed = flyBacks(deck.getBoundingClientRect(), to, e.n, delay);
+            if (seat instanceof HTMLElement) gotCards(seat, e.n, landed);
+            delay = landed;
+          }
         }
       }
     }
@@ -371,10 +375,15 @@ function Table({
       </div>
 
       <div className="cc-table" ref={table}>
-        <div className={`cc-felt ${g.color}`} ref={felt} aria-hidden>
-          {/* Which way play goes round the table (with two it makes no difference). */}
-          {seats.length > 2 && feltBox.w > 0 && <TurnArrows key={g.dir} dir={g.dir} width={feltBox.w} height={feltBox.h} />}
-        </div>
+        {/* Which way play goes round the table (with two it makes no difference). */}
+        {seats.length > 2 && (
+          <span key={g.dir} className={`cc-dir${g.dir < 0 ? ' back' : ''}`} role="img" aria-label={g.dir > 0 ? t('Play goes clockwise') : t('Play goes anticlockwise')}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M19 12a7 7 0 1 1-2.05-4.95" />
+              <path className="head" d="M20.5 4.5v5h-5Z" />
+            </svg>
+          </span>
+        )}
         <div className="cc-middle">
           <button
             type="button"
@@ -486,7 +495,7 @@ function Table({
           className="cc-fan cc-hand"
           cards={shown}
           keyOf={(c) => c.id}
-          width={Math.round((hand.length <= 7 ? 96 : hand.length <= 10 ? 86 : hand.length <= 14 ? 74 : 64) * tall)}
+          width={Math.round((tall < 0.82 ? (hand.length <= 7 ? 96 : hand.length <= 10 ? 86 : hand.length <= 14 ? 74 : 64) : hand.length <= 7 ? 108 : hand.length <= 10 ? 94 : hand.length <= 14 ? 80 : 68) * tall)}
           ratio={1.33}
           sorted={sorted}
           onSort={toggleSort}
@@ -586,66 +595,71 @@ function rest(id: number) {
 }
 
 /** Cards drawn: backs fly one after the other from the deck to whoever takes them (for everyone to
- *  see who drew, and how many). Returns when the next one may start. */
+ *  see who drew, and how many): straight there, shrinking to their stack, gone as they land.
+ *  Returns when the last one has landed. */
 function flyBacks(from: DOMRect, to: DOMRect, n: number, delay: number) {
   if (reducedMotion()) return delay;
-  const shown = Math.min(n, 8);
-  const gap = n > 4 ? 70 : 110;
+  const FLY = 380;
+  const shown = Math.min(n, 6);
+  const gap = n > 3 ? 80 : 120;
   for (let k = 0; k < shown; k++) {
-    const el = document.createElement('i');
-    el.className = 'cc-back cc-fly';
-    Object.assign(el.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
-    document.body.appendChild(el);
-    const dx = to.left + to.width / 2 - (from.left + from.width / 2) + (k - (shown - 1) / 2) * 6;
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2) + (k - (shown - 1) / 2) * 4;
     const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-    const s = Math.max(0.3, Math.min(1, (to.width / from.width) * 0.6));
-    const a = el.animate(
-      [
-        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(${dx > 0 ? 8 : -8}deg)`, opacity: 1, offset: 0.85 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${s * 0.9})`, opacity: 0 },
-      ],
-      { duration: 460, delay: delay + k * gap, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', fill: 'backwards' },
-    );
-    a.onfinish = a.oncancel = () => el.remove();
+    const s = Math.max(0.3, Math.min(1, to.height / from.height));
+    flyBack(from, [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }], FLY, delay + k * gap);
   }
-  return delay + shown * gap;
+  return delay + (shown - 1) * gap + FLY;
 }
 
-/**
- * Backs fly from the deck onto your new cards, one after another, and turn over where they land:
- * the back turns edge-on, the card turns up from edge-on (the others in the hand make room meanwhile).
- */
+/** One back in flight (on top of everything, gone when it lands). */
+function flyBack(from: DOMRect, frames: Keyframe[], duration: number, delay: number) {
+  const el = document.createElement('i');
+  el.className = 'cc-back cc-fly';
+  Object.assign(el.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+  document.body.appendChild(el);
+  const a = el.animate(frames, { duration, delay, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' });
+  // It fades as it lands (the card or the stack under it takes over).
+  el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration, delay, fill: 'backwards' });
+  a.onfinish = a.oncancel = () => el.remove();
+}
+
+/** Someone else got cards: their stack bumps and "+n" rises from it, once the backs have landed. */
+function gotCards(seat: HTMLElement, n: number, at: number) {
+  if (reducedMotion()) return;
+  const r = seat.getBoundingClientRect();
+  const tag = document.createElement('span');
+  tag.className = 'cc-got';
+  tag.textContent = `+${n}`;
+  Object.assign(tag.style, { left: `${r.left + r.width / 2}px`, top: `${r.top - 10}px` });
+  document.body.appendChild(tag);
+  const a = tag.animate(
+    [
+      { opacity: 0, transform: 'translate(-50%, 0) scale(0.6)' },
+      { opacity: 1, transform: 'translate(-50%, -14px) scale(1)', offset: 0.25 },
+      { opacity: 1, transform: 'translate(-50%, -20px) scale(1)', offset: 0.75 },
+      { opacity: 0, transform: 'translate(-50%, -28px) scale(1)' },
+    ],
+    { duration: 1100, delay: Math.max(0, at - 120), easing: 'ease-out', fill: 'backwards' },
+  );
+  a.onfinish = a.oncancel = () => tag.remove();
+  seat.animate([{ scale: '1' }, { scale: '1.12' }, { scale: '1' }], { duration: 260, delay: Math.max(0, at - 60), easing: 'ease-out' });
+}
+
+/** Your new cards: a back flies from the deck to each one's place in your hand, and the card shows as
+ *  it lands (the others in the hand make room meanwhile). */
 function flyInto(from: DOMRect, cards: HTMLElement[], delay: number) {
   if (reducedMotion()) return delay;
-  const FLY = 460;
-  const TURN = 150;
-  const gap = cards.length > 4 ? 120 : 170;
+  const FLY = 380;
+  const gap = cards.length > 3 ? 90 : 140;
   cards.forEach((card, k) => {
     const to = card.getBoundingClientRect();
-    const el = document.createElement('i');
-    el.className = 'cc-back cc-fly';
-    Object.assign(el.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
-    document.body.appendChild(el);
     const dx = to.left + to.width / 2 - (from.left + from.width / 2);
     const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-    const s = to.width / from.width;
     const start = delay + k * gap;
-    const a = el.animate(
-      [
-        { transform: 'translate(0, 0) scale(1, 1)' },
-        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 30}px) scale(${(1 + s) / 2}, ${(1 + s) / 2})`, offset: 0.45 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${s}, ${s})`, offset: FLY / (FLY + TURN) },
-        { transform: `translate(${dx}px, ${dy}px) scale(0, ${s})` },
-      ],
-      { duration: FLY + TURN, delay: start, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' },
-    );
-    a.onfinish = a.oncancel = () => el.remove();
-    // Individual properties: they add to the card's own place in the fan instead of replacing it.
-    card.animate([{ opacity: 0 }, { opacity: 0 }], { duration: FLY + TURN, delay: start, fill: 'backwards' });
-    card.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: TURN, delay: start + FLY + TURN, easing: 'ease-out', fill: 'backwards' });
+    flyBack(from, [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${to.width / from.width}, ${to.height / from.height})` }], FLY, start);
+    card.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: FLY, delay: start, fill: 'backwards' });
   });
-  return delay + cards.length * gap;
+  return delay + (cards.length - 1) * gap + FLY;
 }
 
 function cardName(c: Card) {
@@ -680,47 +694,6 @@ export function Shape({ color }: { color: Color }) {
       {color === 'azure' && <circle cx="20" cy="20" r="16" />}
       {color === 'amber' && <path d="M17.4 6.5a3 3 0 0 1 5.2 0l13 22.5a3 3 0 0 1-2.6 4.5H7a3 3 0 0 1-2.6-4.5Z" />}
       {color === 'jade' && <rect x="5" y="5" width="30" height="30" rx="6" />}
-    </svg>
-  );
-}
-
-/**
- * Which way play goes: two arrows following the rim of the table, one on each side, pointing round
- * the way the turn passes (clockwise: from you to the player on your left). Turned round, they turn.
- */
-function TurnArrows({ dir, width, height }: { dir: 1 | -1; width: number; height: number }) {
-  const cx = width / 2;
-  const cy = height / 2;
-  const rx = cx - 12;
-  const ry = cy - 12;
-  const at = (deg: number) => {
-    const a = (deg * Math.PI) / 180;
-    return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)] as const;
-  };
-  // An arc of the rim, about 40° long, ending in a head where play goes.
-  const arrow = (mid: number) => {
-    const from = mid - 20 * dir;
-    const to = mid + 20 * dir;
-    const pts: string[] = [];
-    for (let k = 0; k <= 16; k++) pts.push(at(from + ((to - from) * k) / 16).map((v) => v.toFixed(1)).join(' '));
-    const [x, y] = at(to);
-    const [px, py] = at(to - 3 * dir);
-    const len = Math.hypot(x - px, y - py) || 1;
-    const ux = (x - px) / len;
-    const uy = (y - py) / len;
-    const p = (a: number, b: number) => `${a.toFixed(1)} ${b.toFixed(1)}`;
-    const head = `M${p(x + ux * 7, y + uy * 7)}L${p(x - uy * 5, y + ux * 5)}L${p(x + uy * 5, y - ux * 5)}Z`;
-    return (
-      <g key={mid}>
-        <path className="cc-turn-arc" d={`M${pts.join('L')}`} />
-        <path className="cc-turn-head" d={head} />
-      </g>
-    );
-  };
-  return (
-    <svg className="cc-turn" width={width} height={height} aria-hidden>
-      {arrow(180)}
-      {arrow(0)}
     </svg>
   );
 }
