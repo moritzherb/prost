@@ -46,7 +46,17 @@ A category board quiz in the style the task called "Jeopardy". It is named Quiz 
 - `tools/geo-data.mjs` simplifies and quantises the shapes into `src/games/geo-bee/data/world.json` and `countries.json`, both committed. They load lazily in their own chunks (about 37 kB and 40 kB gzipped).
 - No map library, no tile server, no API key. It works offline.
 
-## Shot-o-Clock (`src/shot/`)
+## Cross Out (`src/games/cross-out/`)
+
+Only for rooms: every player uses their own phone. Each player has a grid of tiles (3×3, 4×4 or 5×5), and everyone shares one board with the numbers 1–36, 1–64 or 1–100 mixed up. The caller taps a number that isn't circled yet. While the others look for it on the board, the caller crosses out tiles. The first player to draw a ring round that number stops the caller and calls next. Whoever crosses out their whole grid first wins. If the board runs out first, most crossed tiles win.
+
+- **Drawing, not tapping.** A cross is two fairly straight diagonal lines that lean opposite ways, stay in one tile and meet near its middle (`readCross`). A circle is a closed loop with exactly one number's centre inside it (`readCircle`, winding number). Taps, dashes, scribbles and loops round two numbers never count.
+- **No speed tricks.** A second finger on the surface spoils the stroke ("One finger at a time"), crosses closer than 250 ms are ignored, and a wrong ring locks that phone's board for 2 s.
+- **Fair first ring.** The host phone keeps the game and applies moves in the order they arrive (`applyAction`), so only the first right ring counts, and crosses only count while the caller's number is still being looked for. Guests queue their moves and resend them until the host confirms.
+- **Live views.** Hunters see the caller's grid filling in. The caller sees the board, small, with the called number marked.
+- The host can skip a caller who has left, or move on when nobody is left to look.
+
+
 
 An app-wide event, not a game. When it's on, a random timer runs (3 to 8 minutes by default; the range can be set from 1 to 60 minutes, and `cleanRange` repairs a reversed or empty range). When it fires, every participating phone covers the screen with a colour and its name, very large and turned sideways, rings once (if sounds are on) and pauses the game underneath.
 
@@ -88,9 +98,10 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 ## Backend and deployment
 
 - New migration `supabase/migrations/20261211000000_new_games.sql` adds the five games to the server's game catalogue (`private.games`) with the same durations, tags and XP limits as existing games of the same length. It is **not applied**. Until it is applied to production, finished games of the new types earn no verified XP; everything else works.
-- `src/progress/proposal/economy.ts` lists the five games with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
+- New migration `supabase/migrations/20261212000000_cross_out.sql` adds Cross Out the same way (medium length, room win). It is also **not applied**.
+- `src/progress/proposal/economy.ts` lists the five games (and Cross Out) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 
 ## Still to test on real phones
 
-All checks so far ran in desktop Chromium with a phone-sized window and touch emulation, never on a device. Still needed: pinch zoom and the map gestures on iOS and Android; the sideways colour screen and the ring in the store app's WebView; a locked phone coming back during a due event; rooms across real networks.
+All checks so far ran in desktop Chromium with a phone-sized window and touch emulation, never on a device. Still needed: pinch zoom and the map gestures on iOS and Android; the sideways colour screen and the ring in the store app's WebView; a locked phone coming back during a due event; rooms across real networks; Cross Out's cross and ring recognition with real fingers (the limits in `readCross`/`readCircle` may need loosening or tightening).

@@ -693,6 +693,7 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | ten-but | session | 5 min | 15 min | – | no end: at least 15 cards read |
 | pub-quiz | long | 8 min | 15 min | room win | the last question was scored |
 | quiz-board | long | 8 min | 15 min | room win | the last clue was played, or the quizmaster ended it |
+| cross-out | medium (est.) | 3 min | 8 min | room win | someone crossed out their whole grid, or the board ran out |
 | five-thousand | long | 8 min | 20 min | room win | a player reached the target |
 | president | long | 8 min | 20 min | room win | the last round ranked everyone |
 | vierer | long | 10 min | 25 min | room win | every round of the sequence was played |

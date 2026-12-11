@@ -655,6 +655,16 @@ const ART: Record<string, Art> = {
       cut={<path d="M25 20h14l-1.5 16h-11z" />}
     />
   ),
+  'cross-out': () => (
+    <Flat id="xout" box={[4, 4, 60, 60]} shape={<rect x="4" y="4" width="56" height="56" rx="9" />}
+      cut={
+        <>
+          {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={9.5 + c * 16} y={9.5 + r * 16} width="13" height="13" rx="2.5" />))}
+          <path d="M28.5 28.5l7 7m0-7l-7 7M12.5 12.5l7 7m0-7l-7 7M44.5 44.5l7 7m0-7l-7 7" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+        </>
+      }
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */
