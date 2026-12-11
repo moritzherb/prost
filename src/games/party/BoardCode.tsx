@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { CodeCard, CodeForm, cloudMessage, useCloud } from '../../components/CloudBits';
+import { CodeCard, CodeForm, CodePending, cloudMessage, useCloud } from '../../components/CloudBits';
 import Sheet from '../../components/Sheet';
 import { t } from '../../i18n';
 import { fetchBoard, shareBoard } from '../../net/cloud';
@@ -8,17 +8,12 @@ import { fromStored, toStored, type Board } from './boards';
 /** Share a board you made: it goes up to the server and comes back as a 6-letter code. */
 export function ShareBoardSheet({ board, onClose }: { board: Board | null; onClose: () => void }) {
   const run = useMemo(() => (board ? () => shareBoard(board.name, toStored(board)) : null), [board]);
-  const { busy, value, error } = useCloud(run);
+  const { busy, value, error, retry } = useCloud(run);
   return (
     <Sheet open={!!board} onClose={onClose} title={t('Share this board')} closeLabel={t('Done')}>
-      {busy && <p className="lead">{t('One moment…')}</p>}
-      {error && <p className="lead">{error}</p>}
-      {value && (
-        <>
-          <p className="lead">{t('Friends load it in Party with this code:')}</p>
-          <CodeCard code={value} text={t('My prost. Party board “{name}”. Code: {code}', { name: board?.name ?? '', code: value })} />
-        </>
-      )}
+      {!error && <p className="lead">{t('Friends load it in Party with this code:')}</p>}
+      <CodePending busy={busy} error={error} sample="XXXXXX" onRetry={retry} />
+      {value && <CodeCard code={value} text={t('My prost Party board “{name}”. Code: {code}', { name: board?.name ?? '', code: value })} />}
     </Sheet>
   );
 }

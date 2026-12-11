@@ -43,8 +43,6 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   strip?.release();
   strip = null;
   const r = icon.getBoundingClientRect();
-  const w = window.innerWidth;
-  const h = window.innerHeight;
   const veil = document.createElement('div');
   veil.className = 'launch-veil';
   veil.setAttribute('aria-hidden', 'true');
@@ -64,22 +62,32 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     }
   // The emoji starts just on the icon's and glides to the middle as the colour comes in: from the
   // same moment, along the same curve, never a moment on its own over the home screen.
-  const dx = r.left + r.width / 2 - w / 2;
-  const dy = r.top + r.height / 2 - h / 2;
+  // (From where the picture really stands once it's on the page: the middle of the layer, not the window's.)
+  let dx = 0;
+  let dy = 0;
   const small = (r.width * 0.5) / 110;
   // Not in a straight line: on a gentle arc, bowed to one side (as a thing tossed moves), the bow
   // largest halfway.
-  const far = Math.hypot(dx, dy) || 1;
-  const bow = Math.min(60, far * 0.18);
+  let far = 1;
+  let bow = 0;
   const at = (k: number) => {
     if (k >= 1) return 'none';
     const lift = bow * 4 * k * (1 - k);
-    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) scale(${small + (1 - small) * k})`;
+    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px)`;
   };
-  emoji.style.transform = at(0);
+  // Grown by its size, not by scaling a picture: a picture drawn small and scaled up shows soft the
+  // whole way, drawn anew at each size it stays sharp (the drawing and its shadow are in em).
+  const sized = (k: number) => `${110 * (small + (1 - small) * Math.min(k, 1))}px`;
+  emoji.style.fontSize = sized(0);
   veil.append(fill, emoji);
   fill.style.opacity = '1';
   document.body.append(veil);
+  const mid = emoji.getBoundingClientRect();
+  dx = r.left + r.width / 2 - (mid.left + mid.width / 2);
+  dy = r.top + r.height / 2 - (mid.top + mid.height / 2);
+  far = Math.hypot(dx, dy) || 1;
+  bow = Math.min(60, far * 0.18);
+  emoji.style.transform = at(0);
 
   // The colour is there at once all over, and the strip under the clock with it: both set in the
   // same frame from the same number (a compositor animation for the colour would start a moment
@@ -101,10 +109,17 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   if (typeof emoji.animate === 'function') {
     const N = 24;
     glide = emoji.animate(
-      Array.from({ length: N + 1 }, (_, i) => ({ transform: at(inOut(i / N)) })),
+      Array.from({ length: N + 1 }, (_, i) => ({ transform: at(inOut(i / N)), fontSize: sized(inOut(i / N)) })),
       { duration: GROW, easing: 'linear', fill: 'forwards' },
     );
     glide.startTime = start;
+    // Grown, the splash is drawn afresh at its own size: a picture kept from the start, when it was small, shows soft.
+    glide.onfinish = () => {
+      if (!veil.isConnected) return;
+      emoji.style.transform = 'none';
+      emoji.style.fontSize = '';
+      glide?.cancel();
+    };
   }
   const fadeAt = GROW + HOLD;
   /** The time between frames (ms), as it goes: 60 a second, 120, 30 when saving power. */
@@ -137,22 +152,78 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   const OUT_LAG = 20;
   if (typeof fill.animate === 'function') fill.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 70, easing: 'linear' });
   let fade: Animation | null = null;
+  /**
+   * The picture flies on to the game page's own (top right, tilted) while the colour fades, and is
+   * swapped for it in the last stretch, so it never leaves and comes back as a different picture.
+   * False when the page has no such picture (the splash's picture then just fades).
+   */
+  const flyToPage = () => {
+    const target = document.querySelector<HTMLElement>('.detail-emoji');
+    const there = target?.querySelector('svg.game-art');
+    const here = emoji.querySelector('svg.game-art');
+    if (!target || !there || !here || typeof emoji.animate !== 'function') return false;
+    // The page's picture bobs: held still where it is, so this one lands on exactly it, then let go.
+    target.style.animationPlayState = 'paused';
+    const a = here.getBoundingClientRect();
+    const t = there.getBoundingClientRect();
+    const m = new DOMMatrix(getComputedStyle(target).transform);
+    const turn = Math.atan2(m.b, m.a);
+    const size = parseFloat(getComputedStyle(there).width) * Math.hypot(m.a, m.b);
+    if (!a.width || !size) return false;
+    const dx = t.left + t.width / 2 - (a.left + a.width / 2);
+    const dy = t.top + t.height / 2 - (a.top + a.height / 2);
+    const to = `translate(${dx}px, ${dy}px) rotate(${turn}rad) scale(${size / a.width})`;
+    const opts = { duration: FADE, fill: 'forwards' as const };
+    // The page's picture is cut off by its card (it sticks out past the card's top right). This one
+    // is cut by the same edges the whole way, rounded corners and all, from a layer that stays put
+    // (open downward: it starts below the card). Else the bits outside the card show, then pop away.
+    const card = target.closest('.detail-hero');
+    if (card) {
+      const c = card.getBoundingClientRect();
+      const wrap = document.createElement('div');
+      wrap.className = 'launch-clip';
+      wrap.style.clipPath = `inset(${c.top}px ${window.innerWidth - c.right}px -4000px ${c.left}px round ${getComputedStyle(card).borderTopRightRadius} ${getComputedStyle(card).borderTopRightRadius} 0 0)`;
+      veil.append(wrap);
+      wrap.append(emoji);
+    }
+    emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    // The shadows grow into the page picture's (its two filters, in pixels, divided by the scale this one lands at, since the scale grows them too), so nothing changes when the pictures trade places.
+    const k = size / a.width;
+    const landed = (f: string) => f.replace(/(-?[\d.]+)px/g, (_, n) => `${parseFloat(n) / k}px`);
+    for (const [from, to2] of [[emoji, target], [here, there]] as const) {
+      const end = getComputedStyle(to2).filter;
+      if (end && end !== 'none') from.animate([{ filter: getComputedStyle(from).filter }, { filter: landed(end) }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    }
+    // The two pictures trade places without a dip: the page's turns on (under this one) at 97%, once this one has all but landed, and this one goes at the very end. (A crossfade left both half see-through for a few frames.)
+    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.99 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
+    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.97 }, { opacity: 1, offset: 0.971 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
+    own.onfinish = () => {
+      own.cancel();
+      target.style.animationPlayState = '';
+    };
+    return true;
+  };
   const frame = (now: number) => {
     if (gone || !veil.isConnected) return done();
     if (!prev || now - start < GROW) shown = now - start;
     else if (now > prev) shown += Math.min(now - prev, 2 * step);
     if (prev && now > prev) step += (Math.min(50, now - prev) - step) * 0.3;
     prev = now;
-    if (!glide) emoji.style.transform = at(1);
+    if (!glide) {
+      emoji.style.transform = at(1);
+      emoji.style.fontSize = '';
+    }
     if (!fade && shown >= fadeAt) {
       veil.style.pointerEvents = 'none';
-      if (typeof veil.animate === 'function') {
+      if (typeof fill.animate === 'function') {
         const N = 16;
-        fade = veil.animate(
+        // The colour fades; the picture stays on top and goes on its own (below).
+        fade = fill.animate(
           Array.from({ length: N + 1 }, (_, i) => ({ opacity: 1 - inOut(i / N) })),
           { duration: FADE, easing: 'linear', fill: 'forwards' },
         );
         fade.onfinish = done;
+        if (!flyToPage()) emoji.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 0.4, easing: 'ease-out', fill: 'forwards' });
       } else return done();
     }
     // The phone shows the strip a little late (themeColor.ts STRIP_LAG): it is set that much ahead,

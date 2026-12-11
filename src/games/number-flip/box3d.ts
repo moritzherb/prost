@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { appFont } from '../../lib/fonts';
+import { boxWoods, diceLook } from '../../premium/cosmetics';
 import { MAPLE, plankCanvas, WALNUT } from './wood';
 
 export interface FlapState {
@@ -80,13 +81,16 @@ function canvasTexture(c: HTMLCanvasElement, renderer: THREE.WebGLRenderer) {
   return t;
 }
 
-/** A die's face: ivory, its pips drilled in. */
+const rgb = (c: number[]) => `rgb(${c.map((v) => Math.round(Math.min(255, Math.max(0, v)))).join(',')})`;
+
+/** A die's face in the picked dice design (ivory unless another is picked), its pips drilled in. */
 function dieFace(n: number) {
+  const look = diceLook();
   const s = 128;
   const c = document.createElement('canvas');
   c.width = c.height = s;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#f4f0e6';
+  g.fillStyle = rgb(look.body);
   g.fillRect(0, 0, s, s);
   const at: Record<number, [number, number][]> = {
     1: [[0.5, 0.5]],
@@ -98,8 +102,8 @@ function dieFace(n: number) {
   };
   for (const [x, y] of at[n]) {
     const grad = g.createRadialGradient(x * s - 2, y * s - 2, 1, x * s, y * s, s * 0.09);
-    grad.addColorStop(0, '#3a362f');
-    grad.addColorStop(1, '#141210');
+    grad.addColorStop(0, rgb(look.pip.map((v) => v + 35)));
+    grad.addColorStop(1, rgb(look.pip));
     g.fillStyle = grad;
     g.beginPath();
     g.arc(x * s, y * s, s * 0.085, 0, Math.PI * 2);
@@ -165,7 +169,7 @@ const FLAP_BOTTOM: Cell = [3 * CELL_W, 2 * CELL_H, CELL_W, 64];
 
 /** The flaps' faces: bare maple with the numbers burnt in, or painted `paint` with white ones. */
 function flapAtlas(size: number, paint?: string) {
-  const maple = plankCanvas({ w: 1024, h: 300, scale: 1, upright: true, ...MAPLE, seed: 23 });
+  const maple = plankCanvas({ w: 1024, h: 300, scale: 1, upright: true, ...MAPLE, ...boxWoods().flap, seed: 23 });
   const c = document.createElement('canvas');
   [c.width, c.height] = ATLAS;
   const g = c.getContext('2d')!;
@@ -246,6 +250,7 @@ export class Box3D {
   private scene = new THREE.Scene();
   // A long lens: the flaps at the back nearly as big as the front of the box.
   private camera = new THREE.PerspectiveCamera(18, 1, 1, 500);
+  private sideways = false;
   /** Everything of the box (not the lights): the square one turns as a whole. */
   private root = new THREE.Group();
   /** The rows of flaps: one, or one a side (front, right, back, left) for the square box. */
@@ -275,7 +280,7 @@ export class Box3D {
 
   constructor(
     readonly canvas: HTMLCanvasElement,
-    private size: 9 | 12,
+    private size: number,
     /** A flap tapped in the picture (settable: a box built ahead gets its game later). */
     public onTap: (n: number) => void,
     readonly square = false,
@@ -335,8 +340,10 @@ export class Box3D {
 
   /** Walnut along a board and along an upright one, and the dark floor of a slot. */
   private woods() {
-    const walnut = plankCanvas({ w: 512, h: 128, scale: 1, ...WALNUT, seed: 7 });
-    const walnutUp = plankCanvas({ w: 128, h: 512, scale: 1, upright: true, ...WALNUT, seed: 11 });
+    // The frame in the picked box design's wood (walnut unless another is picked).
+    const frame = { ...WALNUT, ...boxWoods().frame };
+    const walnut = plankCanvas({ w: 512, h: 128, scale: 1, ...frame, seed: 7 });
+    const walnutUp = plankCanvas({ w: 128, h: 512, scale: 1, upright: true, ...frame, seed: 11 });
     return {
       wood: this.material(walnut ? canvasTexture(walnut, this.renderer) : null, walnut ? '#ffffff' : '#7d4b26', 0.55),
       woodUp: this.material(walnutUp ? canvasTexture(walnutUp, this.renderer) : null, walnutUp ? '#ffffff' : '#7d4b26', 0.55),
@@ -509,6 +516,14 @@ export class Box3D {
 
   /* ---------- Size and camera ---------- */
 
+  /** The box turned a quarter, the camera rolled with it: the long way up the screen. */
+  setSideways(on: boolean) {
+    if (this.sideways === on) return;
+    this.sideways = on;
+    this.fit();
+    this.render();
+  }
+
   /** The canvas's size: the camera fits the box to it. */
   resize(w: number, h: number) {
     if (!w || !h || this.disposed) return;
@@ -525,6 +540,7 @@ export class Box3D {
    */
   private fit() {
     if (!this.w) return;
+    const side = this.sideways;
     const cam = this.camera;
     const elev = (39 * Math.PI) / 180;
     const target = new THREE.Vector3(0, 1.2, this.square ? 0 : 0.6);
@@ -535,18 +551,23 @@ export class Box3D {
     const place = (dist: number) => {
       cam.position.set(target.x, target.y + Math.sin(elev) * dist, target.z + Math.cos(elev) * dist);
       cam.lookAt(target);
+      if (side) cam.rotateZ(Math.PI / 2);
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
       let minY = 1;
       let maxY = -1;
       let maxX = 0;
+      let minX = 1;
+      let maxXs = -1;
       for (const c of corners) {
         const p = c.clone().project(cam);
         minY = Math.min(minY, p.y);
         maxY = Math.max(maxY, p.y);
         maxX = Math.max(maxX, Math.abs(p.x));
+        minX = Math.min(minX, p.x);
+        maxXs = Math.max(maxXs, p.x);
       }
-      return { minY, maxY, maxX };
+      return { minY, maxY, maxX, offX: (minX + maxXs) / 2 };
     };
     // Centre it up and down, then the nearest distance at which it still fits.
     for (let pass = 0; pass < 2; pass++) {
@@ -560,9 +581,10 @@ export class Box3D {
       }
       const e = place(hi);
       // Shift the target so the box sits in the middle of the canvas.
-      const off = (e.maxY + e.minY) / 2;
+      // Sideways it's the screen's left-right that the depth moves.
+      const off = side ? e.offX : (e.maxY + e.minY) / 2;
       if (Math.abs(off) < 0.005) break;
-      target.z -= off * 6;
+      target.z -= (side ? -off : off) * 6;
     }
   }
 

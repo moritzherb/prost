@@ -49,3 +49,44 @@ describe('store app', () => {
     expect(FIELDS.snus.label(0)).toBe('Snus flip');
   });
 });
+
+describe('purchases from the app', () => {
+  it('hands the entitlements message to the premium store', async () => {
+    const { native } = await load(true);
+    const { getEntitlements } = await import('../premium/store');
+    window.__prostNative!({ type: 'entitlements', active: ['premium'] });
+    expect([...getEntitlements()]).toEqual(['premium']);
+    expect(native.isNative).toBe(true);
+  });
+
+  it('keeps the latest store products for the paywall', async () => {
+    const { native } = await load(true);
+    window.__prostNative!({ type: 'products', items: [{ id: 'sub', title: 'Premium', price: '€1', period: 'P1M' }] });
+    expect(native.storeProducts?.[0].price).toBe('€1');
+  });
+});
+
+describe('productsFrom', () => {
+  it('turns anything but a list of products into null (a bad message must not break the paywall)', async () => {
+    const { native } = await load(true);
+    expect(native.productsFrom(undefined)).toBeNull();
+    expect(native.productsFrom({})).toBeNull();
+    expect(native.productsFrom([{ id: 1 }])).toEqual([]);
+    const ok = { id: 'sub', title: 'Premium', price: '€1' };
+    expect(native.productsFrom([ok, null, 'x'])).toEqual([ok]);
+  });
+});
+
+describe('links into the app', () => {
+  it('opens only Hub routes from a prost:// link', async () => {
+    const { native } = await load(true);
+    const win = window as unknown as { __prostNative: (m: unknown) => void; location: { hash: string } };
+    win.__prostNative({ type: 'route', path: '/hub/friends' });
+    expect(win.location.hash).toBe('/hub/friends');
+    for (const path of ['/settings', '/hub/../x', '/hub/a/b', 42]) {
+      win.__prostNative({ type: 'route', path });
+      expect(win.location.hash).toBe('/hub/friends');
+    }
+    expect(native.isLinkRoute('/hub')).toBe(true);
+  });
+});

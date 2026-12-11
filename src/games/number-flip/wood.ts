@@ -1,3 +1,4 @@
+import { boxWoods, selectedCosmetic } from '../../premium/cosmetics';
 /**
  * Wood and felt for the box, drawn once on a canvas: growth rings that wander, fine fibres along the
  * grain, a slow change of tone across the plank. Plain CSS stripes read as a pattern, not as wood.
@@ -134,21 +135,25 @@ function drawFelt(size: number, seed: number): string {
 export const WALNUT = { light: [170, 112, 62] as RGB, dark: [86, 48, 22] as RGB, rings: 0.62, ringScale: 0.055 };
 export const MAPLE = { light: [246, 222, 176] as RGB, dark: [205, 157, 99] as RGB, rings: 0.42, ringScale: 0.07 };
 
-let cached: Record<string, string> | null = null;
+let cached: { design: string; vars: Record<string, string> } | null = null;
 
 /** The box's materials as CSS custom properties (url(...) each), drawn on first use, sharp on this screen. */
 export function woodVars(): Record<string, string> {
-  if (cached) return cached;
+  const design = selectedCosmetic('box');
+  if (cached?.design === design) return cached.vars;
+  const woods = boxWoods();
   const scale = typeof window === 'undefined' ? 1 : Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
   const url = (s: string) => (s ? `url("${s}")` : 'none');
-  const walnut = WALNUT;
-  cached = {
+  const walnut = { ...WALNUT, ...woods.frame };
+  const flap = { ...MAPLE, ...woods.flap };
+  const vars = {
     // Walnut for the frame, grain along it; the same wood stood upright for the sides.
     '--nf-frame': url(drawPlank({ w: 440, h: 440, scale, ...walnut, seed: 7 })),
     '--nf-frame-up': url(drawPlank({ w: 24, h: 440, scale, upright: true, ...walnut, seed: 11 })),
     // Pale maple for the flaps, grain up and down.
-    '--nf-flap': url(drawPlank({ w: 360, h: 90, scale, upright: true, ...MAPLE, seed: 23 })),
+    '--nf-flap': url(drawPlank({ w: 360, h: 90, scale, upright: true, ...flap, seed: 23 })),
     '--nf-felt': url(drawFelt(128, 5)),
   };
-  return cached;
+  cached = { design, vars };
+  return vars;
 }

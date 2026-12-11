@@ -1,4 +1,5 @@
 import { appFont, fontsReady } from '../../lib/fonts';
+import { partyWorld } from '../../premium/cosmetics';
 import { cellKey, jumps, THEMES, type Board, type Cell, type Theme } from './boards';
 import { FIELDS, type FieldPic } from './fields';
 import { ACE, paintAce } from './ace';
@@ -268,7 +269,8 @@ export class Scene {
   /** `labels`: each field's name as it reads on the board (translated). */
   setBoard(board: Board, labels: string[]) {
     this.board = board;
-    this.theme = THEMES[board.theme];
+    // A Premium world, if one is picked (and owned): else the board's own.
+    this.theme = partyWorld() ?? THEMES[board.theme];
     this.spots = board.spots;
     this.labels = labels;
     this.water = new Set(board.water.map(cellKey));

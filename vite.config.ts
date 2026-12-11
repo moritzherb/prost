@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -89,5 +90,11 @@ export default defineConfig(({ mode }) =>
         base: './',
         plugins: [react(), preloadFonts()],
         server: { host: true },
+        // `npm test`: the web app and the Supabase functions, which install from this folder.
+        // The store app (mobile/) has its own packages and tsconfig (it extends expo/tsconfig.base,
+        // found only after `npm ci` in mobile/), so its tests run with `npm run test:mobile`.
+        // Web tests may read mobile/ data files (JSON) but never its TypeScript: Vite compiles each
+        // .ts file with its nearest tsconfig, and without mobile/node_modules that one can't load.
+        test: { include: ['src/**/*.test.{ts,tsx}', 'supabase/**/*.test.ts'] },
       },
 );

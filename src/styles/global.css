@@ -1,5 +1,5 @@
 /* =========================================================================
-   prost! – "Last call"
+   prost – "Last call"
    Gig-poster type, ticket stubs and a lime highlighter on warm black (or
    on paper in light mode). Condensed caps carry the energy, the games
    bring the colour, and a little film grain keeps it from feeling sterile.
@@ -189,6 +189,9 @@ html {
   overflow-x: clip;
   /* Scroll and swipe, but no pinch zoom. */
   touch-action: pan-x pan-y;
+  /* Turned sideways, iOS would blow the text up on its own; the layout already fits. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -292,11 +295,20 @@ body::after {
 }
 
 button,
-input {
+input,
+textarea,
+select {
   font: inherit;
   color: inherit;
   letter-spacing: inherit;
   touch-action: manipulation; /* no accidental double-tap zoom */
+}
+
+/* Pinch zoom stays on (accessibility); iOS zooms into any field under 16px when it gets the focus. */
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
 }
 
 button {
@@ -342,7 +354,8 @@ li {
 .screen {
   position: relative;
   max-width: var(--max);
-  min-height: 100dvh;
+  /* The window's height, frozen while typing (lib/appHeight.ts): the keyboard doesn't re-lay out the page. */
+  min-height: var(--app-h, 100dvh);
   margin: 0 auto;
   overflow-x: clip;
   padding: max(8px, env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom));
@@ -397,7 +410,7 @@ li {
  * never moves, with the bar, as one that was a few pixels too tall did).
  */
 .screen.play-screen.ended {
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   min-height: 0;
   padding-bottom: 0;
   overflow: hidden;
@@ -435,7 +448,7 @@ li {
  * rules) scrolls, and only when it's longer than its room (else it's still: no scroll, no bounce).
  */
 .screen.game-detail {
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   min-height: 0;
   overflow: hidden;
   padding-bottom: 0;
@@ -1218,7 +1231,7 @@ li {
  * edges, so the bar sits at the edge.
  */
 .screen.library {
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   min-height: 0;
   padding-bottom: 0;
 }
@@ -1637,10 +1650,11 @@ li {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 1500; /* over everything a game draws */
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   background: rgba(0, 0, 0, 0.35);
   /* Straight along: the strip under the clock dims with it frame by frame (components/Sheet.tsx). */
   animation: sheet-dim-in 0.2s linear;
@@ -1686,28 +1700,33 @@ html[data-look='pop'] .sheet-dim {
   animation: sheet-dim-out 0.16s linear forwards;
 }
 
-/* Up and down from wherever it is (Sheet sets --sheet-from / --backdrop-from when it turns round
-   half way), else from the bottom and from clear. */
+/* A centred popup: it opens with a soft pop and closes the same way. */
+/* Both keep their end state: the popup must not snap back for a frame before it is taken away. */
 .sheet.slide-up {
-  animation-name: sheet-up;
+  /* Fills only before it starts: held after the end, its transform kept a sheet opened inside it (Cards & table) inside its box. */
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
 }
 
 .sheet.slide-down {
-  animation-name: sheet-down;
+  animation: sheet-down 0.18s ease-in forwards;
+}
+
+/* Pulled closed: it keeps going from where the finger let go (Sheet.tsx), no animation of its own. */
+.sheet.slide-down[data-pulled] {
+  animation: none;
 }
 
 @keyframes sheet-up {
   from {
-    transform: var(--sheet-from, translateY(100%));
+    opacity: 0;
+    transform: scale(0.9) translateY(12px);
   }
 }
 
 @keyframes sheet-down {
-  from {
-    transform: var(--sheet-from, none);
-  }
   to {
-    transform: translateY(100%);
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 
@@ -1728,26 +1747,24 @@ html[data-look='pop'] .sheet-dim {
 
 .sheet {
   width: 100%;
-  max-width: var(--max);
+  max-width: 440px;
   /* Of the screen, or of the part over the keyboard (Sheet.tsx fits its backdrop to that). */
-  max-height: min(88dvh, calc(100% - 24px));
+  max-height: min(86dvh, 100%);
   /* Only the text in the middle scrolls (.sheet-body): the grabber, title and close button stay put,
      however it scrolls or bounces. */
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 8px var(--gutter) calc(16px + env(safe-area-inset-bottom));
-  border-radius: 14px 14px 0 0;
+  padding: 20px var(--gutter) 16px;
+  border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
   background: var(--bg);
 }
 
+/* Popups have no grabber to pull; the markup stays for the swipe handling in Sheet.tsx. */
 .sheet-grabber {
-  align-self: center;
-  width: 36px;
-  height: 5px;
-  border-radius: 99px;
-  background: var(--line);
+  display: none;
 }
 
 .sheet-title {
@@ -1755,6 +1772,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 800;
   font-size: 1.581rem;
   letter-spacing: 0.01em;
+  text-align: center;
   text-transform: uppercase;
 }
 
@@ -1764,7 +1782,7 @@ html[data-look='pop'] .sheet-dim {
 
 /* A sheet to search through: always its full height, the matches listed from the top. */
 .sheet.tall {
-  height: min(88dvh, calc(100% - 24px));
+  height: min(86dvh, 100%);
 }
 
 /* The close button: always at the bottom, still while the text above it scrolls. */
@@ -2324,7 +2342,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--chip);
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--chip);
   font-size: 0.95rem;
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .turn-chip > * {
@@ -2616,7 +2634,7 @@ html[data-look='pop'] .sheet-dim {
 
 .pcard-back {
   transform: rotateY(180deg);
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 4px, transparent 4px 10px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 4px, transparent 4px 10px), var(--card-back));
   box-shadow: inset 0 0 0 calc(var(--cw) * 0.06) #fff;
 }
 
@@ -2938,7 +2956,7 @@ html[data-look='pop'] .sheet-dim {
   width: 16px;
   height: 22px;
   border-radius: 3px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 1.5px #fff;
 }
 
@@ -3243,7 +3261,7 @@ html[data-look='pop'] .sheet-dim {
   padding: 20px;
   border-radius: var(--radius);
   color: var(--on-color);
-  animation: pop-in 0.45s var(--spring) 0.45s both;
+  animation: pop-in 0.45s var(--spring) 0.45s backwards;
 }
 
 .bd-result.correct {
@@ -3357,6 +3375,15 @@ html[data-look='pop'] .sheet-dim {
 
 .seg.three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* One choice per row: for names too long for a phone-wide row of tiles. */
+.seg.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.seg.stack .seg-btn {
+  min-height: 52px;
 }
 
 .seg-btn {
@@ -3497,7 +3524,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 700;
   display: grid;
   place-items: center;
-  animation: pop-in 0.4s var(--spring) 0.65s both;
+  animation: pop-in 0.4s var(--spring) 0.65s backwards;
 }
 
 .panel.hands {
@@ -3659,7 +3686,7 @@ html[data-look='pop'] .sheet-dim {
   background: currentColor;
   opacity: 0.3;
   transform-origin: left;
-  animation: bd-auto-next 2.2s linear 0.65s both;
+  animation: bd-auto-next 2.2s linear 0.65s backwards;
 }
 
 @keyframes bd-auto-next {
@@ -3811,6 +3838,77 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.75rem;
 }
 
+/* Several phones: this phone's own cards, laid by a tap on the card and then the turned one, or
+   dragged onto it. */
+.bd-pyr .panel.bd-my-hand {
+  flex: none;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.bd-my-hand .section-title {
+  font-size: 1rem;
+}
+
+.bd-my-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 60px;
+  align-items: center;
+}
+
+.bd-my-card {
+  --cw: 40px;
+  position: relative;
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 160ms var(--ease-out, ease-out), opacity 160ms;
+}
+
+.bd-my-card .pcard {
+  --cw: 40px;
+}
+
+.bd-my-card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bd-my-card.can-lay {
+  box-shadow: 0 0 0 2px var(--c-yellow);
+}
+
+.bd-my-card.picked {
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 3px var(--c-yellow);
+}
+
+.bd-my-card.dragging {
+  z-index: 20;
+  transition: none;
+}
+
+.pyramid-slot.lay-target.ready {
+  box-shadow: 0 0 0 3px var(--c-yellow);
+}
+
+.bd-watch-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 90px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-my-card {
+    transition: none;
+  }
+}
+
 .tb-players {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -3889,7 +3987,7 @@ html[data-look='pop'] .sheet-dim {
 /* A tied player's card, dealt from the deck below: it flies up, then turns over. */
 .tb-dealt {
   display: block;
-  animation: tb-deal 0.45s var(--spring) both;
+  animation: tb-deal 0.45s var(--spring) backwards;
 }
 
 @keyframes tb-deal {
@@ -4032,7 +4130,7 @@ html[data-look='pop'] .sheet-dim {
   line-height: 1.1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
-  animation: mx-fade-in 0.3s var(--ease-out) both;
+  animation: mx-fade-in 0.3s var(--ease-out) backwards;
 }
 
 /* "Start the ride": a bus pulls up, the door opens, the driver hops on, the door shuts and off
@@ -4074,7 +4172,7 @@ html[data-look='pop'] .sheet-dim {
   align-items: center;
   gap: 6px;
   text-align: center;
-  animation: pop-in 0.4s var(--spring) 0.15s both;
+  animation: pop-in 0.4s var(--spring) 0.15s backwards;
 }
 
 .boarding-title {
@@ -4263,7 +4361,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--accent);
   color: var(--on-accent);
   text-align: center;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .bd-flash-card .kicker {
@@ -4319,7 +4417,7 @@ html[data-look='pop'] .sheet-dim {
   width: calc(11.4 * var(--qw));
   height: calc(16 * var(--qw));
   border-radius: calc(1.2 * var(--qw));
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 calc(0.65 * var(--qw)) #fff, 0 1px 3px rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%) rotate(var(--rot));
   transition: transform 0.18s var(--spring);
@@ -4339,6 +4437,8 @@ html[data-look='pop'] .sheet-dim {
   position: absolute;
   inset: 0;
   transition: opacity 0.35s var(--ease-out);
+  /* One layer of its own: dimming it never repaints the 51 shadowed cards under the flying one. */
+  will-change: opacity;
 }
 
 .kc-ring.revealing .kc-slots {
@@ -4496,6 +4596,8 @@ html[data-look='pop'] .sheet-dim {
   margin: calc(-42 * var(--qw)) 0 0 calc(-30 * var(--qw));
   z-index: 3;
   will-change: transform;
+  /* Painted once, then only moved by the compositor while it flies and turns. */
+  contain: layout style;
 }
 
 .kc-big {
@@ -4503,11 +4605,16 @@ html[data-look='pop'] .sheet-dim {
   width: 100%;
   height: 100%;
   perspective: 1200px;
+  /* The press: on the button, apart from the flip inside it, and eased both ways, so a quick tap
+     (or several) never leaves the card small while it turns. */
+  transition: scale 0.12s var(--ease-out);
 }
 
 /* Shadows on the faces themselves: a filter here would be repainted on every animation frame. */
 .kc-big .pcard-face {
   box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.55);
+  /* Each face is a layer of its own: the turn rotates finished pictures instead of repainting. */
+  will-change: transform;
 }
 
 .kc-big .pcard-front {
@@ -4532,7 +4639,7 @@ html[data-look='pop'] .sheet-dim {
   will-change: transform;
 }
 
-.kc-big:not(:disabled):active .kc-big-inner {
+.kc-big:not(:disabled):active {
   scale: 0.97;
 }
 
@@ -4667,7 +4774,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.84rem;
   font-weight: 600;
   white-space: nowrap;
-  animation: kc-chip-in 0.3s var(--spring) both;
+  animation: kc-chip-in 0.3s var(--spring) backwards;
   transition: scale 0.15s var(--spring);
 }
 
@@ -4703,7 +4810,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 800;
   box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--accent) 70%, transparent);
   animation:
-    kc-ask-in 0.45s var(--spring) both,
+    kc-ask-in 0.45s var(--spring) backwards,
     kc-ask-breathe 1.6s ease-in-out 0.6s infinite;
 }
 
@@ -4716,7 +4823,7 @@ html[data-look='pop'] .sheet-dim {
 
 /* Done: the pill shrinks from the ask's size down to the others'. */
 .kc-chip.settle {
-  animation: kc-chip-settle 0.45s var(--spring) both;
+  animation: kc-chip-settle 0.45s var(--spring) backwards;
 }
 
 @keyframes kc-chip-settle {
@@ -4874,7 +4981,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .mx-hint {
-  animation: mx-fade-in 0.25s var(--ease-out) both;
+  animation: mx-fade-in 0.25s var(--ease-out) backwards;
   position: absolute;
   left: 0;
   right: 0;
@@ -4921,7 +5028,7 @@ html[data-look='pop'] .sheet-dim {
   box-shadow:
     0 0 0 3px var(--who),
     0 8px 22px rgba(0, 0, 0, 0.4);
-  animation: mx-slip 0.4s var(--spring) both;
+  animation: mx-slip 0.4s var(--spring) backwards;
 }
 
 .mx-handoff-avatar {
@@ -5050,19 +5157,19 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .mx-die-side {
-  fill: #d9d3c4;
+  fill: var(--die-side, #d9d3c4);
 }
 
 .mx-die-face {
-  fill: #fffdf7;
+  fill: var(--die-face, #fffdf7);
 }
 
 .mx-pip {
-  fill: #1d1b17;
+  fill: var(--die-pip, #1d1b17);
 }
 
 .mx-pip.one {
-  fill: #c3352b;
+  fill: var(--die-pip-one, #c3352b);
 }
 
 /* The leather cup, mouth down on the mat. Held: it lifts and tips, so you can peek. */
@@ -5212,7 +5319,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.9rem;
   font-weight: 700;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  animation: mx-fade-in 0.3s var(--ease-out) 0.95s both;
+  animation: mx-fade-in 0.3s var(--ease-out) 0.95s backwards;
 }
 
 /* What was announced next to what lay under the cup. */
@@ -5220,7 +5327,7 @@ html[data-look='pop'] .sheet-dim {
   display: flex;
   gap: 8px;
   /* With the line above it, not after it. */
-  animation: mx-fade-in 0.3s var(--ease-out) 0.95s both;
+  animation: mx-fade-in 0.3s var(--ease-out) 0.95s backwards;
 }
 
 .mx-compare-cell {
@@ -5529,7 +5636,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
-  animation: mx-fade-in 0.3s var(--ease-out) both;
+  animation: mx-fade-in 0.3s var(--ease-out) backwards;
 }
 
 /* No room for the name: it takes no space (and no gap), but stays measurable for the script. */
@@ -5675,7 +5782,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 700;
   white-space: nowrap;
   transform: rotate(calc(-1 * var(--rot)));
-  animation: mx-fade-in 0.25s var(--ease-out) both;
+  animation: mx-fade-in 0.25s var(--ease-out) backwards;
 }
 
 /* The small pen button in the table's corner: bank this turn's points. */
@@ -5711,7 +5818,7 @@ html[data-look='pop'] .sheet-dim {
   text-align: center;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
   /* Right after the cross or arrow (see .sw-mark). */
-  animation: mx-slip 0.4s var(--spring) 0.12s both;
+  animation: mx-slip 0.4s var(--spring) 0.12s backwards;
 }
 
 .sw-result-name {
@@ -6355,7 +6462,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .ftd-card.back {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 calc(6 * var(--qw)) #fff, 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
@@ -6492,7 +6599,7 @@ html[data-look='pop'] .sheet-dim {
 
 .ftd-question.hint {
   color: var(--accent-ink);
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .ftd-ask-sub {
@@ -6550,9 +6657,9 @@ html[data-look='pop'] .sheet-dim {
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.7rem;
-  transition:
-    transform 0.15s var(--spring),
-    opacity 0.2s var(--ease-out);
+  /* The press only: values that dim after a guess just dim. A fade gave each its own layer for a
+     moment, and iPhones drew those buttons blank for a frame (the recording showed 10 to A gone). */
+  transition: transform 0.15s var(--spring);
 }
 
 .ftd-rank:not(:disabled):active {
@@ -6600,7 +6707,7 @@ html[data-look='pop'] .sheet-dim {
   gap: 8px;
   margin-top: 12px;
   color: var(--accent-ink);
-  animation: pop-in 0.5s var(--spring) 0.15s both;
+  animation: pop-in 0.5s var(--spring) 0.15s backwards;
 }
 
 .ftd-sips.none {
@@ -6958,7 +7065,7 @@ html[data-look='pop'] .sheet-dim {
     inset 0 calc(var(--bank) * -0.05) 0 rgba(0, 0, 0, 0.18),
     0 calc(var(--bank) * 0.06) calc(var(--bank) * 0.14) rgba(0, 0, 0, 0.35);
   line-height: 1;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
   transition:
     transform 0.15s var(--spring),
     background 0.2s var(--ease-out),
@@ -7051,8 +7158,8 @@ html[data-look='pop'] .sheet-dim {
   display: grid;
   place-items: center;
   border-radius: 22%;
-  background: linear-gradient(145deg, #fff 55%, #e9e6dd);
-  color: var(--card-black);
+  background: var(--die-face, linear-gradient(145deg, #fff 55%, #e9e6dd));
+  color: var(--die-ink, var(--card-black));
   box-shadow:
     inset 0 calc(-0.6 * var(--qw)) 0 rgba(0, 0, 0, 0.12),
     0 calc(0.8 * var(--qw)) calc(1.6 * var(--qw)) rgba(0, 0, 0, 0.35);
@@ -7068,7 +7175,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .fk-die.red {
-  color: var(--card-red);
+  color: var(--die-ink-red, var(--card-red));
 }
 
 .fk-die.picked {
@@ -7468,7 +7575,7 @@ html[data-look='pop'] .sheet-dim {
   height: 22px;
   margin-left: -5px;
   border-radius: 3px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 1.5px #fff;
 }
 
@@ -7525,7 +7632,7 @@ html[data-look='pop'] .sheet-dim {
   width: 30px;
   height: 42px;
   border-radius: 5px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 2px #fff, 2px 2px 0 rgba(0, 0, 0, 0.25);
   color: var(--on-accent);
   font-family: var(--font-display);
@@ -7567,7 +7674,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .sp-mid-card.top {
-  animation: sp-land 0.22s var(--ease-out) both;
+  animation: sp-land 0.22s var(--ease-out) backwards;
 }
 
 @keyframes sp-land {
@@ -7595,7 +7702,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 6rem;
   line-height: 1;
   /* The whole table dims and blurs at once and stays so (only the number below pops). */
-  animation: sp-dim 0.2s var(--ease-out) both;
+  animation: sp-dim 0.2s var(--ease-out) backwards;
   pointer-events: none;
 }
 
@@ -7607,7 +7714,7 @@ html[data-look='pop'] .sheet-dim {
 
 .sp-count-n {
   display: block;
-  animation: sp-count-n 0.3s var(--ease-out) both;
+  animation: sp-count-n 0.3s var(--ease-out) backwards;
 }
 
 @keyframes sp-count-n {
@@ -7643,7 +7750,7 @@ html[data-look='pop'] .sheet-dim {
   text-align: center;
   white-space: nowrap;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .sp-stuck-title {
@@ -7734,7 +7841,7 @@ html[data-look='pop'] .sheet-dim {
   width: calc(var(--sp-card) * 0.72);
   height: calc(var(--sp-card) * 1.01);
   border-radius: 8px;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 3px #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
   transition: transform 0.12s var(--ease-out);
 }
@@ -7781,7 +7888,7 @@ html[data-look='pop'] .sheet-dim {
   color: #fff;
   font-weight: 700;
   text-align: center;
-  animation: pop-in 0.25s var(--spring) both;
+  animation: pop-in 0.25s var(--spring) backwards;
 }
 
 .sp-ready {
@@ -8092,7 +8199,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .hs-side.open {
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .hs-start {
@@ -8167,7 +8274,7 @@ html[data-look='pop'] .sheet-dim {
 
 .hs-now-card {
   flex: none;
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .hs-now-card .pcard {
@@ -8247,7 +8354,7 @@ html[data-look='pop'] .sheet-dim {
 
 .hs-finish-card {
   margin: 6px 0;
-  animation: pop-in 0.5s var(--spring) both;
+  animation: pop-in 0.5s var(--spring) backwards;
 }
 
 /* ---------- Trash ---------- */
@@ -8274,6 +8381,9 @@ html[data-look='pop'] .sheet-dim {
 
 .tr-board.flipped {
   transform: rotate(180deg);
+  /* Under the middle, always: a card dragged up to this board must not slip behind it (iPhones). */
+  position: relative;
+  z-index: 0;
 }
 
 .tr-board.active {
@@ -8362,7 +8472,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .tr-slot.up .pcard-front {
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .tr-slot.gone {
@@ -8412,7 +8522,7 @@ html[data-look='pop'] .sheet-dim {
  * smoothly: every change is the board drawn again, and smoothly that was every frame.
  */
 .tr-board.flipped .tr-slot.up .pcard-front {
-  animation: tr-laid 0.5s var(--ease-out) both;
+  animation: tr-laid 0.5s var(--ease-out) backwards;
 }
 
 @keyframes tr-laid {
@@ -8445,6 +8555,8 @@ html[data-look='pop'] .sheet-dim {
   --mw: clamp(46px, 7.5dvh, 74px);
   position: relative;
   z-index: 5; /* a dragged card goes over both boards */
+  /* Its own layer above the turned board's: WebKit drew the turned board over a card dragged onto it. */
+  transform: translateZ(0);
   flex: none;
   /* Always this tall, whatever the line beside the cards says: it used to grow and shrink with
      its text (75 to 135px), and both boards changed size with it on every turn. */
@@ -8472,23 +8584,69 @@ html[data-look='pop'] .sheet-dim {
   rotate: 180deg;
 }
 
+/*
+ * The hand and the discard pile are not turned themselves, and neither is their card's box: only
+ * what is printed on it is, piece by piece (a card turned half a turn looks the same, laid out the
+ * other way round: the corners swap and every mark is turned). Every piece turns by a transform of
+ * its own, as the bottom corner of a card always did. Turning the card or its box itself was left
+ * out by iPhones once the card moved: it showed turned while gliding in and upright once down.
+ */
+.tr-middle.flipped > .tr-hand,
+.tr-middle.flipped > .tr-discard {
+  rotate: none;
+}
+
+.pcard-front.turned .pcard-corner:not(.bottom) {
+  top: auto;
+  left: auto;
+  bottom: 6%;
+  right: 8%;
+  transform: rotate(180deg);
+}
+
+.pcard-front.turned .pcard-corner.bottom {
+  top: 6%;
+  left: 8%;
+  bottom: auto;
+  right: auto;
+  transform: none;
+}
+
+.pcard-front.turned .pcard-center {
+  transform: rotate(180deg);
+}
+
 /* The piece with the card being dragged stays above its neighbours. */
 .tr-middle.flipped > :has(.dragging) {
   z-index: 3;
 }
 
-.tr-middle.flipped .tr-stock.ready,
-.tr-middle.flipped .tr-discard.drop-here {
+.tr-middle.flipped .tr-stock.ready {
   animation: tr-nudge-turned 1.4s ease-in-out infinite;
+}
+
+/* The pile isn't turned itself, so the same nudge (away from the player who is on) points the other way. */
+.tr-middle.flipped .tr-discard.drop-here {
+  animation: tr-nudge-turned-pile 1.4s ease-in-out infinite;
+}
+
+@keyframes tr-nudge-turned-pile {
+  0%,
+  100% {
+    top: 0;
+  }
+  50% {
+    top: 6px;
+  }
 }
 
 @keyframes tr-nudge-turned {
   0%,
   100% {
-    transform: none;
+    top: 0;
   }
   50% {
-    transform: translateY(-6px);
+    top: 6px; /* (top is applied before the piece's own half turn) */
   }
 }
 
@@ -8503,7 +8661,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .tr-stock {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 7px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 7px), var(--card-back));
   box-shadow: inset 0 0 0 calc(var(--mw) * 0.07) #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
 }
 
@@ -8679,7 +8837,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--surface);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   text-align: center;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 /* ---------- Confetti ---------- */
@@ -8772,12 +8930,14 @@ html[data-look='pop'] .sheet-dim {
 }
 
 @keyframes nudge {
+  /* top, not a transform: an endless transform keeps a layer of its own, and some iPhones then
+     draw nothing of it (the card or pile stayed invisible while it could still be tapped). */
   0%,
   100% {
-    translate: 0 0;
+    top: 0;
   }
   50% {
-    translate: 0 -6px;
+    top: -6px;
   }
 }
 
@@ -8984,6 +9144,20 @@ html[data-look='pop'] .sheet-dim {
   overflow-wrap: anywhere;
   user-select: all;
   -webkit-user-select: all;
+}
+
+/* A .cloud-code with its contents hidden: as tall as the real card (.skel would make it one line high). */
+.skel.cloud-code-skel {
+  display: flex;
+  height: auto;
+  border-radius: var(--radius);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.cloud-code-skel > * {
+  display: inline-block;
+  visibility: hidden;
 }
 
 .cloud-send {
@@ -9810,7 +9984,7 @@ html[data-look='pop'] .sheet-dim {
   text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.01em;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .hr-decide-cards {
@@ -9822,7 +9996,7 @@ html[data-look='pop'] .sheet-dim {
 .hr-decide-card {
   display: block;
   transform: translateY(calc(var(--i) * var(--i) * 6px)) rotate(calc(var(--i) * 5deg));
-  animation: hr-decide-in 0.4s calc(0.08s + (var(--i) + 1) * 0.07s) var(--spring) both;
+  animation: hr-decide-in 0.4s calc(0.08s + (var(--i) + 1) * 0.07s) var(--spring) backwards;
 }
 
 .hr-decide-cards .pcard-lg {
@@ -10782,7 +10956,7 @@ html[data-look='pop'] .sheet-dim {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   perspective: 900px;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .pl-reveal-inner {
@@ -10824,7 +10998,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 1.3rem;
   text-transform: uppercase;
   text-align: center;
-  animation: pop-in 0.35s 0.5s var(--spring) both;
+  animation: pop-in 0.35s 0.5s var(--spring) backwards;
 }
 
 .pl-over {
@@ -10847,7 +11021,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--surface);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   text-align: center;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .pl-over-list {
@@ -11122,11 +11296,11 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 800;
   font-size: 1.6rem;
   text-transform: uppercase;
-  animation: pop-in 0.4s 0.75s var(--spring) both;
+  animation: pop-in 0.4s 0.75s var(--spring) backwards;
 }
 
 .fk-burst .kicker {
-  animation: pop-in 0.4s 0.6s var(--spring) both;
+  animation: pop-in 0.4s 0.6s var(--spring) backwards;
 }
 
 /* Speed: sort your hand from low to high. */
@@ -11262,7 +11436,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .me-profile-link {
-  align-self: flex-start;
+  align-self: center;
   margin-top: -6px;
   color: var(--ink);
   font-weight: 600;
@@ -11551,7 +11725,7 @@ html[data-look='pop'] .sheet-dim {
   height: calc(var(--cw) * 1.4);
   border-radius: calc(var(--cw) * 0.12);
   transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 6deg));
-  animation: as-land 0.32s var(--spring) both;
+  animation: as-land 0.32s var(--spring) backwards;
   animation-delay: calc(var(--i) * 50ms);
 }
 
@@ -11925,14 +12099,14 @@ html[data-look='pop'] .sheet-dim {
   position: relative;
   width: calc(19 * var(--qw));
   height: calc(26.6 * var(--qw));
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .ar-pile-card {
   position: absolute;
   inset: 0;
   border-radius: calc(2 * var(--qw));
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
   box-shadow: inset 0 0 0 calc(1 * var(--qw)) #fff, 0 2px 6px rgba(0, 0, 0, 0.35);
   /* Fanned a little round the middle, however many lie there. */
   transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg)) translate(calc((var(--i) - (var(--n) - 1) / 2) * calc(0.6 * var(--qw))), calc(var(--i) * calc(-0.5 * var(--qw))));
@@ -11967,7 +12141,7 @@ html[data-look='pop'] .sheet-dim {
   color: var(--bg);
   transform: rotate(-4deg);
   box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.6);
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .ar-claim strong {
@@ -12073,7 +12247,7 @@ html[data-look='pop'] .sheet-dim {
      redrawn with every move under it). */
   background: color-mix(in srgb, var(--surface) 97%, transparent);
   box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--line);
-  animation: ar-pick-in 0.25s var(--spring) both;
+  animation: ar-pick-in 0.25s var(--spring) backwards;
 }
 
 @keyframes ar-pick-in {
@@ -12162,7 +12336,7 @@ html[data-look='pop'] .sheet-dim {
   font: inherit;
   /* Dense enough that nothing under it (the cards it brings into a hand) shows through. */
   background: color-mix(in srgb, var(--bg) 92%, transparent);
-  animation: ar-reveal 0.3s var(--ease-out) both;
+  animation: ar-reveal 0.3s var(--ease-out) backwards;
 }
 
 /* Up until someone taps it. */
@@ -12176,7 +12350,7 @@ html[data-look='pop'] .sheet-dim {
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 600;
-  animation: fade-in 0.4s 2.4s var(--ease-out) both;
+  animation: fade-in 0.4s 2.4s var(--ease-out) backwards;
 }
 
 .ar-reveal-card {
@@ -12185,7 +12359,7 @@ html[data-look='pop'] .sheet-dim {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   perspective: 900px;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .ar-reveal-inner {
@@ -12240,7 +12414,7 @@ html[data-look='pop'] .sheet-dim {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
   font-weight: 700;
   text-align: center;
-  animation: pop-in 0.35s 1.9s var(--spring) both;
+  animation: pop-in 0.35s 1.9s var(--spring) backwards;
 }
 
 /* Your sips after a card is turned over: on top of the turned card, not behind it (placed right
@@ -12331,7 +12505,7 @@ html[data-look='pop'] .sheet-dim {
   display: grid;
   place-items: center;
   font-size: 3rem;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .ar-over-avatar .avatar-photo {
@@ -12345,7 +12519,7 @@ html[data-look='pop'] .sheet-dim {
   top: -12px;
   font-size: 2.2rem;
   transform: rotate(14deg);
-  animation: pop-in 0.4s 0.3s var(--spring) both;
+  animation: pop-in 0.4s 0.3s var(--spring) backwards;
 }
 
 .ar-jacks {
@@ -12360,7 +12534,7 @@ html[data-look='pop'] .sheet-dim {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   margin: 0 calc(var(--cw) * -0.18);
-  animation: as-land 0.4s var(--spring) both;
+  animation: as-land 0.4s var(--spring) backwards;
 }
 
 .ar-jack:nth-child(1) {
@@ -12404,7 +12578,7 @@ html[data-look='pop'] .sheet-dim {
   padding: 18px var(--gutter) calc(16px + env(safe-area-inset-bottom));
   border-radius: 14px 14px 0 0;
   background: var(--bg);
-  animation: slide-up 0.3s var(--ease) both;
+  animation: slide-up 0.3s var(--ease) backwards;
 }
 
 .crop-hint {
@@ -12730,7 +12904,9 @@ html[data-look='pop'] .sheet-dim {
 .vt-card-in {
   display: grid;
   min-height: 0;
-  animation: vt-deal 0.5s var(--spring) both;
+  /* Its own layer for good: when it only had one while dealing, iOS left a sliver of the old card behind on the next one. */
+  will-change: transform;
+  animation: vt-deal 0.5s var(--spring) backwards;
 }
 
 @keyframes vt-deal {
@@ -13013,7 +13189,7 @@ html[data-look='pop'] .sheet-dim {
   white-space: nowrap;
   box-shadow: 3px 3px 0 #151612;
   transform: translate(-50%, -50%) rotate(-3deg);
-  animation: ph-stamp 0.4s var(--spring) both;
+  animation: ph-stamp 0.4s var(--spring) backwards;
   pointer-events: none;
 }
 
@@ -14453,25 +14629,29 @@ button.profile-avatar:not(:disabled):active {
   font-weight: 600;
 }
 
-/* A face-down pile: one hairline per card, so its height shows how many there are. */
+/* A face-down pile: one hairline per card, so its height shows how many there are. Its box is as
+   tall as the whole deck would make it, whatever it holds (the pile grows up inside it): a card
+   changing hands never moves anything else on the screen, the middle least of all. */
 .rs-stack {
   --w: 34px;
+  /* Thinner hairlines on a short phone (an SE), so the whole deck's room still fits. */
+  --step: clamp(0.3px, 0.06dvh, 0.5px);
   position: relative;
   display: block;
   width: var(--w);
-  height: calc(var(--w) * 1.4 + var(--n) * 0.7px);
+  height: calc(var(--w) * 1.4 + 54 * var(--step));
 }
 
 .rs-stack.big {
   --w: clamp(64px, 11dvh, 92px);
-  height: calc(var(--w) * 1.4 + var(--n) * 1.2px);
+  --step: clamp(0.5px, 0.1dvh, 0.9px);
 }
 
 /* A classic back: a fine red lattice inside a white border, as on a pub's deck. */
 .rs-stack i {
   position: absolute;
   left: 0;
-  bottom: calc(var(--k) * 0.7px);
+  bottom: calc(var(--k) * var(--step));
   width: var(--w);
   height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.1);
@@ -14479,11 +14659,13 @@ button.profile-avatar:not(:disabled):active {
   box-shadow: inset 0 0 0 calc(var(--w) * 0.07) #f7f4ee, inset 0 0 0 calc(var(--w) * 0.08) rgba(0, 0, 0, 0.12), 0 0.5px 0 rgba(0, 0, 0, 0.35);
 }
 
-.rs-stack.big i {
-  bottom: calc(var(--k) * 1.2px);
-}
-
-.rs-stack.empty {
+.rs-stack.empty::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.12);
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
@@ -14597,6 +14779,10 @@ button.profile-avatar:not(:disabled):active {
   text-align: center;
   font-weight: 700;
   font-size: 1.05rem;
+  /* One line always: a longer status never pushes the middle down. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The middle: the top card big, the ones before it peeking out to the left and up, each a little
@@ -14617,15 +14803,16 @@ button.profile-avatar:not(:disabled):active {
   position: absolute;
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
-  /* Centred: the top card right of the middle, the ones before it peeking out to the left. */
-  transform: translate(calc((var(--k) + var(--half, 0)) * var(--cw) * 0.22), calc(var(--k) * var(--cw) * 0.06)) rotate(var(--tilt));
+  /* The top card always in the very middle (on every phone, however many lie under it), the ones
+     before it peeking out to the left. */
+  transform: translate(calc(var(--k) * var(--cw) * 0.16), calc(var(--k) * var(--cw) * 0.06)) rotate(var(--tilt));
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
   animation: rs-land 0.18s var(--ease-out);
 }
 
 @keyframes rs-land {
   from {
-    transform: translate(calc(var(--half, 0) * var(--cw) * 0.22), -24px) rotate(var(--tilt)) scale(1.06);
+    transform: translateY(-24px) rotate(var(--tilt)) scale(1.06);
     opacity: 0;
   }
 }
@@ -15013,77 +15200,27 @@ button.profile-avatar:not(:disabled):active {
   font-size: calc(var(--w) * 0.3);
 }
 
-/* The table: the others round it on an arc, the deck and the pile in the middle on a felt whose
-   rim takes the active colour. Sizes from the screen (--dw deck, --pw pile). */
+/* The table: the deck and the pile in the middle, big, nothing round them. Sizes from the screen
+   (--dw deck, --pw pile). */
 .cc-table {
   /* Deck and pile as big as the screen's width and height allow. */
-  --dw: clamp(50px, min(16vw, 8.5dvh), 70px);
-  --pw: clamp(76px, min(25vw, 13dvh), 108px);
+  --dw: clamp(62px, min(22vw, 11dvh), 96px);
+  --pw: clamp(92px, min(34vw, 17dvh), 148px);
+}
+@media (max-height: 700px) {
+  /* Short phones (SE): the old sizes, so the hand still fits under the table. */
+  .cc-table {
+    --dw: clamp(50px, min(16vw, 8.5dvh), 70px);
+    --pw: clamp(76px, min(25vw, 13dvh), 108px);
+  }
+}
+.cc-table {
   /* The felt a little below the middle of the room it has: nearer the middle of the screen. */
   --drop: clamp(0px, 2.4dvh, 22px);
   --cy: calc(50% + var(--drop));
   position: relative;
   flex: 1 1 0;
   min-height: calc(var(--pw) * 1.33 + 44px);
-}
-
-.cc-felt {
-  --active: var(--line);
-  position: absolute;
-  left: 2%;
-  right: 2%;
-  top: var(--cy);
-  /* Round the middle, not filling a tall table to the brim. */
-  height: min(calc(100% - 2 * var(--drop)), calc(var(--pw) * 1.33 + 140px));
-  transform: translateY(-50%);
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--active) 70%, transparent), inset 0 0 28px -6px color-mix(in srgb, var(--active) 45%, transparent);
-  transition: box-shadow 0.45s var(--ease-out);
-}
-
-.cc-felt.crimson {
-  --active: var(--crimson);
-}
-
-.cc-felt.azure {
-  --active: var(--azure);
-}
-
-.cc-felt.amber {
-  --active: var(--amber);
-}
-
-.cc-felt.jade {
-  --active: var(--jade);
-}
-
-/* Which way play goes: arrows along the rim, on both sides. Turned round, they fade in turned. */
-.cc-turn {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  animation: cc-turn 0.5s var(--ease-out);
-}
-
-.cc-turn-arc {
-  fill: none;
-  stroke: color-mix(in srgb, var(--active) 75%, var(--ink));
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  opacity: 0.8;
-}
-
-.cc-turn-head {
-  fill: color-mix(in srgb, var(--active) 75%, var(--ink));
-  opacity: 0.8;
-}
-
-@keyframes cc-turn {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
 }
 
 /* The others across the table: a row (two with many), room over it for the arrow on whose turn it is. */
@@ -15183,7 +15320,7 @@ button.profile-avatar:not(:disabled):active {
 
 @keyframes cc-turn-bob {
   to {
-    transform: translateY(5px);
+    top: -15px; /* 5px under its top of -20px; top for the reason given at nudge */
   }
 }
 
@@ -15194,6 +15331,32 @@ button.profile-avatar:not(:disabled):active {
 .cc-seat.on .cc-seat-name {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* Whose turn, from across the room: their seat on a lit plate, everyone else's a step back. */
+.cc-seat::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+  z-index: -1;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-out);
+}
+
+.cc-seat.on::before {
+  opacity: 1;
+}
+
+.cc-seat {
+  isolation: isolate;
+  transition: opacity 0.25s var(--ease-out);
+}
+
+.cc-others:has(.cc-seat.on) .cc-seat:not(.on) {
+  opacity: 0.55;
 }
 
 .cc-seat.on .cc-seat-deck .cc-back {
@@ -15283,6 +15446,57 @@ button.profile-avatar:not(:disabled):active {
   }
 }
 
+/* Which way play goes (three or more): a round arrow under the middle, turned round when it changes. */
+.cc-dir {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  color: var(--muted);
+  animation: cc-dir 0.4s var(--ease-out) backwards;
+}
+
+.cc-dir svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.cc-dir .head {
+  fill: currentColor;
+  stroke: none;
+}
+
+.cc-dir.back svg {
+  scale: -1 1;
+}
+
+@keyframes cc-dir {
+  from {
+    opacity: 0;
+    rotate: -90deg;
+  }
+}
+
+/* "+2" rising over someone who just got cards. */
+.cc-got {
+  position: fixed;
+  z-index: 60;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  pointer-events: none;
+}
+
 .cc-middle {
   position: absolute;
   left: 50%;
@@ -15360,10 +15574,10 @@ button.profile-avatar:not(:disabled):active {
 @keyframes cc-must {
   0%,
   100% {
-    transform: translateY(0);
+    top: 0;
   }
   50% {
-    transform: translateY(-6px);
+    top: -6px;
   }
 }
 
@@ -16505,17 +16719,6 @@ button.profile-avatar:not(:disabled):active {
   }
 }
 
-/* The grabber says the sheet can be pulled down: bigger to grab than to see. */
-.sheet-grabber {
-  position: relative;
-}
-
-.sheet-grabber::after {
-  content: '';
-  position: absolute;
-  inset: -14px -48px;
-}
-
 /* A page's back button and large title, held at the top while the page scrolls under them (out
    over the status bar, in the page's own colour). */
 .screen-head {
@@ -16602,8 +16805,39 @@ button.profile-avatar:not(:disabled):active {
    table of turned and moving cards (a ring, a fan) as an empty circle, symbol and all. The bar is
    its own layer above the table too. */
 .play-screen > .top-bar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 8;
+  /* Fixed in place like the main button: the screen scrolling (a long setup) never moves it. */
+  background: var(--bg);
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  padding-top: max(8px, env(safe-area-inset-top));
+  margin-top: calc(-1 * max(8px, env(safe-area-inset-top)));
+  padding-bottom: 6px;
+}
+/* An end screen scrolls inside itself (overflow hidden), and a sticky bar then keeps to the inside of its
+   padding: 8px lower than while playing. Its offset takes that padding back, so the bar never moves. */
+.screen.play-screen.ended > .top-bar {
+  top: calc(-1 * max(8px, env(safe-area-inset-top)));
+}
+/* A game screen that doesn't scroll (most tables, every end screen): the bar and the main button just
+   stand where they are (the same place sticky would hold them). iPhones place a sticky part with the
+   scrolling, and a page that changed height without a scroll (a pile growing, a row appearing) could
+   leave it drawn nowhere: its room on the screen, the X or the button gone. Sticky only on a screen
+   that scrolls (usePageScrolls, a long setup); an end screen's own scroller and sheets keep theirs. */
+.screen.play-screen:not(.scrolls) > .top-bar {
+  position: relative;
+  top: auto;
+}
+.screen.play-screen:not(.scrolls, .ended) > .sticky-action,
+.screen.play-screen:not(.scrolls, .ended) > :not(.sheet-backdrop) .sticky-action {
+  position: relative;
+}
+html[data-table] .play-screen.tabled > .top-bar {
+  /* The table's top colour, not a copy of its gradient: iPhones ignore `fixed` and drew the gradient's
+     own glow inside the bar, a lighter patch around the title. */
+  background: var(--table-top);
 }
 
 html[data-look] .play-screen > .top-bar .round-btn {
@@ -16769,7 +17003,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  animation: sp-dim 0.15s var(--ease-out) both;
+  animation: sp-dim 0.15s var(--ease-out) backwards;
 }
 
 /* Rat Screw on a short phone (an SE): the others' seats in one line (who, then their pile), the rows a
@@ -16866,9 +17100,13 @@ html[data-look] .play-screen > .top-bar .round-btn {
   padding: 10px 14px 12px;
 }
 
-/* The tournament's Rounds row isn't there: its room is kept under the panel. */
-.nf-opts.no-rounds {
-  margin-bottom: calc(var(--nf-row) + var(--nf-gap));
+/* A group's explanation stands right under its title, above the options it explains. */
+.section > .section-title {
+  order: -2;
+}
+.section > .nf-opt-note {
+  order: -1;
+  margin: 0;
 }
 
 .nf-opt {
@@ -16908,6 +17146,59 @@ html[data-look] .play-screen > .top-bar .round-btn {
 .nf-pill.on {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* A dropdown setting (components/Select.tsx): the phone's own picker behind a pill like .nf-pill. */
+.nf-opt.select-row,
+.nf-editor .nf-opt.select-row {
+  flex-wrap: nowrap;
+}
+
+.select-row > .nf-opt-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.select-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 74%;
+}
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 132px;
+  height: 44px;
+  padding: 0 38px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  /* 16px: iOS zooms into anything smaller. */
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.select-chevron {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  display: flex;
+  font-size: 14px;
+  color: var(--muted);
+  transform: translateY(-50%) rotate(90deg);
+  pointer-events: none;
 }
 
 .nf-opt-note {
@@ -17570,6 +17861,81 @@ html[data-look] .play-screen > .top-bar .round-btn {
   gap: 10px;
 }
 
+/* The hint stands in the strip left of the box, read along it like the numbers (top to bottom). */
+.nf-play.sideways .nf-stage-felt {
+  position: absolute;
+  left: 12px;
+  top: 6%;
+  bottom: 6%;
+  width: 64px;
+  margin: 0;
+  padding: 0;
+  flex-direction: row;
+  justify-content: center;
+  writing-mode: vertical-rl;
+}
+.nf-play.sideways .nf-stage-felt .nf-hint-row {
+  min-height: 0;
+  min-width: calc(2 * 1.35 * 15px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nf-play.sideways .nf-stage-felt .nf-hint {
+  font-size: 14px;
+}
+
+/* The turn button stands in the bottom right corner, its label read along the box like the numbers. */
+.nf-play.sideways .nf-turn-box {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 14px 8px;
+  writing-mode: vertical-rl;
+  z-index: 5;
+}
+
+/* Box upright: the turn button stands just above the Roll button, not under the box. */
+.nf-play:not(.sideways) .nf-turn-box {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  width: max-content;
+  margin: 0 auto;
+  z-index: 5;
+}
+
+/* The button is out of the flow now: the title stays at the top instead of the content being pushed down. */
+.play-screen > .bd.nf-play.sideways > :first-child {
+  margin-top: 0;
+}
+
+/* Box turned sideways: the button is a small circle in the bottom left corner, the box gets the room.
+   (Said with the screen's own selector: its rule that keeps a main button in the flow would win.) */
+.screen.play-screen:not(.scrolls, .ended) .nf-play.sideways .nf-actions,
+.nf-play.sideways .nf-actions {
+  position: fixed;
+  left: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  margin: 0 !important;
+  padding: 0;
+  background: none;
+}
+
+.nf-play.sideways .nf-actions .big-btn {
+  width: 84px;
+  height: 84px;
+  padding: 6px;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1.1;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  /* The label turns with the box: read along it. */
+  writing-mode: vertical-rl;
+}
+
 .nf-table {
   gap: 4px;
   padding: 8px 12px;
@@ -17617,6 +17983,21 @@ html[data-look] .play-screen > .top-bar .round-btn {
   min-width: 5ch;
   color: var(--muted);
   font-weight: 600;
+}
+
+.nf-row-place {
+  min-width: 2.2ch;
+  color: var(--muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-table-title {
+  margin: 6px 2px -2px;
+}
+
+.nf-standings-note {
+  text-align: center;
 }
 
 .nf-drinks {
@@ -17749,7 +18130,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
 .mt-mark circle {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: mt-draw 0.24s var(--ease-out) both;
+  /* Fills only before it starts: held after the end, iPhones kept the mark on a blurry layer of its own. */
+  animation: mt-draw 0.24s var(--ease-out) backwards;
 }
 
 .mt-mark path + path {
@@ -17845,7 +18227,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 7px;
-  width: min(100%, calc(100dvh - 290px));
+  width: min(100%, calc(var(--app-h, 100dvh) - 330px));
   aspect-ratio: 1;
   margin-inline: auto;
 }
@@ -17982,6 +18364,18 @@ html[data-look] .play-screen > .top-bar .round-btn {
   min-height: 2.7em;
 }
 
+.mt-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Room for the clock from the start, so it arriving moves nothing. */
+.mt-slot.blitz {
+  min-height: 76px;
+}
+
 .mt-foot .big-btn {
   align-self: stretch;
 }
@@ -18013,6 +18407,10 @@ html[data-look] .play-screen > .top-bar .round-btn {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.mt-pick-swap {
+  align-self: center;
 }
 
 .mt-pick-row {
@@ -18148,6 +18546,25 @@ html[data-look] .play-screen > .top-bar .round-btn {
 
 .nf-stage.size-12 .nf-canvas-host {
   aspect-ratio: 2.1;
+}
+
+/* Turned a quarter: tall instead of wide, so the box gets the phone's height. */
+.nf-stage.sideways .nf-canvas-host {
+  aspect-ratio: 0.8;
+  /* Down to the hint above the corner buttons: the box takes all the room between. */
+  max-height: min(74dvh, calc(100dvh - 350px));
+}
+
+.nf-turn-box {
+  display: block;
+  margin: 6px auto 0;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
 }
 
 /* The square box: seen as the one box is, so a little deeper than it. */
@@ -18534,7 +18951,7 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .hr-side {
-  --side: min(calc((100vw - 2 * var(--gutter) - 40px) / 1.4), calc((100dvh - 220px) / 3.5), 190px);
+  --side: min(calc((100vw - 2 * var(--gutter) - 40px) / 1.4), calc((var(--app-h, 100dvh) - 220px) / 3.5), 190px);
   position: relative;
   width: calc(var(--side) * 1.4);
   height: var(--side);
@@ -18561,14 +18978,14 @@ html.table-phone .game-bar .top-bar-side.right {
   line-height: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--chip), 0 8px 18px rgba(0, 0, 0, 0.4);
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 /* A card that just came (swapped in, dealt): it turns up in its place, so you see what changed. */
 .hr-felt-cards .hr-card > .pcard,
 .hr-fan-card > .pcard,
 .hr-side > .pcard {
-  animation: hr-swap-in 0.42s var(--spring) both;
+  animation: hr-swap-in 0.42s var(--spring) backwards;
 }
 
 /* Pants Down, set up: the host's phone as the table (its row stays, so nothing jumps). */
@@ -18589,7 +19006,7 @@ html.table-phone .game-bar .top-bar-side.right {
 /* A card that has just come (swapped in): it drops onto its place. */
 .hr-player .hr-felt-cards .hr-card,
 .hr-player .hr-fan-card {
-  animation: hr-swap-in 0.42s var(--spring) both;
+  animation: hr-swap-in 0.42s var(--spring) backwards;
 }
 
 /* Swapped away: its copy is flying, the card itself waits unseen for the new table. */
@@ -18698,7 +19115,7 @@ html.table-phone .game-bar .top-bar-side.right {
 
 /* A card coming into your hand (drawn from the stock): it slides in from above. */
 .pl-card {
-  animation: pl-draw 0.45s var(--spring) both;
+  animation: pl-draw 0.45s var(--spring) backwards;
 }
 
 @keyframes pl-draw {
@@ -18775,7 +19192,7 @@ html.table-phone .game-bar .top-bar-side.right {
 
 /* A card just put down: it settles in. */
 .sol-land {
-  animation: sol-land 0.32s var(--spring) both;
+  animation: sol-land 0.32s var(--spring) backwards;
 }
 
 @keyframes sol-land {
@@ -18864,6 +19281,8 @@ html.table-phone .game-bar .top-bar-side.right {
    on at the end of .turning (TURN_MS in BeatTheDeck.tsx), face down in .down. Ease in, then ease out
    at the same speed, so the two halves read as one turn. */
 .btd-place.turning {
+  /* Its delayed turn already makes it a layer of its own: lifted, so the card landing on it isn't under the next piles. */
+  z-index: 30;
   animation: btd-turn-away 0.26s cubic-bezier(0.45, 0, 1, 1) 0.94s forwards;
 }
 
@@ -19211,7 +19630,7 @@ html.table-phone .game-bar .top-bar-side.right {
   background: #12140f;
   color: #fff;
   text-align: center;
-  animation: rise 0.45s var(--spring) 1.2s both;
+  animation: rise 0.45s var(--spring) 1.2s backwards;
 }
 
 .vr-roundup .kicker {
@@ -19236,7 +19655,7 @@ html.table-phone .game-bar .top-bar-side.right {
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.07);
   text-align: left;
-  animation: rise 0.4s var(--spring) calc(1.35s + var(--k) * 0.08s) both;
+  animation: rise 0.4s var(--spring) calc(1.35s + var(--k) * 0.08s) backwards;
 }
 
 .vr-roundup-name {
@@ -19336,7 +19755,7 @@ html.table-phone .game-bar .top-bar-side.right {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   margin: calc(var(--cw) * -0.7) 0 0 calc(var(--cw) * -0.5);
-  animation: sol-land 0.28s var(--spring) both;
+  animation: sol-land 0.28s var(--spring) backwards;
   transition: translate 0.5s var(--ease-out), opacity 0.5s var(--ease-out) 0.2s;
 }
 
@@ -19392,7 +19811,7 @@ html.table-phone .game-bar .top-bar-side.right {
   background: #fdfbf5;
   box-shadow: inset 0 0 0 1px #dcdfe4, 0 1px 3px rgba(0, 0, 0, 0.35);
   color: var(--card-black, #151612);
-  animation: sol-land 0.3s var(--spring) both;
+  animation: sol-land 0.3s var(--spring) backwards;
 }
 
 .vr-slot.red .vr-mini {
@@ -19585,10 +20004,12 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 /* In a sheet the chips come up after it, one after the other (30 ms apart, from a touch lower and
-   smaller), so the pick reads as filling in rather than as a wall of buttons. */
+   smaller), so the pick reads as filling in rather than as a wall of buttons. --n (how many) keeps a
+   long list within about 0.45 s. */
 .sheet .pq-chips .chip {
-  animation: pq-chip-in 0.3s var(--ease-out) both;
-  animation-delay: calc(80ms + min(var(--i, 0), 12) * 30ms);
+  animation: pq-chip-in 0.3s var(--ease-out) backwards;
+  /* Every chip in turn, the last ones too (a long list just comes up a little faster). */
+  animation-delay: calc(80ms + var(--i, 0) * min(30ms, 360ms / var(--n, 12)));
 }
 
 @keyframes pq-chip-in {
@@ -19668,7 +20089,7 @@ html.table-phone .game-bar .top-bar-side.right {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
   overflow-y: auto;
-  animation: pq-card-in 0.26s var(--ease-out) both;
+  animation: pq-card-in 0.26s var(--ease-out) backwards;
 }
 
 /* The next question comes in from the right, as a page turns. */
@@ -19974,12 +20395,12 @@ html.table-phone .game-bar .top-bar-side.right {
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mark), #fff 22%), var(--mark) 70%);
   box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--mark) 75%, transparent), inset 0 -4px 10px rgba(0, 0, 0, 0.12);
-  animation: pq-verdict-pop 0.55s var(--spring) both;
+  animation: pq-verdict-pop 0.55s var(--spring) backwards;
 }
 
 .pq-verdict.wrong .pq-verdict-mark {
   animation:
-    pq-verdict-pop 0.55s var(--spring) both,
+    pq-verdict-pop 0.55s var(--spring) backwards,
     pq-verdict-no 0.5s var(--ease-out) 0.62s;
 }
 
@@ -20031,7 +20452,7 @@ html.table-phone .game-bar .top-bar-side.right {
   font-size: 2.4rem;
   line-height: 1.05;
   color: var(--ink);
-  animation: pq-verdict-rise 0.4s var(--spring) 0.14s both;
+  animation: pq-verdict-rise 0.4s var(--spring) 0.14s backwards;
 }
 
 .pq-verdict-name {
@@ -20044,7 +20465,7 @@ html.table-phone .game-bar .top-bar-side.right {
   box-shadow: inset 0 0 0 1px var(--line);
   font-weight: 700;
   color: var(--ink);
-  animation: pq-verdict-rise 0.4s var(--spring) 0.22s both;
+  animation: pq-verdict-rise 0.4s var(--spring) 0.22s backwards;
 }
 
 .pq-verdict-name::before {
@@ -20304,7 +20725,7 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .more-opts-body {
-  animation: rise 0.25s var(--ease-out) both;
+  animation: rise 0.25s var(--ease-out) backwards;
 }
 
 /* Reduced motion, for everything not handled above: nothing loops. An ambient pulse or bob plays
@@ -20315,4 +20736,948 @@ html.table-phone .game-bar .top-bar-side.right {
   *::after {
     animation-iteration-count: 1 !important;
   }
+}
+
+/*
+ * A text field has the focus (lib/keyboard.ts). Nothing changes size: the browser only keeps room
+ * under the field when it scrolls to it, so a button row stuck to the bottom never covers it.
+ */
+html.kb-open {
+  scroll-padding-bottom: 120px;
+}
+
+/* A sheet is open (components/Sheet.tsx): the page behind it doesn't scroll, not even when the keyboard
+   comes up for a field in the sheet. */
+html.sheet-open,
+html.sheet-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.kb-open .sheet-body {
+  scroll-padding-bottom: 12px;
+}
+
+/*
+ * Setup groups that fold (lib/fold.ts): the title is the button, a chevron shows which way it goes,
+ * and what is under it is only there while it is open.
+ */
+.section.fold > .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 1.25rem;
+  padding: 4px 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.section.fold > .section-title::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.section.fold:not(.folded) > .section-title::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.section.fold.folded > :not(.section-title) {
+  display: none;
+}
+
+/* Option rows never cut off: the name on top, the choices below, as wide as there is room. */
+.nf-opt.wrap {
+  flex-wrap: wrap;
+}
+
+.nf-opt.wrap > .nf-opt-label {
+  flex: 1 0 100%;
+  margin-right: 0;
+}
+
+/* Mega TTT: bigger names and score, a round clock that drains over the move. */
+.mt-player-name {
+  font-size: 1.15rem;
+}
+.mt-player-sub {
+  font-size: 13px;
+}
+.mt-score {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+}
+.mt-clock {
+  position: relative;
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.mt-clock.paused .mt-clock-ring {
+  opacity: 0.55;
+}
+.mt-clock.idle {
+  cursor: default;
+}
+.mt-clock svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.mt-clock circle {
+  fill: none;
+  stroke-width: 4;
+}
+.mt-clock-track {
+  stroke: var(--surface);
+}
+.mt-clock-ring {
+  stroke: var(--mt-turn);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: mt-drain linear forwards;
+}
+.mt-clock.low .mt-clock-ring {
+  stroke: var(--danger, #e5484d);
+}
+.mt-pause {
+  display: block;
+  width: 16px;
+  height: 20px;
+  background: linear-gradient(90deg, currentColor 0 36%, transparent 36% 64%, currentColor 64% 100%);
+  border-radius: 2px;
+}
+.mt-clock-n {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+@keyframes mt-drain {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mt-clock-ring {
+    animation-timing-function: steps(1, end);
+  }
+}
+
+/* Setup screens stay compact so they fit a phone without scrolling: tighter gaps, thinner rows. */
+.play-screen:has(.sticky-action) {
+  gap: 8px;
+}
+.play-screen .section.fold {
+  margin: 0;
+}
+.section.fold > .section-title {
+  font-size: 1.1rem;
+  padding: 0;
+}
+.hs-bet-row {
+  padding-block: 4px;
+}
+
+.section[hidden] {
+  display: none;
+}
+
+/* 5000 team mode: each player's chip in their team's colour. */
+.pick-chip.teamed {
+  background: var(--chip);
+  color: #111;
+  box-shadow: none;
+}
+
+/* What is picked in a closed group, beside its title. */
+.fold-sum {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-body, inherit);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+.section.fold:not(.folded) > .section-title > .fold-sum {
+  display: none;
+}
+
+/* ---------- The prost Hub (src/hub): five areas as apps, then each area's own page ---------- */
+
+.hub-grid {
+  /* Rows of three, a shorter last row in the middle (not hanging off the left), and on wide
+     screens the tiles stay together instead of spreading over the whole column. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 22px;
+  column-gap: 12px;
+  margin: 8px auto 0;
+  max-width: 420px;
+  --ic: 72px;
+}
+
+.hub-grid > * {
+  flex: 0 0 calc((100% - 24px) / 3);
+  min-width: 0;
+}
+
+.hub-grid .app-label {
+  font-size: 13px;
+  white-space: normal;
+  text-align: center;
+}
+
+.hub-grid .app-emoji .glyph {
+  color: #fff;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+
+.hub-section .setting-emoji .app-duo,
+.hub-section .setting-emoji > svg:not(.glyph) {
+  font-size: 0.9em;
+}
+
+.hub-section .setting-emoji {
+  font-size: 20px;
+}
+
+/* A locked row: what it is stays readable, muted; the lock and "Premium" at its end, in its own line. */
+.hub-muted {
+  opacity: 0.58;
+  filter: saturate(0.3);
+}
+
+.hub-section .setting-row.premium-locked > .premium-badge {
+  position: static;
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 3px 8px 3px 6px;
+  font-size: 0.6875rem;
+  gap: 3px;
+}
+
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* A game night: the games in their order, the one up now marked, the ones played ticked. */
+.gn-steps,
+.gn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gn-steps li,
+.gn-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.gn-steps li.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.gn-steps li.done {
+  opacity: 0.6;
+}
+
+.gn-glyph {
+  flex: none;
+  width: 28px;
+  font-size: 22px;
+  text-align: center;
+}
+
+.gn-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.gn-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gn-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.gn-btn:disabled {
+  opacity: 0.35;
+}
+
+.gn-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gn-editor .section-title {
+  margin: 8px 0 0;
+}
+
+.gn-add {
+  align-self: flex-start;
+}
+
+.gn-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.gn-repeat .seg-btn {
+  min-height: 48px;
+}
+
+.gn-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.gn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* Long-term stats (hub/LongStats.tsx): a word in a number's place, and a game's change against the 30 days before. */
+.stat-num.stat-word {
+  font-size: 1.25rem;
+}
+
+.stat-trend {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stat-trend.up {
+  color: var(--good, #2fa36b);
+}
+
+.stat-trend.down {
+  color: var(--ink-3, #8a8a8e);
+}
+
+/* The Hub's Friends (hub/Social.tsx): people with their actions, the leaderboard, head-to-head. */
+/* Skeletons (components/Skeleton.tsx): placeholders while a request is in flight. They appear only
+   after 180ms, so a fast answer never flashes them, and they take no taps. */
+.skel-group {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.skel {
+  display: block;
+  width: 100%;
+  height: 1em;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2) 30%, color-mix(in oklab, var(--surface-2) 55%, var(--line)) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
+  animation:
+    skel-in 200ms ease-out 180ms backwards,
+    skel-shine 1.4s linear 380ms infinite;
+}
+
+.skel-round {
+  flex: none;
+  border-radius: 50%;
+}
+
+.skel-text {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.skel-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.skel-card {
+  pointer-events: none;
+}
+
+@keyframes skel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes skel-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still late, so no flash; but no fade and no shine. */
+  .skel {
+    animation: skel-in 0s 180ms backwards;
+  }
+}
+
+.hub-person {
+  gap: 10px;
+}
+
+.hub-person-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.hub-person-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.hub-add {
+  margin-top: 12px;
+}
+
+.hub-inline {
+  gap: 8px;
+}
+
+.hub-inline .friends-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+
+.hub-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hub-board {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.hub-board li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.hub-board li.mine {
+  background: var(--fill);
+}
+
+.hub-rank {
+  width: 20px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-h2h {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-h2h th,
+.hub-h2h td {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--fill);
+  text-align: right;
+}
+
+.hub-h2h th[scope='row'],
+.hub-h2h thead th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+
+.hub-h2h th[scope='row'] .gn-glyph {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 18px;
+}
+
+.hub-h2h td.lead {
+  font-weight: 800;
+  color: var(--accent-ink, var(--ink));
+}
+
+/* Achievements and badges (hub/Achievements.tsx): a medal per achievement, muted until unlocked. */
+.badge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.badge-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+  color: var(--ink-3, #8a8a8e);
+}
+
+.badge-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.badge.done .badge-icon,
+.badge-row .badge-icon {
+  background: #ffc83d;
+  color: #1b1300;
+}
+
+.badge-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.badge-name {
+  font-weight: 700;
+}
+
+.badge-desc,
+.badge-state {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+}
+
+.badge-state {
+  flex: none;
+  min-width: 4.5em; /* same bar length on every row */
+  font-weight: 700;
+  text-align: end;
+}
+
+.badge-bar,
+.pass-bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+}
+
+.badge-bar > span,
+.pass-bar > span {
+  display: block;
+  width: var(--p);
+  height: 100%;
+  border-radius: inherit;
+  background: #ffc83d;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 12px 4px;
+  list-style: none;
+}
+
+/* The Season Pass (hub/SeasonPass.tsx): the season's head, then a card per level with both tracks. */
+.pass-name {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.pass-xp {
+  margin: 0;
+  font-weight: 700;
+}
+
+.pass-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pass-level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pass-level-n {
+  font-weight: 700;
+}
+
+.pass-level-xp {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+}
+
+.pass-level .pass-bar {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.pass-track {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.pass-track-name {
+  color: var(--ink-2, #6b6b70);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.pass-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.pass-cell.ready {
+  background: #ffc83d;
+  color: #1b1300;
+  font-weight: 700;
+}
+
+.pass-cell.claimed,
+.pass-cell.empty {
+  color: var(--ink-2, #6b6b70);
+}
+
+/* The challenge editor's cards: real cards in dealing order, two taps swap them. */
+.sol-ch-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+}
+
+.sol-ch-card {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  padding: 2px 0;
+  border-radius: 8px;
+  touch-action: manipulation;
+  transition: transform 140ms var(--ease-out);
+}
+
+.sol-ch-card .pcard {
+  --cw: 34px;
+}
+
+.sol-ch-card.picked {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 3px var(--c-yellow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-ch-card {
+    transition: none;
+  }
+}
+
+/* The host's room before anyone joined: a row in the list's style keeps the first guest's place. */
+.member-row.waiting {
+  /* As tall as a player's row (name and tags), so the first guest takes its place without a jump. */
+  min-height: 70px;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--line);
+}
+
+.member-waiting-avatar {
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+}
+
+.member-waiting-title {
+  font-weight: 700;
+}
+
+.member-waiting-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.member-waiting-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.35;
+  animation: member-wait 1.2s var(--ease-out) infinite;
+}
+
+.member-waiting-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.member-waiting-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes member-wait {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .member-waiting-dots i {
+    animation: none;
+  }
+}
+
+/* The Hub's start page: a layer over the home screen. Its tiles fly out of the dock's Hub button (hub/HubOverlay.tsx). */
+.hub-over {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 16px;
+}
+
+.hub-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 12, 14, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: hub-scrim-in 0.28s ease-out backwards;
+}
+
+/* Back from an area: the blur is there at once (a fading parent would hold it back), only the tiles fade in. */
+.hub-over.still > .hub-over-title,
+.hub-over.still > .hub-grid {
+  animation: hub-back 0.18s ease-out backwards;
+}
+
+.hub-over.still .hub-scrim {
+  animation: none;
+}
+
+@keyframes hub-back {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hub-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hub-over > .hub-over-title,
+.hub-over > .hub-grid {
+  position: relative;
+}
+
+.hub-over-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.hub-over .hub-grid {
+  margin: 0 auto;
+  width: 100%;
+}
+
+.hub-over .hub-grid .app-label {
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* A tile in the air: the same rounded square as its icon, without a face, blurred a little. */
+.hub-ghost {
+  position: fixed;
+  z-index: 0;
+  border-radius: 27%;
+  opacity: 0;
+  filter: blur(1.5px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-scrim {
+    animation: none;
+  }
+}
+
+/* A planned night's sheet: the bin sits beside the title; the sheet's list scrolls whole (rows never shrink to fit). */
+.gn-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+.gn-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gn-del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: none;
+  touch-action: manipulation;
+}
+.gn-del svg {
+  width: 20px;
+  height: 20px;
+}
+.gn-del.sure {
+  background: #e5484d;
+  color: #fff;
+  box-shadow: none;
+}
+.sheet-body > .settings-list {
+  flex-shrink: 0;
 }

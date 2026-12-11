@@ -1,19 +1,57 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useHeld } from '../../lib/hold';
 import { createPortal } from 'react-dom';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Bump from '../../components/Bump';
 import Finished from '../../components/Finished';
-import { ChevronIcon } from '../../components/Icons';
-import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
-import { buzz, canBuzz, judge, newQuiz, picked, ranking, sideOf, skip, TYPES, type Kind, type Quiz, type Side } from './logic';
-import { QUESTIONS, type Level, type Topic } from './questions';
+import { buzz, canBuzz, judge, questionAt, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
+import { type Level, type Question, type Topic } from './questions';
+import { cleanQuiz } from './premium';
+import { typedQ, useQuizSetup } from './QuizSetup';
+import { OldPhones } from '../../premium/RulesBits';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
+
+const CAP = ROOM_CAPS['pub-quiz'];
+/** Rules from another phone or storage, checked again. */
+const checked = (q: Quiz): Quiz => (q.rules ? { ...q, rules: cleanQuiz(q.rules) } : q);
+/** The topic line of a question: one of your own says its category, the others their topic. */
+export const topicOf = (item: Question) => (item.own ? (item.cat ? typedQ(item.cat) : t('Your own questions')) : t(TOPIC_NAME[item.topic]));
+/** A question's text (or answer): one of your own as typed (store-safe), the others in the app's language. */
+export const textOf = (item: Question, lang: 'de' | 'en', which: 'q' | 'a' = 'q') => (item.own ? typedQ(item[which][lang]) : item[which][lang]);
+
+/** The mode in play, one line; Speed: the question's clock (time up: the next question). */
+export function ModeLine({ q, onTimeUp }: { q: Quiz; onTimeUp?: () => void }) {
+  const r = q.rules;
+  const speed = r?.mode === 'speed';
+  const [left, setLeft] = useState(r?.seconds ?? 0);
+  // Shot-o-Clock over the game: the clock stops, and goes on from where it was (lib/hold.ts).
+  const held = useHeld();
+  useEffect(() => {
+    if (speed && q.phase === 'ask') setLeft(r!.seconds);
+    // A new question starts the clock again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q.at, q.phase, speed]);
+  useEffect(() => {
+    if (!speed || q.phase !== 'ask' || held) return;
+    const id = window.setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearInterval(id);
+  }, [q.at, q.phase, speed, held]);
+  useEffect(() => {
+    if (speed && left <= 0 && q.phase === 'ask') onTimeUp?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left]);
+  if (!r || r.mode === 'classic') return null;
+  const name = { sudden: t('Sudden Death'), speed: t('Speed'), wager: t('Wager'), survival: t('Survival') }[r.mode];
+  return <p className="pl-rules center">{speed && q.phase === 'ask' ? `${name} · ${t('{n} s left', { n: Math.max(0, left) })}` : name}</p>;
+}
 
 interface Shared {
   quiz: Quiz | null;
@@ -25,7 +63,6 @@ export const LEVELS: { id: Level; label: string }[] = [
   { id: 3, label: tx('Hard') },
   { id: 4, label: tx('Impossible') },
 ];
-export const COUNTS = [10, 20, 30];
 /** The teams' colours to pick from, each with the name a team of that colour has until it's renamed. */
 const TEAM_COLORS = ['#ff5a5f', '#3da9fc', '#ffc93c', '#7ae582', '#b388ff', '#ff8a3d', '#2ec4b6', '#f15bb5'];
 const TEAM_NAMES = [tx('Team Red'), tx('Team Blue'), tx('Team Yellow'), tx('Team Green'), tx('Team Purple'), tx('Team Orange'), tx('Team Teal'), tx('Team Pink')];
@@ -52,10 +89,12 @@ export const TOPIC_NAME: Record<Topic, string> = {
   plot: tx('Badly explained'),
   connect: tx('Connections'),
   decades: tx('Decades'),
+  couples: tx('Couples'),
+  party: tx('Party & Pop Culture'),
 };
 
 /** The lead-ins that only repeat the type shown on the card's top line (so they're left off the question). */
-const REPEATS = new Set(['True or false', 'Wahr oder falsch', 'Estimate', 'Schätzfrage', 'Schätzt', 'Odd one out', 'Was passt nicht', 'Badly explained', 'Schlecht erklärt']);
+const REPEATS = new Set(['True or false', 'Wahr oder falsch', 'Estimate', 'Schätzfrage', 'Schätzt', 'Odd one out', 'Was passt nicht', 'Badly explained', 'Schlecht erklärt', 'What came first', 'Was kam zuerst']);
 /** A lead-in that is itself a question ("What comes next") gets its question mark. */
 const asked = (lead: string) => (/\b(what|which|how|where|who|when|odd one out|was|welche[rsmn]?|wie|wo|wer|wann)\b/i.test(lead) && !/[?]$/.test(lead) ? `${lead}?` : lead);
 const cap = (x: string) => x.charAt(0).toLocaleUpperCase() + x.slice(1);
@@ -103,67 +142,22 @@ export function LevelDots({ level }: { level: Level }) {
   );
 }
 
-/** The categories of classic questions, in the order the setup shows them. */
-const CATEGORIES: Topic[] = ['general', 'film', 'sports', 'entertainment', 'history', 'geography', 'science', 'food', 'gaming', 'art', 'myth', 'trash', 'decades'];
-const KINDS: Kind[] = ['classic', ...TYPES];
-const KIND_NAME = (k: Kind) => (k === 'classic' ? tx('Classic questions') : TOPIC_NAME[k]);
 
-/**
- * The setup's pick of questions: two rows, categories (for classic questions) and question types;
- * each opens a sheet to tick as many as you like (at least one). Categories only count for classic
- * questions, so their row says so while those are off.
- */
-export function useQuestionPick() {
-  const [cats, setCats] = useState<Topic[]>(CATEGORIES);
-  const [kinds, setKinds] = useState<Kind[]>(KINDS);
-  const [open, setOpen] = useState<'cats' | 'kinds' | null>(null);
-  const flip = <T,>(set: (f: (x: T[]) => T[]) => void, v: T) => set((x) => (x.includes(v) ? (x.length > 1 ? x.filter((y) => y !== v) : x) : [...x, v]));
-  const chips = <T extends string>(all: T[], on: T[], name: (v: T) => string, tap: (v: T) => void) => (
-    <div className="pq-chips">
-      {all.map((v, i) => (
-        <button key={v} type="button" className={`chip${on.includes(v) ? ' active' : ''}`} style={{ '--i': i } as CSSProperties} aria-pressed={on.includes(v)} onClick={() => tap(v)}>
-          {t(name(v))}
-        </button>
-      ))}
-    </div>
-  );
-  const row = (label: string, hint: string, key: 'cats' | 'kinds') => (
-    <button type="button" className="setting-row" onClick={() => setOpen(key)}>
-      <span className="setting-text">
-        <span className="setting-label">{label}</span>
-        <span className="setting-hint">{hint}</span>
-      </span>
-      <span className="look-chevron" aria-hidden="true">
-        <ChevronIcon />
-      </span>
-    </button>
-  );
-  const view = (
-    <>
-      <div className="settings-list pq-pick">
-        {row(t('Categories'), CATEGORIES.filter((c) => cats.includes(c)).map((c) => t(TOPIC_NAME[c])).join(', '), 'cats')}
-        {row(t('Question types'), KINDS.filter((k) => kinds.includes(k)).map((k) => t(KIND_NAME(k))).join(', '), 'kinds')}
-      </div>
-      {/* Pick as many as you like; a chip drops in after the one before it. */}
-      <Sheet open={open === 'cats'} onClose={() => setOpen(null)} title={t('Categories')} closeLabel={t('Done')}>
-        {chips(CATEGORIES, cats, (v) => TOPIC_NAME[v], (v) => flip(setCats, v))}
-        {!kinds.includes('classic') && <p className="fine-print">{t('Categories only count for classic questions.')}</p>}
-      </Sheet>
-      <Sheet open={open === 'kinds'} onClose={() => setOpen(null)} title={t('Question types')} closeLabel={t('Done')}>
-        {chips(KINDS, kinds, KIND_NAME, (v) => flip(setKinds, v))}
-      </Sheet>
-    </>
-  );
-  return { view, keep: picked(cats, kinds) };
-}
+/** The names the setup shows (shared with the solo quiz). */
+export const SETUP_NAMES = {
+  topic: (c: Topic) => t(TOPIC_NAME[c]),
+  kind: (k: Kind) => t(k === 'classic' ? tx('Classic questions') : TOPIC_NAME[k]),
+  level: (l: Level) => t(LEVELS[l - 1].label),
+};
 
 /** Pub Quiz: this phone (the host's) asks; every other phone is a buzzer. */
 export default function PubQuiz() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null });
+  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP);
   useCrewButton(!state.quiz && isHost ? 'room' : null);
   if (!state.quiz) return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : <Waiting host={room.members.find((m) => m.host)?.name} />;
-  const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(s.quiz) } : s));
-  return isHost ? <Master q={state.quiz} act={act} onNew={() => set({ quiz: null })} /> : <Buzzer q={state.quiz} myId={myId} act={act} />;
+  const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(checked(s.quiz)) } : s));
+  const quiz = checked(state.quiz);
+  return isHost ? <Master q={quiz} act={act} onNew={() => set({ quiz: null })} /> : <Buzzer q={quiz} myId={myId} act={act} />;
 }
 
 function Waiting({ host }: { host?: string }) {
@@ -180,8 +174,7 @@ function Waiting({ host }: { host?: string }) {
 function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['room']; onStart: (q: Quiz) => void }) {
   const known = useApp().knows('pub-quiz');
   const players = room.members.filter((m) => !m.host);
-  const [levels, setLevels] = useState<Level[]>([1, 2]);
-  const [count, setCount] = useState(20);
+  const quiz = useQuizSetup(SETUP_NAMES);
   const [teams, setTeams] = useState(false);
   // In teams: which team each player is in (by turns, changed with a tap).
   const [teamOf, setTeamOf] = useState<Record<string, number>>({});
@@ -206,9 +199,7 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
         (s) => s.members.length,
       )
     : players.map((p) => ({ id: p.id, name: p.name, color: p.color, members: [p.id] }));
-  const toggle = (l: Level) => setLevels((x) => (x.includes(l) ? (x.length > 1 ? x.filter((y) => y !== l) : x) : [...x, l].sort()));
-  const { view: pickView, keep } = useQuestionPick();
-  const pool = QUESTIONS.filter((q) => levels.includes(q.level) && keep(q)).length;
+  const pool = quiz.available;
   return (
     <div className="bd">
       <div className="bd-head">
@@ -216,22 +207,9 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
         <h2 className="bd-title big">{t('Pub Quiz')}</h2>
         {!known && <p className="lead">{t('Read the question out. Whoever buzzes first answers; you say if it’s right.')}</p>}
       </div>
-      {pickView}
+      {quiz.pickView}
       <h3 className="section-title">{t('How hard?')}</h3>
-      <div className="pq-chips">
-        {LEVELS.map((l) => (
-          <button key={l.id} type="button" className={`chip${levels.includes(l.id) ? ' active' : ''}`} aria-pressed={levels.includes(l.id)} onClick={() => toggle(l.id)}>
-            {t(l.label)}
-          </button>
-        ))}
-      </div>
-      <div className="seg three">
-        {COUNTS.map((n) => (
-          <button key={n} type="button" className={`seg-btn${count === n ? ' active' : ''}`} onClick={() => setCount(n)}>
-            <span className="seg-main">{t('{n} questions', { n })}</span>
-          </button>
-        ))}
-      </div>
+      {quiz.levelsView}
       <div className="seg two">
         <button type="button" className={`seg-btn${!teams ? ' active' : ''}`} onClick={() => setTeams(false)}>
           <span className="seg-main">{t('Everyone alone')}</span>
@@ -277,8 +255,15 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
           ))}
         </div>
       )}
+      {quiz.premiumView}
+      <OldPhones members={room.members} cap={CAP} custom={quiz.custom} />
       <div className="sticky-action">
-        <BigButton size="xl" disabled={sides.length < 1 || !pool} onClick={() => onStart(newQuiz(sides, levels, Math.min(count, pool), QUESTIONS, keep))}>
+        <BigButton
+          size="xl"
+          disabled={sides.length < 1 || !pool}
+          // Premium checked as the quiz starts; with an older app in the room, the classic quiz from the free questions.
+          onClick={() => onStart(outdated(room.members, CAP).length ? quiz.classic(sides) : quiz.start(sides))}
+        >
           {players.length ? t('Start the quiz') : t('Waiting for players…')}
         </BigButton>
       </div>
@@ -365,29 +350,30 @@ function Master({ q, act, onNew }: { q: Quiz; act: (next: (q: Quiz) => Quiz) => 
     if (q.phase === 'over') celebrate();
   }, [q.phase]);
   if (q.phase === 'over') return <End q={q} onNew={onNew} />;
-  const item = QUESTIONS[q.deck[q.at]];
+  const item = questionAt(q, q.at);
   const by = q.sides.find((s) => s.id === q.by);
   return (
     <div className="pq fill">
       <VerdictFlash q={q} />
       <Board q={q} />
+      <ModeLine q={q} onTimeUp={() => act(skip)} />
       <div className="pq-card" key={q.at}>
         <div className="pq-meta">
           <span>
-            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {t(TOPIC_NAME[item.topic])}
+            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {topicOf(item)}
           </span>
           <LevelDots level={item.level} />
         </div>
-        <QuestionText text={item.q[lang]} topic={item.topic} />
+        <QuestionText text={textOf(item, lang)} topic={item.topic} />
         <p className="pq-answer">
-          <span>{t('Answer')}</span> {item.a[lang]}
+          <span>{t('Answer')}</span> {textOf(item, lang, 'a')}
         </p>
       </div>
       <div className="pq-master-foot">
         {by ? (
           <>
             <p key={q.seq} className="pq-buzzed" style={{ '--chip': by.color } as CSSProperties}>
-              {t('{name} buzzed', { name: by.name })}
+              {q.stake != null ? t('{name} buzzed, stake {n}', { name: by.name, n: q.stake }) : t('{name} buzzed', { name: by.name })}
             </p>
             <div className="pq-judge">
               <BigButton variant="danger" onClick={() => act((x) => judge(x, false))}>
@@ -416,21 +402,53 @@ function Buzzer({ q, myId, act }: { q: Quiz; myId: string; act: (next: (q: Quiz)
   const can = !!side && canBuzz(q, side.id);
   const by = q.sides.find((s) => s.id === q.by);
   const mine = !!by && by.id === side?.id;
+  const out = !!side && !!q.out?.includes(side.id);
+  // Wager: the buzz is the stake.
+  const wager = q.rules?.mode === 'wager';
   return (
     <div className={`pq fill${mine ? ' answering' : ''}`} style={mine ? ({ '--chip': by.color } as CSSProperties) : undefined}>
       <VerdictFlash q={q} />
       <Board q={q} mine={side?.id} />
       <p key={mine ? q.seq : 'status'} className={`pq-buzz-status${mine ? ' mine' : ''}`}>
-        {by ? (mine ? t('You buzzed: answer now') : t('{name} buzzed', { name: by.name })) : can ? t('Buzz when you know it') : side ? t('Wait until everyone else has buzzed') : t('You’re watching this quiz.')}
+        {out
+          ? t('You’re out of this quiz.')
+          : by
+            ? mine
+              ? t('You buzzed: answer now')
+              : t('{name} buzzed', { name: by.name })
+            : can
+              ? wager
+                ? t('Buzz with your stake: 1, 2 or 3 points')
+                : t('Buzz when you know it')
+              : side
+                ? t('Wait until everyone else has buzzed')
+                : t('You’re watching this quiz.')}
       </p>
+      {side && q.lives && <p className="pl-rules center">{t('Lives: {n}', { n: q.lives[side.id] ?? 0 })}</p>}
+      {wager && can && (
+        <div className="preset-actions">
+          {[1, 2, 3].map((n) => (
+            <BigButton
+              key={n}
+              variant="light"
+              onClick={() => {
+                vibrate([60, 40, 60]);
+                act((x) => buzz(x, side!.id, n));
+              }}
+            >
+              {t('Buzz: {n}', { n })}
+            </BigButton>
+          ))}
+        </div>
+      )}
       <div className="pq-buzz-room">
         <button
           type="button"
           className={`pq-buzzer${can ? '' : ' off'}${by ? ' locked' : ''}${mine ? ' mine' : ''}`}
           style={(by ? { '--chip': by.color } : side ? { '--chip': side.color } : {}) as CSSProperties}
-          disabled={!can}
+          disabled={!can || wager}
           onPointerDown={() => {
-            if (!side || !can) return;
+            if (!side || !can || wager) return;
             vibrate([60, 40, 60]);
             act((x) => buzz(x, side.id));
           }}
@@ -464,13 +482,7 @@ export function End({ q, onNew }: { q: Quiz; onNew?: () => void }) {
           </li>
         ))}
       </ol>
-      {onNew && (
-        <div className="sticky-action">
-          <BigButton size="xl" onClick={onNew}>
-            {t('New quiz')}
-          </BigButton>
-        </div>
-      )}
+      <EndActions again={onNew} againLabel={t('New quiz')} />
     </div>
   );
 }

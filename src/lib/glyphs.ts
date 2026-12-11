@@ -129,6 +129,10 @@ import {
   Wine,
   X,
   Zap,
+  Lock,
+  Share2,
+  Trash2,
+  Type,
 } from 'lucide';
 
 /** One picture: SVG elements with their attributes (Lucide's own form). */
@@ -262,6 +266,11 @@ const GLYPHS = {
   waterfall: WavesHorizontal,
   // Game things
   crown: Crown,
+  lock: Lock,
+  share: Share2,
+  more: Ellipsis,
+  trash: Trash2,
+  text: Type,
   king: ChessKing,
   pawn: ChessPawn,
   dice: Dices,
@@ -319,7 +328,6 @@ const GLYPHS = {
   phone: Smartphone,
   pause: Pause,
   undo: Undo2,
-  more: Ellipsis,
   alert: TriangleAlert,
   cards: PlayingCards,
   play: Play,

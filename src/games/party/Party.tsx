@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react';
 import { load, save } from '../../lib/storage';
 import type { GameProps } from '../types';
-import { allBoards, BOARDS, deleteBoard, deleteDraft, drafts as savedDrafts, saveBoard, saveDraft, type Board, type Draft } from './boards';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import { allowedPawn, cleanSettings, freePawns, type PartySettings } from './premium';
+import { openPaywall } from '../../premium/paywallStore';
+import { useEntitlements } from '../../premium/store';
+import { allBoards, BOARDS, deleteBoard, finishDraft, freeToPlay, markLegacy, mayOpenDraft, deleteDraft, drafts as savedDrafts, saveBoard, saveDraft, type Board, type Draft } from './boards';
 import Editor from './Editor';
 import { pawnById, PAWNS, type PawnDef } from './pawns';
 import Play from './Play';
 import Setup from './Setup';
-import { useCrewButton } from '../../lib/turn';
+import { useBackToMenu, useCrewButton } from '../../lib/turn';
+import { t } from '../../i18n';
 
 /** Everyone's pawn: the one they had last time, else the next free classic one. */
 function pawnsFor(ids: string[]): Record<string, PawnDef> {
@@ -31,7 +36,20 @@ function pawnsFor(ids: string[]): Record<string, PawnDef> {
 
 /** Party: a board game. Pick a board and pawns, roll, move, and do what the field says. */
 export default function Party({ players, exit }: GameProps) {
-  const [boards, setBoards] = useState(allBoards);
+  const [boards, setBoards] = useState(() => {
+    // Boards saved before they were Premium stay free: noted once, before anything new is saved.
+    markLegacy();
+    return allBoards();
+  });
+  const owned = useEntitlements();
+  const mayBoards = unlocked('party.boards', owned);
+  const mayShare = unlocked('party.share', owned);
+  const mayPacks = unlocked('party.board-packs', owned);
+  const may = (id: FeatureId) => unlocked(id, owned);
+  const canPlay = (b: Board) => (b.premium ? mayPacks : freeToPlay(b) || mayBoards);
+  const [settings, setSettings] = useState(() => load<unknown>('party-settings', null));
+  // Settings and pawns as they may be played (checked again at the start).
+  const playable = cleanSettings(settings, may);
   const [boardId, setBoardId] = useState(() => load<string>('party-board', 'classic'));
   const [picked, setPawns] = useState(() => pawnsFor(players.map((p) => p.id)));
   // Someone added to the crew mid-way gets the next free pawn (and plays from the next game).
@@ -47,14 +65,21 @@ export default function Party({ players, exit }: GameProps) {
     }
     return out;
   }, [players, picked]);
-  const [editing, setEditing] = useState<{ board: Board; asNew: boolean; draft?: Draft } | null>(null);
+  const [editing, setEditing] = useState<{ board: Board; asNew: boolean; draft?: Draft; legacy?: boolean } | null>(null);
   // Boards saved unfinished, to go on with.
   const [drafts, setDrafts] = useState(savedDrafts);
   const [game, setGame] = useState(0);
-  const board = boards.find((b) => b.id === boardId) ?? boards[0];
+  // The board a game is played on, fixed at its start: Premium ending mid-game never swaps it.
+  const [playing, setPlaying] = useState<{ board: Board; settings: PartySettings; pawns: Record<string, PawnDef> } | null>(null);
+  // A board that's locked now (saved as the last one played, made with Premium that has ended) isn't played: the first one is.
+  const found = boards.find((b) => b.id === boardId);
+  const board = found && canPlay(found) ? found : boards[0];
   // The crew button on the setup (board and pawns), not in the editor or the game.
   useCrewButton(!editing && !game ? 'crew' : null);
+  // Leaving a game in play goes back to this menu (board and pawns), not home.
+  useBackToMenu(game && playing && !editing ? () => (setGame(0), setPlaying(null)) : null, t('This game ends and isn’t saved. You go back to the board and pawn menu. Your boards stay.'));
 
+  // The editor stays open once entered (only entering it is Premium): work in it is never lost.
   if (editing) {
     return (
       <Editor
@@ -64,9 +89,14 @@ export default function Party({ players, exit }: GameProps) {
         draft={editing.draft}
         onCancel={() => setEditing(null)}
         onSave={(b) => {
+          // Saving a board to play is Premium (checked again here), except finishing a legacy draft; a draft can always be kept.
+          if (!mayBoards && !(editing.draft && mayOpenDraft(editing.draft.id))) return openPaywall('party.boards');
           saveBoard(b);
-          // Finished: the draft it was is done with.
-          if (editing.draft) deleteDraft(editing.draft.id);
+          // Finished: the draft it was is done with (a legacy one's board is legacy too).
+          if (editing.draft) {
+            finishDraft(editing.draft.id, b.id);
+            deleteDraft(editing.draft.id);
+          }
           setDrafts(savedDrafts());
           setBoards(allBoards());
           setBoardId(b.id);
@@ -74,6 +104,7 @@ export default function Party({ players, exit }: GameProps) {
           setEditing(null);
         }}
         onDraft={(d) => {
+          // A draft is always kept, Premium or not: no work is lost.
           saveDraft(d);
           setDrafts(savedDrafts());
           setEditing(null);
@@ -98,7 +129,31 @@ export default function Party({ players, exit }: GameProps) {
     );
   }
 
-  if (game) return <Play key={game} board={board} players={players} pawns={pawns} exit={exit} onAgain={() => setGame(game + 1)} />;
+  // The pawns as they'll be played (a Premium pick without Premium shows as a free one).
+  const shownPawns = freePawns(pawns, (p) => allowedPawn(p, may));
+
+  if (game && playing)
+    return (
+      <Play
+        key={game}
+        board={playing.board}
+        settings={playing.settings}
+        players={players}
+        pawns={playing.pawns}
+        exit={exit}
+        onAgain={() => {
+          // Play again: checked again, as at a start.
+          if (!canPlay(playing.board)) {
+            setGame(0);
+            setPlaying(null);
+            return;
+          }
+          // Settings and pawns checked again too (Premium may have ended).
+          setPlaying({ ...playing, settings: playable, pawns: freePawns(playing.pawns, (p) => allowedPawn(p, may)) });
+          setGame(game + 1);
+        }}
+      />
+    );
 
   return (
     <Setup
@@ -109,25 +164,57 @@ export default function Party({ players, exit }: GameProps) {
         setBoardId(id);
         save('party-board', id);
       }}
-      pawns={pawns}
+      pawns={shownPawns}
       onPawns={(p) => {
-        setPawns(p);
-        save('party-pawns', { ...load<Record<string, string>>('party-pawns', {}), ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v.id])) });
+        // Only the pawn that was picked changes: saved picks shown as a free pawn (Premium ended) stay saved.
+        const changed = Object.fromEntries(Object.entries(p).filter(([k, v]) => shownPawns[k]?.id !== v.id));
+        setPawns({ ...picked, ...changed });
+        save('party-pawns', { ...load<Record<string, string>>('party-pawns', {}), ...Object.fromEntries(Object.entries(changed).map(([k, v]) => [k, v.id])) });
       }}
-      onEdit={(b, asNew) => setEditing({ board: b, asNew })}
+      canPlay={canPlay}
+      mayBoards={mayBoards}
+      mayShare={mayShare}
+      mayOpen={(d) => mayBoards || mayOpenDraft(d.id)}
+      mayPawns={may('party.pawns')}
+      maySettings={may('party.settings')}
+      settings={playable}
+      onSettings={(s) => {
+        setSettings(s);
+        save('party-settings', s);
+      }}
+      onDeleteBoard={(b) => {
+        deleteBoard(b.id);
+        setBoards(allBoards());
+        if (boardId === b.id) {
+          setBoardId('classic');
+          save('party-board', 'classic');
+        }
+      }}
+      onDeleteDraft={(d) => {
+        deleteDraft(d.id);
+        setDrafts(savedDrafts());
+      }}
+      onEdit={(b, asNew) => (mayBoards ? setEditing({ board: b, asNew }) : openPaywall('party.boards'))}
       drafts={drafts}
       onDraft={(d) => {
+        // A draft saved before boards were Premium opens for free (to finish it); any other needs Premium.
+        const legacy = !mayBoards && mayOpenDraft(d.id);
+        if (!mayBoards && !legacy) return openPaywall('party.boards');
         // Going on with a draft: of the board it changes (if that's still there), else a new one.
         const base = d.base ? boards.find((b) => b.id === d.base) : undefined;
-        setEditing({ board: base ?? BOARDS[0], asNew: !base, draft: d });
+        setEditing({ board: base ?? BOARDS[0], asNew: !base, draft: d, legacy });
       }}
       onShared={(b) => {
+        if (!mayShare) return openPaywall('party.share');
         saveBoard(b);
         setBoards(allBoards());
         setBoardId(b.id);
         save('party-board', b.id);
       }}
-      onStart={() => setGame(1)}
+      onStart={() => {
+        setPlaying({ board, settings: playable, pawns: freePawns(pawns, (p) => allowedPawn(p, may)) });
+        setGame(1);
+      }}
     />
   );
 }

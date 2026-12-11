@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import CrewSheet, { RoomCrewSheet } from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
-import GameBar, { isClean } from '../components/GameBar';
+import { useTableDark } from '../lib/useTableDark';
+import GameBar, { hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
 import TopBar from '../components/TopBar';
@@ -10,7 +11,9 @@ import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
 import { CrewButtonContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
+import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
 import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
@@ -27,8 +30,14 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
   // Whether the game is past its setup screen (a game that doesn't say: always).
-  const [playing, setPlaying] = useState<boolean | null>(null);
+  const [said, setPlaying] = useState<boolean | null>(null);
+  const screen = useRef<HTMLElement>(null);
+  const playing = usePlayingScreen(screen, said);
+  const scrolls = usePageScrolls(screen);
+  useTableDark(!!game && hasTable(game.id));
   useWakeLock();
+  // Quitting forgets the rules and modes picked: the next game starts classic.
+  useEffect(() => forgetSetups, []);
   // Everyone in the room: a game played to its end counts for them on this phone too.
   const crew = useMemo(
     () => room.members.map((m) => ({ id: m.id, personId: m.id, name: m.name, avatar: m.avatar, color: m.color })),
@@ -62,8 +71,8 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   }
 
   return (
-    <main className={`screen play-screen${isClean(game, settings.clean) ? ' clean' : ''}`}>
-      <GameBar game={game} turn={turn} playing={playing ?? true} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}`}>
+      <GameBar game={game} turn={turn} playing={playing} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
 
       {room.status === 'reconnecting' && <p className="notice">{t('Connection lost. Reconnecting…')}</p>}
 

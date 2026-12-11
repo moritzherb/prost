@@ -50,7 +50,6 @@ const pubQuiz: Record<string, string> = {
   Categories: 'Kategorien',
   'Classic questions': 'Klassische Fragen',
   'Categories only count for classic questions.': 'Kategorien zählen nur für klassische Fragen.',
-  '{n} questions': '{n} Fragen',
   'Everyone alone': 'Jeder für sich',
   'In teams': 'In Teams',
   'Tap a player to move them to the next team. Each team buzzes on any of its phones.': 'Tipp einen Spieler an, um ihn ins nächste Team zu schieben. Jedes Team buzzert auf jedem seiner Handys.',
@@ -80,6 +79,12 @@ const pubQuiz: Record<string, string> = {
   'Right: a point and the next question. Wrong: the buzzers open again, but nobody buzzes twice on a question before everyone else has buzzed once.':
     'Richtig: ein Punkt und die nächste Frage. Falsch: Die Buzzer sind wieder frei, aber niemand buzzert bei einer Frage zweimal, bevor alle anderen einmal gebuzzert haben.',
   'Nobody knows? The quizmaster moves on. The most points at the end win.': 'Keiner weiß es? Der Quizmaster macht weiter. Die meisten Punkte am Ende gewinnen.',
+  'Free: General knowledge, Geography, History, Sports, Film & TV and Music & stars, classic questions, Easy and Medium. The other categories, question types and the Hard and Impossible levels are Premium.': 'Kostenlos: Allgemeinwissen, Geografie, Geschichte, Sport, Film & TV und Musik & Stars, klassische Fragen, Leicht und Mittel. Die anderen Kategorien, Fragetypen und die Stufen Schwer und Unmöglich sind Premium.',
+  'Your saved pick includes Premium categories, question types or levels: the free part of it is played.': 'Deine gespeicherte Auswahl enthält Premium-Kategorien, -Fragetypen oder -Stufen: Gespielt wird der kostenlose Teil davon.',
+  'Seconds per question': 'Sekunden pro Frage',
+  'Play “{q}”': '„{q}“ spielen',
+  'No questions yet. Add your first one.': 'Noch keine Fragen. Schreib deine erste.',
+  'Delete this question?': 'Diese Frage löschen?',
 };
 
 export default pubQuiz;

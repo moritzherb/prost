@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import { pick, randomInt } from '../../lib/random';
+import { randomInt } from '../../lib/random';
 
 /** What the wheel hands out: the text, and the sips it gives everyone (for the drink counter). */
 export interface Fate {
@@ -37,7 +37,7 @@ export const FATES: Make[] = [
   (_c, k) => ({ text: t('Everybody drinks!'), sips: everyone(k, 1) }),
   (c, k) => ({ text: t('Everybody but you drinks.'), sips: everyone(k, 1, c) }),
   (_c, k) => ({ text: t('Cheers! Clink glasses with everyone, then everybody drinks.'), sips: everyone(k, 1) }),
-  (c, k) => ({ text: t('Waterfall – you start!'), sips: solo(c, k, 1) }),
+  (c, k) => ({ text: t('Waterfall: you start!'), sips: solo(c, k, 1) }),
   // Hand it out
   (_c, k) => ({ text: t('Give out {n} sips', { n: randomInt(2, 4) }), sips: none(k) }),
   (_c, k) => ({ text: t('Split {n} sips between two players.', { n: randomInt(3, 5) }), sips: none(k) }),
@@ -65,5 +65,3 @@ export const FATES: Make[] = [
   (_c, k) => ({ text: t('No names until the next spin. Whoever says one, drinks.'), sips: none(k) }),
   (_c, k) => ({ text: t('Do your best impression of someone here. Whoever guesses it first hands out 2.'), sips: none(k) }),
 ];
-
-export const spinFate = (chosen: number, count: number): Fate => pick(FATES)(chosen, count);

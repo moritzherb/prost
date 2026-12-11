@@ -9,7 +9,24 @@ export interface Profile {
   color: string;
   /** A small photo (a JPEG data URL, about 4 kB), shown instead of the emoji. */
   photo?: string;
+  /** What this phone's app can do (missing: an app from before capabilities). */
+  caps?: string[];
 }
+
+/**
+ * Plays a game's Premium room rules: an older app would play them by the classic rules. One per
+ * set of rules: a new game's rules (or new rules for a game) get a new one, so a phone from before
+ * them never counts as able to play them.
+ */
+export const RULES_CAP = 'rules-1'; // Fuck the Dealer, Palace, President, Arschloch (batch 5)
+export const ROOM_CAPS = { trash: 'rules-trash-1', 'rat-screw': 'rules-ers-1', 'color-clash': 'rules-clash-1', spellbound: 'rules-spell-1', vierer: 'rules-vierer-1', 'pub-quiz': 'rules-quiz-1', speed: 'rules-speed-1', 'five-thousand': 'rules-5000-1' } as const;
+export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS)];
+
+/** Capabilities a phone says it has, as the host keeps them (short known-looking strings only). */
+export const cleanCaps = (raw: unknown) => (Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string' && /^[a-z0-9-]{1,32}$/.test(c)).slice(0, 64) : undefined);
+
+/** Members whose app can't play Premium room rules (they'd play the classic ones). */
+export const outdated = (members: Pick<Member, 'caps' | 'name'>[], cap: string = RULES_CAP) => members.filter((m) => !m.caps?.includes(cap));
 
 export interface Member extends Omit<Profile, 'clientId'> {
   /** The member's clientId. */
@@ -24,6 +41,8 @@ export type ToHost =
   | { t: 'cheers' }
   /** Leaving for good (Leave room): off the member list, not just offline. */
   | { t: 'leave' }
+  /** Who's in, again (the host answers with 'lobby'): a guest that missed a change catches up. */
+  | { t: 'sync' }
   /** Anything a game wants to tell the host (a move, an answer). */
   | { t: 'game'; data: unknown };
 

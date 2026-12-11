@@ -18,12 +18,12 @@ const pantsDown: Record<string, string> = {
     'Nach einem Stopp sind alle anderen noch einmal dran (tauschen oder mit den eigenen Karten bleiben), dann kommen alle Karten auf den Tisch.',
   '31 in one suit = Pants down and three aces = Fire: the round ends at once.': '31 in einer Farbe = Hose runter und drei Asse = Feuer: Die Runde ist sofort vorbei.',
   'Any other three of a kind = 30½.': 'Drei Gleiche (außer Asse) = 30½.',
-  'Lowest points loses a life (ties all lose). 5 lives each.':
-    'Wer die wenigsten Punkte hat, verliert ein Leben (bei Gleichstand alle). Jeder hat 5 Leben.',
+  'Lowest points loses a life (ties all lose). 5 lives each, unless the host picks 1 to 10 before dealing.':
+    'Wer die wenigsten Punkte hat, verliert ein Leben (bei Gleichstand alle). Jeder hat 5 Leben, außer der Host wählt vor dem Austeilen 1 bis 10.',
   'The first to hit zero gets one extra life (everyone who hits zero in that same round does). After that, zero means you’re out.':
     'Wer als Erster auf null fällt, bekommt ein Extraleben (alle, die in derselben Runde auf null fallen). Danach heißt null: Du bist raus.',
   'If the last players would all go out at once, nobody does: they play a decider round. Last one standing wins.':
-    'Würden die letzten Spieler alle gleichzeitig rausfliegen, fliegt keiner: Sie spielen eine Entscheidungsrunde. Wer übrig bleibt, gewinnt.',
+    'Würden die letzten Spieler alle gleichzeitig rausfliegen, fliegt keiner raus. Stattdessen gibt es eine Entscheidungsrunde. Wer übrig bleibt, gewinnt.',
 
   // Lobby
   'Waiting for {name} to deal…': 'Warte, bis {name} austeilt…',
@@ -115,7 +115,6 @@ const pantsDown: Record<string, string> = {
   'Game over': 'Spiel vorbei',
   'Round {round}': 'Runde {round}',
   'Extra life': 'Extraleben',
-  'New game': 'Neues Spiel',
   'Next round →': 'Nächste Runde →',
   'Waiting for the host…': 'Warte auf den Host…',
   'Waiting for the host to deal the next round…': 'Warte, bis der Host die nächste Runde austeilt…',

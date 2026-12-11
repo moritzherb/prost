@@ -109,11 +109,18 @@ export const FACE_TURN: Record<number, [number, number]> = { 1: [0, 0], 6: [0, 1
 
 /** Where the light comes from: the top left, in front. */
 const LIGHT = norm([-0.45, -0.75, 0.75]);
-const IVORY: V = [247, 244, 236];
 
 /** Draw the die turned so (CSS's rotateX(rx) rotateY(ry) rotateZ(rz)), its middle in the middle of
  *  the canvas; `size` is the canvas's size in CSS px. */
-export function drawDie(ctx: CanvasRenderingContext2D, size: number, rx: number, ry: number, rz: number) {
+/** A die's colours: its body and its pips (the dice designs, premium/cosmetics.ts). */
+export interface DieLook {
+  body: V;
+  pip: V;
+}
+const CLASSIC: DieLook = { body: [247, 244, 236], pip: [23, 21, 15] };
+const rgb = (c: number[]) => `rgb(${c.map((v) => Math.round(Math.min(255, Math.max(0, v)))).join(',')})`;
+
+export function drawDie(ctx: CanvasRenderingContext2D, size: number, rx: number, ry: number, rz: number, look: DieLook = CLASSIC) {
   const turn = (p: V) => rotX(rotY(rotZ(p, rz), ry), rx);
   const eye: V = [0, 0, VIEW];
   const at = (p: V): [number, number] => {
@@ -128,7 +135,7 @@ export function drawDie(ctx: CanvasRenderingContext2D, size: number, rx: number,
     // Facing away from you: the side of the die you can't see.
     if (dot(n, sub(eye, p[0])) <= 0) continue;
     const lit = 0.66 + 0.34 * Math.max(0, dot(n, LIGHT)) + 0.08 * Math.max(0, dot(n, LIGHT)) ** 24;
-    const c = IVORY.map((v) => Math.round(Math.min(255, v * lit)));
+    const c = look.body.map((v) => Math.round(Math.min(255, v * lit)));
     const fill = `rgb(${c[0]},${c[1]},${c[2]})`;
     ctx.beginPath();
     for (const [i, v] of p.entries()) {
@@ -161,8 +168,9 @@ export function drawDie(ctx: CanvasRenderingContext2D, size: number, rx: number,
       ctx.closePath();
       const [mx, my] = at(mid);
       const g = ctx.createRadialGradient(mx - 2, my - 2, 0, mx, my, PIP_R * 1.1);
-      g.addColorStop(0, '#4a443d');
-      g.addColorStop(0.65, '#17150f');
+      // Lit a little toward the top left, the pip's own colour round it.
+      g.addColorStop(0, rgb(look.pip.map((v) => v + 40)));
+      g.addColorStop(0.65, rgb(look.pip));
       ctx.globalAlpha = 0.35 + 0.65 * facing;
       ctx.fillStyle = g;
       ctx.fill();

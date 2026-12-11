@@ -157,12 +157,14 @@ export default function PopHome() {
         badge={inRoom ? room.members.filter((m) => m.online).length : undefined}
         onOpen={() => navigate(paths.room)}
       />
-      {/* Your own picture, not a generic one: the button beside it (the crew, the room) reads as the party. */}
+      {/* The Hub (your profile, friends, game nights, collection): your own picture on it, not a generic one. */}
       <AppButton
-        label={t('Your profile')}
+        anchor="hub"
+        label={t('Hub')}
+        name={t('prost Hub')}
         color={me.color}
         glyph={me.photo ? <img className="app-photo" src={sharp(me.photo)} alt="" draggable={false} /> : <span className="app-initial">{initialOf(me.name) || <PersonIcon />}</span>}
-        onOpen={() => navigate(paths.profile)}
+        onOpen={() => navigate(paths.hub())}
       />
       <AppButton label={t('Settings')} tone="dark" glyph={<SlidersIcon />} onOpen={() => navigate(paths.settings)} />
     </>

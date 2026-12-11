@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import DeckCount from '../../components/DeckCount';
 import NextName from '../../components/NextName';
 import PlayingCard from '../../components/PlayingCard';
@@ -14,7 +15,13 @@ import { useRoom } from '../../net/RoomProvider';
 import { useChanged, useQueuedSend, useResync } from '../../net/sync';
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
-import { direction, guess, MISSES_TO_PASS, newGame, next, nextGuesser, possible, takeOver, VALUES, type Game } from './logic';
+import { CLASSIC_FTD, direction, guess, newGame, next, nextGuesser, outOf, possible, rulesOf, takeOver, VALUES, type FtdRules, type Game } from './logic';
+import { allowedFtd, cleanFtd, lives } from './premium';
+import RulesPanel, { amount, typed } from './RulesPanel';
+import { OldPhones } from '../../premium/RulesBits';
+import { outdated } from '../../net/protocol';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
@@ -31,6 +38,7 @@ import type { GlyphName } from '../../lib/glyphs';
 /** The flipped card stays on show this long before it flies onto its pile. */
 const LAND_MS = 1100;
 const STORE_KEY = 'ftd:session';
+const RULES_KEY = 'ftd:rules';
 
 interface Seat {
   id: string;
@@ -56,6 +64,9 @@ const stamp = (g: Game) => [g.deck.length, g.firstGuess ?? '-', g.result ? 'r' :
 type Msg = { g: 'ftd'; type: 'state'; session: Session | null } | { g: 'ftd'; type: 'act'; act: Act } | { g: 'ftd'; type: 'sync' };
 const isMsg = (d: unknown): d is Msg => typeof d === 'object' && d !== null && (d as Msg).g === 'ftd';
 
+/** A saved or received game with its rules checked again (the caps hold whatever the storage or a phone says). */
+const checked = (s: Session | null): Session | null => (s?.game.rules ? { ...s, game: { ...s.game, rules: cleanFtd(s.game.rules) } } : s);
+
 function apply(s: Session, act: Act): Session {
   if (act.at && act.at !== stamp(s.game)) return s;
   const g = act.t === 'guess' ? guess(s.game, act.value) : act.t === 'next' ? next(s.game, s.seats.length) : takeOver(s.game);
@@ -68,7 +79,7 @@ function useFtd() {
   const isHost = room.role === 'host';
   const myId = room.myId ?? '';
   const { onGame, sendTo, sendToHost, members, code } = room;
-  const [hostSession, setHostSession] = useState<Session | null>(() => savedFor<Session>(STORE_KEY, 'session', isHost, code));
+  const [hostSession, setHostSession] = useState<Session | null>(() => checked(savedFor<Session>(STORE_KEY, 'session', isHost, code)));
   const [guestSession, setGuestSession] = useState<Session | null>(null);
   // Already read above when the room code is known; otherwise once it is.
   const restored = useRef(isHost && !!code);
@@ -77,7 +88,7 @@ function useFtd() {
     if (!isHost || !code || restored.current) return;
     restored.current = true;
     const saved = load<{ code: string; session: Session } | null>(STORE_KEY, null);
-    if (saved?.code === code) setHostSession(saved.session);
+    if (saved?.code === code) setHostSession(checked(saved.session));
   }, [isHost, code]);
 
   useEffect(() => {
@@ -120,7 +131,7 @@ function useFtd() {
   useEffect(() => {
     if (isHost) return;
     return onGame((data) => {
-      if (isMsg(data) && data.type === 'state') take(data.session);
+      if (isMsg(data) && data.type === 'state') take(checked(data.session));
     });
   }, [isHost, onGame, take]);
   const ask = useCallback(() => sendToHost({ g: 'ftd', type: 'sync' } satisfies Msg), [sendToHost]);
@@ -158,6 +169,28 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
   const decks = guests;
   // New players join the room (its code and QR code are in the crew sheet).
   useCrewButton('room');
+  // The host's rules for the next game (Premium; checked again when the game starts).
+  const [setup, setSetup] = useState<{ rules: FtdRules; id?: string }>(() => {
+    const raw = load<{ rules?: unknown; id?: unknown } | null>(RULES_KEY, null);
+    return { rules: cleanFtd(raw?.rules), id: typeof raw?.id === 'string' ? raw.id : undefined };
+  });
+  const changeRules = (rules: FtdRules, id?: string) => {
+    setSetup({ rules, id });
+    save(RULES_KEY, { rules, id });
+  };
+  const start = () => {
+    const may = (id: FeatureId) => unlocked(id, getEntitlements());
+    // A phone with an older app would show classic hints: then the classic game for everyone.
+    const rules = outdated(room.members).length ? CLASSIC_FTD : allowedFtd(setup.rules, may);
+    // The classic game keeps the shape it always had (no rules in the shared state).
+    const custom = JSON.stringify(rules) !== JSON.stringify(CLASSIC_FTD);
+    onStart({
+      seats: players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color })),
+      game: newGame(players.length, Math.max(0, players.findIndex((p) => p.id === dealerId)), undefined, custom ? rules : undefined),
+      deckId: deck?.id,
+      tableId: table?.id,
+    });
+  };
   return (
     <div className="bd">
       <div className="bd-head">
@@ -217,18 +250,14 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
         {t('Random dealer')}
       </button>
 
+      <RulesPanel rules={setup.rules} presetId={setup.id} onChange={changeRules} />
+      <OldPhones members={room.members} custom={JSON.stringify(allowedFtd(setup.rules, (id) => unlocked(id, getEntitlements()))) !== JSON.stringify(CLASSIC_FTD)} />
+
       <div className="sticky-action">
         <BigButton
           size="xl"
           disabled={players.length < 2 || !decks.length}
-          onClick={() =>
-            onStart({
-              seats: players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color })),
-              game: newGame(players.length, Math.max(0, players.findIndex((p) => p.id === dealerId))),
-              deckId: deck?.id,
-              tableId: table?.id,
-            })
-          }
+          onClick={start}
         >
           {!decks.length ? t('Waiting for the deck phone…') : t('Let’s go')}
         </BigButton>
@@ -254,8 +283,30 @@ function WaitForTable({ host, deck }: { host?: string; deck?: string }) {
 function Handover({ session, children }: { session: Session; children?: React.ReactNode }) {
   const photoOf = usePhotoOf();
   const g = session.game;
+  const r = rulesOf(g);
   const from = session.seats[g.handover!.dealer];
   const sips = g.handover!.sips;
+  const survivors = g.lives ? session.seats.filter((_, i) => g.lives![i] > 0) : [];
+  // Survival: nothing is saved up, the deck just moves on; at the end, who is still in wins.
+  if (r.mode === 'survival') {
+    return (
+      <div className="bd ftd-handover">
+        <div className="bd-head center">
+          <span className="kicker">{g.over ? t('Game over') : t('Dealer change')}</span>
+          <span className="bd-avatar xl" style={{ background: from.color }}>
+            <Avatar name={from.name} color={from.color} photo={photoOf(from.id)} />
+          </span>
+          <h2 className="bd-title big">
+            {g.over ? (survivors.length === 1 ? t('{name} survives', { name: survivors[0].name }) : t('Deck’s empty')) : t('{name} passes the deck', { name: from.name })}
+          </h2>
+        </div>
+        {children}
+      </div>
+    );
+  }
+  const points = r.scoring === 'points';
+  const title = r.mode === 'reverse' ? (sips ? t('{name} hands out', { name: from.name }) : t('{name} has nothing to hand out', { name: from.name })) : sips ? (points ? t('{name} takes the points', { name: from.name }) : t('{name} drinks up', { name: from.name })) : t('{name} gets away', { name: from.name });
+  const unit = points ? (sips === 1 ? t('point') : t('points')) : sips === 1 ? t('sip') : t('sips');
   return (
     <div className="bd ftd-handover">
       <div className="bd-head center">
@@ -263,12 +314,24 @@ function Handover({ session, children }: { session: Session; children?: React.Re
         <span className="bd-avatar xl" style={{ background: from.color }}>
           <Avatar name={from.name} color={from.color} photo={photoOf(from.id)} />
         </span>
-        <h2 className="bd-title big">{sips ? t('{name} drinks up', { name: from.name }) : t('{name} gets away', { name: from.name })}</h2>
+        <h2 className="bd-title big">{title}</h2>
         <div className={`ftd-sips${sips ? '' : ' none'}`}>
           <span className="ftd-sips-num">{sips}</span>
-          <span className="ftd-sips-label">{sips === 1 ? t('sip') : t('sips')}</span>
+          <span className="ftd-sips-label">{unit}</span>
         </div>
-        <p className="lead">{sips ? t('All the sips from this round as dealer, at once.') : t('Not a single sip this round. Lucky.')}</p>
+        <p className="lead">
+          {r.mode === 'reverse'
+            ? sips
+              ? t('The pot from this round as dealer: share it out among the others as you like.')
+              : t('Nobody missed this round. The pot is empty.')
+            : points
+              ? sips
+                ? t('All the points from this round as dealer.')
+                : t('Not a single point this round. Lucky.')
+              : sips
+                ? t('All the sips from this round as dealer, at once.')
+                : t('Not a single sip this round. Lucky.')}
+        </p>
       </div>
       {children}
     </div>
@@ -320,11 +383,7 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
           <>
             <Finished game="fuck-the-dealer" end />
             <Tally session={session} />
-            {onAgain && (
-              <div className="sticky-action">
-                <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-              </div>
-            )}
+            <EndActions again={onAgain} />
           </>
         ) : (
           <div className="ftd-next-dealer">
@@ -344,7 +403,7 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
 
   const dealer = seats[g.dealer];
   const guesser = seats[g.guesser];
-  const dir = g.firstGuess != null && g.deck.length ? direction(g.firstGuess, g.deck[0].value) : null;
+  const dir = g.firstGuess != null && g.deck.length ? direction(g.firstGuess, g.deck[0].value, rulesOf(g).order) : null;
   const shown: Card | undefined = r && !landed ? r.card : g.deck[0];
 
   return (
@@ -356,7 +415,17 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
           </span>
           <span className="bd-player-text">
             <span className="bd-player-name">{dealer.name}</span>
-            <span className="bd-player-sub">{g.saved === 1 ? t('Dealer · 1 sip so far') : t('Dealer · {n} sips so far', { n: g.saved })}</span>
+            <span className="bd-player-sub">
+              {rulesOf(g) === CLASSIC_FTD || !g.rules
+                ? g.saved === 1
+                  ? t('Dealer · 1 sip so far')
+                  : t('Dealer · {n} sips so far', { n: g.saved })
+                : g.rules.mode === 'survival'
+                  ? t('Dealer')
+                  : g.rules.mode === 'reverse'
+                    ? t('Dealer · pot: {n}', { n: g.saved })
+                    : t('Dealer · {amount} so far', { amount: amount(g.saved, g.rules.scoring) })}
+            </span>
           </span>
         </div>
         <DeckCount left={g.deck.length + (r && !landed ? 1 : 0)} />
@@ -370,7 +439,7 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
         </div>
         {/* The result takes the question's place, so the table never has to scroll. */}
         {r ? (
-          <Verdict result={r} dealer={dealer.name} lastOfThree={r.outcome === 'miss' && g.misses >= MISSES_TO_PASS} />
+          <Verdict g={g} result={r} dealer={dealer.name} guesser={seats[g.guesser].name} lastOfThree={movesOn(g)} />
         ) : (
           <div className="ftd-ask">
             <span className="ftd-guesser">
@@ -389,7 +458,8 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
                   ? t('{name} has the deck and types in the guess.', { name: dealer.name })
                   : null}
             </p>
-            <Misses n={g.misses} />
+            <Misses n={g.misses} of={rulesOf(g).misses} reverse={rulesOf(g).mode === 'reverse'} />
+            {g.lives && <Lives session={session} />}
           </div>
         )}
       </div>
@@ -399,20 +469,25 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
 
 function Tally({ session }: { session: Session }) {
   const photoOf = usePhotoOf();
+  const r = rulesOf(session.game);
+  // Reverse: the dealers handed out, nobody's own tally grew. Survival: the lives show who's in.
+  if (r.mode === 'reverse') return null;
+  if (r.mode === 'survival') return <Lives session={session} />;
   return (
     <section className="panel">
-      <h3 className="section-title">{t('Drunk as dealer')}</h3>
+      <h3 className="section-title">{r.scoring === 'points' ? t('Points as dealer') : t('Drunk as dealer')}</h3>
       <div className="ftd-tally">
         {session.seats
           .map((p, i) => ({ p, n: session.game.drank[i] }))
-          .sort((a, b) => b.n - a.n)
+          // Points: the fewest win, so they come first; sips: the most drunk first, as always.
+          .sort((a, b) => (r.scoring === 'points' ? a.n - b.n : b.n - a.n))
           .map(({ p, n }) => (
             <div key={p.id} className="ftd-tally-row">
               <span className="bd-avatar xs" style={{ background: p.color }}>
                 <Avatar name={p.name} color={p.color} photo={photoOf(p.id)} />
               </span>
               <span className="ftd-tally-name">{p.name}</span>
-              <span className="ftd-tally-num">{n === 1 ? t('1 sip') : t('{n} sips', { n })}</span>
+              <span className="ftd-tally-num">{amount(n, r.scoring)}</span>
             </div>
           ))}
       </div>
@@ -445,11 +520,7 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
           <>
             <Finished game="fuck-the-dealer" end />
             <p className="lead center">{t('Game over. The table shows who drank what.')}</p>
-            {onAgain && (
-              <div className="sticky-action">
-                <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-              </div>
-            )}
+            <EndActions again={onAgain} />
           </>
         ) : (
           <div className="sticky-action">
@@ -464,9 +535,11 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
   }
 
   const guesser = seats[g.guesser];
-  const dir = g.firstGuess != null && g.deck.length ? direction(g.firstGuess, g.deck[0].value) : null;
+  const dir = g.firstGuess != null && g.deck.length ? direction(g.firstGuess, g.deck[0].value, rulesOf(g).order) : null;
   const card = r ? r.card : g.deck[0];
-  const lastOfThree = r?.outcome === 'miss' && g.misses >= MISSES_TO_PASS;
+  const lastOfThree = movesOn(g);
+  // The deck is empty, or Survival has one player (or none) left: the next tap ends the game.
+  const ending = !g.deck.length || (!!g.lives && g.lives.filter((n) => n > 0).length <= 1);
 
   return (
     <div className="ftd ftd-deckphone fill">
@@ -506,7 +579,7 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
                 : null}
           </p>
           <div className="ftd-pad">
-            {VALUES.map((v) => (
+            {rulesOf(g).order.map((v) => (
               <button
                 key={v}
                 type="button"
@@ -528,15 +601,15 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
         </>
       ) : (
         <>
-          <Verdict result={r} dealer={dealer.name} lastOfThree={lastOfThree} />
+          <Verdict g={g} result={r} dealer={dealer.name} guesser={guesser.name} lastOfThree={lastOfThree} />
           <div className="ftd-deckphone-next">
-            <BigButton size="xl" variant={lastOfThree || !g.deck.length ? 'primary' : 'light'} onClick={() => act({ t: 'next', at: stamp(g) })}>
-              {!g.deck.length ? (
+            <BigButton size="xl" variant={lastOfThree || ending ? 'primary' : 'light'} onClick={() => act({ t: 'next', at: stamp(g) })}>
+              {ending ? (
                 t('Finish game')
               ) : lastOfThree ? (
                 t('Pass the deck →')
               ) : (
-                <NextName text={t('Next: {name} →')} name={seats[nextGuesser(g.guesser, g.dealer, seats.length)].name} />
+                <NextName text={t('Next: {name} →')} name={seats[nextGuesser(g.guesser, g.dealer, seats.length, outOf(g))].name} />
               )}
             </BigButton>
           </div>
@@ -547,14 +620,41 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
   );
 }
 
-function Verdict({ result, dealer, lastOfThree }: { result: NonNullable<Game['result']>; dealer: string; lastOfThree: boolean }) {
+/** The last result moved the deck on (misses in a row; in reverse, right guesses in a row). */
+function movesOn(g: Game) {
+  const r = rulesOf(g);
+  if (!g.result) return false;
+  return (r.mode === 'reverse' ? g.result.outcome !== 'miss' : g.result.outcome === 'miss') && g.misses >= r.misses;
+}
+
+function Verdict({ g, result, dealer, guesser, lastOfThree }: { g: Game; result: NonNullable<Game['result']>; dealer: string; guesser: string; lastOfThree: boolean }) {
   const card = cardName(result.card);
-  const [tone, icon, title, sub]: [string, GlyphName, string, string] =
-    result.outcome === 'first'
-      ? ['correct', 'target', t('Bullseye'), t('{name} gets 6 sips.', { name: dealer })]
-      : result.outcome === 'second'
-        ? ['same', 'check', t('Got it'), t('{name} gets 3 sips.', { name: dealer })]
-        : ['wrong', 'wrong', t('Missed'), lastOfThree ? t('Third miss in a row: the deck moves on.') : t('Nobody drinks.')];
+  const r = rulesOf(g);
+  const right = result.outcome !== 'miss';
+  const gets = (n: number) => (r.scoring === 'points' ? t('{name} gets {amount}.', { name: dealer, amount: amount(n, 'points') }) : r === CLASSIC_FTD ? (n === 6 ? t('{name} gets 6 sips.', { name: dealer }) : t('{name} gets 3 sips.', { name: dealer })) : t('{name} gets {amount}.', { name: dealer, amount: amount(n, 'sips') }));
+  const sub =
+    r.mode === 'reverse'
+      ? right
+        ? lastOfThree
+          ? t('Right guesses in a row: the deck moves on.')
+          : t('Nothing for the pot.')
+        : t('One more in {name}’s pot.', { name: dealer })
+      : r.mode === 'survival'
+        ? right
+          ? t('Safe.')
+          : t('{name} loses a life.', { name: guesser })
+        : right
+          ? gets(result.sips)
+          : lastOfThree
+            ? r.misses === 3
+              ? t('Third miss in a row: the deck moves on.')
+              : t('Misses in a row: the deck moves on.')
+            : r.scoring === 'points'
+              ? t('No points.')
+              : t('Nobody drinks.');
+  const house = right ? r.onRight : r.onWrong;
+  const [tone, icon, title]: [string, GlyphName, string] =
+    result.outcome === 'first' ? ['correct', 'target', t('Bullseye')] : result.outcome === 'second' ? ['same', 'check', t('Got it')] : ['wrong', 'wrong', t('Missed')];
   return (
     <div className={`bd-result ${tone}`}>
       <span className="bd-result-emoji">
@@ -563,21 +663,44 @@ function Verdict({ result, dealer, lastOfThree }: { result: NonNullable<Game['re
       <span className="bd-result-text">
         <span className="bd-result-title">{title}</span>
         <span className="bd-result-sub">{sub}</span>
+        {house && <span className="bd-result-sub ftd-house">{typed(house)}</span>}
         <span className="bd-result-card">{t('It was {card}', { card })}</span>
       </span>
     </div>
   );
 }
 
-/** Misses in a row, out of three: the third one moves the deck on. */
-function Misses({ n }: { n: number }) {
+/** Misses in a row (reverse: right guesses), out of how many move the deck on (3 in the classic game). */
+function Misses({ n, of, reverse }: { n: number; of: number; reverse: boolean }) {
   return (
-    <span className="ftd-misses" aria-label={t('{n} of 3 misses in a row', { n })}>
-      {Array.from({ length: MISSES_TO_PASS }, (_, i) => (
+    <span className="ftd-misses" aria-label={reverse ? t('{n} of {of} right guesses in a row', { n, of }) : of === 3 ? t('{n} of 3 misses in a row', { n }) : t('{n} of {of} misses in a row', { n, of })}>
+      {Array.from({ length: of }, (_, i) => (
         <i key={i} className={i < n ? 'on' : ''} />
       ))}
-      <span className="ftd-misses-label">{t('misses in a row')}</span>
+      <span className="ftd-misses-label">{reverse ? t('right in a row') : t('misses in a row')}</span>
     </span>
+  );
+}
+
+/** Survival: everyone's lives (who is out is crossed). */
+function Lives({ session }: { session: Session }) {
+  return (
+    <section className="panel ftd-lives">
+      <h3 className="section-title">{t('Lives')}</h3>
+      <div className="ftd-tally">
+        {session.seats.map((p, i) => {
+          const n = lives(session.game, i);
+          return (
+            <div key={p.id} className={`ftd-tally-row${n ? '' : ' out'}`}>
+              <span className="ftd-tally-name">{p.name}</span>
+              <span className="ftd-tally-num" aria-label={t('{n} lives', { n })}>
+                {n ? '♥'.repeat(n) : t('Out')}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

@@ -1,4 +1,4 @@
-import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { t } from '../../i18n';
 import type { Player } from '../../state/AppState';
 import Finished from '../../components/Finished';
@@ -12,7 +12,21 @@ export interface RideStats {
 }
 
 /** The bus has arrived: shared finish screen for every ride variant. */
-export default function RideFinish({ driver, stats, onPlayAgain, onExit }: { driver: Player; stats: RideStats; onPlayAgain: () => void; onExit: () => void }) {
+export default function RideFinish({
+  driver,
+  stats,
+  daily,
+  onPlayAgain,
+  onExit,
+}: {
+  driver: Player;
+  stats: RideStats;
+  /** A daily challenge: this phone's best of the day, and whether this ride set it. */
+  daily?: { best: number; isBest: boolean } | null;
+  /** Without these (a room's guest), the phone waits for the host. */
+  onPlayAgain?: () => void;
+  onExit?: () => void;
+}) {
   const fails = stats.attempt - 1;
   return (
     <div className="bd driver">
@@ -25,7 +39,7 @@ export default function RideFinish({ driver, stats, onPlayAgain, onExit }: { dri
         </span>
       </div>
       <div className="bd-head center">
-        <span className="kicker">{t('Ride complete')}</span>
+        <span className="kicker">{daily ? t('Daily challenge') : t('Ride complete')}</span>
         <h2 className="bd-title big">{t('{name} made it', { name: driver.name })}</h2>
         <p className="lead">
           {fails === 0
@@ -36,6 +50,11 @@ export default function RideFinish({ driver, stats, onPlayAgain, onExit }: { dri
                 : t('{fails} restart and {sips} sips later.', { fails, sips: stats.drunk })
               : t('{fails} restarts and {sips} sips later.', { fails, sips: stats.drunk })}
         </p>
+        {daily && (
+          <p className="lead">
+            {daily.isBest ? t('Your best today: {n} cards.', { n: daily.best }) : t('{n} cards. Your best today: {best} cards.', { n: stats.drawn, best: daily.best })}
+          </p>
+        )}
       </div>
       <div className="stats">
         <div className="stat">
@@ -52,12 +71,7 @@ export default function RideFinish({ driver, stats, onPlayAgain, onExit }: { dri
         </div>
       </div>
       <Finished game="bus-driver" end />
-      <div className="sticky-action stack">
-        <BigButton onClick={onPlayAgain}>{t('Play again')}</BigButton>
-        <BigButton variant="glass" onClick={onExit}>
-          {t('Back to games')}
-        </BigButton>
-      </div>
+      <EndActions again={onPlayAgain} exit={onExit} />
     </div>
   );
 }

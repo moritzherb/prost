@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
 import { RowIcon, type RowGlyph } from './Icons';
-import { t } from '../i18n';
+import { getLang, t } from '../i18n';
 import { backUp, deleteMyData, groupCode, restore } from '../net/cloud';
+import { backupMade, setSyncOn, useSync } from '../net/backupSync';
+import { forgetJoined } from '../net/social';
+import { forgetProgress } from '../progress/season';
+import { Switch } from '../hub/HubPage';
 import BigButton from './BigButton';
-import { CodeCard, CodeForm, cloudMessage, useCloud } from './CloudBits';
+import { CodeCard, CodeForm, CodePending, cloudMessage, useCloud } from './CloudBits';
 import Sheet from './Sheet';
 
 type Open = 'backup' | 'restore' | 'delete' | null;
@@ -18,6 +22,7 @@ export default function CloudBackup() {
       <p className="fine-print">{t('Back up your players, boards, settings and stats under a code. On the new phone, bring them in with that code.')}</p>
       <div className="settings-list">
         <Row icon="backup" label={t('Make a backup code')} hint={t('A new code each time, the old one stops working')} onClick={() => setOpen('backup')} />
+        <SyncRow />
         <Row icon="restore" label={t('Bring in a backup')} hint={t('Replaces what’s on this phone')} onClick={() => setOpen('restore')} />
         <Row icon="trash" label={t('Delete my data on the server')} hint={t('Your backup and the boards you shared')} onClick={() => setOpen('delete')} />
       </div>
@@ -26,6 +31,17 @@ export default function CloudBackup() {
       <DeleteSheet open={open === 'delete'} onClose={close} />
     </section>
   );
+}
+
+/** Cloud Sync: the backup kept up to date under the same code. */
+function SyncRow() {
+  const sync = useSync();
+  const hint = sync.lost
+    ? t('This phone has no backup on the server. Make a backup code first.')
+    : sync.on && sync.at
+      ? t('Same code. Last updated {when}.', { when: new Date(sync.at).toLocaleString(getLang(), { dateStyle: 'medium', timeStyle: 'short' }) })
+      : t('Same code, updated when you leave the app');
+  return <Switch label={t('Keep my backup up to date')} hint={hint} on={sync.on && !sync.lost} onToggle={() => setSyncOn(!(sync.on && !sync.lost))} />;
 }
 
 function Row({ icon, label, hint, onClick }: { icon: RowGlyph; label: string; hint: string; onClick: () => void }) {
@@ -43,18 +59,13 @@ function Row({ icon, label, hint, onClick }: { icon: RowGlyph; label: string; hi
 }
 
 function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const run = useMemo(() => (open ? backUp : null), [open]);
-  const { busy, value, error } = useCloud(run);
+  const run = useMemo(() => (open ? () => backUp().then((code) => (backupMade(), code)) : null), [open]);
+  const { busy, value, error, retry } = useCloud(run);
   return (
     <Sheet open={open} onClose={onClose} title={t('Backup code')} closeLabel={t('Done')}>
-      {busy && <p className="lead">{t('One moment…')}</p>}
-      {error && <p className="lead">{error}</p>}
-      {value && (
-        <>
-          <p className="lead">{t('Write it down or send it to yourself. Whoever has it can bring your data onto their phone.')}</p>
-          <CodeCard code={groupCode(value)} text={t('My prost. backup code: {code}', { code: groupCode(value) })} />
-        </>
-      )}
+      {!error && <p className="lead">{t('Write it down or send it to yourself. Whoever has it can bring your data onto their phone.')}</p>}
+      <CodePending busy={busy} error={error} sample="XXXX-XXXX-XXXX" onRetry={retry} />
+      {value && <CodeCard code={groupCode(value)} text={t('My prost backup code: {code}', { code: groupCode(value) })} />}
     </Sheet>
   );
 }
@@ -103,11 +114,17 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           {state !== 'ask' && state !== 'busy' && <p className="fine-print cloud-error">{state}</p>}
           <BigButton
             variant="danger"
-            disabled={state === 'busy'}
+            busy={state === 'busy'}
             onClick={() => {
               setState('busy');
               deleteMyData().then(
-                () => setState('done'),
+                () => {
+                  // What came from the server is gone there: not owned or joined here either.
+                  setSyncOn(false);
+                  forgetJoined();
+                  forgetProgress();
+                  setState('done');
+                },
                 (e) => setState(cloudMessage(e)),
               );
             }}

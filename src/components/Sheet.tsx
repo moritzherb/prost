@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../i18n';
 import { useTopTint } from '../lib/useTopTint';
 import BigButton from './BigButton';
@@ -23,6 +24,9 @@ const OUT = 220;
 const PULL_CLOSE = 0.3;
 const FLICK = 0.5;
 
+/** Sheets open at once (a sheet over a sheet): the page stays locked until the last one has gone. */
+let locks = 0;
+
 /** Bottom sheet with one big close button. Tapping outside also closes it, and so does pulling it
  *  down (as the grabber on top says). It slides back down the way it came when it closes, its
  *  dimmed backdrop (and the strip under the clock) with it. */
@@ -38,7 +42,14 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const last = useRef({ title, children, closeLabel, action });
   if (open) last.current = { title, children, closeLabel, action };
   useEffect(() => {
-    if (open) return setShown(true);
+    if (open) {
+      const el = box.current;
+      if (el) {
+        delete el.dataset.pulled;
+        el.style.transition = el.style.transform = el.style.opacity = '';
+      }
+      return setShown(true);
+    }
     const id = window.setTimeout(() => setShown(false), OUT);
     return () => window.clearTimeout(id);
   }, [open]);
@@ -59,22 +70,50 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // The page behind stands still while a sheet is open. Without this, a field in the sheet getting the
+  // focus made iOS scroll the page underneath (the screen's header and rows slid into view behind the
+  // dimmed sheet) while the sheet moved up, which looked like twitching.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const { scrollX, scrollY } = window;
+    if (!locks++) root.classList.add('sheet-open');
+    const hold = () => {
+      if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
+    };
+    window.addEventListener('scroll', hold);
+    return () => {
+      window.removeEventListener('scroll', hold);
+      if (!--locks) root.classList.remove('sheet-open');
+    };
+  }, [open]);
+
   // The keyboard up (a field in the sheet): the sheet stands over it, in the part of the screen that
   // still shows, instead of being pushed under it or the page scrolling away beneath it.
   useEffect(() => {
     const vv = window.visualViewport;
     const el = backdrop.current;
     if (!open || !vv || !el) return;
-    const fit = () => {
+    let frame = 0;
+    const place = () => {
+      frame = 0;
       const covered = window.innerHeight - vv.height > 1 || vv.offsetTop > 1;
       el.style.top = covered ? `${vv.offsetTop}px` : '';
       el.style.height = covered ? `${vv.height}px` : '';
       el.style.bottom = covered ? 'auto' : '';
+      // The field being typed in stays in sight in the smaller sheet (its list scrolls, not the page).
+      const field = document.activeElement;
+      if (covered && field instanceof HTMLElement && el.contains(field)) field.scrollIntoView({ block: 'nearest' });
     };
-    fit();
+    // Once a frame however often the keyboard's slide reports: no flicker of sizes in between.
+    const fit = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    place();
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', fit);
     return () => {
+      cancelAnimationFrame(frame);
       vv.removeEventListener('resize', fit);
       vv.removeEventListener('scroll', fit);
       el.style.top = '';
@@ -148,8 +187,15 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       if (!was?.dragging) return;
       // Far enough, or quick at the end, or a short quick pull all along: closed.
       const quick = speed > FLICK || (dy > 40 && dy / Math.max(1, performance.now() - was.t) > FLICK * 0.7);
-      if (dy > el.offsetHeight * PULL_CLOSE || quick) close.current();
-      else settle();
+      if (dy > el.offsetHeight * PULL_CLOSE || quick) {
+        // Closes from where the finger let go: it carries on down and fades, the dim fades on from
+        // how dark it is now (the closing animations would otherwise start over from the top).
+        el.dataset.pulled = '';
+        el.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
+        el.style.transform = `translateY(${dy + 90}px)`;
+        el.style.opacity = '0';
+        close.current();
+      } else settle();
     };
     const fromTop = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.sheet-grabber, .sheet-title');
     let touchTop = false;
@@ -211,7 +257,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   // A pull's own position stays only until the sheet turns (the animation then takes over from it).
   useLayoutEffect(() => {
     for (const el of [box.current, dimmer.current]) {
-      if (!el) continue;
+      // Pulled closed: it keeps the place the finger left it (see end()), going on down from there.
+      if (!el || (el === box.current && el.dataset.pulled !== undefined && !open)) continue;
       el.style.transform = '';
       el.style.opacity = '';
       el.style.transition = '';
@@ -221,7 +268,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   if (!open && !shown) return null;
   const leaving = !open;
   const view = last.current;
-  return (
+  // Outside the screen it is asked from: nothing in the game (a card in flight, a pile) can lie over it.
+  return createPortal(
     <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : onClose}>
       <div className="sheet-dim" ref={dimmer} />
       <div
@@ -246,6 +294,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
           </BigButton>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

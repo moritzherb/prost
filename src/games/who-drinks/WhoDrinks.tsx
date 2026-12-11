@@ -3,9 +3,17 @@ import BigButton from '../../components/BigButton';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { randomInt } from '../../lib/random';
-import { useCrewButton } from '../../lib/turn';
+import { useBarButton, useCrewButton } from '../../lib/turn';
 import type { GameProps } from '../types';
-import { spinFate } from './fates';
+import { pick } from '../../lib/random';
+import Sheet from '../../components/Sheet';
+import DeckPanel from '../../premium/DeckPanel';
+import { LooksButton, ModeSeg, useMay, useStored } from '../../premium/RulesBits';
+import { wheelLook } from '../../premium/cosmetics';
+import { PACKS } from './packs';
+import { allowedWho, cleanWho, wheelPool, type WhoSetup } from './premium';
+
+const DECK_FEATURES = { packs: 'who-drinks.packs', filters: 'who-drinks.filters', presets: 'who-drinks.presets' } as const;
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import FitText from '../../components/FitText';
@@ -14,6 +22,11 @@ import Glyph from '../../components/Glyph';
 export default function WhoDrinks({ players }: GameProps) {
   const [highlight, setHighlight] = useState<number | null>(null);
   const [result, setResult] = useState<{ index: number; fate: string } | null>(null);
+  const [setup, setSetup] = useStored<WhoSetup & { id?: string }>('who-drinks:setup', (raw) => ({ ...cleanWho(raw), id: typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id : undefined }));
+  const [open, setOpen] = useState(false);
+  // The settings when the sheet opened: Cancel puts them back.
+  const [before, setBefore] = useState(setup);
+  const may = useMay();
   // Counted as a game from the first spin on.
   const [spun, setSpun] = useState(false);
   const [spinning, setSpinning] = useState(false);
@@ -21,9 +34,12 @@ export default function WhoDrinks({ players }: GameProps) {
 
   // Someone joins the table mid-game: the crew button beside the rules.
   useCrewButton('crew');
+  // Wheel & fates live behind an options button in the bar, so the wheel keeps the whole screen.
+  useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => (setBefore(setup), setOpen(true)) });
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  const look = wheelLook();
   const spin = () => {
     if (spinning) return;
     setSpinning(true);
@@ -34,19 +50,23 @@ export default function WhoDrinks({ players }: GameProps) {
     let step = 0;
     const tick = () => {
       setHighlight(step % players.length);
-      sfx.tick();
+      if (look.sound === 'pop') sfx.pop();
+      else sfx.tick();
       buzz(5);
       if (step >= steps) {
         setSpinning(false);
-        const fate = spinFate(winner, players.length);
-        setResult({ index: winner, fate: fate.text });
+        // Premium checked at every spin: without it, the classic wheel.
+        const w = allowedWho(setup, may);
+        const slice = pick(wheelPool(w, true));
+        const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : t(slice.text);
+        setResult({ index: winner, fate });
         setSpun(true);
         celebrate();
         return;
       }
       step++;
       const progress = step / steps;
-      timer.current = window.setTimeout(tick, 45 + progress ** 3 * 380);
+      timer.current = window.setTimeout(tick, (45 + progress ** 3 * 380) * look.slow);
     };
     tick();
   };
@@ -68,7 +88,7 @@ export default function WhoDrinks({ players }: GameProps) {
           <span className="who-drinks-hint-emoji">
             <Glyph name={spinning ? 'shuffle' : 'eye'} />
           </span>
-          {spinning ? t('Rolling…') : t('Who drinks?')}
+          {spinning ? t('Rolling…') : setup.scoring !== 'sips' && may('who-drinks.scoring') ? t('Who’s next?') : t('Who drinks?')}
         </div>
       )}
 
@@ -84,6 +104,38 @@ export default function WhoDrinks({ players }: GameProps) {
           </div>
         ))}
       </div>
+
+      <Sheet
+        open={open}
+        onClose={() => (setSetup(before), setOpen(false))}
+        title={t('Wheel & fates')}
+        closeLabel={t('Cancel')}
+        action={<BigButton onClick={() => setOpen(false)}>{t('Save')}</BigButton>}
+      >
+        <section className="section">
+          <h3 className="section-title">{t('Playing for')}</h3>
+          <ModeSeg
+            value={may('who-drinks.scoring') ? setup.scoring : 'sips'}
+            feature="who-drinks.scoring"
+            modes={[
+              { id: 'sips', name: t('Sips') },
+              { id: 'points', name: t('Points') },
+              { id: 'harmless', name: t('Harmless tasks') },
+            ]}
+            stack
+            onPick={(scoring) => setSetup({ ...setup, scoring })}
+          />
+          <p className="nf-opt-note on">
+            {setup.scoring === 'points' && may('who-drinks.scoring')
+              ? t('No drinking fates: do the task, get the points.')
+              : setup.scoring === 'harmless' && may('who-drinks.scoring')
+                ? t('No drinking fates: harmless tasks only.')
+                : t('The classic fates.')}
+          </p>
+        </section>
+        <DeckPanel game="who-drinks" packs={PACKS} deck={setup.deck} presetId={setup.id} features={DECK_FEATURES} onChange={(deck, id) => setSetup({ ...setup, deck, id })} />
+        <LooksButton categories={['wheel']} title={t('Wheels')} />
+      </Sheet>
 
       <div className="sticky-action">
         <BigButton size="xl" onClick={spin} disabled={spinning}>

@@ -17,7 +17,13 @@ export function flyIn(el: HTMLElement, from: DOMRect, duration = 380) {
   const dy = from.top + from.height / 2 - (to.top + to.height / 2);
   const s = Math.max(0.3, Math.min(1.4, from.width / to.width));
   const end = getComputedStyle(el).transform;
-  el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(-6deg)` }, { transform: end === 'none' ? 'none' : end }], { duration, easing: EASE });
+  // On its way it passes over the other piles: above them until it has landed.
+  const z = el.style.zIndex;
+  el.style.zIndex = '30';
+  const a = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(-6deg)` }, { transform: end === 'none' ? 'none' : end }], { duration, easing: EASE });
+  a.onfinish = a.oncancel = () => {
+    el.style.zIndex = z;
+  };
 }
 
 const shaking = new WeakMap<Element, Animation>();

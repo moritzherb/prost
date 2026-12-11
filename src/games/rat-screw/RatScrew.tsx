@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { EndMark } from '../../components/Finished';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
@@ -9,7 +10,12 @@ import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
-import { isJoker, MAX_PLAYERS, MIN_PLAYERS, newGame, play, slap, slapRule, take, type Card, type Entry, type Game, type SlapRule } from './logic';
+import { isJoker, MAX_PLAYERS, MIN_PLAYERS, newGame, play, rebaseMove, slap, slapRule, take, type Card, type Entry, type Game, type SlapRule } from './logic';
+import { allowedErs, CLASSIC_ERS, cleanErs, isClassic } from './premium';
+import RulesPanel, { cleanSetup, comboText, SLAP_NAME } from './RulesPanel';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
+const CAP = ROOM_CAPS['rat-screw'];
 
 interface Seat {
   id: string;
@@ -23,6 +29,21 @@ interface Shared {
   seats: Seat[];
 }
 
+/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
+const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
+/** Rules from another phone or storage, checked again (a damaged one can't break the game). */
+const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanErs(g.rules) } : g);
+// Two phones at once (a card played while the other slapped): the later move is made again on the
+// state the first one made, when it still can be, instead of being turned down.
+const rebase = (cur: Shared, base: Shared, next: Shared, from: string): Shared | null => {
+  const seat = cur.seats.findIndex((s) => s.id === from);
+  if (seat < 0 || !cur.g || !base.g || !next.g || JSON.stringify(base.seats) !== JSON.stringify(cur.seats)) return null;
+  const g = rebaseMove(checked(cur.g), checked(base.g), checked(next.g), seat);
+  return g ? { ...cur, g } : null;
+};
+/** A new game with these rules (the classic game keeps its shape: no rules in it). */
+const gameWith = (players: number, jokers: boolean, rules: typeof CLASSIC_ERS) => newGame(players, jokers, undefined, isClassic(rules) ? undefined : rules);
+
 /** English; render with t(). */
 const RULE_NAME: Record<SlapRule, string> = {
   joker: tx('Joker'),
@@ -31,6 +52,7 @@ const RULE_NAME: Record<SlapRule, string> = {
   tens: tx('Tens'),
   run: tx('Four in a row'),
   marriage: tx('Marriage'),
+  custom: tx('House combination'),
 };
 
 /** How many of the middle's top cards show, fanned (the ones before peeking out under it). */
@@ -38,7 +60,9 @@ const FAN = 5;
 
 /** Egyptian Rat Screw: everyone on their own phone, their pile in front of them, one Slap button. */
 export default function RatScrew() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('ers', { g: null, seats: [] });
+  const { state, set, room, isHost, myId } = useShared<Shared>('ers', { g: null, seats: [] }, rulesInPlay, CAP, undefined, rebase);
+  const [setup, setSetup] = useStored('rat-screw:setup', cleanSetup);
+  const may = useMay();
   const known = useApp().knows('rat-screw');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
@@ -92,8 +116,18 @@ export default function RatScrew() {
             </span>
           </button>
         </div>
+        <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={room.members} cap={CAP} custom={!isClassic(allowedErs(setup.rules, may))} />
         <div className="sticky-action">
-          <BigButton size="xl" disabled={seats.length < MIN_PLAYERS} onClick={() => set({ g: newGame(seats.length, jokers), seats })}>
+          <BigButton
+            size="xl"
+            disabled={seats.length < MIN_PLAYERS}
+            onClick={() => {
+              // Premium is checked as the game starts: without it, or with an older app in the room, the classic game.
+              const rules = outdated(room.members, CAP).length ? CLASSIC_ERS : allowedErs(setup.rules, may);
+              set({ g: gameWith(seats.length, jokers, rules), seats });
+            }}
+          >
             {seats.length < MIN_PLAYERS ? t('At least 2 players') : t('Deal the cards')}
           </BigButton>
         </div>
@@ -105,11 +139,11 @@ export default function RatScrew() {
   const photoOf = (id: string) => room.members.find((m) => m.id === id)?.photo;
   return (
     <Table
-      g={state.g}
+      g={checked(state.g)}
       seats={state.seats}
       me={me}
       photoOf={photoOf}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(s.g) } : s))}
+      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
       isHost={isHost}
     />
@@ -135,7 +169,7 @@ function Table({
 }) {
   const name = (i: number) => seats[i]?.name ?? t('Someone');
   const mine = me >= 0 ? g.piles[me] : [];
-  const myTurn = me >= 0 && g.turn === me && g.claim == null && g.winner == null && mine.length > 0;
+  const myTurn = me >= 0 && g.turn === me && g.claim == null && g.winner == null && mine.length > 0 && !(g.lives && g.out[me]);
   useYourTurn(myTurn);
   const myClaim = me >= 0 && g.claim === me;
   const out = me >= 0 && g.out[me];
@@ -158,13 +192,7 @@ function Table({
         <div className="bd-head center">
           <h2 className="bd-title big">{g.winner === me ? t('You have every card') : t('{name} has every card', { name: name(g.winner) })}</h2>
         </div>
-        {isHost && (
-          <div className="sticky-action">
-            <BigButton size="xl" onClick={onNewGame}>
-              {t('New game')}
-            </BigButton>
-          </div>
-        )}
+        <EndActions again={isHost ? onNewGame : undefined} />
       </div>
     );
   }
@@ -202,9 +230,19 @@ function Table({
       <p className="rs-status" aria-live="polite">
         {status}
       </p>
+      {g.rules && (
+        <p className="pl-rules center">
+          {[
+            ...(g.rules.mode !== 'classic' ? [g.rules.mode === 'chaos' ? t('Chaos') : t('Survival')] : []),
+            ...(['joker', 'double', 'sandwich', 'tens', 'run', 'marriage'] as const).filter((k) => !g.rules!.slaps[k]).map((k) => t('No {rule}', { rule: t(SLAP_NAME[k]) })),
+            ...g.rules.custom.map(comboText),
+          ].join(' · ')}
+          {g.lives && me >= 0 && ` · ${t('Your lives: {n}', { n: g.lives[me] })}`}
+        </p>
+      )}
 
       {/* The middle: the top card, the ones before it peeking out under it. */}
-      <div className="rs-middle" style={{ '--half': (fan.length - 1) / 2 } as CSSProperties} aria-label={t('{n} cards in the middle', { n: g.middle.length })}>
+      <div className="rs-middle" aria-label={t('{n} cards in the middle', { n: g.middle.length })}>
         {fan.map((c, k) => (
           <div
             key={`${g.middle.length - fan.length + k}`}
@@ -266,7 +304,7 @@ function Table({
             className="rs-slap"
             disabled={out}
             onClick={() => {
-              const right = !!slapRule(g.middle);
+              const right = !!slapRule(g.middle, g.rules);
               buzz(right ? [30, 30, 60] : 40);
               if (right) celebrate();
               else sfx.boo();
@@ -283,7 +321,7 @@ function Table({
 }
 
 /** Changes with every new event, so the flash plays again for each one. */
-const flashKey = (g: Game) => `${g.last?.k}:${g.last?.by}:${g.middle.length}:${g.piles.map((p) => p.length).join(',')}`;
+const flashKey = (g: Game) => `${g.last?.k}:${g.last?.by}:${g.middle.length}:${g.piles.map((p) => p.length).join(',')}:${g.lives?.join(',') ?? ''}`;
 
 /** The flash: who slapped (or that it was wrong), or who took the pile. */
 function flashText(e: Entry, name: (i: number) => string) {

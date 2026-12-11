@@ -8,7 +8,7 @@ const princessTreatment: GameDefinition = {
   name: tx('Princess/King Treatment'),
   emoji: '👸',
   tagline: tx('Bare Minimum or Princess Treatment? One tap settles it.'),
-  color: 'var(--c-pink)',
+  color: '#ffb81c',
   categories: ['party', 'pregame', 'quick'],
   minPlayers: 3,
   playersOptional: true,

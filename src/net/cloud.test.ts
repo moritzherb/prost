@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBackup, cleanCode, collectBackup, CloudError, groupCode } from './cloud';
+import { applyBackup, cleanCode, cloudFail, collectBackup, CloudError, groupCode } from './cloud';
 
 /** localStorage, in memory. */
 function memory(init: Record<string, string> = {}): Storage {
@@ -51,11 +51,36 @@ describe('backups', () => {
     expect(s.getItem('prost:cloud-auth')).toBeNull();
   });
 
+  it('keeps what belongs to this phone’s sign-in out of a backup, and on the phone when one comes in', () => {
+    const own = { 'prost:social': '"ABCDEFGH"', 'prost:season': '{"until":1}', 'prost:season-claimed': 'true', 'prost:xp-pending': '["game:1"]', 'prost:backup-sync': '{"on":true}' };
+    expect(collectBackup(memory({ ...phone, ...own }))).toEqual({ 'prost:players': '[1]', 'prost:settings': '{}' });
+    const s = memory({ 'prost:social': '"NEWPHONE"' });
+    applyBackup({ 'prost:players': '[3]', ...own, 'prost:social': '"OLDPHONE"' }, s);
+    expect(s.getItem('prost:social')).toBe('"NEWPHONE"');
+    expect(s.getItem('prost:xp-pending')).toBeNull();
+    expect(s.getItem('prost:players')).toBe('[3]');
+  });
+
   it('refuses something that is no backup, and changes nothing then', () => {
     const s = memory(phone);
     for (const bad of [null, [], 'x', {}, { evil: 'x' }]) {
       expect(() => applyBackup(bad, s)).toThrow(CloudError);
     }
     expect(collectBackup(s)).toEqual({ 'prost:players': '[1]', 'prost:settings': '{}' });
+  });
+});
+
+describe('server errors', () => {
+  const kind = (error: { code?: string; message?: string }) => {
+    try {
+      cloudFail(error);
+    } catch (e) {
+      return (e as CloudError).kind;
+    }
+  };
+  it('names a Premium-only refusal, a limit, and anything else', () => {
+    expect(kind({ code: '42501', message: 'premium only' })).toBe('premium');
+    expect(kind({ code: '54000' })).toBe('too-big');
+    expect(kind({ code: 'XX000' })).toBe('failed');
   });
 });

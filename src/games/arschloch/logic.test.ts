@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Card } from '../../lib/cards';
 import { ACE, call, cardCount, draw, lowestClaim, newGame, options, play, shortDeck, type Game } from './logic';
 
@@ -108,31 +108,47 @@ describe('Arschloch', () => {
   });
 
   it('random games keep every card and always end with an Arschloch', () => {
-    for (let run = 0; run < 200; run++) {
-      const n = 2 + (run % 7);
-      let g = newGame(n, run % n);
-      let moves = 0;
-      while (g.phase === 'play' && moves < 5000) {
-        const who = g.turn;
-        const o = options(g, who);
-        const before = g;
-        if (o.call && (o.mustCall || Math.random() < 0.3)) g = call(g, who);
-        else if (o.draw) {
-          const slots = g.ring.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
-          g = draw(g, who, slots[Math.floor(Math.random() * slots.length)]);
-        } else if (o.play) {
-          const hand = g.hands[who];
-          const card = hand[Math.floor(Math.random() * hand.length)];
-          const low = lowestClaim(g);
-          const claim = Math.random() < 0.6 && card.value >= low ? card.value : low + Math.floor(Math.random() * (ACE - low + 1));
-          g = play(g, who, card, claim);
+    // Seeded, so every run plays the same 200 games and a failure can be replayed. Unseeded, about
+    // one run in fifty failed: with eight players and random lies and calls, a game now and then
+    // needs more than 5000 moves (the longest of 20 000 games measured took 5584). The cap only
+    // stops a game that never ends; run 146 below is one of the long eight-player games.
+    let seed = 0;
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    });
+    try {
+      for (let run = 0; run < 200; run++) {
+        seed = run;
+        const n = 2 + (run % 7);
+        let g = newGame(n, run % n);
+        let moves = 0;
+        while (g.phase === 'play' && moves < 20_000) {
+          const who = g.turn;
+          const o = options(g, who);
+          const before = g;
+          if (o.call && (o.mustCall || Math.random() < 0.3)) g = call(g, who);
+          else if (o.draw) {
+            const slots = g.ring.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+            g = draw(g, who, slots[Math.floor(Math.random() * slots.length)]);
+          } else if (o.play) {
+            const hand = g.hands[who];
+            const card = hand[Math.floor(Math.random() * hand.length)];
+            const low = lowestClaim(g);
+            const claim = Math.random() < 0.6 && card.value >= low ? card.value : low + Math.floor(Math.random() * (ACE - low + 1));
+            g = play(g, who, card, claim);
+          }
+          expect(g).not.toBe(before);
+          expect(cardCount(g)).toBe(shortDeck().length);
+          moves++;
         }
-        expect(g).not.toBe(before);
-        expect(cardCount(g)).toBe(shortDeck().length);
-        moves++;
+        expect(g.phase).toBe('over');
+        expect(g.hands[g.loser!].filter((x) => x.value === 11)).toHaveLength(4);
       }
-      expect(g.phase).toBe('over');
-      expect(g.hands[g.loser!].filter((x) => x.value === 11)).toHaveLength(4);
+    } finally {
+      random.mockRestore();
     }
     // Hundreds of whole games: give a slow machine time.
   }, 30_000);

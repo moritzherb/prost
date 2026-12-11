@@ -20,6 +20,22 @@ import { shuffle } from '../../lib/random';
 export const START_SIZE = 10;
 export type Who = 0 | 1;
 
+/** How a game is played (Premium may change it, premium.ts). */
+export interface TrashRules {
+  /** Slots each at the start (the starting setup). */
+  start: number;
+  /** Jacks: wild (and can be swapped back), wild but stay where they're put, or dead cards. */
+  jack: 'wild' | 'keep' | 'dead';
+  /** Kings: dead cards (classic) or wild like the Jacks. */
+  kings: 'dead' | 'wild';
+  /** Speed: a round won costs two slots. Chaos: a tossed Queen turns the other side's highest face-up card back down. */
+  mode: 'classic' | 'speed' | 'chaos';
+}
+export const CLASSIC_TRASH: TrashRules = { start: START_SIZE, jack: 'wild', kings: 'dead', mode: 'classic' };
+
+/** Is this card wild under these rules? */
+const wild = (card: Card, r: TrashRules = CLASSIC_TRASH) => (card.value === 11 && r.jack !== 'dead') || (card.value === 13 && r.kings === 'wild');
+
 export interface Slot {
   card: Card;
   up: boolean;
@@ -39,32 +55,34 @@ export interface Game {
   phase: 'draw' | 'place' | 'round-over' | 'game-over';
   winner: Who | null;
   round: number;
+  /** The rules played (absent: the classic ones). */
+  rules?: TrashRules;
 }
 
 const other = (w: Who): Who => (w === 0 ? 1 : 0);
 
 /** Where a card belongs: 0-based slot, 'wild' for a Jack, null for a Queen or King. */
-export function slotFor(card: Card): number | 'wild' | null {
+export function slotFor(card: Card, rules?: TrashRules): number | 'wild' | null {
   if (card.value === 14) return 0;
   if (card.value <= 10) return card.value - 1;
-  if (card.value === 11) return 'wild';
+  if (wild(card, rules)) return 'wild';
   return null;
 }
 
 /** Does the card go into a face-down slot of this player? */
 export function fitsDown(g: Game, who: Who, card: Card) {
   const slots = g.sides[who];
-  const at = slotFor(card);
+  const at = slotFor(card, g.rules);
   if (at === 'wild') return slots.some((s) => !s.up);
   return at != null && at < slots.length && !slots[at].up;
 }
 
 /** Is a Jack lying face up in this card's slot, ready to be swapped for it? */
 export function swapsJack(g: Game, who: Who, card: Card) {
-  const at = slotFor(card);
-  if (typeof at !== 'number') return false;
+  const at = slotFor(card, g.rules);
+  if (typeof at !== 'number' || g.rules?.jack === 'keep') return false;
   const slot = g.sides[who][at];
-  return !!slot && slot.up && slot.card.value === 11;
+  return !!slot && slot.up && wild(slot.card, g.rules);
 }
 
 /** Can this player put the card down (into a face-down slot, or in place of a Jack)? */
@@ -83,7 +101,11 @@ export function deal(sizes: [number, number], dealer: Who, round = 1, deck: Card
   return { sizes, sides, stock: cards, discard: [], dealer, turn: first, hand: null, phase: 'draw', winner: null, round };
 }
 
-export const newGame = (dealer: Who, deck?: Card[]) => deal([START_SIZE, START_SIZE], dealer, 1, deck);
+export function newGame(dealer: Who, deck?: Card[], rules?: TrashRules): Game {
+  const n = rules?.start ?? START_SIZE;
+  const g = deal([n, n], dealer, 1, deck);
+  return rules ? { ...g, rules } : g;
+}
 
 /** Take the top card of the stock (reshuffling the discard pile, all but its top card, if the stock is empty). */
 export function draw(g: Game, rand: <T>(items: readonly T[]) => T[] = shuffle): Game {
@@ -112,10 +134,10 @@ export function takeDiscard(g: Game): Game {
 export function place(g: Game, chosen?: number): Game {
   const card = g.hand;
   if (g.phase !== 'place' || !card || !usable(g, g.turn, card)) return g;
-  const at = slotFor(card) === 'wild' ? chosen : (slotFor(card) as number);
+  const at = slotFor(card, g.rules) === 'wild' ? chosen : (slotFor(card, g.rules) as number);
   const slots = g.sides[g.turn];
   if (at == null || at < 0 || at >= slots.length) return g;
-  if (slots[at].up && !(card.value !== 11 && slots[at].card.value === 11)) return g;
+  if (slots[at].up && !(!wild(card, g.rules) && swapsJack(g, g.turn, card))) return g;
   const picked = slots[at].card;
   const mine = slots.map((s, i) => (i === at ? { card, up: true } : s));
   const sides: [Slot[], Slot[]] = g.turn === 0 ? [mine, g.sides[1]] : [g.sides[0], mine];
@@ -133,15 +155,23 @@ export function place(g: Game, chosen?: number): Game {
  */
 export function toss(g: Game): Game {
   if (g.phase !== 'place' || !g.hand || fitsDown(g, g.turn, g.hand)) return g;
-  return { ...g, discard: [...g.discard, g.hand], hand: null, turn: other(g.turn), phase: 'draw' };
+  const next = { ...g, discard: [...g.discard, g.hand], hand: null, turn: other(g.turn), phase: 'draw' as const };
+  if (g.rules?.mode !== 'chaos' || g.hand.value !== 12) return next;
+  // Chaos: the other side's highest face-up card goes back face down.
+  const them = g.sides[other(g.turn)];
+  const at = them.map((s) => s.up).lastIndexOf(true);
+  if (at < 0) return next;
+  const flipped = them.map((s, i) => (i === at ? { ...s, up: false } : s));
+  return { ...next, sides: g.turn === 0 ? [g.sides[0], flipped] : [flipped, g.sides[1]] };
 }
 
 /** Next round: the winner gets one card fewer and deals, so the loser starts. */
 export function nextRound(g: Game, deck?: Card[]): Game {
   if (g.phase !== 'round-over' || g.winner == null) return g;
   const sizes: [number, number] = [...g.sizes];
-  sizes[g.winner] -= 1;
-  return deal(sizes, g.winner, g.round + 1, deck);
+  sizes[g.winner] = Math.max(1, sizes[g.winner] - (g.rules?.mode === 'speed' ? 2 : 1));
+  const next = deal(sizes, g.winner, g.round + 1, deck);
+  return g.rules ? { ...next, rules: g.rules } : next;
 }
 
 export const faceDown = (g: Game, who: Who) => g.sides[who].filter((s) => !s.up).length;

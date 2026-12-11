@@ -35,6 +35,8 @@ const CLAIM_WAIT_MS = 1200;
 const CLAIM_RENEW_MS = 20_000;
 const CLAIM_STALE_MS = 5 * 60_000;
 const RETRY_MS = [1000, 2000, 4000, 8000];
+/** A message that came before one sent earlier waits this long for it (then goes on without it). */
+const GAP_MS = 1000;
 
 type Kind = 'hi' | 'ok' | 'd' | 'p' | 'bye';
 interface Envelope {
@@ -44,6 +46,8 @@ interface Envelope {
   f: string;
   k: Kind;
   d?: unknown;
+  /** Data only: its number on the connection (1, 2, …), so it's handed on in the order it was sent. */
+  n?: number;
 }
 interface Claim {
   owner: string;
@@ -78,6 +82,53 @@ class Emitter<E extends Record<string, unknown[]>> {
   }
 }
 
+/**
+ * A connection's messages in the order they were sent. They can come in another: the first ones go
+ * by a slower road on Supabase (see realtime.ts), and a connection can move to another server. A
+ * message waits a moment for an earlier one still on its way, then goes on without it (lost: the
+ * games ask for the state again); one older than what was handed on already is dropped. Messages
+ * without a number (an older app) are handed on at once.
+ */
+export class InOrder<T> {
+  private next = 1;
+  private held = new Map<number, T>();
+  private timer?: number;
+
+  constructor(
+    private deliver: (data: T) => void,
+    private waitMs = GAP_MS,
+  ) {}
+
+  push(n: number | undefined, data: T) {
+    if (typeof n !== 'number' || !Number.isInteger(n)) return this.deliver(data);
+    if (n < this.next || this.held.has(n)) return;
+    this.held.set(n, data);
+    this.flush();
+  }
+
+  stop() {
+    window.clearTimeout(this.timer);
+    this.timer = undefined;
+    this.held.clear();
+  }
+
+  private flush() {
+    while (this.held.has(this.next)) {
+      const data = this.held.get(this.next) as T;
+      this.held.delete(this.next);
+      this.next++;
+      this.deliver(data);
+    }
+    window.clearTimeout(this.timer);
+    this.timer = this.held.size
+      ? window.setTimeout(() => {
+          this.next = Math.min(...this.held.keys());
+          this.flush();
+        }, this.waitMs)
+      : undefined;
+  }
+}
+
 export class DataConnection extends Emitter<{ open: []; data: [unknown]; close: [] }> {
   open = false;
   closed = false;
@@ -87,6 +138,9 @@ export class DataConnection extends Emitter<{ open: []; data: [unknown]; close: 
   /** The server this connection's messages go out on. */
   line: Line | null = null;
   knocking?: number;
+  /** Data messages sent on it so far (each goes with its number). */
+  private sent = 0;
+  private order = new InOrder<unknown>((data) => this.emit('data', data));
 
   constructor(
     private peer: Peer,
@@ -97,7 +151,7 @@ export class DataConnection extends Emitter<{ open: []; data: [unknown]; close: 
   }
 
   send(data: unknown) {
-    if (this.open) this.peer.sendOn(this, 'd', data);
+    if (this.open) this.peer.sendOn(this, 'd', data, ++this.sent);
   }
 
   close() {
@@ -112,6 +166,7 @@ export class DataConnection extends Emitter<{ open: []; data: [unknown]; close: 
     this.closed = true;
     this.open = false;
     window.clearInterval(this.knocking);
+    this.order.stop();
     this.peer.forget(this);
     this.emit('close');
   }
@@ -127,8 +182,8 @@ export class DataConnection extends Emitter<{ open: []; data: [unknown]; close: 
   }
 
   /** @internal */
-  receive(data: unknown) {
-    this.emit('data', data);
+  receive(data: unknown, n?: number) {
+    this.order.push(n, data);
   }
 }
 
@@ -236,10 +291,10 @@ export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]
   }
 
   /** @internal */
-  sendOn(conn: DataConnection, k: Kind, d?: unknown) {
+  sendOn(conn: DataConnection, k: Kind, d?: unknown, n?: number) {
     const line = conn.line?.ready ? conn.line : this.lines.find((l) => l.ready);
     if (!line) return;
-    this.post(line, conn.remote, { c: conn.id, f: this.id, k, d });
+    this.post(line, conn.remote, { c: conn.id, f: this.id, k, d, n });
     conn.said = Date.now();
   }
 
@@ -435,7 +490,7 @@ export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]
       return;
     }
     conn.heard = Date.now();
-    if (env.k === 'd') conn.receive(env.d);
+    if (env.k === 'd') conn.receive(env.d, env.n);
   }
 
   private heartbeat() {

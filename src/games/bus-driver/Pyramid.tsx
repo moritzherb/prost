@@ -36,7 +36,7 @@ interface Props {
   onDone: (losers: Player[]) => void;
 }
 
-interface Game {
+export interface Game {
   rows: number;
   sipMode: SipMode;
   cards: Card[];
@@ -65,8 +65,6 @@ function MiniPyramid({ rows }: { rows: number }) {
 
 export default function Pyramid({ seats, deck, onDone }: Props) {
   const known = useApp().knows('bus-driver');
-  const [rows, setRows] = useState(DEFAULT_PYRAMID_SIZE);
-  const [sipMode, setSipMode] = useState<SipMode>('normal');
   const [game, setGame] = useState<Game | null>(null);
   const [showResult, setShowResult] = useState(false);
   // The flips the hands have caught up with: a laid card leaves its hand only once the flipped
@@ -77,66 +75,14 @@ export default function Pyramid({ seats, deck, onDone }: Props) {
 
   /* ---------- Setup ---------- */
   if (!game) {
-    const needsTopUp = deck.length < pyramidCardCount(rows);
-    const sipsLine = pyramidRows(rows)
-      .map((_, r) => rowSips(r, sipMode))
-      .join(' – ');
     return (
-      <div className="bd">
-        <div className="bd-head">
-          <span className="kicker">{t('Part 2 · The pyramid')}</span>
-          <h2 className="bd-title">{t('Get rid of your cards.')}</h2>
-          {!known && (
-            <p className="lead">
-              {t(
-                'We flip the pyramid from the bottom row up. Got the same value? Your card goes on it and you give out sips. Whoever has the most cards left at the end drives the bus.',
-              )}
-            </p>
-          )}
-        </div>
-
-        <section className="section">
-          <h3 className="section-title">{t('Pyramid size')}</h3>
-          <div className="seg">
-            {PYRAMID_SIZES.map((n) => (
-              <Tap key={n} className={`seg-btn size-btn${n === rows ? ' active' : ''}`} onClick={() => setRows(n)} ariaLabel={t('{rows} rows, {cards} cards', { rows: n, cards: pyramidCardCount(n) })}>
-                <MiniPyramid rows={n} />
-                <span className="seg-sub">{t('{n} cards', { n: pyramidCardCount(n) })}</span>
-              </Tap>
-            ))}
-          </div>
-        </section>
-
-        <section className="section">
-          <h3 className="section-title">{t('Sips per row')}</h3>
-          <div className={`seg ${SIP_MODES.length === 3 ? 'three' : 'two'}`}>
-            {SIP_MODES.map((m) => (
-              <Tap key={m.id} className={`seg-btn${m.id === sipMode ? ' active' : ''}`} onClick={() => setSipMode(m.id)}>
-                <span className="seg-main">{t(m.label)}</span>
-                <span className="seg-sub">{pyramidRows(rows).map((_, r) => rowSips(r, m.id)).join('-')}</span>
-              </Tap>
-            ))}
-          </div>
-          <p className="fine-print">
-            {t('Bottom to top: {sips} sips per card.', { sips: sipsLine })}{' '}
-            {needsTopUp
-              ? t('Not enough cards left, so a second deck fills the gap (no card twice in the pyramid).')
-              : t('The other {n} cards are put aside.', { n: deck.length - pyramidCardCount(rows) })}
-          </p>
-        </section>
-
-        <div className="sticky-action">
-          <BigButton
-            size="xl"
-            onClick={() => {
-              const { cards, toppedUp } = buildPyramid(deck, rows);
-              setGame({ rows, sipMode, cards, toppedUp, flips: 0, hands: seats.map((x) => x.hand), laid: [], gave: seats.map(() => 0) });
-            }}
-          >
-            {t('Lay out the pyramid')}
-          </BigButton>
-        </div>
-      </div>
+      <PyramidSetup
+        deck={deck}
+        onStart={(rows, sipMode) => {
+          const { cards, toppedUp } = buildPyramid(deck, rows);
+          setGame({ rows, sipMode, cards, toppedUp, flips: 0, hands: seats.map((x) => x.hand), laid: [], gave: seats.map(() => 0) });
+        }}
+      />
     );
   }
 
@@ -167,56 +113,7 @@ export default function Pyramid({ seats, deck, onDone }: Props) {
   };
 
   /* ---------- Result: who has the most cards left ---------- */
-  if (showResult) {
-    const losers = mostCards(game.hands);
-    const order = seats.map((_, i) => i).sort((a, b) => game.hands[b].length - game.hands[a].length);
-    const tie = losers.length > 1;
-    const loserNames = losers.map((i) => seats[i].player.name);
-    return (
-      <div className="bd">
-        <div className="bd-head">
-          <span className="kicker">{t('Pyramid done')}</span>
-          <h2 className="bd-title big">{tie ? t('It’s a tie') : t('{name} drives the bus', { name: loserNames[0] })}</h2>
-          <p className="lead">
-            {tie
-              ? game.hands[losers[0]].length === 1
-                ? t('{names} have {n} card left each. Tiebreaker', { names: loserNames.join(' & '), n: 1 })
-                : t('{names} have {n} cards left each. Tiebreaker', { names: loserNames.join(' & '), n: game.hands[losers[0]].length })
-              : t('Most cards left: {n}.', { n: game.hands[losers[0]].length })}
-          </p>
-        </div>
-
-        <div className="bd-summary">
-          {order.map((i) => (
-            <div key={seats[i].player.id} className={`bd-summary-row${losers.includes(i) ? ' loser' : ''}`}>
-              <div className="bd-summary-who">
-                <span className="bd-avatar sm" style={{ background: seats[i].player.color }}>
-                  <Avatar name={seats[i].player.name} color={seats[i].player.color} photo={seats[i].player.photo} />
-                </span>
-                <span className="bd-summary-name">{seats[i].player.name}</span>
-                <span className="bd-summary-stats">
-                  {t('{n} left · gave {gave}', { n: game.hands[i].length, gave: game.gave[i] })}
-                </span>
-              </div>
-              {game.hands[i].length > 0 && (
-                <div className="bd-summary-hand">
-                  {game.hands[i].map((c, j) => (
-                    <PlayingCard key={j} card={c} size="sm" />
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className="sticky-action">
-          <BigButton size="xl" onClick={() => onDone(losers.map((i) => seats[i].player))}>
-            {tie ? t('Start the tiebreaker') : t('Continue')}
-          </BigButton>
-        </div>
-      </div>
-    );
-  }
+  if (showResult) return <PyramidResult seats={seats} game={game} onContinue={onDone} />;
 
   /* ---------- Flipping the pyramid ---------- */
   const lastIndex = game.flips - 1;
@@ -293,14 +190,150 @@ export default function Pyramid({ seats, deck, onDone }: Props) {
   );
 }
 
-/** The pyramid, bottom row widest: its cards as big as the room it gets allows. */
-interface Bubble {
+
+/** Who has the most cards left: the bus driver, or a tiebreaker. */
+export function PyramidResult({ seats, game, onContinue, waiting }: {
+  seats: PyramidSeat[];
+  game: Game;
+  /** Without it (a room's guest), `waiting` says who goes on. */
+  onContinue?: (losers: Player[]) => void;
+  waiting?: string;
+}) {
+  const losers = mostCards(game.hands);
+  const order = seats.map((_, i) => i).sort((a, b) => game.hands[b].length - game.hands[a].length);
+  const tie = losers.length > 1;
+  const loserNames = losers.map((i) => seats[i].player.name);
+  return (
+    <div className="bd">
+      <div className="bd-head">
+        <span className="kicker">{t('Pyramid done')}</span>
+        <h2 className="bd-title big">{tie ? t('It’s a tie') : t('{name} drives the bus', { name: loserNames[0] })}</h2>
+        <p className="lead">
+          {tie
+            ? game.hands[losers[0]].length === 1
+              ? t('{names} have {n} card left each. Tiebreaker', { names: loserNames.join(' & '), n: 1 })
+              : t('{names} have {n} cards left each. Tiebreaker', { names: loserNames.join(' & '), n: game.hands[losers[0]].length })
+            : t('Most cards left: {n}.', { n: game.hands[losers[0]].length })}
+        </p>
+      </div>
+
+      <div className="bd-summary">
+        {order.map((i) => (
+          <div key={seats[i].player.id} className={`bd-summary-row${losers.includes(i) ? ' loser' : ''}`}>
+            <div className="bd-summary-who">
+              <span className="bd-avatar sm" style={{ background: seats[i].player.color }}>
+                <Avatar name={seats[i].player.name} color={seats[i].player.color} photo={seats[i].player.photo} />
+              </span>
+              <span className="bd-summary-name">{seats[i].player.name}</span>
+              <span className="bd-summary-stats">
+                {t('{n} left · gave {gave}', { n: game.hands[i].length, gave: game.gave[i] })}
+              </span>
+            </div>
+            {game.hands[i].length > 0 && (
+              <div className="bd-summary-hand">
+                {game.hands[i].map((c, j) => (
+                  <PlayingCard key={j} card={c} size="sm" />
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {onContinue ? (
+        <div className="sticky-action">
+          <BigButton size="xl" onClick={() => onContinue(losers.map((i) => seats[i].player))}>
+            {tie ? t('Start the tiebreaker') : t('Continue')}
+          </BigButton>
+        </div>
+      ) : (
+        <p className="fine-print center">{waiting}</p>
+      )}
+    </div>
+  );
+}
+
+/** Part 2's setup: how big the pyramid is and how many sips a row gives out. */
+export function PyramidSetup({ deck, onStart }: { deck: Card[]; onStart: (rows: number, sipMode: SipMode) => void }) {
+  const known = useApp().knows('bus-driver');
+  const [rows, setRows] = useState(DEFAULT_PYRAMID_SIZE);
+  const [sipMode, setSipMode] = useState<SipMode>('normal');
+  const needsTopUp = deck.length < pyramidCardCount(rows);
+  const sipsLine = pyramidRows(rows)
+    .map((_, r) => rowSips(r, sipMode))
+    .join(' – ');
+  return (
+    <div className="bd">
+      <div className="bd-head">
+        <span className="kicker">{t('Part 2 · The pyramid')}</span>
+        <h2 className="bd-title">{t('Get rid of your cards.')}</h2>
+        {!known && (
+          <p className="lead">
+            {t(
+              'We flip the pyramid from the bottom row up. Got the same value? Your card goes on it and you give out sips. Whoever has the most cards left at the end drives the bus.',
+            )}
+          </p>
+        )}
+      </div>
+
+      <section className="section no-fold">
+        <h3 className="section-title">{t('Pyramid size')}</h3>
+        <div className="seg">
+          {PYRAMID_SIZES.map((n) => (
+            <Tap key={n} className={`seg-btn size-btn${n === rows ? ' active' : ''}`} onClick={() => setRows(n)} ariaLabel={t('{rows} rows, {cards} cards', { rows: n, cards: pyramidCardCount(n) })}>
+              <MiniPyramid rows={n} />
+              <span className="seg-sub">{t('{n} cards', { n: pyramidCardCount(n) })}</span>
+            </Tap>
+          ))}
+        </div>
+      </section>
+
+      <section className="section no-fold">
+        <h3 className="section-title">{t('Sips per row')}</h3>
+        <div className={`seg ${SIP_MODES.length === 3 ? 'three' : 'two'}`}>
+          {SIP_MODES.map((m) => (
+            <Tap key={m.id} className={`seg-btn${m.id === sipMode ? ' active' : ''}`} onClick={() => setSipMode(m.id)}>
+              <span className="seg-main">{t(m.label)}</span>
+              <span className="seg-sub">{pyramidRows(rows).map((_, r) => rowSips(r, m.id)).join('-')}</span>
+            </Tap>
+          ))}
+        </div>
+        <p className="fine-print">
+          {t('Bottom to top: {sips} sips per card.', { sips: sipsLine })}{' '}
+          {needsTopUp
+            ? t('Not enough cards left, so a second deck fills the gap (no card twice in the pyramid).')
+            : t('The other {n} cards are put aside.', { n: deck.length - pyramidCardCount(rows) })}
+        </p>
+      </section>
+
+      <div className="sticky-action">
+        <BigButton
+          size="xl"
+          onClick={() => onStart(rows, sipMode)}
+        >
+          {t('Lay out the pyramid')}
+        </BigButton>
+      </div>
+    </div>
+  );
+}
+
+export interface Bubble {
   index: number;
   hit: boolean;
   text: string;
 }
 
-function PyramidCards({ game, nextRow, onFlip, bubble }: { game: Game; nextRow: number; onFlip: () => void; bubble: Bubble | null }) {
+/** The pyramid, bottom row widest: its cards as big as the room it gets allows. */
+export function PyramidCards({ game, nextRow, onFlip, bubble, lay }: {
+  game: Game;
+  nextRow: number;
+  /** Turns the next card; without it (a room's guest) only the host turns them. */
+  onFlip?: () => void;
+  bubble: Bubble | null;
+  /** On several phones: the card turned last takes a card from this phone's hand (tap, or drop onto it). */
+  lay?: { ready: boolean; onTap: () => void };
+}) {
   const [ref, box] = useBox<HTMLDivElement>();
   const sizes = pyramidRows(game.rows);
   const starts = sizes.map((_, r) => sizes.slice(0, r).reduce((a, b) => a + b, 0));
@@ -316,14 +349,17 @@ function PyramidCards({ game, nextRow, onFlip, bubble }: { game: Game; nextRow: 
             {Array.from({ length: sizes[r] }, (_, k) => {
               const idx = starts[r] + k;
               const laidCount = game.laid[idx]?.reduce((n, l) => n + l.length, 0) ?? 0;
+              const target = !!lay && idx === game.flips - 1;
+              const flippable = !!onFlip && idx === game.flips;
               return (
                 <button
                   key={idx}
                   type="button"
-                  className="pyramid-slot"
-                  disabled={idx !== game.flips}
-                  onClick={onFlip}
-                  aria-label={idx === game.flips ? t('Flip this card') : undefined}
+                  className={`pyramid-slot${target ? ' lay-target' : ''}${target && lay.ready ? ' ready' : ''}`}
+                  data-lay-target={target ? '' : undefined}
+                  disabled={!flippable && !(target && lay.ready)}
+                  onClick={flippable ? onFlip : target ? lay.onTap : undefined}
+                  aria-label={flippable ? t('Flip this card') : target && lay.ready ? t('Lay your card here') : undefined}
                 >
                   {/* A new card when the size changes: iPhones left resized cards on their own layers blank. */}
                   <PlayingCard key={cw} card={game.cards[idx]} faceUp={idx < game.flips} waiting={idx === game.flips} style={cardStyle} />
@@ -344,7 +380,7 @@ function PyramidCards({ game, nextRow, onFlip, bubble }: { game: Game; nextRow: 
 }
 
 /** A row of fixed height per player (two columns from five players), so the pyramid gets the rest. */
-function HandRows({ count, children }: { count: number; children: ReactNode }) {
+export function HandRows({ count, children }: { count: number; children: ReactNode }) {
   const two = count > 4;
   const rows = two ? Math.ceil(count / 2) : count;
   return (

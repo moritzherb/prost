@@ -1,7 +1,9 @@
+import { diceLook } from '../../premium/cosmetics';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Avatar from '../../components/Avatar';
 import { t } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
 import type { Player } from '../../state/AppState';
 import { drawDie } from './die3d';
 import { drawThrown, spinFor, type Thrown } from './solid3d';
@@ -170,7 +172,7 @@ export function BigDie({ value, flip }: { value: number | null; flip: number }) 
       if (!ctx) return;
       const k = spinLeft(t);
       ctx.setTransform(res / DIE_BOX, 0, 0, res / DIE_BOX, 0, 0);
-      drawDie(ctx, DIE_BOX, rx + ax * k, ry + ay * k, az * k);
+      drawDie(ctx, DIE_BOX, rx + ax * k, ry + ay * k, az * k, diceLook());
     };
     const start = performance.now();
     let frame = 0;
@@ -362,7 +364,10 @@ export function Countdown({ onDone }: { onDone: () => void }) {
   const [n, setN] = useState(3);
   const done = useRef(onDone);
   done.current = onDone;
+  // Shot-o-Clock over the game: the count waits (lib/hold.ts).
+  const held = useHeld();
   useEffect(() => {
+    if (held) return;
     if (n === 0) {
       buzz([40, 40, 80]);
       const id = window.setTimeout(() => done.current(), 700);
@@ -372,7 +377,7 @@ export function Countdown({ onDone }: { onDone: () => void }) {
     buzz(15);
     const id = window.setTimeout(() => setN(n - 1), 800);
     return () => window.clearTimeout(id);
-  }, [n]);
+  }, [n, held]);
   return (
     <span key={n} className="pt-count pop-in" aria-live="assertive">
       {n || t('Now')}

@@ -12,6 +12,32 @@ export const MISSES_TO_PASS = 3;
 
 export type Outcome = 'first' | 'second' | 'miss';
 
+/** How a game is played (Premium may change it, premium.ts); the classic game by default. */
+export interface FtdRules {
+  /** The values from lowest to highest (higher and lower follow it). */
+  order: number[];
+  /** Misses in a row before the deck moves on (reverse: right guesses in a row). */
+  misses: number;
+  /** Saved up for a card guessed on the first and on the second try. */
+  first: number;
+  second: number;
+  /** Classic; reverse (misses fill the pot the dealer hands out); survival (a card missed twice costs a life). */
+  mode: 'classic' | 'reverse' | 'survival';
+  /** Sips, or points (no drinking: the dealer takes penalty points). */
+  scoring: 'sips' | 'points';
+  /** House rules shown with each result (typed by the group; may be empty). */
+  onRight: string;
+  onWrong: string;
+}
+
+export const CLASSIC_FTD: FtdRules = { order: VALUES, misses: MISSES_TO_PASS, first: FIRST_TRY_SIPS, second: SECOND_TRY_SIPS, mode: 'classic', scoring: 'sips', onRight: '', onWrong: '' };
+export const SURVIVAL_LIVES = 3;
+/** With custom rules, the most the dealer's pot holds (a long run could fill it without end, 2.12). */
+export const POT_MAX = 10;
+export const rulesOf = (g: Pick<Game, 'rules'>) => g.rules ?? CLASSIC_FTD;
+/** Where a value stands in the order played. */
+const rankIn = (g: Pick<Game, 'rules'>, v: number) => rulesOf(g).order.indexOf(v);
+
 export interface Result {
   card: Card;
   outcome: Outcome;
@@ -36,21 +62,33 @@ export interface Game {
   /** Sips the dealer has saved up; drunk all at once when they lose the deck. */
   saved: number;
   /** Set when the deck has just moved on: who had it and how much they drink now. */
-  handover: { dealer: number; sips: number } | null;
+  handover: { dealer: number; sips: number; /** Reverse: the dealer hands these out instead of drinking them. */ gives?: boolean } | null;
   /** Sips each player drank as dealer, by player index (for the end screen). */
   drank: number[];
   over: boolean;
+  /** The rules played (absent in games from before they could change: the classic ones). */
+  rules?: FtdRules;
+  /** Survival: lives left, by player index. */
+  lives?: number[];
 }
 
 /** The next seat to the left that isn't the dealer. */
-export function nextGuesser(from: number, dealer: number, players: number) {
-  let i = (from + 1) % players;
-  if (i === dealer) i = (i + 1) % players;
-  return i;
+export function nextGuesser(from: number, dealer: number, players: number, out: (i: number) => boolean = () => false) {
+  let i = from;
+  for (let k = 0; k < players; k++) {
+    i = (i + 1) % players;
+    if (i !== dealer && !out(i)) return i;
+  }
+  return (from + 1) % players;
 }
 
-export function newGame(players: number, dealer: number, deck: Card[] = shuffle(newDeck())): Game {
+/** Survival: who is out (no lives left). */
+export const outOf = (g: Pick<Game, 'lives'>) => (i: number) => !!g.lives && g.lives[i] <= 0;
+
+export function newGame(players: number, dealer: number, deck: Card[] = shuffle(newDeck()), rules?: FtdRules): Game {
   return {
+    ...(rules ? { rules } : {}),
+    ...(rules?.mode === 'survival' ? { lives: Array<number>(players).fill(SURVIVAL_LIVES) } : {}),
     deck,
     piles: VALUES.map(() => []),
     dealer,
@@ -66,8 +104,8 @@ export function newGame(players: number, dealer: number, deck: Card[] = shuffle(
 }
 
 /** Where the dealer's card lies compared to a guess. */
-export function direction(guess: number, actual: number): 'higher' | 'lower' | 'right' {
-  return actual === guess ? 'right' : actual > guess ? 'higher' : 'lower';
+export function direction(guess: number, actual: number, order: number[] = VALUES): 'higher' | 'lower' | 'right' {
+  return actual === guess ? 'right' : order.indexOf(actual) > order.indexOf(guess) ? 'higher' : 'lower';
 }
 
 /** How many of a value are already in the middle (4 = none left in the deck). */
@@ -77,8 +115,8 @@ export const outCount = (g: Game, value: number) => g.piles[value - 2].length;
 export function possible(g: Game, value: number) {
   if (outCount(g, value) >= 4) return false;
   if (g.firstGuess == null || g.deck.length === 0) return true;
-  const dir = direction(g.firstGuess, g.deck[0].value);
-  return dir === 'higher' ? value > g.firstGuess : value < g.firstGuess;
+  const dir = direction(g.firstGuess, g.deck[0].value, rulesOf(g).order);
+  return dir === 'higher' ? rankIn(g, value) > rankIn(g, g.firstGuess) : rankIn(g, value) < rankIn(g, g.firstGuess);
 }
 
 /** The guesser names a value. A wrong first guess opens the second chance; otherwise the card goes to the middle. */
@@ -88,14 +126,19 @@ export function guess(g: Game, value: number): Game {
   const hit = card.value === value;
   if (!hit && g.firstGuess == null) return { ...g, firstGuess: value };
   const outcome: Outcome = hit ? (g.firstGuess == null ? 'first' : 'second') : 'miss';
-  const sips = outcome === 'first' ? FIRST_TRY_SIPS : outcome === 'second' ? SECOND_TRY_SIPS : 0;
+  const r = rulesOf(g);
+  // Reverse: a miss puts 1 in the dealer's pot; survival: nothing is saved (a miss costs a life instead).
+  const sips = r.mode === 'reverse' ? (outcome === 'miss' ? 1 : 0) : r.mode === 'survival' ? 0 : outcome === 'first' ? r.first : outcome === 'second' ? r.second : 0;
+  // The count that moves the deck on: misses in a row (reverse: right guesses in a row).
+  const counts = r.mode === 'reverse' ? outcome !== 'miss' : outcome === 'miss';
   return {
     ...g,
     deck,
     piles: g.piles.map((p, i) => (i === card.value - 2 ? [...p, card] : p)),
     result: { card, outcome, sips },
-    misses: outcome === 'miss' ? g.misses + 1 : 0,
-    saved: g.saved + sips,
+    misses: counts ? g.misses + 1 : 0,
+    saved: g.rules ? Math.min(POT_MAX, g.saved + sips) : g.saved + sips,
+    ...(g.lives && outcome === 'miss' ? { lives: g.lives.map((n, i) => (i === g.guesser ? Math.max(0, n - 1) : n)) } : {}),
   };
 }
 
@@ -104,23 +147,30 @@ export function next(g: Game, players: number): Game {
   if (!g.result) return g;
   const base = { ...g, result: null, firstGuess: null };
   const drink = (who: number) => g.drank.map((d, i) => (i === who ? d + g.saved : d));
-  if (g.deck.length === 0) {
-    return { ...base, over: true, handover: { dealer: g.dealer, sips: g.saved }, drank: drink(g.dealer), saved: 0 };
+  const r = rulesOf(g);
+  const out = outOf(g);
+  const gives = r.mode === 'reverse';
+  // Survival: over once one player (or none) is still in.
+  const alive = g.lives ? g.lives.filter((n) => n > 0).length : players;
+  if (g.deck.length === 0 || alive <= 1) {
+    return { ...base, over: true, handover: { dealer: g.dealer, sips: g.saved, ...(gives ? { gives } : {}) }, drank: gives ? g.drank : drink(g.dealer), saved: 0 };
   }
-  if (g.misses >= MISSES_TO_PASS) {
-    const dealer = (g.dealer + 1) % players;
+  if (g.misses >= r.misses) {
+    let dealer = (g.dealer + 1) % players;
+    while (out(dealer)) dealer = (dealer + 1) % players;
     return {
       ...base,
       dealer,
       // The new dealer goes on with whoever sits after the last guesser.
-      guesser: nextGuesser(g.guesser, dealer, players),
+      guesser: nextGuesser(g.guesser, dealer, players, out),
       misses: 0,
       saved: 0,
-      handover: { dealer: g.dealer, sips: g.saved },
-      drank: drink(g.dealer),
+      // Reverse: the dealer hands the pot out (nobody's tally grows for it).
+      handover: { dealer: g.dealer, sips: g.saved, ...(gives ? { gives } : {}) },
+      drank: gives ? g.drank : drink(g.dealer),
     };
   }
-  return { ...base, guesser: nextGuesser(g.guesser, g.dealer, players) };
+  return { ...base, guesser: nextGuesser(g.guesser, g.dealer, players, out) };
 }
 
 /** Closes the dealer change screen. */

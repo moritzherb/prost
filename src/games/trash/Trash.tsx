@@ -1,16 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import BackToNight from '../../components/BackToNight';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { rankLabel, type Card } from '../../lib/cards';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
 import { shake } from '../../lib/cardFly';
 import { pick } from '../../lib/random';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import { draw, fitsDown, newGame, nextRound, place, slotFor, swapsJack, takeDiscard, toss, usable, type Game, type Who } from './logic';
+import { allowedTrash, CLASSIC_TRASH, isClassic, type TrashRules } from './premium';
+import RulesPanel, { cleanSetup } from './RulesPanel';
+import { useStored } from '../../premium/RulesBits';
+import { unlocked } from '../../premium/catalog';
+import { getEntitlements } from '../../premium/store';
+import { outdated, ROOM_CAPS } from '../../net/protocol';
+import type { Member } from '../../net/protocol';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { fitCards, useBox } from '../../lib/useBox';
@@ -29,7 +38,7 @@ const AUTO_TOSS_MS = 800;
 function kindOf(g: Game | null) {
   const hand = g?.hand;
   if (!g || !hand || g.phase !== 'place') return null;
-  if (fitsDown(g, g.turn, hand)) return slotFor(hand) === 'wild' ? 'wild' : 'place';
+  if (fitsDown(g, g.turn, hand)) return slotFor(hand, g.rules) === 'wild' ? 'wild' : 'place';
   return swapsJack(g, g.turn, hand) ? 'swap' : 'toss';
 }
 
@@ -38,6 +47,7 @@ export default function Trash({ players, exit }: GameProps) {
   const [pair, setPair] = useState<string[]>(() => players.slice(0, 2).map((p) => p.id));
   const [dealer, setDealer] = useState<Who>(() => pick([0, 1] as Who[]));
   const [g, setG] = useState<Game | null>(null);
+  const [setup, setSetup] = useStored('trash:setup', cleanSetup);
   const two = pair.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p);
   useCrewButton(!g || two.length < 2 ? 'crew' : null);
 
@@ -80,8 +90,13 @@ export default function Trash({ players, exit }: GameProps) {
             </div>
           </div>
         )}
+        <RulesPanel setup={setup} onChange={setSetup} />
         <div className="sticky-action">
-          <BigButton size="xl" disabled={two.length < 2} onClick={() => setG(newGame(dealer))}>
+          <BigButton
+            size="xl"
+            disabled={two.length < 2}
+            onClick={() => setG(startMatch(setup.rules, dealer))}
+          >
             {two.length < 2 ? t('Pick two players') : t('Deal the cards')}
           </BigButton>
         </div>
@@ -89,7 +104,24 @@ export default function Trash({ players, exit }: GameProps) {
     );
   }
 
-  return <TrashTable g={g} setG={setG} two={two} known={known} onAgain={() => setG(null)} exit={exit} />;
+  return (
+    <TrashTable
+      g={g}
+      setG={setG}
+      two={two}
+      known={known}
+      onAgain={() => setG(null)}
+      exit={exit}
+    />
+  );
+}
+
+const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
+
+/** A new match: Premium checked now (without it, or with an older app in the room, the classic game). */
+export function startMatch(rules: TrashRules, dealer: Who, members: Pick<Member, 'caps' | 'name'>[] = []) {
+  const r = outdated(members, ROOM_CAPS.trash).length ? CLASSIC_TRASH : allowedTrash(rules, may);
+  return newGame(dealer, undefined, isClassic(r) ? undefined : r);
 }
 
 /**
@@ -207,7 +239,7 @@ export function TrashTable({
     if (k === 'toss') return miss(t('Fits nowhere: drag it onto the discard pile'));
     const slot = base.sides[who][i];
     if (!slot) return false;
-    if (k !== 'wild' && i !== slotFor(card)) return miss(t('Not there: this card goes into slot {slot}', { slot: SLOT_LABELS[slotFor(card) as number] }));
+    if (k !== 'wild' && i !== slotFor(card, base.rules)) return miss(t('Not there: this card goes into slot {slot}', { slot: SLOT_LABELS[slotFor(card, base.rules) as number] }));
     if (slot.up && k !== 'swap') return miss(t('That one is already face up'));
     const next = k === 'wild' ? place(base, i) : place(base);
     if (next === base) return false;
@@ -284,7 +316,7 @@ export function TrashTable({
                 onDrop={dragDiscard}
               />
             ) : (
-              <CardFace card={g.discard[g.discard.length - 1]} />
+              <CardFace card={g.discard[g.discard.length - 1]} turned={rotated} />
             )
           ) : (
             <span className="tr-empty" />
@@ -331,6 +363,17 @@ export function TrashTable({
         </span>
       </div>
 
+      {g.rules && (
+        <p className="pl-rules center">
+          {[
+            g.rules.mode === 'speed' ? t('Speed') : g.rules.mode === 'chaos' ? t('Chaos') : null,
+            g.rules.jack === 'keep' ? t('Jacks: wild, stays put') : g.rules.jack === 'dead' ? t('Jacks: dead cards') : null,
+            g.rules.kings === 'wild' ? t('Kings wild') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
       <Board g={g} who={bottom} player={two[bottom]} hint={mine} onSlot={(i, el) => dropOnSlot(bottom, i, el)} />
 
       {over && g.winner != null && (
@@ -345,7 +388,7 @@ export function TrashTable({
               <p className="lead">
                 {t('Next round: {a} plays {x} cards, {b} plays {y}.', {
                   a: two[g.winner].name,
-                  x: g.sizes[g.winner] - 1,
+                  x: Math.max(1, g.sizes[g.winner] - (g.rules?.mode === 'speed' ? 2 : 1)),
                   b: two[g.winner === 0 ? 1 : 0].name,
                   y: g.sizes[g.winner === 0 ? 1 : 0],
                 })}
@@ -359,7 +402,8 @@ export function TrashTable({
               ) : null
             ) : (
               <>
-                {onAgain && <BigButton onClick={onAgain}>{t('Play again')}</BigButton>}
+                {onAgain && <BigButton size="xl" onClick={onAgain}>{t('Play again')}</BigButton>}
+                {(onAgain || exit) && <BackToNight />}
                 {exit && (
                   <BigButton variant="glass" onClick={exit}>
                     {t('Back to games')}
@@ -408,8 +452,8 @@ function Board({
   const slots = g.sides[who];
   const active = g.turn === who && !(g.phase === 'round-over' || g.phase === 'game-over');
   const hand = active && g.phase === 'place' ? g.hand : null;
-  const wild = hand && slotFor(hand) === 'wild' && usable(g, who, hand);
-  const target = hint && hand && !wild && usable(g, who, hand) ? (slotFor(hand) as number) : null;
+  const wild = hand && slotFor(hand, g.rules) === 'wild' && usable(g, who, hand);
+  const target = hint && hand && !wild && usable(g, who, hand) ? (slotFor(hand, g.rules) as number) : null;
   const up = slots.filter((s) => s.up).length;
   // Card size in plain pixels: container query units in a board turned upside down made iPhones drop
   // the far row of cards for a moment whenever a card changed (the same fix as the bus driver's).
@@ -476,7 +520,7 @@ function HeldCard({
   onAutoToss?: () => void;
 }) {
   const autoTimer = useRef<number | undefined>(undefined);
-  const { ref, drag, handlers } = useCardDrag({ rotated, onDrop, onStart: () => window.clearTimeout(autoTimer.current) });
+  const { ref, drag, placed, handlers } = useCardDrag({ rotated: false, onDrop, onStart: () => window.clearTimeout(autoTimer.current) });
   const sign = rotated ? -1 : 1;
 
   // Glide in from where the card came from, already showing its face. Not in the middle turned
@@ -500,8 +544,10 @@ function HeldCard({
   const tossRef = useRef(onAutoToss);
   tossRef.current = onAutoToss;
   const auto = !!onAutoToss;
+  // Shot-o-Clock over the game: nobody can grab the card, so it waits (and gets its full look after).
+  const held = useHeld();
   useEffect(() => {
-    if (!auto) return;
+    if (!auto || held) return;
     autoTimer.current = window.setTimeout(() => {
       const el = ref.current;
       const pile = document.querySelector('[data-drop="discard"]');
@@ -517,16 +563,16 @@ function HeldCard({
     }, AUTO_TOSS_MS);
     return () => window.clearTimeout(autoTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto]);
+  }, [auto, held]);
 
   return (
     <span
       ref={ref}
       className={`tr-hand-card${useless ? ' useless' : ''}${drag ? ' dragging' : ''}${fly ? ' gliding' : ''}`}
-      style={dragStyle(drag)}
+      style={placed ? { visibility: 'hidden' } : dragStyle(drag)}
       {...(locked ? {} : handlers)}
     >
-      <CardFace card={card} />
+      <CardFace card={card} turned={rotated} />
     </span>
   );
 }
@@ -544,9 +590,8 @@ function ghostFly(el: HTMLElement, [from, to]: [string, string], timing: Keyfram
   ghost.style.setProperty('--cw', getComputedStyle(el).getPropertyValue('--cw'));
   (el.closest('.tr') ?? document.body).appendChild(ghost);
   el.style.visibility = 'hidden';
-  // Turned like the middle it stands for ('none' can't be combined with a turn: just the turn then).
-  const turned = (tf: string) => (tf === 'none' ? 'rotate(180deg)' : `${tf} rotate(180deg)`);
-  const a = ghost.animate([{ transform: turned(from) }, { transform: turned(to) }], timing);
+  // The card is turned inside (its face, see .pcard-front.turned), so the copy only moves.
+  const a = ghost.animate([{ transform: from }, { transform: to }], timing);
   // The card's own place can still shift by a pixel or two while the copy is on its way (the line of
   // text beside it settling): the copy follows it, so it lands exactly where the card is and the card
   // taking over never jumps.
@@ -589,10 +634,10 @@ function DragCard({
   onDrop: (target: Element | null) => boolean;
   onTap: (el: HTMLElement) => void;
 }) {
-  const { ref, drag, handlers } = useCardDrag({ rotated, onDrop, onTap });
+  const { ref, drag, placed, handlers } = useCardDrag({ rotated: false, onDrop, onTap });
   return (
-    <span ref={ref} className={`${className}${drag ? ' dragging' : ''}`} style={dragStyle(drag)} {...handlers}>
-      <CardFace card={card} />
+    <span ref={ref} className={`${className}${drag ? ' dragging' : ''}`} style={placed ? { visibility: 'hidden' } : dragStyle(drag)} {...handlers}>
+      <CardFace card={card} turned={rotated} />
     </span>
   );
 }

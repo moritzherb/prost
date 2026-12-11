@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import GameArt, { hasArt } from '../components/GameArt';
 import type { GameDefinition } from '../games/types';
@@ -59,6 +60,7 @@ export function IconArt({ color, tone, size, corner, children }: { color?: strin
 /** One app on the home screen: the icon, its name under it, maybe a badge. */
 export function AppButton({
   id,
+  anchor,
   label,
   name,
   color,
@@ -70,6 +72,8 @@ export function AppButton({
   onOpen,
 }: {
   id?: string;
+  /** A name other screens find this app by (the Hub flies its tiles out of the dock's Hub button). Not a game id. */
+  anchor?: string;
   label: string;
   /** The full name, for screen readers (the label may be the short one). */
   name?: string;
@@ -84,16 +88,35 @@ export function AppButton({
   /** Gets the icon, to grow the next page out of it. */
   onOpen: (icon: Element | null) => void;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  // Home stays on screen behind the Hub: back on it the icon is free to open again (it was kept shut
+  // so a double tap opens once). Pages that replace home unmount it, which resets it as well.
+  useEffect(() => {
+    const reset = () => {
+      if (window.location.hash.replace(/^#\/?/, '') === '') button.current?.classList.remove('opened');
+    };
+    window.addEventListener('hashchange', reset);
+    return () => window.removeEventListener('hashchange', reset);
+  }, []);
   return (
     <button
+      ref={button}
       type="button"
       className={`app${returning ? ' returning' : ''}`}
       data-id={id}
+      data-anchor={anchor}
       aria-label={name ?? label}
       onClick={(e) => {
+        if (e.currentTarget.classList.contains('opened')) return;
         sfx.pop();
         buzz();
-        onOpen(e.currentTarget.querySelector('.app-icon'));
+        // An iPhone keeps a picture of home from the moment the page is pushed (shown on a swipe back). Pushed
+        // right here, it would catch the icon still pressed, and it would pop back to full size on the swipe. So the
+        // pressed look ends first, and the page waits for two frames: one is painted without it.
+        const button = e.currentTarget;
+        const icon = button.querySelector('.app-icon');
+        button.classList.add('opened');
+        requestAnimationFrame(() => requestAnimationFrame(() => onOpen(icon)));
       }}
     >
       <IconArt color={color} tone={tone} corner={removable && <span className="app-x" aria-hidden />}>

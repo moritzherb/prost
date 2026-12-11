@@ -2,7 +2,7 @@
 const maexchen: Record<string, string> = {
   // Game info (index.ts)
   Mäxchen: 'Mäxchen',
-  'Two dice, one cup, a lot of lying.': 'Zwei Würfel, ein Becher, viel gelogen.',
+  'Two dice, one cup, a lot of lying.': 'Zwei Würfel, ein Becher und viele Lügen.',
   'Two dice under a cup on a beer mat. The phone is the cup: it goes round to the left.':
     'Zwei Würfel unter einem Becher auf einem Bierdeckel. Das Handy ist der Becher: Er geht reihum nach links.',
   'The higher die counts first: 6 and 3 is 63. From low to high: 31, 32, 41 … 65, then the doubles 11 … 66, and the Mäxchen (2 and 1) beats everything.':
@@ -63,6 +63,34 @@ const maexchen: Record<string, string> = {
   'Lifted: if the dice show at least what was announced, the one who lifted loses the round. If not, the liar loses it.': 'Aufgedeckt: Zeigen die Würfel mindestens das Angesagte, verliert, wer aufgedeckt hat. Sonst verliert der Lügner.',
   'A Mäxchen can’t be beaten, so the next player has to lift the cup.': 'Ein Mäxchen ist nicht zu schlagen, also muss der Nächste aufdecken.',
   'loses the round': 'verliert die Runde',
+  'A lost Mäxchen': 'Ein verlorenes Mäxchen',
+  'A lost round costs a life. Out of lives, out of the game: the last one in wins.': 'Eine verlorene Runde kostet ein Leben. Keine Leben mehr, raus aus dem Spiel: wer übrig bleibt, gewinnt.',
+  'A lost round is a penalty point (a Mäxchen counts as set above). Who reaches the limit ends the game: the fewest points win.': 'Eine verlorene Runde ist ein Strafpunkt (ein Mäxchen zählt wie oben eingestellt). Wer die Grenze erreicht, beendet das Spiel: die wenigsten Punkte gewinnen.',
+  'Allowed': 'Erlaubt',
+  'Announce something': 'Sag etwas an',
+  'Blind shake, equal values, what a Mäxchen costs': 'Blind schütteln, gleiche Werte, was ein Mäxchen kostet',
+  'Change the rules': 'Regeln ändern',
+  'Count it and go on': 'Zählen und weiter',
+  'Counts double': 'Zählt doppelt',
+  'Counts once': 'Zählt einfach',
+  'Has to be higher': 'Muss höher sein',
+  'House rules': 'Hausregeln',
+  'Lives': 'Leben',
+  'Not allowed': 'Nicht erlaubt',
+  'Our house rules': 'Unsere Hausregeln',
+  'Out at': 'Raus bei',
+  'Penalty points over a set number of rounds: the fewest win.': 'Strafpunkte über eine feste Zahl von Runden: die wenigsten gewinnen.',
+  'Playing for': 'Gespielt wird um',
+  'Points': 'Punkte',
+  'The same value again': 'Derselbe Wert nochmal',
+  'Tournament over': 'Turnier vorbei',
+  'Who loses a round drinks, as always.': 'Wer eine Runde verliert, trinkt, wie immer.',
+  '{n} lives lost': '{n} Leben verloren',
+  '{n} penalty points': '{n} Strafpunkte',
+  'A set number of rounds; penalty points add up, the fewest wins overall.': 'Eine feste Zahl von Runden; Strafpunkte zählen zusammen, die wenigsten gewinnen insgesamt.',
+  'Choose your house rules: the blind shake, equal values, what a Mäxchen costs. Save, share and load them.': 'Wähl eure Hausregeln: blind schütteln, gleiche Werte, was ein Mäxchen kostet. Speichern, teilen und laden.',
+  'Play for penalty points or lives instead: the last one standing, or the fewest points, wins.': 'Spielt stattdessen um Strafpunkte oder Leben: wer übrig bleibt oder die wenigsten Punkte hat, gewinnt.',
+  'Points and lives': 'Punkte und Leben',
 };
 
 export default maexchen;

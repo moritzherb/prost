@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The root packages only, as the website deploy installs them: `npm test` must not need mobile/.
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -32,6 +33,8 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: mobile
+      # The store app's unit tests: they need mobile/node_modules (expo/tsconfig.base), see vite.config.ts.
+      - run: npm run test:mobile
       - run: npm run check
         working-directory: mobile
         env:

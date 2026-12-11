@@ -9,6 +9,20 @@
  * left with what's banned there.
  */
 
+/** What the store app must never say, in either language (store.test.ts runs every text through it). */
+export const BANNED = {
+  en: /\bshots?\b|^ex!?$|\bdown (it|in one|the whole|your drink|a shot|\{n\} shots)|\bin one(!|\.|$)|empty your glass|finish your drink|drinks? up\b|whole (glass|cup)|waterfall|mystery shot|f\*ck|fuck|asshole|pants down|snus|tschick|cigar|tobacco|smack|\bbum\b|pour (some|a splash)|king’s cup|tipsy ×2/i,
+  de: /shot|(^|\s)ex(!|\s|$)|geext|auf ex|glas leer|leer trinken|austrink|trink aus|wasserfall|arschloch|hose runter|snus|tschick|zigarett|klaps|hintern|popo|runter damit|kipp(st)? einen schluck|ganze(n|s)? (glas|becher)|king’s cup|f\*ck|beschwipst ×2/i,
+};
+
+/**
+ * Something a person typed (a preset's name from a friend's code), as the store app shows it: as
+ * typed, unless it says what the store app must not; then `neutral` instead.
+ */
+export function userText(text: string, neutral: string, store: boolean): string {
+  return store && (BANNED.en.test(text) || BANNED.de.test(text)) ? neutral : text;
+}
+
 export const STORE: Record<string, { en: string; de: string }> = {
   /* ---------- First screen: the age check says right away that any drink works ---------- */
   'Party games for pregames, house parties and everything after.': {
@@ -26,6 +40,15 @@ export const STORE: Record<string, { en: string; de: string }> = {
     en: 'Sips are counted in the games that know who drinks (President and Beggar, so far).',
     de: 'Schlucke zählen in den Spielen, die wissen, wer trinkt (bisher Präsident und Bettler).',
   },
+  'How many cards the Asshole hands over, or no exchange at all. Save, share and load your rules.': { en: 'How many cards the Beggar hands over, or no exchange at all. Save, share and load your rules.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch. Speichere, teile und lade deine Regeln.' },
+  'Which four (or three) cards make the Asshole, and what four of a kind hand out. Save, share and load your rules.': { en: 'Which four (or three) cards make the Beggar, and what four of a kind hand out. Save, share and load your rules.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen. Speichere, teile und lade deine Regeln.' },
+  'Double Trouble: two values make the Asshole. No Mercy: every card has to be said higher than the one before.': { en: 'Double Trouble: two values make the Beggar. No Mercy: every card has to be said higher than the one before.', de: 'Double Trouble: Zwei Werte machen den Bettler. No Mercy: Jede Karte muss höher angesagt werden als die davor.' },
+  '3, 5 or 7 games: who is the Asshole the fewest times wins.': { en: '3, 5 or 7 games: who is the Beggar the fewest times wins.', de: '3, 5 oder 7 Spiele: Wer am seltensten der Bettler ist, gewinnt.' },
+  'Two values make the Asshole: the one set below and the one above it (the King, with the Ace).': { en: 'Two values make the Beggar: the one set below and the one above it (the King, with the Ace).', de: 'Zwei Werte machen den Bettler: der unten eingestellte und der darüber (beim Ass der König).' },
+  'Makes the Asshole': { en: 'Makes the Beggar', de: 'Macht den Bettler' },
+  'Now: {cards} make the Asshole. With your own rules, a pile taken up costs at most 10 sips.': { en: 'Now: {cards} make the Beggar. With your own rules, a pile taken up costs at most 10 sips.', de: 'Jetzt: {cards} machen den Bettler. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.' },
+  'What makes the Asshole, what four of a kind hand out': { en: 'What makes the Beggar, what four of a kind hand out', de: 'Was den Bettler macht, was vier Gleiche verteilen' },
+  '{cards} make the Asshole': { en: '{cards} make the Beggar', de: '{cards} machen den Bettler' },
   'All four Jacks. Empty your glass': { en: 'All four Jacks. Drink 3!', de: 'Alle vier Buben. Trink 3!' },
   'Whoever ends up with all four Jacks is the Asshole. The game is over.': {
     en: 'Whoever ends up with all four Jacks is the Beggar. The game is over.',
@@ -109,6 +132,11 @@ export const STORE: Record<string, { en: string; de: string }> = {
     en: 'Clap 2. Whoever draws the 4th one claps 3 and ends the game.',
     de: 'Klatsch 2. Wer das 4. zieht, klatscht 3 und beendet das Spiel.',
   },
+  'Pour a splash from your glass into the one in the middle. Whoever draws the last one claps the whole glass.': {
+    en: 'Clap 2. Whoever draws the last one claps 3 and ends the game.',
+    de: 'Klatsch 2. Wer das letzte zieht, klatscht 3 und beendet das Spiel.',
+  },
+  'That was the last King. Down the whole cup!': { en: 'That was the last King. Drink 3!', de: 'Das war der letzte König. Trink 3!' },
   'Everyone starts clapping, you first. Nobody may stop before the person on their right has stopped.': {
     en: 'Everyone claps 1, you first.',
     de: 'Alle klatschen 1, du zuerst.',
@@ -180,8 +208,31 @@ export const STORE: Record<string, { en: string; de: string }> = {
 
   /* ---------- Schweinerei, Who drinks?, Horse race ---------- */
   'Finish your drink!': { en: 'Drink 3!', de: 'Trink 3!' },
-  'Waterfall – you start!': { en: 'Cheers round – you start, everyone drinks 1!', de: 'Prost-Runde – du fängst an, alle trinken 1!' },
+  'Waterfall: you start!': { en: 'Cheers round: you start, everyone drinks 1!', de: 'Prost-Runde: Du fängst an, alle trinken 1!' },
   'Drink up': { en: 'Drink', de: 'Trinken' },
+
+  /* ---------- Shot-o-Clock: the colour event is called Colour Alarm in the store app ---------- */
+  'Shot-o-Clock': { en: 'Colour Alarm', de: 'Farbalarm' },
+  'You’re in a room: the host’s Shot-o-Clock counts for everyone there.': { en: 'You’re in a room: the host’s Colour Alarm counts for everyone there.', de: 'Du bist in einem Raum: Dort zählt der Farbalarm des Hosts für alle.' },
+  'Shot-o-Clock: touch something {color}!': { en: 'Colour Alarm: touch something {color}!', de: 'Farbalarm: Fasst etwas in {color} an!' },
+  'Shot-o-Clock! Touch something': { en: 'Colour Alarm! Touch something', de: 'Farbalarm! Fasst etwas an in' },
+  'Another Shot-o-Clock?': { en: 'Another Colour Alarm?', de: 'Noch ein Farbalarm?' },
+  'Turn Shot-o-Clock off': { en: 'Turn Colour Alarm off', de: 'Farbalarm ausschalten' },
+
+  /* ---------- Dice Roulette, Titanic: a small glass, and a drink instead of a whole one ---------- */
+  'Six cups, one die. Fill it or drink it.': { en: 'Six cups, one die. Fill it or drink it.', de: 'Sechs Becher, ein Würfel. Auffüllen oder trinken.' },
+  'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.': { en: 'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.', de: 'Ist er voll: trinken. Dann ist er wieder leer, und du würfelst weiter, bis du einen leeren Becher triffst.' },
+  'Pour in the shot. Don’t sink it.': { en: 'Pour into the small glass. Don’t sink it.', de: 'Gieß ins kleine Glas. Versenk es nicht.' },
+  'Fill a pint glass and float an empty shot glass in it. Or play it right here on the screen.': {
+    en: 'Fill a big glass and float an empty small glass in it. Or play it right here on the screen.',
+    de: 'Füllt ein großes Glas und lasst ein leeres kleines Glas darin schwimmen. Oder spielt es gleich hier auf dem Bildschirm.',
+  },
+  'Take turns pouring into the shot glass: hold the button, as much or as little as you dare.': {
+    en: 'Take turns pouring into the small glass: hold the button, as much or as little as you dare.',
+    de: 'Gießt reihum ins kleine Glas: Knopf gedrückt halten, so viel oder so wenig, wie du dich traust.',
+  },
+  'Whoever sinks the shot glass chugs the whole drink.': { en: 'Whoever sinks the small glass drinks.', de: 'Wer das kleine Glas versenkt, trinkt.' },
+  '{name} sank it! Chug the whole glass.': { en: '{name} sank it! Time to drink.', de: '{name} hat es versenkt! Jetzt wird getrunken.' },
 };
 
 /** Game emojis that don't go in the store app (swearing, toilet humour, pants). */

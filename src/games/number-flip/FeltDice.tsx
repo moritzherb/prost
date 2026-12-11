@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { reducedMotion } from '../../lib/cardFly';
+import { diceLook } from '../../premium/cosmetics';
 import { drawDie, FACE_TURN } from '../party/die3d';
 
 /** How long a throw takes, from the hand to lying still (ms). */
@@ -76,7 +77,7 @@ function Die({ value, index, rolls, thrown }: { value: number; index: number; ro
     const res = Math.round(SHOW * dpr);
     if (c.width !== res) c.width = c.height = res;
     ctx.setTransform(res / BOX, 0, 0, res / BOX, 0, 0);
-    drawDie(ctx, BOX, rx, ry, rz);
+    drawDie(ctx, BOX, rx, ry, rz, diceLook());
   };
 
   useLayoutEffect(() => {
@@ -95,7 +96,7 @@ function Die({ value, index, rolls, thrown }: { value: number; index: number; ro
     }
     done.current = rolls;
     // From off the felt on the left, across to its place.
-    const felt = w.closest('.nf-felt')?.getBoundingClientRect();
+    const felt = w.closest('.nf-felt, .dr-table')?.getBoundingClientRect();
     const here = w.getBoundingClientRect();
     const fromX = felt ? felt.left - here.left - here.width * 1.2 - index * 24 : -220;
     const start = performance.now();

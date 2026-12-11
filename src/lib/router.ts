@@ -108,9 +108,30 @@ export function useRoute(): Route {
     window.scrollTo(0, back ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
     // iPhones show their picture of the screen while swiping back and drop it once the page paints
     // something new: make sure that happens.
-    if (back) repaint();
+    if (back) {
+      // The picture already showed the screen as it stands: its entrance animations jump to their end
+      // instead of playing again (now, before the first paint, and once more for any started a frame later).
+      settleAnimations();
+      requestAnimationFrame(settleAnimations);
+      repaint();
+    }
   }, [hash]);
   return useMemo(() => parse(hash), [hash]);
+}
+
+/** Every animation on the screen that comes to an end is put at its end (endless ones keep going). */
+function settleAnimations() {
+  const root = document.getElementById('root');
+  if (!root || typeof document.getAnimations !== 'function') return;
+  for (const a of document.getAnimations()) {
+    const el = (a.effect as KeyframeEffect | null)?.target;
+    if (!(el instanceof Element) || !root.contains(el) || a.effect?.getComputedTiming().endTime === Infinity) continue;
+    try {
+      a.finish();
+    } catch {
+      // (One that can't be finished just plays.)
+    }
+  }
 }
 
 /** Marks the history entry that sits on top of the home screen. */
@@ -235,6 +256,8 @@ function slide(from: string, to: string, show: () => void): boolean {
     // Home zooms in on its own, as an iPhone's does (lib/intro.ts): no veil over it.
     pathOf(to) === '#/' ||
     pathOf(from) === pathOf(to) ||
+    // Back from one of the Hub's areas onto the Hub: it just shows (HubOverlay fades in), no veil.
+    (pathOf(to) === '#/hub' && pathOf(from).startsWith('#/hub/')) ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return false;
@@ -369,7 +392,21 @@ function afterPaint(fn: () => void) {
  *   a running game       [game, game]      standing on the first: nothing to swipe back to
  *   left for a screen    [screen, screen]  the same: it takes the game's place
  */
-export function navigate(to: string) {
+/** Where the back button of a screen leads, when it was opened from somewhere other than its usual parent. */
+const returns = new Map<string, string>();
+const pathKey = (hash: string) => hash.replace(/^#/, '').split('?')[0] || '/';
+
+/** The screen to go back to from the one on show: the one it was opened from (see navigate), else `fallback`. */
+export const backTo = (fallback: string) => returns.get(pathKey(window.location.hash)) ?? fallback;
+
+/** Opens `to`; `from` is the screen its back button leads to (omit it for the screen's usual parent). */
+export function navigate(to: string, from?: string) {
+  if (from) returns.set(pathKey(to), from);
+  else returns.delete(pathKey(to));
+  step(to);
+}
+
+function step(to: string) {
   const hash = `#${to}`;
   if (hash === window.location.hash) return;
   const state = history.state;
@@ -443,6 +480,13 @@ const EDGE = 18;
 
 /** When the phone last stepped back through the history by itself (a swipe or the back button), 0 if never. */
 let swipedAt = 0;
+
+/** Back from a Hub area onto the Hub: the home screen behind it stays dead still (no zoom, no rise). */
+export function keepHomeStill() {
+  cameBack(true);
+  swipedAt = Date.now();
+}
+
 /**
  * Home was just reached by the phone's own swipe back (it has already moved the picture of home in
  * as you swiped): asked once by home when it shows, which then skips its own zoom, or it would stand
@@ -451,7 +495,8 @@ let swipedAt = 0;
 export function takeSwipedBack() {
   // (Stale after a few seconds: a swipe between other screens never asked.)
   const was = Date.now() - swipedAt < 3000;
-  swipedAt = 0;
+  // (Spent a moment later, not now: a development double-mount asks twice and must get the same answer.)
+  setTimeout(() => (swipedAt = 0), 100);
   return was;
 }
 
@@ -535,7 +580,7 @@ if (typeof window !== 'undefined') {
       if (pendingNav) {
         const to = pendingNav;
         pendingNav = null;
-        navigate(to);
+        step(to);
       }
       return;
     }
@@ -567,7 +612,7 @@ if (typeof window !== 'undefined') {
     if (pendingNav) {
       const to = pendingNav;
       pendingNav = null;
-      navigate(to);
+      step(to);
       return;
     }
     // Swiped forward from home onto the top home entry: back down (it's home too, so nothing
@@ -604,6 +649,8 @@ export const paths = {
   players: (next?: string) => (next ? `/players?next=${encodeURIComponent(next)}` : '/players'),
   settings: '/settings',
   profile: '/profile',
+  /** The Hub, or one of its areas (hub/areas.ts). */
+  hub: (area?: string) => (area ? `/hub/${area}` : '/hub'),
   room: '/room',
   online: (id: string) => `/online/${id}`,
   join: (code: string) => `/join/${code}`,

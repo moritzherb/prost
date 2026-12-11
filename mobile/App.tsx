@@ -15,6 +15,11 @@ import { adBreak, privacyChoices, startAds, type AdsState } from './src/ads';
 import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
 import { ADS, WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
+import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
+import { linkRoute } from './src/links';
+import { syncHubWidget } from './src/hubWidget';
+import { manageTarget } from './src/manage';
+import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
 // The splash stays until the web app has drawn its first screen (no white flash).
@@ -35,15 +40,16 @@ type PageRef = InstanceType<typeof Page>;
 /** The bundled page, shown as if it came from the website (same origin, so its links point there). */
 const SOURCE = { html, baseUrl: WEB_URL };
 
-export default function App() {
+// quickAction: the iOS Quick Action that cold-started the app (plugins/withHubLinks.js).
+export default function App({ quickAction }: { quickAction?: string }) {
   return (
     <SafeAreaProvider>
-      <Shell />
+      <Shell quickAction={quickAction} />
     </SafeAreaProvider>
   );
 }
 
-function Shell() {
+function Shell({ quickAction }: { quickAction?: string }) {
   const [bars, setBars] = useState(BOOT_BARS);
   const bg = bars.ground;
   const insets = useSafeAreaInsets();
@@ -59,6 +65,12 @@ function Shell() {
   const [shown, setShown] = useState(false);
   const [adult, setAdult] = useState(() => loadSaved()['prost:age-ok'] === 'true');
   const [playing, setPlaying] = useState(false);
+  // What this user owns (from the purchase provider): Premium or No Ads means no ads at all.
+  const [owned, setOwned] = useState<string[]>([]);
+  const ownedRef = useRef<string[]>([]);
+  const noAds = adFree(owned);
+  const noAdsRef = useRef(noAds);
+  noAdsRef.current = noAds;
   // A new WebView after the system ended its process (memory pressure): the page starts again.
   const [webKey, setWebKey] = useState(0);
 
@@ -79,6 +91,43 @@ function Shell() {
 
   const send = useCallback((msg: ToPage) => web.current?.injectJavaScript(toPageScript(msg)), []);
 
+  /** Where "Manage subscription" goes for this user now, if anywhere (manage.ts). */
+  const manageLink = useCallback(async (active: string[]) => {
+    const url = await (store.current ?? notConfigured).manageUrl().catch(() => null);
+    return manageTarget(url, Platform.OS, active, Constants.expoConfig?.android?.package);
+  }, []);
+
+  /** Ask the provider what this user owns, and tell the page (and whether there's a subscription to manage). */
+  const refreshOwned = useCallback(async () => {
+    const purchases = store.current ?? notConfigured;
+    const active = await purchases.entitlements().catch(() => null);
+    // Unreachable: keep what was known (the provider's own offline copy answers when it can).
+    if (!active) return null;
+    setOwned(active);
+    ownedRef.current = active;
+    if (pageReady.current) send({ type: 'entitlements', active });
+    const link = await manageLink(active);
+    if (pageReady.current) send({ type: 'manage', available: link != null });
+    return active;
+  }, [send, manageLink]);
+
+  // The purchase provider, set up once (RevenueCat with its key; else nothing for sale). Its own
+  // updates (a renewal, an expiry, a purchase approved later) are told to the page.
+  const refreshRef = useRef(refreshOwned);
+  refreshRef.current = refreshOwned;
+  const store = useRef<Purchases | null>(null);
+  if (!store.current) {
+    try {
+      store.current = revenueCatKey ? revenueCat(revenueCatKey, () => void refreshRef.current()) : notConfigured;
+    } catch {
+      // The SDK refused to start (bad key, broken install): sell nothing rather than crash the app.
+      store.current = notConfigured;
+    }
+  }
+  const purchases = store.current;
+  // A buy or restore waits for a logIn still running, so it lands on the right user.
+  const identified = useRef<Promise<unknown>>(Promise.resolve());
+
   const adsAsked = useRef(false);
   useEffect(() => {
     if (!shown || !adult || adsAsked.current) return;
@@ -88,6 +137,26 @@ function Shell() {
       if (pageReady.current) send({ type: 'ads', privacyOptions: state.privacyOptions });
     });
   }, [shown, adult, send]);
+
+  // prost://hub/… links (widgets, launcher shortcuts): opened once the page is ready.
+  const pendingRoute = useRef<string | null>(null);
+  const openLink = useCallback(
+    (url: string | null | undefined) => {
+      const path = linkRoute(url);
+      if (!path) return;
+      if (pageReady.current) send({ type: 'route', path });
+      else pendingRoute.current = path;
+    },
+    [send],
+  );
+  useEffect(() => {
+    syncHubWidget(loadSaved());
+  }, []);
+  useEffect(() => {
+    void Linking.getInitialURL().then((url) => openLink(url ?? quickAction), () => openLink(quickAction));
+    const sub = Linking.addEventListener('url', (e) => openLink(e.url));
+    return () => sub.remove();
+  }, [openLink, quickAction]);
 
   // Android's back button: the page decides (close a sheet, the escape button, or leave the app).
   useEffect(() => {
@@ -100,9 +169,13 @@ function Shell() {
 
   // The app may be closed for good in the background: save the storage copy first.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => state !== 'active' && flush());
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flush();
+      // Back in front: a subscription may have lapsed or renewed meanwhile.
+      else void refreshOwned();
+    });
     return () => sub.remove();
-  }, []);
+  }, [refreshOwned]);
 
   // Never stuck behind the splash, whatever happens to the page.
   useEffect(() => {
@@ -130,6 +203,51 @@ function Shell() {
           setShown(true);
           send({ type: 'ads', privacyOptions: ads.privacyOptions });
           send({ type: 'icon', supported: supportsAlternateIcons, current: getAppIconName() });
+          if (pendingRoute.current) send({ type: 'route', path: pendingRoute.current });
+          pendingRoute.current = null;
+          void refreshOwned();
+          break;
+        case 'products':
+          void purchases.products().then((items) => send({ type: 'products', items }), () => send({ type: 'products', items: null }));
+          break;
+        case 'buy':
+          if (typeof msg.product !== 'string') break;
+          void identified.current
+            .then(() => purchases.buy(msg.product))
+            .catch(() => 'error' as const)
+            .then((result) => {
+              send({ type: 'purchase', product: msg.product, result });
+              return refreshOwned();
+            });
+          break;
+        case 'restore':
+          // What is owned now first, then the result: the page tells "restored" from "nothing found".
+          void identified.current
+            .then(() => purchases.restore())
+            .catch(() => 'error' as const)
+            .then(async (result) => {
+              const active = await refreshOwned().catch(() => null);
+              send({ type: 'purchase', product: null, result, ...(active ? { owned: active.length } : {}) });
+            });
+          break;
+        case 'manage':
+          void manageLink(ownedRef.current)
+            .then((url) => {
+              if (url) return Linking.openURL(url);
+              send({ type: 'manage', available: false });
+            })
+            .catch(() => {});
+          break;
+        case 'identity':
+          // shortcut: trusts any UUID the page sends, upgrade to a server-signed token if the page ever renders untrusted HTML.
+          if (isUserId(msg.userId))
+            identified.current = purchases.identify(msg.userId).then(
+              () => {
+                send({ type: 'identified' });
+                return refreshOwned();
+              },
+              () => {},
+            );
           break;
         case 'bars':
           if (typeof msg.dark === 'boolean') setBars({ dark: msg.dark, ground: typeof msg.ground === 'string' && /^#[0-9a-f]{6}$/i.test(msg.ground) ? msg.ground : BOOT_BARS.ground });
@@ -166,7 +284,7 @@ function Shell() {
           setPlaying(!!msg.playing);
           break;
         case 'break':
-          adBreak();
+          if (!noAdsRef.current) adBreak();
           break;
         case 'privacy':
           void privacyChoices().then((state) => {
@@ -187,16 +305,18 @@ function Shell() {
         case 'store':
           if (typeof msg.key === 'string') setItem(msg.key, typeof msg.value === 'string' ? msg.value : null);
           if (msg.key === 'prost:age-ok' && msg.value === 'true') setAdult(true);
+          if (msg.key === 'prost:settings') syncHubWidget(loadSaved());
           break;
         case 'store-all':
           if (msg.items && typeof msg.items === 'object') {
             replaceAll(msg.items);
             if (msg.items['prost:age-ok'] === 'true') setAdult(true);
+            syncHubWidget(msg.items);
           }
           break;
       }
     },
-    [ads.privacyOptions, restart, send],
+    [ads.privacyOptions, purchases, refreshOwned, restart, send],
   );
 
   const onShouldStart = useCallback((req: ShouldStartLoadRequest) => {
@@ -237,7 +357,7 @@ function Shell() {
           webviewDebuggingEnabled={__DEV__}
         />
       </KeyboardAvoidingView>
-      {ads.ready && ADS.bannerOn && !playing && (
+      {ads.ready && ADS.bannerOn && !playing && !noAds && (
         // The page ends above the banner then: the home indicator sits under the ad, on the page's ground.
         <View style={[styles.banner, Platform.OS === 'ios' && { paddingBottom: insets.bottom }]}>
           <BannerAd unitId={ADS.banner} size={BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER} />

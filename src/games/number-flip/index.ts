@@ -20,7 +20,7 @@ const numberFlip: GameDefinition = {
     tx('Once every flap above 6 is down, you may roll one die instead of two.'),
     tx('No open flaps make the roll: your box is done. What’s still open adds up to your score. Lowest wins; all flaps down is perfect.'),
     tx('Classic: the round’s lowest score wins. Shut the box and you win it outright.'),
-    tx('Tournament (5 or 10 rounds): scores add up, lowest total wins. Survival: 3 lives, the round’s highest loses one. Daily challenge: the same dice for everyone today. Time attack: 45 seconds per box.'),
+    tx('Survival: 3 lives, the round’s highest loses one. Daily challenge: the same dice for everyone today. Time attack: 45 seconds per box.'),
   ],
   component: NumberFlip,
 };

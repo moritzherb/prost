@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import Sheet from '../../components/Sheet';
 import { getLang, t } from '../../i18n';
@@ -10,6 +11,7 @@ import type { Player } from '../../state/AppState';
 import { BigDie, BigRoll, BigToss, PawnIcon, TossStage, useRoll } from './bits';
 import type { Thrown } from './solid3d';
 import { jumps, type Board } from './boards';
+import { DEFAULT_SETTINGS, smallDie, startField, stepsFor, topFace, type PartySettings } from './premium';
 import FieldCard, { type Outcome } from './FieldCard';
 import { ACE } from './ace';
 import { FIELDS, param, type Field, type FieldPic } from './fields';
@@ -29,6 +31,8 @@ type Phase =
 
 interface Props {
   board: Board;
+  /** How this game plays (Premium settings; the classic game by default). */
+  settings?: PartySettings;
   players: Player[];
   pawns: Record<string, PawnDef>;
   exit: () => void;
@@ -36,10 +40,19 @@ interface Props {
 }
 
 /** The game itself: the board from above, whose turn it is, the die, and the card for each field. */
-export default function Play({ board, players: crew, pawns, exit, onAgain }: Props) {
+export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew, pawns, exit, onAgain }: Props) {
   // Who plays this game: the crew as it started. Someone added mid-way joins the next one.
   const [players] = useState(crew);
-  const [g, setG] = useState(() => newGame(board.fields, players.map((p) => p.id)));
+  const [g, setG] = useState(() => {
+    const fresh = newGame(board.fields, players.map((p) => p.id));
+    // A short game: everyone starts a third of the way in.
+    const at = startField(board.fields, settings.length);
+    return at ? { ...fresh, pawns: Object.fromEntries(Object.entries(fresh.pawns).map(([id, p]) => [id, { ...p, pos: at }])) } : fresh;
+  });
+  // A 6 was rolled for this move (the 'a 6 rolls again' setting).
+  const sixRolled = useRef(false);
+  // Two dice: both shown with their total (the die on screen shows the second).
+  const [rolled, setRolled] = useState<number[] | null>(null);
   const gRef = useRef(g);
   const commit = (x: Game) => {
     gRef.current = x;
@@ -114,6 +127,11 @@ export default function Play({ board, players: crew, pawns, exit, onAgain }: Pro
   }, []);
 
   const next = () => {
+    if (sixRolled.current) {
+      sixRolled.current = false;
+      setPhase({ kind: 'note', icon: 'dice', title: settings.dice === 'small' ? t('A 3: roll again') : t('A 6: roll again'), then: 'again' });
+      return;
+    }
     const x = nextTurn(gRef.current);
     commit(x);
     setPhase({ kind: 'turn' });
@@ -161,7 +179,9 @@ export default function Play({ board, players: crew, pawns, exit, onAgain }: Pro
     const p = x.pawns[id];
     scene.current?.follow(id);
     setPhase({ kind: 'busy' });
-    const v = await roll();
+    setRolled(null);
+    // The small die shows 1–3; prison and bridges still need the full die (a 6, a 5 or 6) to get out.
+    const v = await roll(settings.dice === 'small' && !p.jailed && !p.gate ? smallDie() : undefined);
     if (p.jailed) {
       if (v === 6) {
         commit(setPawn(gRef.current, id, { jailed: false }));
@@ -178,7 +198,11 @@ export default function Play({ board, players: crew, pawns, exit, onAgain }: Pro
       } else setPhase({ kind: 'note', icon: 'beer', title: t('Not this time: drink 1 and wait.'), then: 'next' });
       return;
     }
-    await move(id, walk(x.fields, p.pos, v));
+    // Two dice: a second roll, added. A small die: a 6 is a 3. (Prison and bridges go by the first die.)
+    const rolls = settings.dice === 'two' ? [v, await roll()] : [v];
+    if (rolls.length === 2) setRolled(rolls);
+    sixRolled.current = settings.sixAgain && rolls.includes(topFace(settings.dice));
+    await move(id, walk(x.fields, p.pos, stepsFor(settings.dice, rolls), settings.finish === 'exact'));
   };
 
   /** The Ace, played on the prison or the bridge before rolling: free to go. */
@@ -257,12 +281,7 @@ export default function Play({ board, players: crew, pawns, exit, onAgain }: Pro
             ))}
           </div>
         </section>
-        <div className="sticky-action stack">
-          <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-          <BigButton variant="glass" onClick={exit}>
-            {t('Back to games')}
-          </BigButton>
-        </div>
+        <EndActions again={onAgain} exit={exit} />
       </div>
     );
   }
@@ -277,6 +296,7 @@ export default function Play({ board, players: crew, pawns, exit, onAgain }: Pro
           total: last,
           field: FIELDS[here.kind].title(param(here)),
         });
+  if (rolled) status = `${t('Rolled {a} + {b} = {n}', { a: rolled[0], b: rolled[1], n: rolled[0] + rolled[1] })} · ${status}`;
   if (pawn.jailed) status = t('In prison: only a 6 gets you out');
   else if (pawn.gate) status = param(g.fields[pawn.pos]) ? t('At the bridge: a 1 or 2 gets you over') : t('At the bridge: a 5 or 6 gets you over');
 

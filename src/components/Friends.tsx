@@ -35,8 +35,8 @@ export default function Friends() {
         <strong>{mine}</strong>
       </div>
       <div className="friends-add">
-        <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Their code')} maxLength={9} autoCapitalize="characters" />
-        <input className="friends-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Their name')} maxLength={18} />
+        <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Their code')} aria-label={t('Their code')} maxLength={9} type="search" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" />
+        <input className="friends-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Their name')} aria-label={t('Their name')} maxLength={18} type="search" autoComplete="off" autoCapitalize="words" enterKeyHint="done" />
         <BigButton
           disabled={!ok}
           onClick={() => {

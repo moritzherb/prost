@@ -1,0 +1,1747 @@
+/*
+ * Premium: the lock a free user sees on a Premium feature, and the paywall sheet.
+ * Locked stays readable (muted, not faded away) and stays a button: a tap explains it.
+ */
+
+.premium-locked {
+  position: relative;
+}
+
+.premium-locked:active {
+  transform: scale(0.97);
+}
+
+/* Only the feature's own content is muted: the lock stays crisp. */
+.premium-muted {
+  display: contents;
+}
+
+.premium-locked > .premium-muted > * {
+  opacity: 0.58;
+  filter: saturate(0.3);
+}
+
+.premium-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* A full-width locked row: the lock and "Premium" at its end, in the row's own line, never over its text. */
+.preset-locked.premium-locked > .premium-badge {
+  position: static;
+  margin-left: auto;
+  padding: 3px 8px 3px 6px;
+  font-size: 0.6875rem;
+  gap: 3px;
+  flex: none;
+}
+.preset-locked.premium-locked > .premium-muted {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding-right: 10px;
+}
+
+/* On a locked control: just the small lock, inside its top right corner, so it never covers the feature's name
+   or the lines around it (the control's label says it is Premium). */
+.premium-locked > .premium-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+  padding: 4px;
+  font-size: 0;
+  gap: 0;
+}
+.premium-locked > .premium-badge .glyph {
+  width: 12px;
+  height: 12px;
+}
+
+.premium-badge .glyph {
+  width: 11px;
+  height: 11px;
+}
+
+/* ---------- Paywall ---------- */
+
+.paywall {
+  display: grid;
+  gap: 18px;
+}
+
+.paywall-feature {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 16px 18px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+
+.paywall-feature .premium-badge {
+  margin-left: 0;
+}
+
+.paywall-feature-name {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.paywall-feature-text {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.paywall-benefits {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.paywall-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.paywall-benefits .glyph {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--accent-ink);
+}
+
+.paywall-benefits .paywall-free {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+
+.paywall-products {
+  display: grid;
+  gap: 10px;
+}
+
+.paywall-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.paywall-product:active {
+  transform: scale(0.98);
+}
+
+.paywall-product:disabled {
+  opacity: 0.5;
+}
+
+.paywall-product-skel {
+  height: 60px;
+  border-radius: var(--radius);
+}
+
+.paywall-product-title {
+  font-weight: 700;
+}
+
+.paywall-product-price {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.paywall-product-period {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.paywall-note,
+.paywall-status {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  line-height: 1.4;
+}
+
+.paywall-status.ok,
+.paywall-status.restored {
+  background: color-mix(in oklab, var(--accent) 35%, var(--surface));
+}
+
+.paywall-status.error {
+  color: var(--bad-ink);
+}
+
+.paywall-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.paywall-legal {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-locked:active,
+  .paywall-product:active {
+    transform: none;
+  }
+}
+
+/* ---------- Card backs (Collection) ----------
+ * A design sets --back-art: on <html> when picked (every face-down card in every game paints
+ * var(--back-art, the classic back); cardBacks.test.ts checks none is missed), and on its little
+ * card in the gallery. The frames around backs stay: a back still reads as a back.
+ */
+
+html[data-card-back='neon'],
+.cos-back-neon {
+  --back-art:
+    repeating-linear-gradient(0deg, rgba(255, 126, 182, 0.55) 0 1.5px, transparent 1.5px 9px),
+    repeating-linear-gradient(90deg, rgba(54, 209, 196, 0.55) 0 1.5px, transparent 1.5px 9px),
+    radial-gradient(circle at 50% 40%, #3b1f6e, #120a26 70%);
+}
+
+html[data-card-back='velvet'],
+.cos-back-velvet {
+  --back-art:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 7px),
+    radial-gradient(120% 90% at 30% 20%, #a3203f, #4a0a1c 75%);
+}
+
+html[data-card-back='gold'],
+.cos-back-gold {
+  --back-art:
+    repeating-linear-gradient(45deg, rgba(232, 196, 92, 0.75) 0 1.5px, transparent 1.5px 11px),
+    repeating-linear-gradient(-45deg, rgba(232, 196, 92, 0.75) 0 1.5px, transparent 1.5px 11px),
+    #17321f;
+}
+
+html[data-card-back='night'],
+.cos-back-night {
+  --back-art:
+    radial-gradient(1.2px 1.2px at 20% 30%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 70% 20%, #fff 99%, transparent),
+    radial-gradient(1.4px 1.4px at 55% 65%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 30% 80%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 85% 75%, #fff 99%, transparent),
+    radial-gradient(14px 14px at 72% 38%, #f6edc4 45%, transparent 50%),
+    linear-gradient(170deg, #1b2a5a, #0b1230);
+}
+
+/* The classic tile shows the classic back even while another design is picked. */
+.cos-back-classic {
+  --back-art: initial;
+}
+
+.cos-lead {
+  margin: 0 0 16px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.cos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 16px 10px;
+  padding-top: 8px;
+}
+
+.cos-tile {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 4px 8px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.cos-tile.on {
+  border-color: var(--accent);
+}
+
+.cos-card {
+  display: block;
+  width: 64px;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 4px, transparent 4px 10px), var(--card-back));
+  box-shadow:
+    inset 0 0 0 4px #fff,
+    0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.cos-tile.premium-locked > .premium-badge {
+  top: 4px;
+  right: 4px;
+}
+
+.cos-tile.premium-locked > .premium-muted > .cos-card {
+  /* The design itself stays visible: it's the preview. Only the name is muted. */
+  opacity: 1;
+  filter: none;
+}
+
+/* ---------- Box and dice designs ---------- */
+
+.cos-section + .cos-section {
+  margin-top: 20px;
+}
+
+/* A box: its frame round a strip of flaps. */
+.cos-wood {
+  display: block;
+  width: 72px;
+  height: 46px;
+  border-radius: 7px;
+  background: linear-gradient(160deg, var(--frame-a), var(--frame-b));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  position: relative;
+}
+
+.cos-wood::after {
+  content: '';
+  position: absolute;
+  inset: 9px 8px 16px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--flap) 0 9px, rgba(0, 0, 0, 0.35) 9px 10px);
+}
+
+/* A die showing five. */
+.cos-die {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: 46px;
+  height: 46px;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--body);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.cos-die i {
+  width: 8px;
+  height: 8px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--pip);
+}
+
+.cos-die i:nth-child(1) { grid-area: 1 / 1; }
+.cos-die i:nth-child(2) { grid-area: 1 / 3; }
+.cos-die i:nth-child(3) { grid-area: 2 / 2; }
+.cos-die i:nth-child(4) { grid-area: 3 / 1; }
+.cos-die i:nth-child(5) { grid-area: 3 / 3; }
+
+.cos-tile.premium-locked > .premium-muted > .cos-wood,
+.cos-tile.premium-locked > .premium-muted > .cos-die {
+  opacity: 1;
+  filter: none;
+}
+
+/* ---------- Presets (saved custom setups) ---------- */
+
+.preset-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preset-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.preset-row.on {
+  border-color: var(--accent);
+}
+
+.preset-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset-act {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.preset-empty {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.preset-actions > * {
+  flex: 1 1 140px;
+}
+
+.preset-input {
+  width: 100%;
+}
+
+.preset-code {
+  margin: 12px 0;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.preset-locked {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+/* ---------- Number Flip: Premium settings ---------- */
+
+.nf-stepper .nf-stepper-value {
+  min-width: 56px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-pill.sm {
+  min-width: 36px;
+  padding-inline: 8px;
+}
+
+.nf-editor {
+  display: grid;
+  gap: 14px;
+}
+
+.nf-rolls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.nf-roll {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-roll.half {
+  display: inline-grid;
+  place-items: center;
+  border: 2px dashed var(--line);
+  background: none;
+}
+
+.nf-diepad {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.nf-looks {
+  display: block;
+  margin: 4px auto 0;
+}
+
+.nf-teams .nf-row-name {
+  font-weight: 700;
+}
+
+/* The editor's rows wrap on narrow phones instead of pushing the sheet wider. */
+.nf-editor .nf-opt {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.nf-editor .nf-pill,
+.nf-diepad .nf-pill {
+  min-width: 0;
+}
+
+.nf-editor,
+.nf-editor > * {
+  min-width: 0;
+}
+
+/* ---------- Party: the ⋯ on a board or draft of your own (delete is always there) ---------- */
+
+.pt-board-wrap {
+  position: relative;
+  display: grid;
+}
+
+.pt-board-wrap > .pt-board-card {
+  width: 100%;
+  height: 100%;
+}
+
+.pt-board-more {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+}
+
+/* A Party world: the board fading from near to far, a strip of its water. */
+.cos-world {
+  display: block;
+  width: 72px;
+  height: 46px;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, transparent 62%, var(--water) 62% 76%, transparent 76%),
+    linear-gradient(160deg, var(--near), var(--far));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.cos-tile.premium-locked > .premium-muted > .cos-world {
+  opacity: 1;
+  filter: none;
+}
+
+/* Party game settings: choices wrap on narrow phones instead of running off the edge. */
+.pt-setting {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.pt-setting .nf-pill {
+  min-width: 0;
+}
+
+/* ---------- Tables (5000, Mäxchen, Schweinerei) ----------
+ * A picked table replaces the games' own surface (html[data-table], set by cosmetics.ts), and
+ * shows on its little swatch in the gallery. Dice and pigs on it are unchanged.
+ */
+
+html[data-table='felt'] .mx-table,
+html[data-table='felt'] .fk-table,
+html[data-table='felt'] .kl-table,
+html[data-table='felt'] .pl-felt,
+html[data-table='felt'] .as-table,
+html[data-table='felt'] .ar-table,
+html[data-table='felt'] .vt-stage,
+html[data-table='felt'] .sol-felt,
+html[data-table='felt'] .kc-ring::before,
+html[data-table='felt'] .sp > *,
+.cos-table-felt {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(255, 255, 255, 0.08), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #1f7a46, #155c34);
+}
+
+html[data-table='velvet'] .mx-table,
+html[data-table='velvet'] .fk-table,
+html[data-table='velvet'] .kl-table,
+html[data-table='velvet'] .pl-felt,
+html[data-table='velvet'] .as-table,
+html[data-table='velvet'] .ar-table,
+html[data-table='velvet'] .vt-stage,
+html[data-table='velvet'] .sol-felt,
+html[data-table='velvet'] .kc-ring::before,
+html[data-table='velvet'] .sp > *,
+.cos-table-velvet {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, rgba(255, 200, 210, 0.12), transparent 70%),
+    linear-gradient(180deg, #8e1631, #5c0b1f);
+}
+
+html[data-table='bar'] .mx-table,
+html[data-table='bar'] .fk-table,
+html[data-table='bar'] .kl-table,
+html[data-table='bar'] .pl-felt,
+html[data-table='bar'] .as-table,
+html[data-table='bar'] .ar-table,
+html[data-table='bar'] .vt-stage,
+html[data-table='bar'] .sol-felt,
+html[data-table='bar'] .kc-ring::before,
+html[data-table='bar'] .sp > *,
+.cos-table-bar {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 55%, rgba(255, 220, 160, 0.16), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 20%),
+    linear-gradient(180deg, #3e2414, #24140a);
+}
+
+html[data-table='midnight-table'] .mx-table,
+html[data-table='midnight-table'] .fk-table,
+html[data-table='midnight-table'] .kl-table,
+html[data-table='midnight-table'] .pl-felt,
+html[data-table='midnight-table'] .as-table,
+html[data-table='midnight-table'] .ar-table,
+html[data-table='midnight-table'] .vt-stage,
+html[data-table='midnight-table'] .sol-felt,
+html[data-table='midnight-table'] .kc-ring::before,
+html[data-table='midnight-table'] .sp > *,
+.cos-table-midnight-table {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, rgba(140, 170, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, #1b2a5a, #0b1230);
+}
+
+.cos-table {
+  display: block;
+  width: 72px;
+  height: 46px;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 12px rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* Kings Cup has no table of its own: a picked one lies as a round cloth under the ring of cards. */
+html[data-table] .kc-ring::before {
+  content: '';
+  position: absolute;
+  inset: 2%;
+  z-index: -1;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+/* "Each game's own": the wood of the Mäxchen table. */
+.cos-table-own {
+  background: linear-gradient(180deg, #a06c40, #7d4f2c 70%, #6c4325);
+}
+
+/* A throw character: its rubber body, a darker snout, spots for the cow. */
+.cos-throw {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 40px;
+  border-radius: 50% 46% 48% 50%;
+  background:
+    radial-gradient(circle at 28% 40%, var(--spots) 0 6px, transparent 7px),
+    radial-gradient(circle at 62% 64%, var(--spots) 0 5px, transparent 6px),
+    radial-gradient(circle at 40% 34%, var(--b0), var(--b2));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.cos-throw::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: 12px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--limb);
+}
+
+.cos-tile.premium-locked > .premium-muted > .cos-table,
+.cos-tile.premium-locked > .premium-muted > .cos-throw {
+  opacity: 1;
+  filter: none;
+}
+
+/* Mäxchen: the points or lives so far, above the table. */
+.mx-tally {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mx-tally .out {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+/* Schweinerei challenge editor: one panel per bonus throw. */
+.sw-bonus-edit {
+  display: grid;
+  gap: 8px;
+}
+
+/* A setting with long choices: its name on a line of its own, the choices below. */
+.pt-setting > .nf-opt-label {
+  flex-basis: 100%;
+}
+
+/* Mäxchen: what a game is played for, two by two. */
+.seg.mx-scoring {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* On a dark Premium table the cup's hint is light (it is dark on the games' own surface). */
+html[data-table] .fk-cup-hint {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- Kings Cup house rules ---------- */
+
+.kc-rules {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+}
+
+.kc-rule-pick {
+  display: grid;
+  grid-template-columns: 2.2em 1.4em 1fr 1.2em;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: left;
+  color: inherit;
+}
+
+.kc-rule-row.own .kc-rule-pick {
+  background: color-mix(in srgb, var(--accent, #ffb03a) 16%, transparent);
+}
+
+.kc-rule-rank {
+  font-weight: 800;
+  text-align: center;
+}
+
+.kc-rule-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kc-rule-edit {
+  display: grid;
+  gap: 8px;
+  padding: 4px 8px 12px;
+}
+
+.kc-rule-text {
+  resize: none;
+  font: 600 1rem/1.3 var(--font-body);
+  /* A taller field: the text sits inside it with the same room on every side. */
+  height: auto;
+  min-height: 46px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+}
+
+.kc-changing {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  box-shadow: inset 0 0 0 2px var(--accent, #ffb03a);
+}
+
+.kc-changing-text {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.nf-opt-note.bad {
+  color: var(--bad, #d93a3a);
+}
+
+/* ---------- Card reveals: a small card showing its move, over and over ---------- */
+
+.cos-reveal {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 88px;
+  height: 112px;
+  perspective: 420px;
+  overflow: hidden;
+}
+
+/* Big enough to see the motion: the card in the tile plays the same animation the game does, on a loop. */
+.cos-reveal > i {
+  width: 58px;
+  aspect-ratio: 5 / 7;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.12),
+    0 2px 5px rgba(0, 0, 0, 0.2);
+  animation: 2.4s cubic-bezier(0.45, 0, 0.25, 1) infinite both;
+}
+
+.cos-reveal-flip > i {
+  animation-name: cos-reveal-flip;
+}
+.cos-reveal-spin > i {
+  animation-name: cos-reveal-spin;
+}
+.cos-reveal-drop > i {
+  animation-name: cos-reveal-drop;
+}
+.cos-reveal-zoom > i {
+  animation-name: cos-reveal-zoom;
+}
+
+@keyframes cos-reveal-flip {
+  0% {
+    transform: rotateY(180deg);
+    background: var(--card-back, #c33);
+  }
+  24% {
+    background: var(--card-back, #c33);
+  }
+  25%,
+  100% {
+    background: #fff;
+  }
+  50%,
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes cos-reveal-spin {
+  0% {
+    transform: rotateZ(-30deg) scale(0.7) rotateY(-180deg);
+    background: var(--card-back, #c33);
+  }
+  30% {
+    background: var(--card-back, #c33);
+  }
+  31%,
+  100% {
+    background: #fff;
+  }
+  55%,
+  100% {
+    transform: rotateZ(0) scale(1) rotateY(360deg);
+  }
+}
+
+@keyframes cos-reveal-drop {
+  0% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(-4px);
+  }
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes cos-reveal-zoom {
+  0% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cos-reveal > i {
+    animation: none;
+  }
+}
+
+/* ---------- Fuck the Dealer rules ---------- */
+
+.ftd-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.ftd-house {
+  font-style: italic;
+}
+
+.ftd-tally-row.out {
+  opacity: 0.5;
+}
+
+.ftd-tally-row.out .ftd-tally-name {
+  text-decoration: line-through;
+}
+
+.ftd-ask .ftd-lives {
+  margin-top: 8px;
+  padding: 8px 12px;
+}
+
+/* ---------- Klatschen: cards of your own ---------- */
+
+.kl-own {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.kl-own-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- Tournament standings (room card games) ---------- */
+
+.tour-standings {
+  margin: 12px 0;
+  padding: 12px 16px;
+}
+
+.tour-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tour-list li.lead strong::before {
+  content: '★ ';
+}
+
+/* Rows of many pills (special cards, tournament, values) wrap on narrow phones. */
+.nf-opt.wrap {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* The house rules in play, one small line for everyone at the table. */
+.pl-rules,
+.ar-rules {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.deck-cat {
+  opacity: 0.6;
+  font-weight: 500;
+}
+
+/* ---------- Who Drinks? wheels (html[data-wheel]) ---------- */
+
+html[data-wheel='neon'] .spin-chip.lit,
+.cos-wheel-neon {
+  box-shadow:
+    0 0 0 3px #ff4fd8,
+    0 0 18px #ff4fd8;
+}
+html[data-wheel='gold'] .spin-chip.lit,
+.cos-wheel-gold {
+  box-shadow:
+    0 0 0 3px #f2c14e,
+    0 0 16px rgba(242, 193, 78, 0.8);
+}
+html[data-wheel='candy'] .spin-chip.lit,
+.cos-wheel-candy {
+  box-shadow:
+    0 0 0 3px #ff8fb1,
+    0 0 0 6px #8fd3ff;
+}
+html[data-wheel] .spin-chip.lit {
+  transform: scale(1.08);
+}
+
+.cos-wheel {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: conic-gradient(#ffd23f 0 25%, #6cb6ff 0 50%, #ff7eb6 0 75%, #4be3a5 0);
+}
+.cos-wheel-classic {
+  box-shadow: 0 0 0 3px var(--ink, #151612);
+}
+
+/* ---------- Talking games' cards (html[data-talk-card]) ---------- */
+
+html[data-talk-card='neon'] .vt-card,
+.cos-talk-neon {
+  background: linear-gradient(160deg, #20124d, #0b1d3a);
+  color: #fff;
+  box-shadow:
+    0 0 0 3px #ff4fd8,
+    0 0 24px rgba(255, 79, 216, 0.5);
+}
+html[data-talk-card='paper'] .vt-card,
+.cos-talk-paper {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(80, 120, 200, 0.18) 27px 28px),
+    #fdf8ec;
+  color: #2a2a2a;
+}
+html[data-talk-card='gold'] .vt-card,
+.cos-talk-gold {
+  background: linear-gradient(160deg, #f8e3a1, #d9a93c);
+  color: #3a2a00;
+  --ink: #3a2a00;
+  --muted: rgba(58, 42, 0, 0.75);
+}
+/* A light card on a dark table: its own dark text, and an answer box that shows on it. */
+html[data-quiz='gold'] .pq-answer,
+html[data-quiz='retro'] .pq-answer {
+  background: rgba(58, 42, 0, 0.12);
+  color: #2b1f00;
+}
+html[data-quiz='gold'] .pq-level i.on,
+html[data-quiz='retro'] .pq-level i.on {
+  background: #3a2a00;
+}
+html[data-quiz='gold'] .pq-level i,
+html[data-quiz='retro'] .pq-level i {
+  background: rgba(58, 42, 0, 0.25);
+}
+/* The mode line on the table: plain white, easy to read on every table. */
+html[data-table] .play-screen.tabled .pl-rules {
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+html[data-talk-card] .vt-card-in {
+  animation-duration: 0.6s;
+}
+
+.cos-talk {
+  display: block;
+  width: 46px;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.cos-talk-classic {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+}
+
+/* The talking games: a picked table lies under the card, with rounded corners. */
+html[data-table] .vt-stage {
+  border-radius: var(--radius-lg, 20px);
+}
+
+.solo-stats {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+/* Beat the Deck with 12 places: four rows, so each card a little smaller. */
+.btd-grid.many {
+  --cw: min(calc((100vw - 2 * var(--gutter) - 64px) / 3), 10.5dvh / 1.4 * 1.2, 84px);
+  gap: 10px 14px;
+}
+
+.acc-tools {
+  justify-content: center;
+  gap: 16px;
+}
+
+.acc-history {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.4em;
+}
+
+/* Pub Quiz's own questions: a switch (in the quiz or not), the question, change it, delete it. */
+.pq-own-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pq-own-toggle .switch {
+  transform: scale(0.8);
+}
+
+.pq-own-toggle.on .switch {
+  background: var(--accent);
+}
+
+.pq-own-toggle.on .switch-knob {
+  background: var(--on-accent);
+  transform: translateX(20px);
+}
+
+.pq-own-text {
+  cursor: default;
+}
+
+.pq-own-row.off .pq-own-text {
+  color: var(--muted);
+}
+
+/* Beat the Deck's played cards (switched on in Modes & challenges): in order, small, a green or red rim. */
+.sol-history-btn {
+  flex: none;
+}
+
+.btd-history {
+  --cw: 52px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 12px 8px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.btd-history li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.btd-history-n {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.btd-history li .sol-card {
+  border-radius: 6px;
+}
+
+.btd-history li.right .sol-card {
+  box-shadow: 0 0 0 2px var(--good);
+}
+
+.btd-history li.wrong .sol-card {
+  box-shadow: 0 0 0 2px var(--bad);
+}
+
+/* ---------- Mega Tic Tac Toe board designs (html[data-ttt]) ---------- */
+
+html[data-ttt='neon'] .mt-big,
+.cos-ttt-neon {
+  background: #0b0f2a;
+  box-shadow: 0 0 0 2px #ff4fd8, 0 0 24px rgba(255, 79, 216, 0.45);
+}
+html[data-ttt='neon'] .mt-small {
+  background: #151a3d;
+  box-shadow: inset 0 0 0 2px #ff4fd8, 0 0 10px rgba(255, 79, 216, 0.4);
+}
+html[data-ttt='neon'] .mt-small.live {
+  box-shadow: inset 0 0 0 2px #5ef2ff, 0 0 14px rgba(94, 242, 255, 0.7);
+}
+html[data-ttt='neon'] .mt-cell {
+  background: #0b0f2a;
+  box-shadow: inset 0 0 0 1px #5ef2ff99;
+}
+html[data-ttt='neon'] .mt-mark {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+html[data-ttt='wood'] .mt-big,
+.cos-ttt-wood {
+  background: repeating-linear-gradient(90deg, #a06c40 0 6px, #94603a 6px 12px);
+}
+html[data-ttt='wood'] .mt-small {
+  background: #f3e2c4;
+  box-shadow: inset 0 0 0 3px #6b4423;
+}
+html[data-ttt='wood'] .mt-small.live {
+  box-shadow: inset 0 0 0 3px #6b4423, 0 0 0 2px var(--mt-turn);
+}
+html[data-ttt='wood'] .mt-cell {
+  background: #e8d0a6;
+  box-shadow: inset 0 0 0 2px #a06c40, inset 0 -2px 0 #8a5a30;
+}
+html[data-ttt='minimal'] .mt-big,
+.cos-ttt-minimal {
+  background: #f4f4f4;
+  box-shadow: none;
+}
+html[data-ttt='minimal'] .mt-small {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #bbb;
+}
+html[data-ttt='minimal'] .mt-small.live {
+  box-shadow: inset 0 0 0 1.5px #bbb, 0 0 0 2px var(--mt-turn);
+}
+html[data-ttt='minimal'] .mt-cell {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e2e2e2;
+}
+html[data-ttt='dark'] .mt-big,
+.cos-ttt-dark {
+  background: #121212;
+}
+html[data-ttt='dark'] .mt-small {
+  background: #222;
+  box-shadow: inset 0 0 0 2px #555;
+}
+html[data-ttt='dark'] .mt-small.live {
+  box-shadow: inset 0 0 0 2px #555, 0 0 0 2px var(--mt-turn);
+}
+html[data-ttt='dark'] .mt-cell {
+  background: #181818;
+  box-shadow: inset 0 0 0 1px #3a3a3a;
+}
+html[data-ttt] .mt-cell.last .mt-mark {
+  animation: ttt-pop 0.35s var(--spring, ease);
+}
+@keyframes ttt-pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ttt] .mt-cell.last .mt-mark {
+    animation: none;
+  }
+}
+
+.cos-ttt {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+}
+.cos-ttt-classic {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+}
+
+/* The start-position editor: a small board of all 81 cells. */
+.ttt-editor {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ttt-editor-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+.ttt-editor-cell {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  font-weight: 800;
+}
+
+/* ---------- Spellbound card designs (html[data-fantasy]) ---------- */
+
+html[data-fantasy='dark'] .fz-card,
+.cos-fantasy-dark {
+  filter: saturate(0.8) brightness(0.85);
+  box-shadow: 0 0 0 2px #6b2fd6, 0 0 14px rgba(107, 47, 214, 0.55);
+}
+html[data-fantasy='dark'] .fz-table-area {
+  background: radial-gradient(ellipse at 50% 40%, #2a1747, #0e0618 75%);
+}
+html[data-fantasy='elemental'] .fz-card,
+.cos-fantasy-elemental {
+  filter: saturate(1.35);
+  box-shadow: 0 0 0 2px #2fb3d6;
+}
+html[data-fantasy='elemental'] .fz-table-area {
+  background: radial-gradient(ellipse at 50% 40%, #1d4f5c, #0b2228 75%);
+}
+html[data-fantasy='medieval'] .fz-card,
+.cos-fantasy-medieval {
+  filter: sepia(0.45);
+  box-shadow: 0 0 0 2px #8a5a2b;
+}
+html[data-fantasy='medieval'] .fz-table-area {
+  background: radial-gradient(ellipse at 50% 40%, #6b4a2b, #2e1d0f 75%);
+}
+
+.cos-fantasy {
+  display: block;
+  width: 46px;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #b8473a, #4a7a9b 50%, #5f8a6e);
+}
+
+/* ---------- Pub Quiz designs (html[data-quiz]): the quizmaster's card and the buzzers ---------- */
+
+html[data-quiz='neon'] .pq-card,
+.cos-quiz-neon {
+  background: #120a2a;
+  color: #fff;
+  box-shadow: 0 0 0 2px #ff4fd8, 0 0 22px rgba(255, 79, 216, 0.45);
+}
+html[data-quiz='neon'] .pq-buzzer-cap {
+  box-shadow: 0 0 24px var(--chip, #ff4fd8);
+}
+html[data-quiz='retro'] .pq-card,
+.cos-quiz-retro {
+  background: #f5e6c8;
+  color: #3a2a12;
+  --ink: #3a2a12;
+  --muted: rgba(58, 42, 18, 0.72);
+  font-family: Georgia, serif;
+}
+html[data-quiz='retro'] .pq-buzzer-cap {
+  filter: sepia(0.5);
+}
+html[data-quiz='gold'] .pq-card,
+.cos-quiz-gold {
+  background: linear-gradient(160deg, #f8e3a1, #d9a93c);
+  color: #3a2a00;
+  --ink: #3a2a00;
+  --muted: rgba(58, 42, 0, 0.75);
+}
+html[data-quiz='gold'] .pq-buzzer {
+  box-shadow: 0 0 0 4px #d9a93c;
+}
+html[data-quiz] .pq-buzzer:not(:disabled):active .pq-buzzer-cap {
+  transform: scale(0.94);
+}
+
+.cos-quiz {
+  display: block;
+  width: 54px;
+  height: 40px;
+  border-radius: 8px;
+}
+.cos-quiz-classic {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- Horse Race (Premium) ----------
+ * Rows without a side card (fewer side cards), a turned mystery card, the commentator's line,
+ * and the looks: figures in the lanes, tracks (html[data-race-track]) and shows
+ * (html[data-race-show]: how the figures move, and the finish).
+ */
+.hs-side.none {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.hs-side.mystery .pcard-front {
+  box-shadow: inset 0 0 0 1px #dcdfe4, 0 0 0 2px #b18cff, 0 0 12px rgba(177, 140, 255, 0.8);
+}
+.hs-call {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+.hs-finish .hs-call {
+  font-size: 1rem;
+}
+.hs-fig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  color: #f4f1ea;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
+}
+.hs-fig.red .hs-fig-suit {
+  color: #ff5a4e;
+}
+.hs-pic {
+  display: block;
+  width: calc(var(--cw) * 1.4);
+  max-width: none;
+  height: auto;
+  flex: none;
+}
+.hs-fig-suit {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cw) * 0.42);
+  height: calc(var(--cw) * 0.42);
+  margin-top: 2px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1a1a1a;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+.hs-fig.red .hs-fig-suit {
+  color: #c8102e;
+}
+.hs-fig-suit svg {
+  width: 62%;
+  height: 62%;
+}
+.hs-finish-fig {
+  --cw: clamp(120px, 36vw, 150px);
+  display: block;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+}
+
+html[data-race-track='turf'] .hs-track,
+.cos-race-track-turf {
+  background:
+    linear-gradient(to right, transparent var(--side, 0), rgba(255, 255, 255, 0.05) var(--side, 0)),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 12%, transparent 12% 25%),
+    linear-gradient(180deg, #4f9a3a, #2f6f24);
+}
+html[data-race-track='circuit'] .hs-track,
+.cos-race-track-circuit {
+  background:
+    linear-gradient(to right, transparent var(--side, 0), rgba(255, 255, 255, 0.04) var(--side, 0)),
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgba(255, 255, 255, 0.5) calc(25% - 2px) 25%),
+    linear-gradient(180deg, #3a3d44, #24262b);
+}
+html[data-race-track='park'] .hs-track,
+.cos-race-track-park {
+  background:
+    linear-gradient(to right, transparent var(--side, 0), rgba(255, 255, 255, 0.06) var(--side, 0)),
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.08) 0 8%, transparent 9%),
+    linear-gradient(180deg, #c9a06a, #9b7441);
+}
+
+html[data-race-show='sportscaster'] .hs-ace {
+  transition: transform 0.4s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+html[data-race-show='posh'] .hs-ace {
+  transition: transform 0.9s cubic-bezier(0.45, 0, 0.25, 1);
+}
+html[data-race-show='arcade'] .hs-ace {
+  transition: transform 0.25s steps(4, end);
+}
+html[data-race-show='sportscaster'] .hs-finish-card {
+  animation: race-shake 0.6s ease-in-out 2;
+}
+html[data-race-show='posh'] .hs-finish-card {
+  animation: race-bow 1.4s ease-in-out both;
+}
+html[data-race-show='arcade'] .hs-finish-card {
+  animation: race-blink 0.3s steps(2, end) 5;
+}
+@keyframes race-shake {
+  25% { transform: rotate(-8deg) scale(1.08); }
+  75% { transform: rotate(8deg) scale(1.08); }
+}
+@keyframes race-bow {
+  from { transform: translateY(-24px); opacity: 0; }
+  60% { transform: translateY(4px); opacity: 1; }
+}
+@keyframes race-blink {
+  50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-race-show] .hs-finish-card {
+    animation: none;
+  }
+}
+
+.cos-race-fig {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 54px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a1a1a;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.cos-race-track,
+.cos-race-show {
+  display: block;
+  width: 54px;
+  height: 40px;
+  border-radius: 8px;
+}
+.cos-race-track-classic {
+  background: radial-gradient(ellipse at 50% 30%, #2a7a4f, #17553a 75%);
+}
+.cos-race-show-classic {
+  background: linear-gradient(135deg, #2a7a4f, #17553a);
+}
+.cos-race-show-sportscaster {
+  background: linear-gradient(135deg, #ff5a36, #ffb627);
+}
+.cos-race-show-posh {
+  background: linear-gradient(135deg, #3b2a6e, #c9a96e);
+}
+.cos-race-show-arcade {
+  background: repeating-linear-gradient(90deg, #12e0ff 0 6px, #ff2fd0 6px 12px);
+}
+
+/* ---------- The looks row of a setup: says what is picked, opens the choices ---------- */
+
+.looks-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.looks-title {
+  font-weight: 800;
+}
+
+.looks-chevron {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  width: 9px;
+  height: 9px;
+  border-right: 2.5px solid var(--muted);
+  border-top: 2.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.looks-picks {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.looks-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.looks-preview {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.looks-preview > * {
+  /* Its own size, scaled: as a flex item it was squeezed to the box's width only (a round wheel turned oval). */
+  flex: none;
+  transform: scale(0.55);
+  transform-origin: center;
+}
+
+/* ---------- A picked table covers the whole screen ----------
+ * Not just the games' own table or the ring of cards: the page behind everything is the table
+ * (a game on its own ground keeps it: Bus Driver, Mega TTT, Number Flip, Party, Horse Race). Every
+ * table is dark, so the screen on it uses the dark colours: text, containers and lines stay
+ * readable on each of them.
+ */
+html[data-table='felt'] {
+  --table-top: #1f7a46;
+  --table-solid: #155c34;
+  --table-bg: radial-gradient(ellipse 80% 55% at 50% 40%, rgba(255, 255, 255, 0.1), transparent 70%), repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 4px), linear-gradient(180deg, #1f7a46, #155c34);
+}
+
+html[data-table='velvet'] {
+  --table-top: #8e1631;
+  --table-solid: #5c0b1f;
+  --table-bg: radial-gradient(ellipse 80% 55% at 50% 40%, rgba(255, 200, 210, 0.14), transparent 70%), linear-gradient(180deg, #8e1631, #5c0b1f);
+}
+
+html[data-table='bar'] {
+  --table-top: #3e2414;
+  --table-solid: #24140a;
+  --table-bg: radial-gradient(ellipse 70% 45% at 50% 50%, rgba(255, 220, 160, 0.16), transparent 70%), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 20%), linear-gradient(180deg, #3e2414, #24140a);
+}
+
+html[data-table='midnight-table'] {
+  --table-top: #1b2a5a;
+  --table-solid: #0b1230;
+  --table-bg: radial-gradient(ellipse 80% 55% at 50% 40%, rgba(140, 170, 255, 0.14), transparent 70%), linear-gradient(180deg, #1b2a5a, #0b1230);
+}
+
+html[data-table]:has(.play-screen.tabled),
+html[data-table] body:has(.play-screen.tabled) {
+  background: var(--table-bg) fixed no-repeat;
+  background-size: cover;
+}
+
+html[data-table] .play-screen.tabled {
+  /* The screen is in the dark theme while a table is picked (lib/useTableDark.ts): the text, containers and
+     lines of every look are the ones made for a dark ground. */
+  --bg: var(--table-solid);
+  --muted: rgba(255, 255, 255, 0.86);
+  --ink-2: rgba(255, 255, 255, 0.86);
+}
+
+/* The games' own tables and the cloth under Kings Cup's ring: the page is the table now. */
+html[data-table] .play-screen.tabled :is(.mx-table, .fk-table, .kl-table, .pl-felt, .as-table, .ar-table, .vt-stage, .sol-felt, .sp > *) {
+  background: none;
+  box-shadow: none;
+}
+
+html[data-table] .play-screen.tabled .kc-ring::before {
+  display: none;
+}
+
+/* A throw character in the gallery: the figure itself, as it lies on the table. */
+.cos-throw-svg {
+  display: block;
+  width: 64px;
+  height: 46px;
+}
+
+.cos-race-pic {
+  display: block;
+  width: 72px;
+  height: auto;
+}
+
+/* Party: the "+" card that makes a board of your own, always last in Custom boards. */
+.pt-board-card.pt-board-new {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+
+.pt-board-card.pt-board-new.on {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.pt-board-plus {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 18px;
+}

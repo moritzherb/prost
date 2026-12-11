@@ -1,20 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import Alert from '../components/Alert';
-import Friends from '../components/Friends';
 import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
+import Glyph from '../components/Glyph';
+import Collection from '../premium/Collection';
+import { openPaywall } from '../premium/paywallStore';
+import { useEntitlements } from '../premium/store';
+import { setTesterPremium, testerAvailable } from '../premium/tester';
 import { ChevronIcon, PlusIcon, RowIcon, type RowGlyph } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { getLang, LANGS, t, tx } from '../i18n';
 import { buzz, fxSettings, sfx } from '../lib/fx';
 import { openLegal } from '../lib/legal';
+import { useShareNote } from '../lib/share';
 import { appIcon, isNative, onNative, privacyOptions, toNative } from '../lib/native';
 import { type PhoneSetting } from '../lib/platform';
 import { navigate, paths } from '../lib/router';
 import { loadPhoto, readPhoto, savePhoto, WALLPAPERS } from '../lib/wallpaper';
 import { cloudOn } from '../net/cloud';
 import { resetHome } from '../home/order';
+import Stepper from '../components/Stepper';
+import { saveConfig, useShotConfig } from '../shot/config';
+import { MAX_MINUTES, MIN_MINUTES } from '../shot/logic';
+import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
 
 type Toggle = 'sound' | 'haptics' | 'clean' | 'knowAll';
@@ -129,6 +138,54 @@ function WallpaperRow() {
   );
 }
 
+/**
+ * Shot-o-Clock on this phone: on or off, and how many minutes between one and the next (a random
+ * moment in between). In a room the host's counts for everyone (src/shot).
+ */
+function ShotSettings() {
+  const config = useShotConfig();
+  const room = useRoom();
+  const guest = room.role === 'guest' && !!room.code;
+  const minutes = (n: number) => t('{n} min', { n });
+  return (
+    <section className="section">
+      <div className="settings-list">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={config.on}
+          className={`setting-row${config.on ? ' on' : ''}`}
+          onClick={() => {
+            saveConfig({ ...config, on: !config.on });
+            sfx.pop();
+            buzz();
+          }}
+        >
+          <span className="setting-emoji" aria-hidden="true"><RowIcon name="alarm" /></span>
+          <span className="setting-text">
+            <span className="setting-label">{t('Shot-o-Clock')}</span>
+            <span className="setting-hint">{t('Every few minutes the screen turns a colour: everyone touches something that colour')}</span>
+          </span>
+          <span className="switch">
+            <span className="switch-knob" />
+          </span>
+        </button>
+        {config.on && (
+          <div className="setting-row shot-range">
+            <Stepper label={t('At the earliest')} value={config.min} min={MIN_MINUTES} max={MAX_MINUTES - 1} name={minutes} onChange={(min) => saveConfig({ ...config, min, max: Math.max(config.max, min + 1) })} />
+            <Stepper label={t('At the latest')} value={config.max} min={MIN_MINUTES + 1} max={MAX_MINUTES} name={minutes} onChange={(max) => saveConfig({ ...config, max, min: Math.min(config.min, max - 1) })} />
+          </div>
+        )}
+      </div>
+      <p className="fine-print">
+        {guest
+          ? t('You’re in a room: the host’s Shot-o-Clock counts for everyone there.')
+          : t('Works while the app is open. A phone that was locked shows it as soon as it’s back. In a room the host’s counts for everyone.')}
+      </p>
+    </section>
+  );
+}
+
 /** The home screens as they first were: the games taken off it back, the first order. */
 function ResetHomeRow() {
   const [asking, setAsking] = useState(false);
@@ -213,26 +270,18 @@ function useAppIcon() {
   return state;
 }
 
-/** Friends get a link to prost!: the share sheet, or the link copied where there's none. */
-async function invite() {
-  const url = `${window.location.origin}${window.location.pathname}`;
-  const text = t('Let’s play prost. together:');
-  try {
-    if (isNative) return toNative({ type: 'share', title: 'prost!', text, url });
-    if (navigator.share) return await navigator.share({ title: 'prost!', text, url });
-    await navigator.clipboard.writeText(url);
-  } catch {
-    /* cancelled */
-  }
-}
+/** What friends get to find prost: a line and the link (the share sheet, or the link copied where there's none). */
+export const inviteMessage = () => ({ text: t('Let’s play prost together:'), url: `${window.location.origin}${window.location.pathname}` });
 
 export default function Settings() {
   const { settings, updateSettings } = useApp();
   const adChoices = useAdChoices();
   const [lookOpen, setLookOpen] = useState(false);
-  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [backsOpen, setBacksOpen] = useState(false);
+  const [diceOpen, setDiceOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
+  const [inviteNote, invite] = useShareNote();
   const icons = useAppIcon();
 
   return (
@@ -287,6 +336,8 @@ export default function Settings() {
         })}
       </div>
 
+      <ShotSettings />
+
       {/* How it looks: one row that opens (most people set it once), so the list stays short. */}
       <section className="section">
         <div className="settings-list">
@@ -316,21 +367,44 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* prost! itself: friends, a rating, its icon (the last two only in the store app). */}
+      {/* prost itself: friends, a rating, its icon (the last two only in the store app). */}
       <section className="section">
         <div className="settings-list">
-          <button type="button" className="setting-row" onClick={() => setFriendsOpen(true)}>
+          <button type="button" className="setting-row" onClick={() => openPaywall()}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('prost Premium')}</span>
+              <span className="setting-hint">{t('No ads, Premium modes, restore purchases')}</span>
+            </span>
+          </button>
+          {/* TEMPORARY (premium/tester.ts): try Premium in the website. */}
+          {testerAvailable && <TesterPremiumRow />}
+          <button type="button" className="setting-row" onClick={() => setBacksOpen(true)}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="cards" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Cards')}</span>
+              <span className="setting-hint">{t('How the backs of the cards look, and how a drawn card shows itself')}</span>
+            </span>
+          </button>
+          <button type="button" className="setting-row" onClick={() => setDiceOpen(true)}>
+            <span className="setting-emoji" aria-hidden="true"><Glyph name="dice" /></span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Dice, tables & worlds')}</span>
+              <span className="setting-hint">{t('How the dice, the tables, the Number Flip box and the Party worlds look')}</span>
+            </span>
+          </button>
+          <button type="button" className="setting-row" onClick={() => navigate(paths.hub('friends'))}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">
               <span className="setting-label">{t('Friends')}</span>
               <span className="setting-hint">{t('Your code, and the friends you’ve added')}</span>
             </span>
           </button>
-          <button type="button" className="setting-row" onClick={invite}>
+          <button type="button" className="setting-row" onClick={() => void invite(inviteMessage())}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">
               <span className="setting-label">{t('Invite friends')}</span>
-              <span className="setting-hint">{t('Send them prost')}</span>
+              <span className="setting-hint">{inviteNote === 'copied' ? t('Link copied ✓') : inviteNote === 'failed' ? t('Couldn’t copy') : t('Send them prost')}</span>
             </span>
           </button>
           {isNative && (
@@ -378,12 +452,11 @@ export default function Settings() {
         </div>
       </section>
 
-      <Sheet open={friendsOpen} onClose={() => setFriendsOpen(false)} title={t('Friends')} closeLabel={t('Done')}>
-        <Friends />
-      </Sheet>
+      <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
+      <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
       <Sheet open={langOpen} onClose={() => setLangOpen(false)} title={t('Language')} closeLabel={t('Done')}>
-        <p className="lead">{t('Prost uses your system´s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
-        <p className="fine-print">{t('To change it, set the language in your settings.')}</p>
+        <p className="lead">{t('prost uses your phone’s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
+        <p className="fine-print">{t('To change it, change your phone’s language.')}</p>
         {isNative && (
           <BigButton onClick={() => toNative({ type: 'settings' })}>{t('Open settings')}</BigButton>
         )}
@@ -414,12 +487,29 @@ export default function Settings() {
       <section className="panel">
         <h2 className="section-title">{t('Play nice')}</h2>
         <ul className="plain-list">
-          <li>{t('Every sip can be water or an anti-alcoholic drink. No pressure, ever.')}</li>
+          <li>{t('Every sip can be water or an alcohol-free drink. No pressure, ever.')}</li>
           <li>{t('Eat something before you start.')}</li>
           <li>{t('Never drink and drive. Plan your ride home.')}</li>
           <li>{t('Look out for your mates.')}</li>
         </ul>
       </section>
     </main>
+  );
+}
+
+/** TEMPORARY: owner's switch to try Premium in the browser (premium/tester.ts). */
+function TesterPremiumRow() {
+  const on = useEntitlements().has('premium');
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`setting-row${on ? ' on' : ''}`} onClick={() => setTesterPremium(!on)}>
+      <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
+      <span className="setting-text">
+        <span className="setting-label">{t('Test: Premium for me')}</span>
+        <span className="setting-hint">{t('Only in this browser, for trying Premium. Will be removed.')}</span>
+      </span>
+      <span className="switch">
+        <span className="switch-knob" />
+      </span>
+    </button>
   );
 }

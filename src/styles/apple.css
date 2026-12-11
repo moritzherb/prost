@@ -1,5 +1,5 @@
 /* =========================================================================
-   prost! – the new look, done Apple's way (html[data-look='pop'])
+   prost – the new look, done Apple's way (html[data-look='pop'])
 
    Black and white, with one shot of acid lime you can't miss:
    - Apple's system greys for grounds and surfaces (light: grouped grey and white; dark: black and
@@ -434,9 +434,9 @@ html[data-look='pop'] .sheet-backdrop {
 }
 
 html[data-look='pop'] .sheet {
-  border-radius: 28px 28px 0 0;
+  border-radius: 26px;
   background: var(--surface);
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 
 html[data-look='pop'] .sheet-grabber {
@@ -529,11 +529,11 @@ html[data-look='pop'] .w-shuffle .w-kicker {
 
 /* Card backs: the lime with the fine stripes of a card back. */
 html[data-look='pop'] .pcard-back {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 4px, transparent 4px 10px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 4px, transparent 4px 10px), var(--card-back));
 }
 
 html[data-look='pop'] :is(.kc-slot, .deck-count-stack i) {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 2px, transparent 2px 5px), var(--card-back);
+  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 2px, transparent 2px 5px), var(--card-back));
 }
 
 /* The small line under a segment's label: readable on the chosen (grey) piece too. */
@@ -605,7 +605,7 @@ html[data-look='pop'] .tr-status-hint.tr-warn {
 
 html[data-look='pop'] .sw-result.bad {
   animation:
-    mx-slip 0.4s var(--spring) 0.12s both,
+    mx-slip 0.4s var(--spring) 0.12s backwards,
     nope 0.42s var(--ease-out) 0.5s;
 }
 

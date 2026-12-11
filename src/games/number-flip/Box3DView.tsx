@@ -1,22 +1,27 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { selectedCosmetic } from '../../premium/cosmetics';
 import { Box3D, type FlapState } from './box3d';
 
 /**
  * The box built ahead, while the setup shows: building it and drawing it the first time (the
  * shaders) takes a moment, and that moment shouldn't come when the game starts.
  */
-let ready: { size: 9 | 12; square: boolean; box: Box3D } | null = null;
+/** The box's and the dice's designs: a box built ahead in other looks isn't used. */
+const looks = () => `${selectedCosmetic('box')}|${selectedCosmetic('dice')}`;
+
+let ready: { size: number; square: boolean; design: string; box: Box3D } | null = null;
 let dropTimer = 0;
 
 /** Builds the box for this size (or the square one) now; the one built before for another goes. */
-export function prepareBox3D(size: 9 | 12, square = false) {
+export function prepareBox3D(size: number, square = false) {
   window.clearTimeout(dropTimer);
-  if (ready?.size === size && ready.square === square) return;
+  const design = looks();
+  if (ready?.size === size && ready.square === square && ready.design === design) return;
   ready?.box.dispose();
   ready = null;
   try {
     const box = new Box3D(document.createElement('canvas'), size, () => {}, square);
-    ready = { size, square, box };
+    ready = { size, square, design, box };
     box.warmUp();
   } catch {
     // Built when the game starts instead (or the flat box, if it can't be).
@@ -33,8 +38,8 @@ export function dropBox3D() {
 }
 
 /** The box built ahead for this size, if there is one (it's then the caller's). */
-function takeReady(size: 9 | 12, square: boolean) {
-  if (ready?.size !== size || ready.square !== square) return null;
+function takeReady(size: number, square: boolean) {
+  if (ready?.size !== size || ready.square !== square || ready.design !== looks()) return null;
   const box = ready.box;
   ready = null;
   window.clearTimeout(dropTimer);
@@ -52,16 +57,18 @@ export default function Box3DView({
   dice,
   rolls,
   square,
+  sideways,
   onTap,
   onFail,
   children,
 }: {
-  size: 9 | 12;
+  size: number;
   flaps: FlapState;
   dice: number[] | null;
   rolls: number;
   /** The square box: each side's colour and flaps (null: nobody's), the side on now, and how far it's turned (in quarters). */
   square?: { sides: ({ color: string; open: number[] } | null)[]; live: number; turn: number };
+  sideways?: boolean;
   onTap: (n: number) => void;
   onFail: () => void;
   children?: ReactNode;
@@ -70,6 +77,8 @@ export default function Box3DView({
   const box = useRef<Box3D | null>(null);
   const tap = useRef(onTap);
   tap.current = onTap;
+  const sidewaysRef = useRef(sideways);
+  sidewaysRef.current = sideways;
   const last = useRef<number[]>([1, 1]);
   if (dice) last.current = dice;
 
@@ -90,6 +99,7 @@ export default function Box3DView({
     b.canvas.className = 'nf-canvas';
     el.appendChild(b.canvas);
     box.current = b;
+    b.setSideways(!!sidewaysRef.current);
     const fit = () => b.resize(el.clientWidth, el.clientHeight);
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -121,11 +131,15 @@ export default function Box3DView({
   }, [square?.turn]);
 
   useEffect(() => {
+    box.current?.setSideways(!!sideways);
+  }, [sideways]);
+
+  useEffect(() => {
     box.current?.setDice(dice, rolls, last.current);
   }, [dice, rolls]);
 
   return (
-    <div className={`nf-stage size-${size}${square ? ' square' : ''}`}>
+    <div className={`nf-stage ${size > 9 ? 'size-12' : 'size-9'}${square ? ' square' : ''}${sideways ? ' sideways' : ''}`}>
       <div ref={host} className="nf-canvas-host" />
       <div className="nf-stage-felt">{children}</div>
     </div>

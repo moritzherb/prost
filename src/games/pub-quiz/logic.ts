@@ -17,6 +17,19 @@ export interface Side {
   members: string[];
 }
 
+/** How a quiz is played (Premium may change it, premium.ts). */
+export interface QuizRules {
+  /** Sudden death (a wrong answer puts the side out), speed (a clock per question), wager (the buzz says a stake of 1–3), survival (3 lives). */
+  mode: 'classic' | 'sudden' | 'speed' | 'wager' | 'survival';
+  /** Speed: seconds per question. */
+  seconds: number;
+  /** Points for a right answer, and taken off for a wrong one. */
+  points: number;
+  penalty: number;
+}
+export const CLASSIC_QUIZ: QuizRules = { mode: 'classic', seconds: 30, points: 1, penalty: 0 };
+export const SURVIVAL_LIVES = 3;
+
 export interface Quiz {
   sides: Side[];
   /** Question numbers (in QUESTIONS), in the order they come. */
@@ -31,12 +44,35 @@ export interface Quiz {
   /** The last answer judged: shown to everyone a moment. */
   verdict: { side: string; right: boolean; n: number } | null;
   seq: number;
+  /** The rules played (absent: the classic ones). */
+  rules?: QuizRules;
+  /** Sudden death and survival: the sides that are out. */
+  out?: string[];
+  /** Survival: lives left, by side. */
+  lives?: Record<string, number>;
+  /** Wager: what the side that buzzed staked. */
+  stake?: number;
+  /** Questions of the group's own: deck numbers from QUESTIONS.length on point here. */
+  extra?: Question[];
 }
 
-export function newQuiz(sides: Side[], levels: Level[], count: number, pool = QUESTIONS, keep: (q: Question) => boolean = () => true): Quiz {
-  const fit = pool.map((q, i) => (levels.includes(q.level) && keep(q) ? i : -1)).filter((i) => i >= 0);
-  const deck = shuffle(fit).slice(0, count);
+/** The question at a place in the deck (one of the group's own, or from QUESTIONS). */
+export const questionAt = (q: Pick<Quiz, 'deck' | 'extra'>, at: number) => {
+  const i = q.deck[at];
+  return i < QUESTIONS.length ? QUESTIONS[i] : q.extra![i - QUESTIONS.length];
+};
+
+export function newQuiz(sides: Side[], levels: Level[], count: number, pool = QUESTIONS, keep: (q: Question) => boolean = () => true, rules?: QuizRules, extra?: Question[]): Quiz {
+  // Questions of your own are never left out for their level.
+  const fit = pool.map((q, i) => ((q.own || levels.includes(q.level)) && keep(q) ? i : -1)).filter((i) => i >= 0);
+  const dealt = shuffle(fit).slice(0, count > 0 ? count : undefined);
+  // Only the questions of your own that were dealt travel with the quiz (renumbered after QUESTIONS).
+  const used = (extra ?? []).filter((x) => dealt.some((i) => pool[i] === x));
+  const deck = dealt.map((i) => (i < QUESTIONS.length ? i : QUESTIONS.length + used.indexOf(pool[i])));
   return {
+    ...(rules ? { rules } : {}),
+    ...(used.length ? { extra: used } : {}),
+    ...(rules?.mode === 'survival' ? { lives: Object.fromEntries(sides.map((s) => [s.id, SURVIVAL_LIVES])) } : {}),
     sides,
     deck,
     at: 0,
@@ -51,14 +87,17 @@ export function newQuiz(sides: Side[], levels: Level[], count: number, pool = QU
 
 /** May this side buzz now? Only with as few buzzes on this question as anyone else. */
 export function canBuzz(q: Quiz, side: string) {
-  if (q.phase !== 'ask' || !(side in q.buzzes)) return false;
-  const least = Math.min(...Object.values(q.buzzes));
+  if (q.phase !== 'ask' || !(side in q.buzzes) || q.out?.includes(side)) return false;
+  // Sides that are out don't count: the others never wait for them.
+  const least = Math.min(...Object.entries(q.buzzes).flatMap(([id, n]) => (q.out?.includes(id) ? [] : [n])));
   return q.buzzes[side] === least;
 }
 
-export function buzz(q: Quiz, side: string): Quiz {
+/** Buzz (wager: with a stake of 1 to 3). */
+export function buzz(q: Quiz, side: string, stake = 1): Quiz {
   if (!canBuzz(q, side)) return q;
-  return { ...q, phase: 'buzzed', by: side, buzzes: { ...q.buzzes, [side]: q.buzzes[side] + 1 }, seq: q.seq + 1 };
+  const wager = q.rules?.mode === 'wager' ? { stake: Math.min(3, Math.max(1, Math.round(stake) || 1)) } : {};
+  return { ...q, ...wager, phase: 'buzzed', by: side, buzzes: { ...q.buzzes, [side]: q.buzzes[side] + 1 }, seq: q.seq + 1 };
 }
 
 /** The next question (or the end), every buzzer open again. */
@@ -70,9 +109,19 @@ function advance(q: Quiz): Quiz {
 /** The quizmaster judges the answer of whoever buzzed. */
 export function judge(q: Quiz, right: boolean): Quiz {
   if (q.phase !== 'buzzed' || !q.by) return q;
-  const verdict = { side: q.by, right, n: q.seq + 1 };
-  if (!right) return { ...q, phase: 'ask', by: null, verdict, seq: q.seq + 1 };
-  return { ...advance({ ...q, scores: { ...q.scores, [q.by]: q.scores[q.by] + 1 } }), verdict, seq: q.seq + 1 };
+  const r = q.rules;
+  const by = q.by;
+  const verdict = { side: by, right, n: q.seq + 1 };
+  const stake = r?.mode === 'wager' ? (q.stake ?? 1) : null;
+  if (right) return { ...advance({ ...q, scores: { ...q.scores, [by]: q.scores[by] + (stake ?? r?.points ?? 1) } }), verdict, seq: q.seq + 1 };
+  const scores = { ...q.scores, [by]: q.scores[by] - (stake ?? r?.penalty ?? 0) };
+  const lives = q.lives ? { ...q.lives, [by]: Math.max(0, q.lives[by] - 1) } : undefined;
+  const goes = r?.mode === 'sudden' || (lives && lives[by] === 0);
+  const out = goes ? [...(q.out ?? []), by] : q.out;
+  const next: Quiz = { ...q, phase: 'ask', by: null, verdict, seq: q.seq + 1, scores, ...(lives ? { lives } : {}), ...(out ? { out } : {}) };
+  // One side left in (alone: none): the quiz is over.
+  if (out && q.sides.filter((x) => !out.includes(x.id)).length <= (q.sides.length > 1 ? 1 : 0)) return { ...next, phase: 'over' };
+  return next;
 }
 
 /** Nobody knows (or the quizmaster moves on): next question, no points. */
@@ -84,8 +133,11 @@ export function skip(q: Quiz): Quiz {
 /** The side a phone buzzes for. */
 export const sideOf = (q: Quiz, playerId: string) => q.sides.find((s) => s.members.includes(playerId)) ?? null;
 
-/** Best first. */
-export const ranking = (q: Quiz) => [...q.sides].sort((a, b) => q.scores[b.id] - q.scores[a.id]);
+/** Best first (sides that are out after the ones still in: the last one in wins). */
+export const ranking = (q: Quiz) => [...q.sides].sort((a, b) => Number(!!q.out?.includes(a.id)) - Number(!!q.out?.includes(b.id)) || q.scores[b.id] - q.scores[a.id]);
+
+/** What a guest's move must leave as it is (the host checks, net/shared.ts): the rules and the questions of your own; none in a classic quiz. */
+export const quizRulesInPlay = (s: { quiz: Pick<Quiz, 'rules' | 'extra'> | null }) => (s.quiz && (s.quiz.rules || s.quiz.extra?.length) ? { rules: s.quiz.rules ?? null, extra: s.quiz.extra ?? null } : null);
 
 /** The question types besides a classic question; any other topic is a category of classic ones. */
 export const TYPES = ['truefalse', 'estimate', 'first', 'lie', 'odd', 'words', 'plot', 'connect'] as const satisfies readonly Topic[];

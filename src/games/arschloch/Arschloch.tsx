@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -11,7 +12,11 @@ import { recordLoss } from '../../lib/stats';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import { layRing, type Slot } from '../kings-cup/ring';
-import { call, draw, JACK, lowestClaim, MAX_PLAYERS, MIN_PLAYERS, newGame, options, play, same, type Entry, type Game } from './logic';
+import { call, draw, JACK, loserValues, lowestClaim, MAX_PLAYERS, MIN_PLAYERS, newGame, options, play, same, type ArschRules, type Entry, type Game } from './logic';
+import { allowedArsch, CLASSIC_ARSCH, cleanArsch, isClassic } from './premium';
+import RulesPanel, { cleanSetup, loserText } from './RulesPanel';
+import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { outdated } from '../../net/protocol';
 import Finished from '../../components/Finished';
 
 interface Seat {
@@ -28,6 +33,16 @@ interface Shared {
   slots: Slot[];
 }
 
+/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
+const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
+
+/** Rules from another phone or storage, checked again (a damaged one can't break the game). */
+const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanArsch(g.rules) } : g);
+/** A new game with these rules (the classic game keeps its shape: no rules in it). */
+const gameWith = (players: number, rules: ArschRules) => {
+  const g = newGame(players, Math.floor(Math.random() * players));
+  return isClassic(rules) ? g : { ...g, rules };
+};
 const VALUES = [7, 8, 9, 10, 11, 12, 13, 14];
 /** A card taken from the circle lifts off (CSS .ar-taking) before it's in your hand. */
 const TAKE_MS = 240;
@@ -36,11 +51,15 @@ const SIP_AFTER_TURN_MS = 2100;
 
 /** Arschloch: lie about your cards; every player on their own phone. */
 export default function Arschloch() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('ar', { g: null, seats: [], slots: [] });
+  const { state, set, room, isHost, myId } = useShared<Shared>('ar', { g: null, seats: [], slots: [] }, rulesInPlay);
   const known = useApp().knows('arschloch');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
   const [picked, setPicked] = useState<string[] | null>(null);
+  const [setup, setSetup] = useStored('arschloch:setup', cleanSetup);
+  const may = useMay();
+  // Once per new state (a fresh object every render would re-run the table's effects).
+  const game = useMemo(() => state.g && checked(state.g), [state.g]);
   // Setting up: new players join the room (its code is in the crew sheet).
   useCrewButton((!state.g || state.seats.length < MIN_PLAYERS) && isHost ? 'room' : null);
 
@@ -80,11 +99,18 @@ export default function Arschloch() {
           ))}
         </div>
         {!known && <p className="fine-print">{t('The order of the room is the order at the table. Everyone else in the room watches.')}</p>}
+        <RulesPanel setup={setup} onChange={setSetup} />
+        <OldPhones members={room.members} custom={!isClassic(allowedArsch(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
             size="xl"
             disabled={seats.length < MIN_PLAYERS}
-            onClick={() => set({ g: newGame(seats.length, Math.floor(Math.random() * seats.length)), seats, slots: layRing(32) })}
+            onClick={() => {
+              // Premium is checked as the game starts: without it, the classic game.
+              // A phone with an older app would play the classic rules: then the classic game for everyone.
+              const rules = outdated(room.members).length ? CLASSIC_ARSCH : allowedArsch(setup.rules, may);
+              set({ g: gameWith(seats.length, rules), seats, slots: layRing(32) });
+            }}
           >
             {seats.length < MIN_PLAYERS ? t('At least 2 players') : t('Lay out the circle')}
           </BigButton>
@@ -97,14 +123,14 @@ export default function Arschloch() {
   const photoOf = (id: string) => room.members.find((m) => m.id === id)?.photo;
   return (
     <Table
-      g={state.g}
+      g={game ?? state.g}
       seats={state.seats}
       slots={state.slots}
       photoOf={photoOf}
       me={me}
       isHost={isHost}
       connected={isHost || room.status === 'open'}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(s.g) } : s))}
+      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
     />
   );
@@ -276,6 +302,12 @@ function Table({
     <div className="ar fill">
       <div className={`ar-status${up ? ' mine' : ''}`}>
         <span className="ar-status-text">{headline}</span>
+        {g.rules && (
+          <span className="ar-rules">
+            {t('{cards} make the Asshole', { cards: loserText(g.rules) })}
+            {g.rules.mode === 'nomercy' ? ` · ${t('No Mercy')}` : g.rules.mode === 'double' ? ` · ${t('Double Trouble')}` : ''}
+          </span>
+        )}
       </div>
 
       <div ref={seatsRef} className="as-seats ar-seats">
@@ -520,7 +552,10 @@ function Over({
   onNewGame: () => void;
 }) {
   const loser = seats[g.loser ?? 0];
-  const jacks = g.hands[g.loser ?? 0].filter((c) => c.value === JACK);
+  const classic = !g.rules || isClassic(g.rules);
+  // The cards that made the Asshole (the Jacks in the classic game).
+  const losers = loserValues(g.rules);
+  const jacks = g.hands[g.loser ?? 0].filter((c) => (classic ? c.value === JACK : losers.includes(c.value)));
   const reveal = [...g.log].reverse().find((e): e is Extract<Entry, { k: 'call' }> => e.k === 'call');
   return (
     <div className="bd ar-over">
@@ -531,8 +566,8 @@ function Over({
           <Avatar name={loser?.name ?? ''} color={loser?.color} photo={loser ? photoOf(loser.id) : undefined} />
         </span>
         <h2 className="bd-title big">{g.loser === me ? t('You’re the Asshole') : t('{name} is the Asshole', { name: loser?.name ?? '' })}</h2>
-        <p className="lead">{t('All four Jacks. Empty your glass')}</p>
-        {reveal && <p className="fine-print">{reveal.lied ? t('Caught lying, and the pile held the last Jack.') : t('Turned over the truth, and the pile held the last Jack.')}</p>}
+        <p className="lead">{classic ? t('All four Jacks. Empty your glass') : t('{cards}. The game is over.', { cards: loserText(g.rules!) })}</p>
+        {classic && reveal && <p className="fine-print">{reveal.lied ? t('Caught lying, and the pile held the last Jack.') : t('Turned over the truth, and the pile held the last Jack.')}</p>}
       </div>
       <div className="ar-jacks">
         {jacks.map((c) => (
@@ -541,15 +576,7 @@ function Over({
           </span>
         ))}
       </div>
-      <div className="sticky-action">
-        {isHost ? (
-          <BigButton size="xl" onClick={onNewGame}>
-            {t('Play again')}
-          </BigButton>
-        ) : (
-          <p className="fine-print">{t('The host starts the next game.')}</p>
-        )}
-      </div>
+      <EndActions again={isHost ? onNewGame : undefined} />
     </div>
   );
 }

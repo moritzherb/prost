@@ -7,7 +7,7 @@ const horseRace: GameDefinition = {
   name: tx('Horse Race'),
   emoji: '🏇',
   tagline: tx('Bet on an Ace. Pray it gallops.'),
-  color: 'var(--c-teal)',
+  color: '#a5a5a5',
   categories: ['cards', 'party', 'quick'],
   minPlayers: 2,
   intensity: 2,
@@ -20,6 +20,7 @@ const horseRace: GameDefinition = {
     tx('Whoever bet on the Ace that turned the side card over gives out sips: as many as the row number.'),
     tx('The first Ace past the top row wins. Its backers give out twice the sips they staked; everyone else drinks their stake.'),
     tx('An Ace nobody bet on doesn’t win: it’s through, and the race goes on until an Ace somebody bet on crosses the line.'),
+    tx('Premium: a track of 3 to 12 rows with fewer side cards, Championship (3 or 5 races for points), Mystery Race (side cards that boost, send back or stop an Ace), points instead of sips and a highest stake.'),
   ],
   component: HorseRace,
 };

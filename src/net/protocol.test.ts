@@ -15,3 +15,12 @@ describe('room codes', () => {
     expect(peerIdFor('K7QF')).toBe('prost-room-K7QF');
   });
 });
+
+describe('capabilities', () => {
+  it('a phone without the rules capability is outdated; odd values are dropped', async () => {
+    const { cleanCaps, outdated, RULES_CAP } = await import('./protocol');
+    expect(cleanCaps([RULES_CAP, 7, '<x>', 'a'.repeat(40)])).toEqual([RULES_CAP]);
+    expect(cleanCaps('rules-1')).toBeUndefined();
+    expect(outdated([{ name: 'Old' }, { name: 'New', caps: [RULES_CAP] }]).map((m) => m.name)).toEqual(['Old']);
+  });
+});

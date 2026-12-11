@@ -1,0 +1,1135 @@
+/* ---------- Spin the Bottle ---------- */
+.sb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+.sb-table {
+  position: relative;
+  width: min(88vw, 60vh, 440px);
+  aspect-ratio: 1;
+  margin: 8px auto;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-mint) 20%, transparent);
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--c-mint) 45%, transparent);
+}
+.sb-bottle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22.5%;
+  height: 67.5%;
+  will-change: transform;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));
+}
+.sb .sticky-action {
+  align-self: stretch;
+}
+
+/* ---------- Quiz Board ---------- */
+.qb-scores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.qb-scores li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface, rgba(127, 127, 127, 0.12));
+  border: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 700;
+}
+.qb-scores li::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--chip);
+}
+.qb-scores li.me {
+  border-color: var(--chip);
+}
+.qb-scores li.buzzed {
+  background: var(--chip);
+  color: #111;
+}
+.qb-scores li.out {
+  opacity: 0.45;
+}
+.qb-scores-n {
+  font-variant-numeric: tabular-nums;
+}
+.qb-hint {
+  margin: 4px 0 10px;
+}
+.qb-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+.qb-col {
+  display: grid;
+  grid-template-rows: 52px repeat(5, minmax(48px, 1fr));
+  gap: 5px;
+}
+.qb-cat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-lilac) 35%, transparent);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.qb-cell {
+  border: 0;
+  border-radius: 10px;
+  background: var(--c-lilac);
+  color: #17181a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 120ms var(--ease-out, ease-out);
+}
+.qb-cell:not(:disabled):active {
+  transform: scale(0.94);
+}
+.qb-cell.done {
+  background: rgba(127, 127, 127, 0.14);
+}
+.qb-cell:disabled:not(.done) {
+  opacity: 1;
+}
+.qb-card {
+  width: 100%;
+}
+.qb-value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.qb-clue {
+  margin: 10px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.qb-clue-rest {
+  visibility: hidden;
+}
+.qb-answer {
+  margin-top: 8px;
+}
+.qb-who {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.qb-chip {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: #17181a;
+  font: inherit;
+  font-weight: 800;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.qb-chip:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- Geography Bee ---------- */
+.gb {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.gb-prompt {
+  margin: 2px 0 8px;
+}
+.gb-prompt .bd-title {
+  margin-top: 2px;
+}
+.gb-map {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 300px;
+  height: min(58vh, 560px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--gb-sea);
+  --gb-sea: #cfe6f5;
+  --gb-land: #f4efe2;
+  --gb-edge: #8fa3b3;
+  --gb-goal: #ffb703;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .gb-map {
+    --gb-sea: #13283a;
+    --gb-land: #3a4250;
+    --gb-edge: #6d7c8c;
+  }
+}
+:root[data-theme='dark'] .gb-map {
+  --gb-sea: #13283a;
+  --gb-land: #3a4250;
+  --gb-edge: #6d7c8c;
+}
+.gb-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.gb-map.placing svg {
+  cursor: crosshair;
+}
+.gb-sea {
+  fill: var(--gb-sea);
+}
+.gb-land {
+  fill: var(--gb-land);
+  stroke: var(--gb-edge);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.gb-land.goal {
+  fill: var(--gb-goal);
+}
+.gb-pin path {
+  fill: var(--pin);
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 1.2;
+}
+.gb-pin circle {
+  fill: #fff;
+}
+.gb-pin text {
+  font-size: 12px;
+  font-weight: 800;
+  fill: #111;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+}
+.gb-goal circle {
+  fill: var(--gb-goal);
+  stroke: #111;
+  stroke-width: 1.5;
+}
+.gb-goal path {
+  fill: #111;
+}
+.gb-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gb-zoom button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #17181a;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  touch-action: manipulation;
+}
+.gb-zoom button:active {
+  transform: scale(0.94);
+}
+.gb-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.gb-kinds button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--surface, rgba(127, 127, 127, 0.12));
+  box-shadow: inset 0 0 0 1px var(--line, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: left;
+  line-height: 1.15;
+  touch-action: manipulation;
+}
+.gb-kind-icon {
+  font-size: 24px;
+}
+.gb-kinds button.on {
+  border-color: var(--ink, currentColor);
+  background: var(--c-blue);
+  color: #17181a;
+  box-shadow: none;
+}
+/* The setup sits in the middle of the screen; Start stays at the bottom. */
+.gb-setup-mid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+/* The same height whichever way it is picked, so nothing below it ever moves. */
+.gb-pick {
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.gb-kind-hint {
+  margin: 0;
+}
+.gb-chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface, rgba(127, 127, 127, 0.12));
+  box-shadow: inset 0 0 0 1px var(--line, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: left;
+  touch-action: manipulation;
+}
+.gb-chosen-name {
+  flex: 1;
+}
+.gb-chosen-change {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+/* The list of countries in its sheet: the sheet scrolls, so the rows keep their size. */
+.gb-countries {
+  flex-shrink: 0;
+}
+.gb-countries button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  touch-action: manipulation;
+}
+.gb-countries button.on {
+  background: var(--c-blue);
+  color: #17181a;
+}
+.gb-round {
+  margin-top: 10px;
+}
+.gb-km {
+  margin-left: auto;
+  margin-right: 12px;
+  font-size: 13px;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.gb-stats {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.gb-none {
+  justify-content: center;
+  opacity: 0.7;
+}
+/* The round, the results and the end screen never scroll: the map takes what is left, and only the
+   table of points scrolls, inside its own box. */
+.bd.gb,
+.bd.gb-end {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* The map is one size in every phase (guessing, waiting, the results): nothing on the screen moves
+   when a pin is set or the round ends. The question keeps room for two lines and the button row
+   for the big button, whether it shows the button or the waiting line. */
+.bd.gb .gb-map {
+  flex: 0 0 clamp(190px, 46dvh, 520px);
+  min-height: 0;
+  height: auto;
+}
+.play-screen > .bd.gb > .gb-prompt.center {
+  margin-top: 2px; /* top, not centred: the same place while guessing and at the results */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(1.2em + 2 * 1.15 * var(--gb-title, 1.75rem) + 12px);
+}
+.bd.gb > .sticky-action {
+  min-height: 80px;
+  margin-top: auto;
+  justify-content: center;
+}
+/* The results: the map shrinks to leave room for the table (it is the table people read). */
+.bd.gb.gb-reveal .gb-map {
+  flex: 0 0 clamp(140px, 28dvh, 300px);
+}
+/* Only the table scrolls, never the screen around it (an end screen's own scroller is switched off). */
+.screen.play-screen.ended > .bd.gb-end {
+  overflow: hidden;
+}
+.gb-round li,
+.gb-final li {
+  padding: 6px 12px;
+}
+/* The end screen: title and table together in the middle of the room between the bar and the buttons
+   (a long table fills it and scrolls). */
+.bd.gb-end > .bd-head {
+  margin-top: auto;
+}
+.bd.gb-end > .gb-final {
+  flex: 0 1 auto;
+  margin-bottom: auto;
+}
+.gb-round,
+.gb-final {
+  flex: 1 1 0;
+  align-content: start; /* rows keep their own height instead of stretching to fill the box */
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- Dice Roulette ---------- */
+.dr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+.dr .kc-status,
+.dr .sticky-action {
+  align-self: stretch;
+}
+.dr-says {
+  min-height: 3em;
+  margin: 6px 16px 10px;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.dr-table {
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  gap: 10px;
+}
+.dr-opt-label {
+  margin: 4px 0 6px;
+  text-align: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.dr-opt-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.dr-opt-row .tt-mode {
+  padding: 0 12px;
+}
+.dr-table .nf-dice {
+  min-height: 0;
+}
+.dr-cups {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 6px 22px;
+}
+.dr-cup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(24vw, 96px);
+  transition: transform 200ms var(--ease-out, ease-out);
+}
+.dr-glass {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.dr-glass-shadow {
+  fill: rgba(0, 0, 0, 0.26);
+  filter: blur(2px);
+}
+.dr-cup.hit {
+  transform: translateY(-4px) scale(1.08);
+}
+.dr-cup-n {
+  margin-top: -6px;
+  font-weight: 900;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.dr-cup.hit .dr-cup-n {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dr-cup {
+    transition: none;
+  }
+}
+
+/* ---------- Titanic ---------- */
+.tt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+.tt .kc-status,
+.tt .sticky-action,
+.tt .end-actions,
+.tt .tt-modes {
+  align-self: stretch;
+}
+/* The glass and what is said under it share one box that takes the room between the player and the
+   buttons, so nothing in it ever moves the rest. */
+.tt-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.tt-stage {
+  position: relative;
+  --tt-w: min(48vw, 32vh, 210px);
+}
+.tt-glass {
+  display: block;
+  width: var(--tt-w);
+  height: auto;
+  overflow: visible;
+}
+.tt-shot {
+  transform-box: view-box;
+  transform-origin: 80px 24px;
+}
+.tt-glass.sunk .tt-shot {
+  transition: transform 900ms cubic-bezier(0.5, 0, 0.75, 0);
+}
+.tt-glass.sunk {
+  animation: tt-shake 520ms ease-in-out 700ms both;
+}
+.tt-splash circle {
+  fill: #f2b43a;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tt-drop 900ms cubic-bezier(0.2, 0.7, 0.3, 1) 650ms both;
+}
+@keyframes tt-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-46px) scale(1);
+  }
+}
+@keyframes tt-shake {
+  0%, 100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px) rotate(-2deg);
+  }
+  45% {
+    transform: translateX(6px) rotate(2deg);
+  }
+  70% {
+    transform: translateX(-3px) rotate(-1deg);
+  }
+}
+/* The foam rises over the rim, beer runs down the outside in streams, drops fall from their ends and a
+   puddle spreads under the glass. Everything eases out: nothing bounces or overshoots. */
+.tt-foam {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tt-foam 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes tt-foam {
+  from {
+    transform: scale(0.9, 0.15);
+  }
+  to {
+    transform: none;
+  }
+}
+.tt-stream {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tt-stream 1300ms cubic-bezier(0.45, 0, 0.6, 1) 250ms forwards;
+}
+.tt-stream.d2 {
+  animation-duration: 1000ms;
+  animation-delay: 420ms;
+}
+.tt-stream.front {
+  animation-duration: 900ms;
+  animation-delay: 380ms;
+}
+@keyframes tt-stream {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.tt-fall {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tt-fall 520ms cubic-bezier(0.55, 0, 0.9, 0.6) 1250ms forwards;
+}
+.tt-fall.d2 {
+  animation-delay: 1100ms;
+}
+.tt-fall.d3 {
+  animation-delay: 1700ms;
+}
+@keyframes tt-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1.2);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(30px) scale(1, 1.5);
+  }
+}
+.tt-puddle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tt-puddle 2200ms cubic-bezier(0.2, 0.6, 0.3, 1) 900ms both;
+}
+@keyframes tt-puddle {
+  from {
+    transform: scale(0.05, 0.4);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.tt-says {
+  /* Under the glass without taking part in centring it: the glass itself is in the middle. */
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + var(--tt-w) * 0.906 + 8px);
+  min-height: 3em;
+  margin: 0 16px;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+.tt-modes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+.tt-mode-note {
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+.tt-mode {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.tt-mode.on {
+  background: var(--accent);
+  color: #17181a;
+  box-shadow: none;
+}
+.tt-mode:disabled:not(.on) {
+  opacity: 0.4;
+}
+.tt-pour {
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tt-pour.on {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-glass.sunk .tt-shot {
+    transition: none;
+  }
+  .tt-glass.sunk,
+  .tt-splash circle,
+  .tt-foam,
+  .tt-stream,
+  .tt-fall,
+  .tt-puddle {
+    animation: none;
+  }
+  .tt-stream {
+    stroke-dashoffset: 0;
+  }
+  .tt-fall {
+    opacity: 0;
+  }
+}
+
+/* Quiz Board: the clue stands free (no card), and nothing below it ever changes size. */
+.qb-card {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0 4px;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  margin-top: -6px;
+}
+.qb-answer {
+  min-height: 64px;
+  margin: 8px 0 0;
+}
+/* The clue is centred between the scores and the buttons; the answer takes the half below it. */
+.qb-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.qb-stage > .qb-card {
+  grid-row: 2;
+  margin-top: 0;
+}
+.qb-stage > .qb-answer {
+  grid-row: 3;
+  align-self: start;
+  margin-top: 16px;
+}
+.qb-card,
+.qb-card .qb-clue {
+  text-align: center;
+}
+.qb-card .pq-meta {
+  justify-content: center;
+  gap: 14px;
+}
+.qb-peek {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  translate: -50% 0;
+  width: min(86vw, 420px);
+  z-index: 40;
+  pointer-events: none;
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line);
+  font-size: 1.2rem;
+}
+.qb-foot {
+  background: none;
+  height: 214px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: content-box;
+}
+.qb-mid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.qb-mid > .lead {
+  margin: 0;
+}
+.qb-btns {
+  flex: none;
+  height: 60px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.qb-btns > .qb-wide {
+  grid-column: 1 / -1;
+}
+.qb-btns > .big-btn {
+  height: 100%;
+  min-height: 0;
+}
+.qb-hold {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.qb-chip {
+  min-height: 44px;
+}
+
+.bd.qb:has(.qb-foot) {
+  justify-content: flex-start;
+  padding-top: 8px;
+}
+.bd.qb:has(.qb-foot) > .qb-scores {
+  margin-top: 0;
+}
+.bd.qb:has(.qb-foot) > .qb-foot {
+  margin-top: auto;
+}
+/* The pour button and the end screen's buttons share one box, so the glass never shifts. */
+.tt-foot {
+  align-self: stretch;
+  flex: none;
+  height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: calc(2px + env(safe-area-inset-bottom));
+}
+.tt-foot .sticky-action {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+/* While playing, the main button sits where it does in every other game: the screen's bottom room (20px
+   and the phone's bottom area) is reached into, so it stands 2px and that area above the edge. */
+.play-screen:not(.ended) .tt-foot .sticky-action {
+  margin-bottom: calc(-20px - env(safe-area-inset-bottom));
+}
+/* An end screen has no bottom room of its own: the foot grows by it, so it starts where the playing one
+   does (the glass stays put) and the button ends in the same place. */
+.play-screen.ended .tt-foot {
+  height: calc(120px + env(safe-area-inset-bottom));
+  padding-bottom: calc(2px + env(safe-area-inset-bottom));
+}
+
+/* ---------------- Cross Out ---------------- */
+.bd.xo {
+  gap: 10px;
+}
+.xo-status {
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.xo-called {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.xo-hint {
+  margin: 0;
+  min-height: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+.xo-opt-label {
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+/* The surfaces you draw on: one finger, no scrolling or zooming under it. */
+.xo-draw {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.xo-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.xo-ink path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.xo-grid,
+.xo-board {
+  display: grid;
+  grid-auto-rows: 1fr;
+  width: min(100%, calc(100 * var(--pqh, 1vh) - 330px));
+  aspect-ratio: 1;
+  align-self: center;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.xo-tile {
+  margin: 5px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  display: grid;
+  place-items: center;
+}
+.xo-tile.done {
+  background: color-mix(in oklab, var(--accent) 35%, transparent);
+}
+.xo-x {
+  width: 78%;
+  height: 78%;
+}
+.xo-x path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.xo-cell {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border-radius: 50%;
+}
+.xo-cell.gone {
+  color: var(--muted);
+  box-shadow: inset 0 0 0 2px var(--muted);
+  opacity: 0.55;
+}
+.xo-cell.ringed {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.xo-board.idle .xo-cell:not(.gone) {
+  opacity: 0.75;
+}
+.xo-board.locked {
+  animation: xo-shake 0.35s;
+  opacity: 0.6;
+}
+@keyframes xo-shake {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xo-board.locked { animation: none; }
+}
+.xo-pick {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.xo-pick-n {
+  aspect-ratio: 1;
+  min-height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+}
+.xo-pick-n:active {
+  transform: scale(0.94);
+}
+.xo-pick-n:disabled {
+  opacity: 0.3;
+  text-decoration: line-through;
+}
+.xo-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: auto;
+}
+.xo-mini {
+  display: grid;
+  grid-auto-rows: 1fr;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 3px;
+}
+.xo-mini-board {
+  width: 132px;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+}
+.xo-mini-board span {
+  display: grid;
+  place-items: center;
+}
+.xo-mini-board .gone {
+  opacity: 0.25;
+}
+.xo-mini-board .called {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.xo-mini-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.xo-mini-grid {
+  width: 96px;
+  gap: 2px;
+}
+.xo-mini-grid span {
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+  display: grid;
+  place-items: center;
+}
+.xo-mini-grid span.done {
+  background: color-mix(in oklab, var(--accent) 45%, transparent);
+}
+.xo-mini-name {
+  font-size: 13px;
+  color: var(--muted);
+}
+.xo-count {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xo-scores {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.xo-scores li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.xo-scores li.up .xo-score-name {
+  font-weight: 800;
+}
+.xo-scores .pq-dot {
+  width: 10px;
+  height: 10px;
+}
+.xo-score-n {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.xo-scores:not(.compact) {
+  width: 100%;
+  margin-top: auto;
+}
+
+/* The player row sits as far under the bar as in the other games. */
+.tt > .kc-status,
+.dr > .kc-status {
+  margin-top: 8px;
+}

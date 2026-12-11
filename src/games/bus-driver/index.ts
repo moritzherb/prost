@@ -1,13 +1,14 @@
 import { tx } from '../../i18n';
 import type { GameDefinition } from '../types';
 import BusDriver from './BusDriver';
+import BusDriverOnline from './BusDriverOnline';
 
 const busDriver: GameDefinition = {
   id: 'bus-driver',
   name: tx('Bus Driver'),
   emoji: '🚌',
   tagline: tx('Guess your cards. Pray you don’t drive the bus.'),
-  color: 'var(--c-yellow)',
+  color: '#ff3b30',
   categories: ['cards', 'pregame', 'party'],
   minPlayers: 2,
   intensity: 3,
@@ -31,6 +32,8 @@ const busDriver: GameDefinition = {
     tx('Wrong answer: drink the question or row number in sips (same value: double), turned cards get covered, start over at the bottom. The ride ends when every question is right in one go.'),
   ],
   component: BusDriver,
+  online: BusDriverOnline,
+  phones: tx('Also on every phone'),
 };
 
 export default busDriver;

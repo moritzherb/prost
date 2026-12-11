@@ -31,9 +31,11 @@ const vierer: Record<string, string> = {
   Queens: 'Damen',
   'King of clubs': 'Kreuz-König',
   Tricks: 'Stiche',
-  '20 points for every Queen in your tricks': '20 Punkte für jede Dame in deinen Stichen',
-  '50 points for whoever takes the King of clubs': '50 Punkte für den, der den Kreuz-König bekommt',
-  '5 points for every trick you take': '5 Punkte für jeden Stich, den du machst',
+  '{n} points for every Queen in your tricks': '{n} Punkte für jede Dame in deinen Stichen',
+  '{n} points for whoever takes the King of clubs': '{n} Punkte für den, der den Kreuz-König bekommt',
+  '{n} points for every trick you take': '{n} Punkte für jeden Stich, den du machst',
+  'Out first': 'Zuerst raus',
+  'Out second': 'Als Zweites raus',
   // Tricks taken and the look back at a round
   'A Queen': 'Eine Dame',
   'The King of clubs': 'Der Kreuz-König',
@@ -42,6 +44,11 @@ const vierer: Record<string, string> = {
   '1 Queen': '1 Dame',
   '{n} Queens': '{n} Damen',
   '1 trick': '1 Stich',
+  'The classic rules: a round ends early once its Queens or the King of clubs are taken.': 'Die klassischen Regeln: Eine Runde endet früher, sobald ihre Damen oder der Kreuz-König genommen sind.',
+  'Hardcore: all 13 tricks are always played, and whoever takes the last trick of a round gets 20 more points.': 'Hardcore: Alle 13 Stiche werden immer gespielt, und wer den letzten Stich einer Runde macht, bekommt 20 Punkte extra.',
+  'Strategic: in the Jacks round, every time you have to pass you get 5 points.': 'Strategisch: In der Bubenrunde bekommst du jedes Mal 5 Punkte, wenn du aussetzen musst.',
+  'Premium rule sets: Hardcore plays all 13 tricks of every round, and the last trick costs 20 more points. Strategic: every pass in the Jacks round costs 5 points.': 'Premium-Regelsets: Bei Hardcore werden in jeder Runde alle 13 Stiche gespielt, und der letzte Stich kostet 20 Punkte extra. Strategisch: Jedes Aussetzen in der Bubenrunde kostet 5 Punkte.',
+  'Last trick +{n}': 'Letzter Stich +{n}',
 };
 
 export default vierer;

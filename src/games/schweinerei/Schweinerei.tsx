@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import NextName from '../../components/NextName';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
@@ -10,7 +11,18 @@ import { useCrewButton, usePlaying, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Pig from './Pigs';
-import { bank, BONUSES, newGame, nextPlayer, play, TARGET, throwPigs, type Game, type Pose, type Throw } from './logic';
+import { bank, bonusOf, newGame, nextPlayer, play, TARGET, targetOf, throwPigs, type Bonus, type Game, type Pose, type Rules, type Throw } from './logic';
+import { load, save } from '../../lib/storage';
+import { unlocked, type FeatureId } from '../../premium/catalog';
+import Collection, { LooksRow } from '../../premium/Collection';
+import PresetShelf from '../../premium/PresetShelf';
+import { listPresets } from '../../premium/presets';
+import { Locked } from '../../premium/PremiumLock';
+import { useEntitlements } from '../../premium/store';
+import { allowedRules, cleanRules } from './premium';
+import RulesEditor from './RulesEditor';
+
+const RULES_SPEC = { game: 'schweinerei', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && cleanRules(raw).bonuses ? cleanRules(raw) : null) };
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
@@ -42,8 +54,7 @@ function throwName(th: Throw): string {
 }
 
 /** "3 × Razorback", "4 × Trotter/Razorback": a bonus target. */
-function bonusLabel(target: number) {
-  const b = BONUSES[target];
+function bonusLabel(b: Bonus) {
   const names = [...new Set(b.poses.map((p) => t(POSE_NAME[p === 'side-dot' ? 'side' : p])))];
   return `${b.count} × ${names.join('/')}`;
 }
@@ -54,13 +65,37 @@ export default function Schweinerei({ players, exit }: GameProps) {
   const [g, setG] = useState<Game | null>(null);
   usePlaying(!!g);
   useCrewButton(g ? null : 'crew');
+  // Premium: risk mode, your own challenges, (kept for next time; checked again at the start).
+  const [rules, setRules] = useState<Rules>(() => cleanRules(load<unknown>('schweinerei-rules', {})));
+  const [challenge, setChallengeId] = useState<string | undefined>(() => load<string | undefined>('schweinerei-challenge', undefined));
+  const setChallenge = (id: string | undefined) => {
+    setChallengeId(id);
+    save('schweinerei-challenge', id ?? null);
+  };
+  // A challenge's target and bonus throws count only while that challenge is picked and still saved (deleted: the classic ones).
+  const picked = challenge ? listPresets('schweinerei', 'rules').some((p) => p.id === challenge) : false;
+  const active: Rules = picked ? rules : { risk: rules.risk };
+  const [editing, setEditing] = useState<{ id: string | null; name: string; rules: Rules } | null>(null);
+  const [looks, setLooks] = useState(false);
+  const owned = useEntitlements();
+  const may = (id: FeatureId) => unlocked(id, owned);
+  const changeRules = (r: Rules) => {
+    setRules(r);
+    save('schweinerei-rules', r);
+  };
+  const starterIndex = Math.max(0, players.findIndex((p) => p.id === starterId));
+  const begin = () => {
+    // Premium rules only with Premium (checked again here, not only in the buttons).
+    const r = allowedRules(active, may);
+    setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined));
+  };
 
   if (!g) {
     return (
       <div className="bd">
         <div className="bd-head">
           <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the pigs go round to the left. First to 100 wins.')}</p>}
+          {!known && <p className="lead">{t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET })}</p>}
         </div>
         <div className="pick-grid">
           {players.map((p) => (
@@ -79,8 +114,58 @@ export default function Schweinerei({ players, exit }: GameProps) {
         <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
           {t('Random pick')}
         </button>
+
+        <section className="section">
+          <h3 className="section-title">{t('Risk mode')}</h3>
+          {may('schweinerei.risk') ? (
+            <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Risk mode')}>
+              {[false, true].map((on) => (
+                <button key={String(on)} type="button" role="radio" aria-checked={!!rules.risk === on} className={`nf-pill${!!rules.risk === on ? ' on' : ''}`} onClick={() => changeRules({ ...rules, risk: on })}>
+                  {on ? t('On') : t('Off')}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Locked feature="schweinerei.risk" locked className="preset-locked">
+              <span className="preset-locked-title">{t('Double points, but a Faule Sau costs from your pen')}</span>
+            </Locked>
+          )}
+          {rules.risk && may('schweinerei.risk') && <p className="nf-opt-note on">{t('Every scoring throw counts double, but a Faule Sau also costs 10 points from your pen.')}</p>}
+        </section>
+
+        <section className="section">
+          <h3 className="section-title">{t('Your challenges')}</h3>
+          <PresetShelf
+            feature="schweinerei.challenges"
+            spec={RULES_SPEC}
+            picked={picked ? challenge : undefined}
+            title={t('Custom challenges')}
+            onPick={(p) => {
+              const chosen = challenge === p.id && picked ? null : p;
+              setChallenge(chosen?.id);
+              changeRules(chosen ? { ...p.data, risk: rules.risk } : { risk: rules.risk });
+            }}
+            onEdit={(p) => setEditing(p ? { id: p.id, name: p.name, rules: p.data } : { id: null, name: '', rules })}
+          />
+        </section>
+
+        <LooksRow categories={['throw', 'table']} title={t('Pigs & table')} onClick={() => setLooks(true)} />
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['throw', 'table']} title={t('Pigs & table')} />
+        {editing && (
+          <RulesEditor
+            initial={editing}
+            onDone={(saved) => {
+              setEditing(null);
+              if (saved) {
+                setChallenge(saved.id);
+                changeRules({ ...saved.rules, risk: rules.risk });
+              }
+            }}
+          />
+        )}
+
         <div className="sticky-action">
-          <BigButton size="xl" onClick={() => setG(newGame(players.length, Math.max(0, players.findIndex((p) => p.id === starterId))))}>
+          <BigButton size="xl" onClick={begin}>
             {t('Let’s go')}
           </BigButton>
         </div>
@@ -88,7 +173,16 @@ export default function Schweinerei({ players, exit }: GameProps) {
     );
   }
 
-  if (g.winner != null) return <Finish g={g} players={players} onAgain={() => setG(null)} exit={exit} />;
+  if (g.winner != null) {
+    return (
+      <Finish
+        g={g}
+        players={players}
+        onAgain={() => setG(null)}
+        exit={exit}
+      />
+    );
+  }
   return <Table g={g} setG={setG} players={players} known={known} />;
 }
 
@@ -523,17 +617,17 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
           ref={bonusEl}
           className={`sw-bonus${g.bonus.won ? ' won' : ''}${bonusTight ? ' tight' : ''}`}
           key={`bonus-${g.turn}-${g.bonus.target}`}
-          aria-label={t('Bonus throw: {what} for +{n}', { what: bonusLabel(g.bonus.target), n: BONUSES[g.bonus.target].points })}
+          aria-label={t('Bonus throw: {what} for +{n}', { what: bonusLabel(bonusOf(g)), n: bonusOf(g).points })}
           onClick={() => setBonusInfo(true)}
         >
           <span aria-hidden>
             <Glyph name="target" />
           </span>
           <span className="sw-bonus-what" ref={bonusWhat}>
-            {bonusLabel(g.bonus.target)}
+            {bonusLabel(bonusOf(g))}
           </span>
-          <span className="sw-bonus-pts">{g.bonus.won ? '✓' : `${Math.min(g.bonus.count, BONUSES[g.bonus.target].count)}/${BONUSES[g.bonus.target].count}`}</span>
-          <span className="sw-bonus-plus">+{BONUSES[g.bonus.target].points}</span>
+          <span className="sw-bonus-pts">{g.bonus.won ? '✓' : `${Math.min(g.bonus.count, bonusOf(g).count)}/${bonusOf(g).count}`}</span>
+          <span className="sw-bonus-plus">+{bonusOf(g).points}</span>
         </button>
       </div>
 
@@ -604,7 +698,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         {showResult && (
           <div className={`sw-result${bad ? ' bad' : g.freeThrow ? ' again' : th.kind === 'score' && th.double ? ' double' : ''}`} key={`${g.scores.join()}-${g.turnPts}-${g.turn}-${g.ended}-${g.freeThrow}`} role="status">
             <span className="sw-result-name">{throwName(th)}</span>
-            {g.bonusNow && <span className="sw-result-bonus">{t('Bonus throw. {what}: +{n}', { what: bonusLabel(g.bonus.target), n: BONUSES[g.bonus.target].points })}</span>}
+            {g.bonusNow && <span className="sw-result-bonus">{t('Bonus throw. {what}: +{n}', { what: bonusLabel(bonusOf(g)), n: bonusOf(g).points })}</span>}
             <span className="sw-result-sub">
               {th.kind === 'score'
                 ? t('+{n}', { n: th.points })
@@ -641,22 +735,32 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
       <Sheet open={bonusInfo} onClose={() => setBonusInfo(false)} title={t('Bonus throw')}>
         <p className="lead">
           {t('Get {what} within this turn: every pig counts, over all your throws until you put the points in the pen. Then +{n} points on top, once. Every turn has a new target.', {
-            what: bonusLabel(g.bonus.target),
-            n: BONUSES[g.bonus.target].points,
+            what: bonusLabel(bonusOf(g)),
+            n: bonusOf(g).points,
           })}
         </p>
-        <p className="fine-print">{t('So far this turn: {count} of {target}.', { count: Math.min(g.bonus.count, BONUSES[g.bonus.target].count), target: BONUSES[g.bonus.target].count })}</p>
+        <p className="fine-print">{t('So far this turn: {count} of {target}.', { count: Math.min(g.bonus.count, bonusOf(g).count), target: bonusOf(g).count })}</p>
       </Sheet>
     </div>
   );
 }
 
-function Finish({ g, players, onAgain, exit }: { g: Game; players: GameProps['players']; onAgain: () => void; exit: () => void }) {
+function Finish({
+  g,
+  players,
+  onAgain,
+  exit,
+}: {
+  g: Game;
+  players: GameProps['players'];
+  onAgain: () => void;
+  exit: () => void;
+}) {
   const winner = players[g.winner!];
   return (
     <div className="bd">
       <div className="bd-head center">
-        <span className="kicker">{t('{n} points', { n: TARGET })}</span>
+        <span className="kicker">{t('{n} points', { n: targetOf(g) })}</span>
         <span className="sw-win-pigs" aria-hidden>
           {/* Two pigs on their feet, face to face (the poses of a throw lie about or tip over). */}
           <Pig pose="side-dot" />
@@ -686,12 +790,7 @@ function Finish({ g, players, onAgain, exit }: { g: Game; players: GameProps['pl
         </div>
       </section>
       <Finished game="schweinerei" end />
-      <div className="sticky-action stack">
-        <BigButton onClick={onAgain}>{t('Play again')}</BigButton>
-        <BigButton variant="glass" onClick={exit}>
-          {t('Back to games')}
-        </BigButton>
-      </div>
+      <EndActions again={onAgain} exit={exit} />
     </div>
   );
 }
