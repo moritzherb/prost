@@ -16,6 +16,7 @@ const titanic: GameDefinition = {
     tx('Fill a pint glass and float an empty shot glass in it. Or play it right here on the screen.'),
     tx('Take turns pouring into the shot glass: hold the button, as much or as little as you dare.'),
     tx('Whoever sinks the shot glass chugs the whole drink.'),
+    tx('Or fill a glass to the brim: whoever makes it spill drinks.'),
     tx('Another way to end it: when it sinks, everyone runs to touch a door. The last one there finishes the glass.'),
   ],
   component: Titanic,
