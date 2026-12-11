@@ -5,7 +5,7 @@ import * as StoreReview from 'expo-store-review';
 import { getAppIconName, setAlternateAppIcon, supportsAlternateIcons } from 'expo-alternate-app-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, KeyboardAvoidingView, Linking, Platform, Share, StyleSheet, useColorScheme, View } from 'react-native';
+import { AppState, BackHandler, KeyboardAvoidingView, Linking, Platform, Share, StyleSheet, View } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -26,8 +26,11 @@ import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 250 });
 
-/** The page's own colours (index.html, theme-color): the edges around it match. */
-const BG = { light: '#f1ede3', dark: '#10110e' };
+/**
+ * What the page says about its edges (`bars` message, themeColor.ts): until it does, the start-up
+ * screen's dark (index.html, dark in every look) with the clock in light.
+ */
+const BOOT_BARS = { dark: true, ground: '#20211c' };
 
 // react-native-webview 14 types its class as WebView<P = undefined>, whose props then come out as
 // `never`: fix P to "no extra props".
@@ -47,9 +50,13 @@ export default function App({ quickAction }: { quickAction?: string }) {
 }
 
 function Shell({ quickAction }: { quickAction?: string }) {
-  const dark = useColorScheme() === 'dark';
-  const bg = dark ? BG.dark : BG.light;
+  const [bars, setBars] = useState(BOOT_BARS);
+  const bg = bars.ground;
   const insets = useSafeAreaInsets();
+  // iPhone: the page itself reaches under the clock and the home indicator (it pads its own content
+  // with env(safe-area-inset-*)), so its colours are what shows there, never a band of ours.
+  // Android's page doesn't get those insets: the app keeps clear of the system bars there.
+  const pad = Platform.OS === 'ios' ? { top: 0, bottom: 0 } : { top: insets.top, bottom: insets.bottom };
   const web = useRef<PageRef>(null);
   const pageReady = useRef(false);
   const [ads, setAds] = useState<AdsState>({ ready: false, privacyOptions: false });
@@ -181,6 +188,7 @@ function Shell({ quickAction }: { quickAction?: string }) {
 
   const restart = useCallback(() => {
     pageReady.current = false;
+    setBars(BOOT_BARS);
     setWebKey((k) => k + 1);
   }, []);
 
@@ -240,6 +248,9 @@ function Shell({ quickAction }: { quickAction?: string }) {
               },
               () => {},
             );
+          break;
+        case 'bars':
+          if (typeof msg.dark === 'boolean') setBars({ dark: msg.dark, ground: typeof msg.ground === 'string' && /^#[0-9a-f]{6}$/i.test(msg.ground) ? msg.ground : BOOT_BARS.ground });
           break;
         case 'settings':
           void Linking.openSettings().catch(() => {});
@@ -315,8 +326,9 @@ function Shell({ quickAction }: { quickAction?: string }) {
   }, []);
 
   return (
-    <View style={[styles.root, { backgroundColor: bg, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+    <View style={[styles.root, { backgroundColor: bg, paddingTop: pad.top, paddingBottom: pad.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      {/* The clock reads light over a dark top, dark over a light one: as the page is, not the phone. */}
+      <StatusBar style={bars.dark ? 'light' : 'dark'} />
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'android' ? 'height' : undefined}>
         <Page
           key={webKey}
@@ -346,7 +358,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
         />
       </KeyboardAvoidingView>
       {ads.ready && ADS.bannerOn && !playing && !noAds && (
-        <View style={styles.banner}>
+        // The page ends above the banner then: the home indicator sits under the ad, on the page's ground.
+        <View style={[styles.banner, Platform.OS === 'ios' && { paddingBottom: insets.bottom }]}>
           <BannerAd unitId={ADS.banner} size={BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER} />
         </View>
       )}

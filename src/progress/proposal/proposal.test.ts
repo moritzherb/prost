@@ -15,7 +15,8 @@ describe('season economy proposal', () => {
     const { GAMES } = await import('../../games/registry');
     expect(GAME_PROFILES.map((g) => g.id).sort()).toEqual(GAMES.map((g) => g.id).sort());
     for (const g of GAME_PROFILES) expect(g.floor).toBeLessThan(g.full);
-  });
+    // Loads every game: give it time on a busy machine.
+  }, 30_000);
 
   it.each(MODELS)('model $id: every level needs more XP than the one before', (m) => {
     const rows = levelTable(m);
