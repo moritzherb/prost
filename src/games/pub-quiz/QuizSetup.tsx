@@ -1,7 +1,4 @@
 import { useState, type CSSProperties } from 'react';
-import BigButton from '../../components/BigButton';
-import Alert from '../../components/Alert';
-import Glyph from '../../components/Glyph';
 import Sheet from '../../components/Sheet';
 import { ChevronIcon } from '../../components/Icons';
 import Stepper from '../../components/Stepper';
@@ -10,8 +7,6 @@ import { userText } from '../../i18n/store';
 import { storeSafe } from '../../lib/native';
 import { load, save } from '../../lib/storage';
 import { Locked } from '../../premium/PremiumLock';
-import PresetShelf from '../../premium/PresetShelf';
-import { savePreset } from '../../premium/presets';
 import { LooksButton, ModeSeg, useMay, useStored } from '../../premium/RulesBits';
 import { newQuiz, picked, TYPES, type Kind, type Quiz, type Side } from './logic';
 import { allowedQuiz, CLASSIC_QUIZ, cleanQuiz, FREE, type QuizRules } from './premium';
@@ -77,13 +72,10 @@ function cleanSetup(raw: unknown): Setup {
 
 /** Text someone typed, as this app may show it. */
 export const typedQ = (text: string) => userText(text, t('A question of your own'), storeSafe);
-const SPEC = { game: 'pub-quiz', kind: 'quiz', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? (({ id: _x, ...s }) => ({ ...s, own: s.own.map((o) => ({ ...o, q: typedQ(o.q), a: typedQ(o.a), cat: o.cat && typedQ(o.cat) })) }))(cleanSetup(raw)) : null) };
-const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 /**
  * Everything a quiz is set up with: categories, question types and levels (the free subset, the
- * rest Premium), and the Premium extras (modes, settings, questions of your own, saved quizzes,
- * looks). `start` checks Premium as the quiz begins.
+ * rest Premium), and the Premium extras (modes, settings, looks). `start` checks Premium as the quiz begins.
  */
 export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kind) => string; level: (l: Level) => string }) {
   const may = useMay();
@@ -97,9 +89,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
     storeSetup(next);
     save(OWN_KEY, next.own);
   };
-  const [open, setOpen] = useState<'cats' | 'kinds' | 'own' | null>(null);
-  const [editing, setEditing] = useState<OwnQuestion | null>(null);
-  const [dropping, setDropping] = useState<OwnQuestion | null>(null);
+  const [open, setOpen] = useState<'cats' | 'kinds' | null>(null);
   const all = may('pub-quiz.all');
   const set = (x: Partial<Setup>) => setSetup({ ...setup, id: undefined, ...x });
   const flip = <T,>(key: 'cats' | 'kinds' | 'levels', v: T) => {
@@ -123,7 +113,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
     cats: setup.cats.filter((c) => (PACK_TOPICS.includes(c) ? may('pub-quiz.packs') : all || FREE.topics.includes(c))),
     kinds: setup.kinds.filter((k) => all || FREE.kinds.includes(k)),
     levels: setup.levels.filter((l) => all || FREE.levels.includes(l)),
-    own: may('pub-quiz.editor') && setup.useOwn ? setup.own.filter((o) => !o.off) : [],
+    own: [] as OwnQuestion[],
   };
   // A Premium part the group chose (with Premium, or from a loaded quiz), not the untouched default:
   // every category and question type is in a new setup, and a free player can't change the locked ones.
@@ -230,138 +220,7 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
           </Locked>
         )}
       </section>
-      <section className="section">
-        <h3 className="section-title">{t('Your own questions')}</h3>
-        {may('pub-quiz.editor') ? (
-          <div className="settings-list">
-            <button type="button" role="switch" aria-checked={setup.useOwn} className={`setting-row${setup.useOwn ? ' on' : ''}`} onClick={() => set({ useOwn: !setup.useOwn })}>
-              <span className="setting-text">
-                <span className="setting-label">{t('Play my questions too')}</span>
-                <span className="setting-hint">{t('{n} questions of your own', { n: setup.own.filter((o) => !o.off).length })}</span>
-              </span>
-              <span className="switch">
-                <span className="switch-knob" />
-              </span>
-            </button>
-            <button type="button" className="setting-row" onClick={() => setOpen('own')}>
-              <span className="setting-text">
-                <span className="setting-label">{t('My questions')}</span>
-              </span>
-            </button>
-          </div>
-        ) : (
-          <Locked feature="pub-quiz.editor" locked className="preset-locked">
-            <span className="preset-locked-title">{t('Write your own questions')}</span>
-          </Locked>
-        )}
-      </section>
-      <section className="section">
-        <h3 className="section-title">{t('Saved quizzes')}</h3>
-        <PresetShelf
-          feature="pub-quiz.presets"
-          spec={SPEC}
-          picked={setup.id}
-          title={t('Saved quizzes')}
-          onPick={(p) => setSetup({ ...p.data, id: p.id })}
-          onEdit={(p) => {
-            if (p) return setSetup({ ...p.data, id: p.id });
-            const id = `quiz-${newId()}`;
-            const { id: _old, ...data } = setup;
-            if (savePreset({ v: 1, id, game: 'pub-quiz', kind: 'quiz', name: t('Our quiz'), data, updatedAt: Date.now() })) setSetup({ ...setup, id });
-          }}
-        />
-      </section>
       <LooksButton categories={['quiz']} title={t('Quiz designs')} />
-      <Sheet open={open === 'own'} onClose={() => setOpen(null)} tall title={t('My questions')} closeLabel={t('Done')}>
-        {setup.own.length ? (
-          <ul className="preset-list" aria-label={t('My questions')}>
-            {setup.own.map((o) => (
-              <li key={o.id} className={`preset-row pq-own-row${o.off ? ' off' : ''}`}>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!o.off}
-                  className={`pq-own-toggle${o.off ? '' : ' on'}`}
-                  aria-label={t('Play “{q}”', { q: typedQ(o.q) })}
-                  onClick={() => set({ own: setup.own.map((x) => (x.id === o.id ? { ...x, off: !x.off || undefined } : x)) })}
-                >
-                  <span className="switch">
-                    <span className="switch-knob" />
-                  </span>
-                </button>
-                <span className="preset-pick pq-own-text">
-                  {typedQ(o.q)}
-                  {o.cat && <small className="deck-cat"> · {typedQ(o.cat)}</small>}
-                </span>
-                <button type="button" className="preset-act" aria-label={t('Edit {name}', { name: typedQ(o.q) })} onClick={() => setEditing(o)}>
-                  <Glyph name="pencil" />
-                </button>
-                <button type="button" className="preset-act" aria-label={t('Delete {name}', { name: typedQ(o.q) })} onClick={() => setDropping(o)}>
-                  <Glyph name="trash" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="preset-empty">{t('No questions yet. Add your first one.')}</p>
-        )}
-        <button type="button" className="text-btn" disabled={setup.own.length >= 200} onClick={() => setEditing({ id: newId(), q: '', a: '', cat: '', level: 1 })}>
-          {t('Add a question')}
-        </button>
-      </Sheet>
-      {editing && (
-        <Sheet
-          open
-          onClose={() => setEditing(null)}
-          title={setup.own.some((o) => o.id === editing.id) ? t('Change the question') : t('New question')}
-          closeLabel={t('Cancel')}
-          action={
-            <BigButton
-              disabled={!editing.q.trim() || !editing.a.trim()}
-              onClick={() => {
-                const e = { ...editing, q: editing.q.trim(), a: editing.a.trim(), cat: editing.cat.trim() };
-                const has = setup.own.some((o) => o.id === e.id);
-                set({ own: has ? setup.own.map((o) => (o.id === e.id ? e : o)) : [...setup.own, e] });
-                setEditing(null);
-              }}
-            >
-              {t('Save')}
-            </BigButton>
-          }
-        >
-          <div className="nf-editor">
-            <textarea className="friends-input preset-input kc-rule-text" value={editing.q} maxLength={200} rows={3} placeholder={t('The question')} aria-label={t('The question')} onChange={(e) => setEditing({ ...editing, q: e.target.value })} />
-            <input className="friends-input preset-input" value={editing.a} maxLength={100} placeholder={t('The answer')} aria-label={t('The answer')} onChange={(e) => setEditing({ ...editing, a: e.target.value })} />
-            <input className="friends-input preset-input" value={editing.cat} maxLength={24} placeholder={t('Category (optional)')} aria-label={t('Category (optional)')} onChange={(e) => setEditing({ ...editing, cat: e.target.value })} />
-            <div className="nf-opt" role="radiogroup" aria-label={t('Level')}>
-              <span className="nf-opt-label">{t('Level')}</span>
-              {LEVEL_IDS.map((l) => (
-                <button key={l} type="button" role="radio" aria-checked={editing.level === l} className={`nf-pill sm${editing.level === l ? ' on' : ''}`} onClick={() => setEditing({ ...editing, level: l })}>
-                  {names.level(l)}
-                </button>
-              ))}
-            </div>
-            {setup.own.some((o) => o.id === editing.id) && (
-              <button type="button" className="text-btn bad" onClick={() => setDropping(editing)}>
-                {t('Delete this question')}
-              </button>
-            )}
-          </div>
-        </Sheet>
-      )}
-      {dropping && (
-        <Alert
-          title={t('Delete this question?')}
-          text={typedQ(dropping.q)}
-          action={t('Delete')}
-          onConfirm={() => {
-            set({ own: setup.own.filter((o) => o.id !== dropping.id) });
-            if (editing?.id === dropping.id) setEditing(null);
-            setDropping(null);
-          }}
-          onCancel={() => setDropping(null)}
-        />
-      )}
     </>
   );
 
