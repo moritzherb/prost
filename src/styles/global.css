@@ -14632,7 +14632,8 @@ button.profile-avatar:not(:disabled):active {
    changing hands never moves anything else on the screen, the middle least of all. */
 .rs-stack {
   --w: 34px;
-  --step: 0.5px;
+  /* Thinner hairlines on a short phone (an SE), so the whole deck's room still fits. */
+  --step: clamp(0.3px, 0.06dvh, 0.5px);
   position: relative;
   display: block;
   width: var(--w);
@@ -14641,7 +14642,7 @@ button.profile-avatar:not(:disabled):active {
 
 .rs-stack.big {
   --w: clamp(64px, 11dvh, 92px);
-  --step: 0.9px;
+  --step: clamp(0.5px, 0.1dvh, 0.9px);
 }
 
 /* A classic back: a fine red lattice inside a white border, as on a pub's deck. */
