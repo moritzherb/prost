@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { t } from '../i18n';
+import BackToNight from './BackToNight';
 import BigButton from './BigButton';
 
 /**
@@ -26,6 +27,7 @@ export default function EndActions({ again, againLabel, exit, children, waiting 
         </BigButton>
       )}
       {children}
+      {(again || exit) && <BackToNight />}
       {exit && (
         <BigButton variant="glass" onClick={exit}>
           {t('Back to games')}

@@ -21540,3 +21540,48 @@ html.kb-open .sheet-body {
     animation: none;
   }
 }
+
+/* A planned night's sheet: the bin sits beside the title; the sheet's list scrolls whole (rows never shrink to fit). */
+.gn-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+.gn-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gn-del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: none;
+  touch-action: manipulation;
+}
+.gn-del svg {
+  width: 20px;
+  height: 20px;
+}
+.gn-del.sure {
+  background: #e5484d;
+  color: #fff;
+  box-shadow: none;
+}
+.sheet-body > .settings-list {
+  flex-shrink: 0;
+}

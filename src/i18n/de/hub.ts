@@ -33,6 +33,8 @@ const hub: Record<string, string> = {
   'Start playing now, or plan a whole night of games.': 'Fang gleich an zu spielen oder plane einen ganzen Spieleabend.',
   'Tonight: {name}': 'Heute: {name}',
   'Game night': 'Spieleabend',
+  'Delete?': 'Löschen?',
+  'Back to Game night': 'Zurück zum Spieleabend',
   'Played': 'Gespielt',
   'Play {game}': '{game} spielen',
   'End the night': 'Abend beenden',

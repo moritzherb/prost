@@ -12,11 +12,11 @@ A board with a bottle on it and a Spin button, nothing else. One phone only; the
 
 ## Dice Roulette (`src/games/dice-roulette/`)
 
-Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
+Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. Options: the glass type (tumbler, beer mug, wine glass, water glass; can be changed any time) and the mode, chosen before the first roll: Classic, or Clean table (all six cups start full, an empty cup that comes up is skipped, and whoever empties the last one ends the game). No table frame is drawn, only its wood under the glasses. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
 
 ## Titanic (`src/games/titanic/`)
 
-A full pint with an empty shot glass floating in it. Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
+A full pint with an empty shot glass floating in it (mode "Small glass"; the other mode, "Full glass", is a plain glass poured to the brim, where the pour that spills it loses and every pour is at least 6%; the mode is chosen before the first pour). The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes; when the full glass spills, foam and beer run over the rim and a puddle spreads. Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
 
 ## Quiz Board (`src/games/quiz-board/`)
 
@@ -83,7 +83,7 @@ Limitations:
 
 ## Game Night
 
-A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own schedule; ending or editing it updates the schedule at once. "Don't start another timer" during a night stops it for that night only and leaves the setting alone. The new games can be added to a plan like the others.
+A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own schedule; ending or editing it updates the schedule at once. "Don't start another timer" during a night stops it for that night only and leaves the setting alone. The new games can be added to a plan like the others. The plan's sheet has the bin next to the title (two taps to delete) and "Start the night" above "Done"; starting goes straight to the first game. While a night is on, every end screen with "Play again" or "Back to games" also has "Back to Game night", and so does the quit sheet (between "Quit game" and "Keep playing").
 
 ## Backend and deployment
 
