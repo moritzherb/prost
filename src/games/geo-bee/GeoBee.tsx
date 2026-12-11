@@ -6,6 +6,7 @@ import Stepper from '../../components/Stepper';
 import { getLang, t } from '../../i18n';
 import { celebrate, sfx } from '../../lib/fx';
 import { usePersistentState } from '../../lib/storage';
+import Sheet from '../../components/Sheet';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import type { GameProps } from '../types';
@@ -184,43 +185,74 @@ const KIND_INFO: Record<Kind, { icon: string; name: () => string }> = {
 };
 
 function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void }) {
+  const [listOpen, setListOpen] = useState(false);
   const list = Object.entries(data.countries.c)
     .map(([id, c]) => ({ id, name: tr(c) }))
     .sort((a, b) => a.name.localeCompare(b.name, getLang()));
+  const chosen = list.find((c) => c.id === setup.country) ?? list[0];
   return (
     <div className="bd gb-setup">
-      <div className="bd-head center">
-        <h2 className="bd-title">{t('Geography Bee')}</h2>
-        <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>
+      <div className="gb-setup-mid">
+        <div className="bd-head center">
+          <h2 className="bd-title">{t('Geography Bee')}</h2>
+          <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>
+        </div>
+        <div className="gb-kinds" role="radiogroup" aria-label={t('What to find')}>
+          {KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={setup.kind === k}
+              className={setup.kind === k ? 'on' : ''}
+              onClick={() => {
+                onChange({ ...setup, kind: k });
+                if (k === 'country') setListOpen(true);
+              }}
+            >
+              <span className="gb-kind-icon" aria-hidden="true">
+                {KIND_INFO[k].icon}
+              </span>
+              {KIND_INFO[k].name()}
+            </button>
+          ))}
+        </div>
+        <div className="gb-pick">
+          {setup.kind === 'country' ? (
+            <button type="button" className="gb-chosen" onClick={() => setListOpen(true)} aria-haspopup="dialog">
+              <span aria-hidden="true">{flag(chosen.id)}</span>
+              <span className="gb-chosen-name">{chosen.name}</span>
+              <span className="gb-chosen-change">{t('Change')}</span>
+            </button>
+          ) : (
+            <p className="lead center gb-kind-hint">
+              {setup.kind === 'world' ? t('Find the named country on the world map.') : setup.kind === 'capitals' ? t('Find the capital of the named country.') : t('Find one of the biggest cities in the world.')}
+            </p>
+          )}
+        </div>
+        <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
+        <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
       </div>
-      <div className="gb-kinds" role="radiogroup" aria-label={t('What to find')}>
-        {KINDS.map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={setup.kind === k} className={setup.kind === k ? 'on' : ''} onClick={() => onChange({ ...setup, kind: k })}>
-            <span className="gb-kind-icon" aria-hidden="true">
-              {KIND_INFO[k].icon}
-            </span>
-            {KIND_INFO[k].name()}
-          </button>
-        ))}
-      </div>
-      <div className="gb-pick">
-        {setup.kind === 'country' ? (
-          <div className="gb-countries" role="radiogroup" aria-label={t('Country')}>
-            {list.map((c) => (
-              <button key={c.id} type="button" role="radio" aria-checked={setup.country === c.id} className={setup.country === c.id ? 'on' : ''} onClick={() => onChange({ ...setup, country: c.id })}>
-                <span aria-hidden="true">{flag(c.id)}</span>
-                {c.name}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="lead center gb-kind-hint">
-            {setup.kind === 'world' ? t('Find the named country on the world map.') : setup.kind === 'capitals' ? t('Find the capital of the named country.') : t('Find one of the biggest cities in the world.')}
-          </p>
-        )}
-      </div>
-      <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
-      <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')} tall>
+        <div className="gb-countries" role="radiogroup" aria-label={t('Country')}>
+          {list.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={setup.country === c.id}
+              className={setup.country === c.id ? 'on' : ''}
+              onClick={() => {
+                onChange({ ...setup, country: c.id });
+                setListOpen(false);
+              }}
+            >
+              <span aria-hidden="true">{flag(c.id)}</span>
+              {c.name}
+            </button>
+          ))}
+        </div>
+      </Sheet>
       <div className="sticky-action">
         <BigButton size="xl" onClick={onStart}>
           {t('Start')}

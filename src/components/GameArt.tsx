@@ -86,7 +86,13 @@ const ART: Record<string, Art> = {
           <rect x="39.9" y="44" width="6.8" height="8" rx="1.6" />
         </>
       }
-      cut={<rect x="18.8" y="20" width="26.4" height="12" />}
+      cut={
+        <>
+          <rect x="18.8" y="20" width="26.4" height="12" />
+          <circle cx="21.8" cy="40.3" r="3.1" />
+          <circle cx="42.2" cy="40.3" r="3.1" />
+        </>
+      }
     />
   ),
   'hose-runter': () => (
@@ -339,17 +345,14 @@ const ART: Record<string, Art> = {
           <path d="M44 38H52V20" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx="52" cy="14.5" r="5" />
           <rect x="11" y="17" width="30" height="15" rx="3.5" fill="#000" />
-          <rect x="13" y="19" width="8" height="11" rx="2" />
-          <rect x="22" y="19" width="8" height="11" rx="2" />
-          <rect x="31" y="19" width="8" height="11" rx="2" />
         </>
       }
       cut={<rect x="19" y="37.5" width="14" height="2.4" rx="1.2" />}
       extra={
         <>
-          <rect x="13" y="19" width="8" height="11" rx="2" fill="#e63946" />
-          <rect x="22" y="19" width="8" height="11" rx="2" fill="#2ec27e" />
-          <rect x="31" y="19" width="8" height="11" rx="2" fill="#e63946" />
+          <rect x="13" y="19" width="8" height="11" rx="1.2" fill="#e63946" shapeRendering="geometricPrecision" />
+          <rect x="22" y="19" width="8" height="11" rx="1.2" fill="#2ec27e" shapeRendering="geometricPrecision" />
+          <rect x="31" y="19" width="8" height="11" rx="1.2" fill="#e63946" shapeRendering="geometricPrecision" />
         </>
       }
     />
@@ -653,6 +656,16 @@ const ART: Record<string, Art> = {
   titanic: () => (
     <Flat id="pint" box={[12, 4, 52, 62]} shape={<path d="M12 4h40l-4 54c0 2-2 4-4 4H20c-2 0-4-2-4-4z" />}
       cut={<path d="M25 20h14l-1.5 16h-11z" />}
+    />
+  ),
+  'cross-out': () => (
+    <Flat id="xout" box={[4, 4, 60, 60]} shape={<rect x="4" y="4" width="56" height="56" rx="9" />}
+      cut={
+        <>
+          {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={9.5 + c * 16} y={9.5 + r * 16} width="13" height="13" rx="2.5" />))}
+          <path d="M28.5 28.5l7 7m0-7l-7 7M12.5 12.5l7 7m0-7l-7 7M44.5 44.5l7 7m0-7l-7 7" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+        </>
+      }
     />
   ),
 };

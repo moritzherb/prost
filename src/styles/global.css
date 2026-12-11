@@ -18456,7 +18456,9 @@ html[data-look] .play-screen > .top-bar .round-btn {
 /* Turned a quarter: tall instead of wide, so the box gets the phone's height. */
 .nf-stage.sideways .nf-canvas-host {
   aspect-ratio: 0.8;
-  max-height: 60dvh;
+  /* Leaves the bottom corners to the two buttons: the box never reaches under them. */
+  max-height: min(60dvh, calc(100dvh - 440px));
+  margin-bottom: 50px;
 }
 
 .nf-turn-box {

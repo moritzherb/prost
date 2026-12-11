@@ -12,11 +12,11 @@ A board with a bottle on it and a Spin button, nothing else. One phone only; the
 
 ## Dice Roulette (`src/games/dice-roulette/`)
 
-Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. Options: the glass type (tumbler, beer mug, wine glass, water glass; can be changed any time) and the mode, chosen before the first roll: Classic, or Clean table (all six cups start full, an empty cup that comes up is skipped, and whoever empties the last one ends the game). No table frame is drawn, only its wood under the glasses. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
+Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. Options sit behind the settings button next to the close button: the glass type (tumbler, beer mug, wine glass, water glass; can be changed any time) and the mode, chosen before the first roll: Classic, or Clean table (all six cups start full, an empty cup that comes up is skipped, and whoever empties the last one ends the game). The cups stand on the plain page, with no table drawn. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
 
 ## Titanic (`src/games/titanic/`)
 
-A full pint with an empty shot glass floating in it (mode "Small glass"; the other mode, "Full glass", is a plain glass poured to the brim, where the pour that spills it loses and every pour is at least 6%; the mode is chosen before the first pour). The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes; when the full glass spills, foam and beer run over the rim and a puddle spreads. Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
+A full pint with an empty shot glass floating in it (mode "Small glass"; the other mode, "Full glass", is a plain glass poured to the brim, where the pour that spills it loses; the mode is chosen before the first pour in the settings sheet next to the close button). In the full glass the pour slows down from 70% to the brim (down to 15% of the speed) and a pour is at least 1%, so the last stretch can be poured by feel and several players get a try before it spills. The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes; when the full glass spills, the foam rises over the rim, beer runs down the outside, drops fall and a puddle spreads (the picture itself never zooms or moves). Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
 
 ## Quiz Board (`src/games/quiz-board/`)
 
@@ -46,7 +46,17 @@ A category board quiz in the style the task called "Jeopardy". It is named Quiz 
 - `tools/geo-data.mjs` simplifies and quantises the shapes into `src/games/geo-bee/data/world.json` and `countries.json`, both committed. They load lazily in their own chunks (about 37 kB and 40 kB gzipped).
 - No map library, no tile server, no API key. It works offline.
 
-## Shot-o-Clock (`src/shot/`)
+## Cross Out (`src/games/cross-out/`)
+
+Only for rooms: every player uses their own phone. Each player has a grid of tiles (3×3, 4×4 or 5×5), and everyone shares one board with the numbers 1–36, 1–64 or 1–100 mixed up. The caller taps a number that isn't circled yet. While the others look for it on the board, the caller crosses out tiles. The first player to draw a ring round that number stops the caller and calls next. Whoever crosses out their whole grid first wins. If the board runs out first, most crossed tiles win.
+
+- **Drawing, not tapping.** A cross is two fairly straight diagonal lines that lean opposite ways, stay in one tile and meet near its middle (`readCross`). A circle is a closed loop with exactly one number's centre inside it (`readCircle`, winding number). Taps, dashes, scribbles and loops round two numbers never count.
+- **No speed tricks.** A second finger on the surface spoils the stroke ("One finger at a time"), crosses closer than 250 ms are ignored, and a wrong ring locks that phone's board for 2 s.
+- **Fair first ring.** The host phone keeps the game and applies moves in the order they arrive (`applyAction`), so only the first right ring counts, and crosses only count while the caller's number is still being looked for. Guests queue their moves and resend them until the host confirms.
+- **Live views.** Hunters see the caller's grid filling in. The caller sees the board, small, with the called number marked.
+- The host can skip a caller who has left, or move on when nobody is left to look.
+
+
 
 An app-wide event, not a game. When it's on, a random timer runs (3 to 8 minutes by default; the range can be set from 1 to 60 minutes, and `cleanRange` repairs a reversed or empty range). When it fires, every participating phone covers the screen with a colour and its name, very large and turned sideways, rings once (if sounds are on) and pauses the game underneath.
 
@@ -88,9 +98,10 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 ## Backend and deployment
 
 - New migration `supabase/migrations/20261211000000_new_games.sql` adds the five games to the server's game catalogue (`private.games`) with the same durations, tags and XP limits as existing games of the same length. It is **not applied**. Until it is applied to production, finished games of the new types earn no verified XP; everything else works.
-- `src/progress/proposal/economy.ts` lists the five games with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
+- New migration `supabase/migrations/20261212000000_cross_out.sql` adds Cross Out the same way (medium length, room win). It is also **not applied**.
+- `src/progress/proposal/economy.ts` lists the five games (and Cross Out) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 
 ## Still to test on real phones
 
-All checks so far ran in desktop Chromium with a phone-sized window and touch emulation, never on a device. Still needed: pinch zoom and the map gestures on iOS and Android; the sideways colour screen and the ring in the store app's WebView; a locked phone coming back during a due event; rooms across real networks.
+All checks so far ran in desktop Chromium with a phone-sized window and touch emulation, never on a device. Still needed: pinch zoom and the map gestures on iOS and Android; the sideways colour screen and the ring in the store app's WebView; a locked phone coming back during a due event; rooms across real networks; Cross Out's cross and ring recognition with real fingers (the limits in `readCross`/`readCircle` may need loosening or tightening).

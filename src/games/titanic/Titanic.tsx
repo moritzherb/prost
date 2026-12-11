@@ -6,9 +6,11 @@ import { t } from "../../i18n";
 import { buzz, sfx } from "../../lib/fx";
 import { useHeld } from "../../lib/hold";
 import { usePersistentState } from "../../lib/storage";
-import { useCrewButton } from "../../lib/turn";
+import Sheet from "../../components/Sheet";
+import { useBarButton, useCrewButton } from "../../lib/turn";
 import type { GameProps } from "../types";
 import {
+  advance,
   cleanGlass,
   MIN_POUR,
   newGlass,
@@ -18,9 +20,6 @@ import {
   type Glass,
 } from "./logic";
 
-/** How fast the shot glass fills while the button is held (a whole glass in about 4.5 s). */
-const RATE = 0.22;
-
 export default function Titanic({ players }: GameProps) {
   const [g, setG] = usePersistentState<Glass>(
     "titanic:game",
@@ -29,9 +28,13 @@ export default function Titanic({ players }: GameProps) {
   );
   // While pouring: the level as it rises (stored once the pour ends, or the glass sinks).
   const [live, setLive] = useState<number | null>(null);
-  const pouring = useRef<{ from: number; start: number; raf: number } | null>(
-    null,
-  );
+  const pouring = useRef<{
+    from: number;
+    level: number;
+    last: number;
+    raf: number;
+  } | null>(null);
+  const [sheet, setSheet] = useState(false);
   const held = useHeld();
   useCrewButton(g.sunk ? null : "crew");
   const ids = players.map((p) => p.id);
@@ -44,9 +47,7 @@ export default function Titanic({ players }: GameProps) {
     if (!p) return;
     cancelAnimationFrame(p.raf);
     pouring.current = null;
-    const raw =
-      (sinkNow ?? p.from + ((performance.now() - p.start) / 1000) * RATE) -
-      p.from;
+    const raw = (sinkNow ?? p.level) - p.from;
     // A plain glass: no creeping forward with a drop.
     const amount =
       g.mode === "glass" && raw > 0 ? Math.max(raw, MIN_POUR) : raw;
@@ -61,19 +62,24 @@ export default function Titanic({ players }: GameProps) {
 
   const start = () => {
     if (g.sunk || pouring.current || held) return;
-    const from = g.level;
-    const begin = performance.now();
     buzz(8);
     const frame = () => {
-      const level = Math.min(
-        1,
-        from + ((performance.now() - begin) / 1000) * RATE,
-      );
-      if (level >= g.sink) return stop(g.sink);
-      setLive(level);
-      pouring.current!.raf = requestAnimationFrame(frame);
+      const p = pouring.current;
+      if (!p) return;
+      const now = performance.now();
+      // In a plain glass the pour slows down near the brim, so it is stepped frame by frame.
+      p.level = advance(p.level, (now - p.last) / 1000, g.mode);
+      p.last = now;
+      if (p.level >= g.sink) return stop(g.sink);
+      setLive(p.level);
+      p.raf = requestAnimationFrame(frame);
     };
-    pouring.current = { from, start: begin, raf: requestAnimationFrame(frame) };
+    pouring.current = {
+      from: g.level,
+      level: g.level,
+      last: performance.now(),
+      raf: requestAnimationFrame(frame),
+    };
   };
   // Shot-o-Clock (or leaving the screen) ends a pour where it is.
   useEffect(() => {
@@ -92,6 +98,16 @@ export default function Titanic({ players }: GameProps) {
   const level = live ?? g.level;
   const plain = g.mode === "glass";
   const started = g.pours > 0 || live != null || !!g.sunk;
+  useBarButton(
+    "options",
+    started
+      ? null
+      : {
+          label: t("Mode"),
+          icon: "options",
+          run: () => setSheet(true),
+        },
+  );
   return (
     <div className="bd tt">
       {g.sunk && <Finished game="titanic" end />}
@@ -137,21 +153,27 @@ export default function Titanic({ players }: GameProps) {
                 : t("Hold to pour. Let go when you dare.")}
         </p>
       </div>
-      <div className="tt-modes" role="radiogroup" aria-label={t("Mode")}>
-        {(["shot", "glass"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={g.mode === m}
-            className={`tt-mode${g.mode === m ? " on" : ""}`}
-            disabled={started && g.mode !== m}
-            onClick={() => !started && setG(newGlass(undefined, m))}
-          >
-            {m === "shot" ? t("Small glass") : t("Full glass")}
-          </button>
-        ))}
-      </div>
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={t("Mode")}>
+        <div className="tt-modes" role="radiogroup" aria-label={t("Mode")}>
+          {(["shot", "glass"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={g.mode === m}
+              className={`tt-mode${g.mode === m ? " on" : ""}`}
+              onClick={() => setG(newGlass(undefined, m))}
+            >
+              {m === "shot" ? t("Small glass") : t("Full glass")}
+            </button>
+          ))}
+        </div>
+        <p className="tt-mode-note">
+          {g.mode === "glass"
+            ? t("A plain glass: pour it full, and whoever spills it loses.")
+            : t("A small glass floats in a pint: whoever sinks it loses.")}
+        </p>
+      </Sheet>
       <div className="tt-foot">
         {g.sunk ? (
           <EndActions again={() => setG(newGlass(undefined, g.mode))} />
@@ -260,7 +282,11 @@ function PintGlass({ level, sunk }: { level: number; sunk: boolean }) {
   );
 }
 
-/** A plain glass of beer, poured up to the brim; past it, foam and beer run over the edge onto the table. */
+/** The glass outline, shared by the clip, the beer and the rim. */
+const GLASS = "M22 24h116l-12 222c0 5-4 8-9 8H43c-5 0-9-3-9-8z";
+
+/** A plain glass of beer with a head of foam, poured up to the brim; past it, foam and beer run
+ *  over the edge, down the outside and onto the table. The picture never moves or zooms. */
 function PlainGlass({ level, over }: { level: number; over: boolean }) {
   const top = 246 - level * 222;
   return (
@@ -276,40 +302,26 @@ function PlainGlass({ level, over }: { level: number; over: boolean }) {
     >
       <defs>
         <clipPath id="tt-plain">
-          <path d="M22 24h116l-12 222c0 5-4 8-9 8H43c-5 0-9-3-9-8z" />
+          <path d={GLASS} />
         </clipPath>
       </defs>
       {over && (
-        <ellipse
-          className="tt-puddle"
-          cx="80"
-          cy="272"
-          rx="70"
-          ry="11"
-          fill="#f2b43a"
-        />
+        <g className="tt-puddle" aria-hidden="true">
+          <ellipse cx="80" cy="270" rx="76" ry="9" fill="#f2b43a" />
+          <ellipse cx="80" cy="268" rx="50" ry="5" fill="#fbd16a" />
+        </g>
       )}
       <g clipPath="url(#tt-plain)">
-        <rect
-          className="tt-beer"
-          x="0"
-          y={top}
-          width="160"
-          height="260"
-          fill="#f2b43a"
-        />
+        <rect x="0" y={top} width="160" height={260 - top} fill="#f2b43a" />
         {level > 0.02 && (
-          <rect
-            x="0"
-            y={top}
-            width="160"
-            height={Math.min(10, 250 - top)}
-            fill="#fffaf0"
-          />
+          <>
+            <rect x="0" y={top} width="160" height="9" fill="#fffaf0" />
+            <rect x="0" y={top + 9} width="160" height="3" fill="#f6d27a" />
+          </>
         )}
       </g>
       <path
-        d="M22 24h116l-12 222c0 5-4 8-9 8H43c-5 0-9-3-9-8z"
+        d={GLASS}
         fill="none"
         stroke="color-mix(in srgb, var(--ink, #151612) 70%, transparent)"
         strokeWidth="5"
@@ -318,37 +330,46 @@ function PlainGlass({ level, over }: { level: number; over: boolean }) {
       {over && (
         <g className="tt-over" aria-hidden="true">
           <path
-            className="tt-foam"
-            d="M18 26c0-12 12-16 22-12 6-9 22-9 28 0 8-8 24-8 30 0 8-6 22-3 24 12 3 3 0 8-4 8H22c-4 0-7-5-4-8z"
-            fill="#fffaf0"
-            stroke="#e8d9b5"
-            strokeWidth="1.5"
-          />
-          <path
-            className="tt-drip"
-            d="M26 34V110"
-            stroke="#f2b43a"
-            strokeWidth="7"
-            strokeLinecap="round"
-            pathLength={1}
-          />
-          <path
-            className="tt-drip d2"
-            d="M134 34V150"
-            stroke="#f2b43a"
-            strokeWidth="7"
-            strokeLinecap="round"
-            pathLength={1}
-          />
-          <path
-            className="tt-drip d3"
-            d="M80 34V70"
+            className="tt-stream"
+            d="M17 30L29 234"
             stroke="#f2b43a"
             strokeWidth="6"
             strokeLinecap="round"
             pathLength={1}
-            opacity="0"
           />
+          <path
+            className="tt-stream d2"
+            d="M143 30L133 190"
+            stroke="#f2b43a"
+            strokeWidth="6"
+            strokeLinecap="round"
+            pathLength={1}
+          />
+          <path
+            className="tt-stream front"
+            d="M72 28L74 170"
+            stroke="#e39f2a"
+            strokeWidth="5"
+            strokeLinecap="round"
+            pathLength={1}
+          />
+          <path
+            className="tt-foam"
+            d="M20 26C14 12 30 2 46 9C54 -2 74 -2 80 7C90 -3 110 -1 116 9C132 3 148 14 140 26Z"
+            fill="#fffaf0"
+            stroke="#e8d9b5"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <circle className="tt-fall" cx="29" cy="238" r="3.5" fill="#f2b43a" />
+          <circle
+            className="tt-fall d2"
+            cx="133"
+            cy="194"
+            r="3"
+            fill="#f2b43a"
+          />
+          <circle className="tt-fall d3" cx="29" cy="238" r="2.5" fill="#f2b43a" />
         </g>
       )}
     </svg>

@@ -10,7 +10,6 @@ import { shake } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
 import { load, save, usePersistentState } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Select from '../../components/Select';
 import Stepper from '../../components/Stepper';
 import Collection, { LooksRow } from '../../premium/Collection';
 import PresetShelf from '../../premium/PresetShelf';
@@ -215,20 +214,39 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
   return (
     <div className="bd nf-setup">
       <section className="panel nf-opts">
-        <Select
-          label={t('Mode')}
-          value={picked}
-          options={PICKS.map((id) => {
+        <h3 className="section-title">{t('Mode')}</h3>
+        <div className="nf-modes" role="radiogroup" aria-label={t('Mode')}>
+          {PICKS.map((id) => {
             const feature = id === 'four' || id === 'classic' ? null : MODE_FEATURE[id];
-            return {
-              id,
-              name: t(MODE_INFO[id].name),
-              locked: feature && !may(feature) ? feature : undefined,
-              disabled: id === 'four' ? count !== 4 : solo && id === 'survival',
-            };
+            const inner = (
+              <>
+                <span className="nf-mode-icon" aria-hidden>
+                  <Glyph name={MODE_INFO[id].icon} />
+                </span>
+                <span className="nf-mode-name">{t(MODE_INFO[id].name)}</span>
+              </>
+            );
+            if (feature && !may(feature))
+              return (
+                <Locked key={id} feature={feature} locked radio className="nf-mode" label={t(MODE_INFO[id].name)}>
+                  {inner}
+                </Locked>
+              );
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={picked === id}
+                className={`nf-mode${picked === id ? ' on' : ''}`}
+                disabled={id === 'four' ? count !== 4 : solo && id === 'survival'}
+                onClick={() => set(id === 'four' ? { mode: 'classic', square: true } : { mode: id, square: false })}
+              >
+                {inner}
+              </button>
+            );
           })}
-          onChange={(id) => set(id === 'four' ? { mode: 'classic', square: true } : { mode: id, square: false })}
-        />
+        </div>
         {/* Every mode's text in the same place, only the picked one seen: as tall as the longest, so
             nothing below moves when the mode changes. */}
         <div className="nf-mode-texts">
