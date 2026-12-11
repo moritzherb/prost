@@ -528,9 +528,13 @@
   align-items: center;
   justify-content: center;
 }
+.tt-stage {
+  position: relative;
+  --tt-w: min(48vw, 32vh, 210px);
+}
 .tt-glass {
   display: block;
-  width: min(48vw, 32vh, 210px);
+  width: var(--tt-w);
   height: auto;
   overflow: visible;
 }
@@ -654,8 +658,13 @@
   }
 }
 .tt-says {
+  /* Under the glass without taking part in centring it: the glass itself is in the middle. */
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + var(--tt-w) * 0.906 + 8px);
   min-height: 3em;
-  margin: 8px 16px 0;
+  margin: 0 16px;
   font-weight: 800;
   font-size: 1.15rem;
 }
