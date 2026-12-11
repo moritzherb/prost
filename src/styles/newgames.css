@@ -776,6 +776,7 @@
   font-size: 1.2rem;
 }
 .qb-foot {
+  background: none;
   height: 214px;
   display: flex;
   flex-direction: column;
@@ -1080,4 +1081,10 @@
 .xo-scores:not(.compact) {
   width: 100%;
   margin-top: auto;
+}
+
+/* The player row sits as far under the bar as in the other games. */
+.tt > .kc-status,
+.dr > .kc-status {
+  margin-top: 8px;
 }
