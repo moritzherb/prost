@@ -151,7 +151,6 @@ export interface AccountInfo {
 }
 
 export const MIN_ACCOUNT_AGE_MS = TIERS.established.minAgeDays * 86_400_000;
-export const MIN_PRIOR_GAMES = TIERS.established.minPriorGames;
 
 /**
  * Distinct accounts that really took part in a finished session, for a tier (TIERS): signed in,

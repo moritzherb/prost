@@ -97,11 +97,6 @@ export function summary(played: Record<string, number>) {
   return { total: list.reduce((sum, [, n]) => sum + n, 0), favourite: list[0]?.[0] ?? null };
 }
 
-export function recordSips(drunk: number, given: number) {
-  if (!drunk && !given) return;
-  update((s) => ({ ...s, sips: { drunk: s.sips.drunk + drunk, given: s.sips.given + given } }));
-}
-
 /** A game lost on this phone. */
 export function recordLoss(id: string) {
   update((s) => ({ ...s, lost: { ...s.lost, [id]: (s.lost[id] ?? 0) + 1 } }));

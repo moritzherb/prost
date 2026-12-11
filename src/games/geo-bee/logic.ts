@@ -171,9 +171,6 @@ export interface Geo {
   phase: 'guess' | 'reveal' | 'over';
 }
 
-/** The map a mode is played on: the world, or one country's. */
-export const mapOf = (mode: string, countries: CountriesData) => (mode in countries.c ? mode : 'world');
-
 export function newGeo(mode: string, players: Contestant[], count: number, world: WorldData, countries: CountriesData, rnd: (n: number) => number = fairIndex, places?: PlacesData): Geo {
   const n = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, Math.round(count)));
   const pool: Target[] =

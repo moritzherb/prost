@@ -407,7 +407,7 @@ const app: Record<string, string> = {
   'No ads, Premium modes, restore purchases': 'Keine Werbung, Premium-Modi, Käufe wiederherstellen',
   'Asking the store…': 'Frage beim Store nach …',
   'Your purchase is waiting for the store. Premium turns on once it’s through.': 'Dein Kauf wartet noch auf den Store. Premium schaltet sich ein, sobald er durch ist.',
-  'Premium is on. Enjoy!': 'Premium ist an. Viel Spaß!',
+  'Premium is on.': 'Premium ist an.',
   'Purchases restored.': 'Käufe wiederhergestellt.',
   'Purchase cancelled. Nothing was charged.': 'Kauf abgebrochen. Es wurde nichts berechnet.',
   'The purchase didn’t go through. Check your connection and try again.': 'Der Kauf hat nicht geklappt. Prüfe deine Verbindung und versuch es nochmal.',
