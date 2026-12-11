@@ -1,4 +1,4 @@
-# prost! Premium: manual acceptance test plan
+# prost Premium: manual acceptance test plan
 
 **Status: NOT RUN.** Nothing in this plan has been tested by hand. The automated tests (Vitest, PGlite, Deno) passing does not count as a pass for any row here. Only mark a row **Pass** after you did it yourself on the device and in the state it names.
 
@@ -82,22 +82,22 @@ Write one of these in each row's **Status** cell:
 
 | Code | How to get it |
 |---|---|
-| **F** | Free. Dev build: Settings → prost! Premium, then press "DEV: drop simulated Premium" if it shows. Store app: no purchase. |
-| **P** | Premium. Dev build: Settings → prost! Premium → "DEV: simulate Premium". Store app: a sandbox subscription (RC). |
+| **F** | Free. Dev build: Settings → prost Premium, then press "DEV: drop simulated Premium" if it shows. Store app: no purchase. |
+| **P** | Premium. Dev build: Settings → prost Premium → "DEV: simulate Premium". Store app: a sandbox subscription (RC). |
 | **P→F** | Premium first, then Premium ends: press "DEV: drop simulated Premium" (L/D), or let a sandbox subscription expire (RC). |
 
 The DEV simulator exists only in `npm run dev` builds. It **never** reaches the server, so a test that needs the server to know about Premium (sharing) needs **SB + RC**, or a test entitlement row written in a test project by you.
 
 ### Conventions used in the steps
 - **Open \<Game\>** means: from Home, tap the game's tile (or find it with Library search), so its setup screen shows.
-- **Lock check** means: the control is still in its place and readable, slightly muted, with a small closed lock and "Premium". Tapping it opens the Premium sheet, titled "prost! Premium", which names that feature and describes it. Tapping does not change the setting.
+- **Lock check** means: the control is still in its place and readable, slightly muted, with a small closed lock and "Premium". Tapping it opens the Premium sheet, titled "prost Premium", which names that feature and describes it. Tapping does not change the setting.
 - **Classic regression** means: play a full game with the default settings and compare it with the game's rules (the ⓘ help sheet). Check the turn order, the scoring, the end of the game and Play again. Note any difference from how the game played before Premium.
 - **Premium lapse** means: with Premium, set and save Premium options, then switch to F and start a game again. The game plays its free part, the controls show as locked, a notice explains it, and nothing saved is deleted. Switching back to P brings the options back.
 - Try every game once in **German** and once in **English** (the phone's system language).
 
 ### Before you start
 1. On the dev build (L), clear the browser's site data, so you start like a new install.
-2. Open Settings → prost! Premium. Check the sheet shows the "DEV:" button. If it doesn't, you are not on a dev build.
+2. Open Settings → prost Premium. Check the sheet shows the "DEV:" button. If it doesn't, you are not on a dev build.
 3. Keep a folder for screenshots, and name each file after its test ID, e.g. `BUS-03.png`.
 
 ---
@@ -722,9 +722,9 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 |---|---|---|---|---|---|---|---|
 | 🔴 LOCK-01 | Lock appearance (spec §4.1) | L, N · F | Look at five locked controls in different games: a mode, an editor, a preset shelf, a cosmetic tile, a board. | Each is in place, slightly muted, readable, with a small closed lock and "Premium". The rest of the screen does not look disabled. | – | Not tested | |
 | 🔴 LOCK-02 | No lock on anything free | L · F | Walk through all 27 setups and Settings. | No free feature or base game carries a lock. | – | Not tested | |
-| 🔴 LOCK-03 | Tap opens the contextual paywall | L, N · F | Tap five different locks. | Each opens "prost! Premium" naming that exact feature, with its description. Never nothing. | – | Not tested | |
-| LOCK-04 | Paywall contents | L, N · F | Open Settings → prost! Premium. | A benefits list (No ads, Premium modes per game, the collection), "Every game stays free to play.", and Terms of use and Privacy policy links that open. | – | Not tested | |
-| LOCK-05 | Browser paywall | L · F | Open the paywall in a browser. | "Premium is bought in the prost! app for iPhone and Android, not in the browser." No buy buttons. | – | Not tested | |
+| 🔴 LOCK-03 | Tap opens the contextual paywall | L, N · F | Tap five different locks. | Each opens "prost Premium" naming that exact feature, with its description. Never nothing. | – | Not tested | |
+| LOCK-04 | Paywall contents | L, N · F | Open Settings → prost Premium. | A benefits list (No ads, Premium modes per game, the collection), "Every game stays free to play.", and Terms of use and Privacy policy links that open. | – | Not tested | |
+| LOCK-05 | Browser paywall | L · F | Open the paywall in a browser. | "Premium is bought in the prost app for iPhone and Android, not in the browser." No buy buttons. | – | Not tested | |
 | 🔴 LOCK-06 | Store app without products | N · F | Open the paywall in the store app. | "Not available yet. Premium is coming to the store soon." No invented prices. Restore is shown. | – | Not tested | |
 | LOCK-07 | "Not now" and the back button | L, N · F | Close with "Not now". Then open it again and use Android back. | It closes and the screen behind is unchanged. | – | Not tested | |
 | 🔴 LOCK-08 | Never interrupts a game | L, N · F | Play 3 games to the end, including Next game. | The paywall only appears after a tap on Premium content or the Premium row. | – | Not tested | |
@@ -802,7 +802,7 @@ The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My P
 | HUB-10 | Titles and badges | L · F | Finish your first game; open My Profile → Badges → Title. | The badge shows; the title can be worn and taken off; only unlocked titles are offered. | Free. | Not tested | |
 | HUB-11 | Game Night planner | L · F, then P (DEV) | Game Nights: Play now (free). As P: new night, add/reorder games, duration, date, repeat, start, next game, end, duplicate, delete. | F: Play now works, the planner is locked. P: every step works and survives a reload. | Planner locked for F. | Not tested | |
 | HUB-12 | Deep links `prost://hub/<area>` | N · F | From Notes or Safari, open `prost://hub/friends`, `prost://hub/game-nights`, `prost://hub/nope`, with the app closed and running. | The area opens (an unknown one opens the Hub). Nothing else opens from a link. | – | Not tested | |
-| HUB-13 | Android shortcuts and widget | N (Android) · F | Long-press the app icon; add the "prost! Hub" widget; tap each entry, in English and German. | Each opens its Hub area. | – | Not tested | |
+| HUB-13 | Android shortcuts and widget | N (Android) · F | Long-press the app icon; add the "prost Hub" widget; tap each entry, in English and German. | Each opens its Hub area. | – | Not tested | |
 | HUB-14 | iOS widget and Quick Actions (spec §10) | N (iOS EAS build) · F | Follow `docs/NATIVE_RELEASE_CHECKS.md`, "iOS: build and device test": widget small and medium, the four Quick Actions, app killed and running, light/dark, English and German. | Each opens its Hub area; the age gate comes first on a fresh install. | – | Not tested | |
 | HUB-15 | Premium profile styling | – | – | Spec §7.2 (2). | – | Blocked (not built) | |
 | HUB-16 | Code lookup limit | SB · F | Enter 101 wrong friend or group codes within 24 hours (friend add and group join count together). | Up to 100: "No one with that code." / "No group with that code." The 101st: "That’s the limit for now. Try again tomorrow, or remove some first." The next day it works again. | Free. | Blocked (SB) | |

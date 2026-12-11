@@ -1,4 +1,4 @@
-# prost! Premium: real-device room test plan (open issue #70)
+# prost Premium: real-device room test plan (open issue #70)
 
 **Status: NOT RUN. This test is a release blocker.** Nothing in this file has been tested on real devices yet. The room logic has unit tests (`src/net/*.test.ts`, each game's `premium.test.ts`), and the lobbies have been checked in a desktop browser. Neither replaces this test: real phones lock, switch networks, go to the background and run different app versions. Record each run in the results table at the end. Don't mark a game as passed without a real-device run.
 

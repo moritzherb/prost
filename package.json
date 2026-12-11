@@ -1,7 +1,7 @@
 {
   "name": "prost-drinking-games",
   "version": "0.1.0",
-  "description": "PROST! – a party & pregame drinking games app",
+  "description": "prost – a party & pregame drinking games app",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

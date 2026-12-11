@@ -9,7 +9,7 @@ export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
  * browsers), the clipboard. `copy` is what the clipboard gets (the code alone, say); default the link
  * or the text.
  */
-export async function shareOrCopy({ title = 'prost!', text, url = '', copy }: { title?: string; text: string; url?: string; copy?: string }): Promise<ShareResult> {
+export async function shareOrCopy({ title = 'prost', text, url = '', copy }: { title?: string; text: string; url?: string; copy?: string }): Promise<ShareResult> {
   if (isNative) {
     toNative({ type: 'share', title, text, url });
     return 'shared';

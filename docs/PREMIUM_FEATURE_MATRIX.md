@@ -1,4 +1,4 @@
-# prost! Premium: feature matrix
+# prost Premium: feature matrix
 
 Status: **done** (built, wired to the UI, tested) · **partial** · **exists free** (in the app today without a gate; gating pending) · **todo** · **blocked** (needs an external account or decision).
 Access: F = Free, P = Premium subscription, NA = No Ads (standalone), SP = season pass, I = individual item.

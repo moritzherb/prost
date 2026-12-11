@@ -53,7 +53,7 @@ export function ModeSeg<M extends string>({ value, modes, feature, onPick, stack
 export function OldPhones({ members, custom, cap }: { members: Pick<Member, 'caps' | 'name'>[]; custom: boolean; cap?: string }) {
   const old = outdated(members, cap);
   if (!custom || !old.length) return null;
-  return <p className="notice">{t('{names} need the newest prost! for your own rules. Until they update, this game is played with the classic rules.', { names: old.map((m) => m.name).join(', ') })}</p>;
+  return <p className="notice">{t('{names} need the newest prost for your own rules. Until they update, this game is played with the classic rules.', { names: old.map((m) => m.name).join(', ') })}</p>;
 }
 
 /** A Championship's standings: seats by score (best first), leaders marked. */

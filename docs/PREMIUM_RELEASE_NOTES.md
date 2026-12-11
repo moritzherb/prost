@@ -1,4 +1,4 @@
-# prost! Premium: release notes (first release)
+# prost Premium: release notes (first release)
 
 These notes are for the store text, the "What's new" text and the support FAQ. **The app has not been released yet.** The first release has no existing users, so nothing moves from free to Premium for anyone and nothing is grandfathered. The Free/Premium boundaries below apply from day one. Written as of batch 9 (pre-release hardening).
 
@@ -15,7 +15,7 @@ Every game's base game is free. Premium adds rules, modes, editors, presets, pac
 | Horse Race | The classic race: 5–8 rows, a side card in every row, sips | 3–12 rows, fewer side cards, Championship (3 or 5 races), Mystery Race, points instead of sips, highest stake, presets, race looks. A Championship and a track over 8 rows are always played for points. Mystery effects only move Aces and never add drinking. |
 | Room games | Every classic game | The host's Premium sets the room's rules. Free players in the room play them. |
 
-**The prost! Hub (new, 2026-12-08):** the dock's third app opens the Hub: Discover, My Profile, Friends, Game Nights and Collection & Studio.
+**The prost Hub (new, 2026-12-08):** the dock's third app opens the Hub: Discover, My Profile, Friends, Game Nights and Collection & Studio.
 
 | Area | Free | Premium |
 |---|---|---|
@@ -30,7 +30,7 @@ Nothing in the Hub is about how much anyone drinks. Friends, groups, Cloud Sync 
 **Purchases (FAQ):**
 - **Restore:** if Restore finds nothing, sign in to the App Store or Google Play account you bought with, then restore again. On a new phone, Restore moves the purchase to it.
 - **Manage subscription:** this appears in the Premium sheet for subscribers and opens the store's subscription page.
-- **Payment:** goes through Apple or Google; prost! never sees payment details.
+- **Payment:** goes through Apple or Google; prost never sees payment details.
 
 **In the app:** a locked option shows a Premium badge and opens the paywall. It is a choice like any other for screen readers. The free Pub Quiz setup lists which categories, question types and levels are free. If Premium ends, a saved pick that includes Premium content plays its free part and shows a notice. Nothing is deleted, and the content comes back with Premium.
 

@@ -113,10 +113,10 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
   }, []);
 
   return (
-    <div ref={root} className={`hub-over${still ? ' still' : ''}`} role="dialog" aria-modal="true" aria-label={t('prost! Hub')}>
+    <div ref={root} className={`hub-over${still ? ' still' : ''}`} role="dialog" aria-modal="true" aria-label={t('prost Hub')}>
       <div className="hub-scrim" onClick={close} />
-      <h1 className="hub-over-title">{t('prost! Hub')}</h1>
-      <nav className="hub-grid" aria-label={t('prost! Hub')}>
+      <h1 className="hub-over-title">{t('prost Hub')}</h1>
+      <nav className="hub-grid" aria-label={t('prost Hub')}>
         {HUB_AREAS.map((a) => (
           <AppButton key={a.id} label={t(a.name)} color={a.color} glyph={<Glyph name={a.glyph} />} onOpen={() => navigate(paths.hub(a.id))} />
         ))}

@@ -3,7 +3,7 @@ import { background, clipShape, containerBackground, font, foregroundStyle, fram
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 /*
- * The iOS home-screen widget: the prost! Hub's five areas, each opening prost://hub/<area> (the same
+ * The iOS home-screen widget: the prost Hub's five areas, each opening prost://hub/<area> (the same
  * links as the Android widget and shortcuts, read by src/links.ts). Small: one tap opens the Hub.
  * It shows nothing personal and fetches nothing: the only data is the language, which the app sets
  * (widgetLang.ts). Everything must live inside the function: the widget runs it on its own, without
@@ -44,7 +44,7 @@ const HubWidget = (props: HubWidgetProps, environment: WidgetEnvironment) => {
   if (environment.widgetFamily === 'systemSmall') {
     return (
       <VStack alignment="leading" spacing={6} modifiers={[containerBackground(ground, 'widget'), widgetURL('prost://hub')]}>
-        <Text modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle(ink)]}>prost!</Text>
+        <Text modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle(ink)]}>prost</Text>
         <Text modifiers={[font({ size: 13, weight: 'medium' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>{de ? 'Dein Hub' : 'Your Hub'}</Text>
         <Spacer />
         <HStack spacing={6}>{areas.slice(0, 3).map((a) => tile(a, 32))}</HStack>
@@ -54,7 +54,7 @@ const HubWidget = (props: HubWidgetProps, environment: WidgetEnvironment) => {
 
   return (
     <VStack alignment="leading" spacing={10} modifiers={[containerBackground(ground, 'widget'), widgetURL('prost://hub'), padding({ top: 2 })]}>
-      <Text modifiers={[font({ size: 17, weight: 'heavy' }), foregroundStyle(ink)]}>prost! Hub</Text>
+      <Text modifiers={[font({ size: 17, weight: 'heavy' }), foregroundStyle(ink)]}>prost Hub</Text>
       <HStack spacing={8}>
         {areas.map((a) => (
           <Link key={a.id} destination={`prost://hub/${a.id}`}>

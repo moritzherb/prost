@@ -1,5 +1,5 @@
 /* =========================================================================
-   prost! – "Last call"
+   prost – "Last call"
    Gig-poster type, ticket stubs and a lime highlighter on warm black (or
    on paper in light mode). Condensed caps carry the energy, the games
    bring the colour, and a little film grain keeps it from feeling sterile.
@@ -20926,7 +20926,7 @@ html.kb-open .sheet-body {
   display: none;
 }
 
-/* ---------- The prost! Hub (src/hub): five areas as apps, then each area's own page ---------- */
+/* ---------- The prost Hub (src/hub): five areas as apps, then each area's own page ---------- */
 
 .hub-grid {
   /* Rows of three, a shorter last row in the middle (not hanging off the left), and on wide

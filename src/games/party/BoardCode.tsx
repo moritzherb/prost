@@ -13,7 +13,7 @@ export function ShareBoardSheet({ board, onClose }: { board: Board | null; onClo
     <Sheet open={!!board} onClose={onClose} title={t('Share this board')} closeLabel={t('Done')}>
       {!error && <p className="lead">{t('Friends load it in Party with this code:')}</p>}
       <CodePending busy={busy} error={error} sample="XXXXXX" onRetry={retry} />
-      {value && <CodeCard code={value} text={t('My prost! Party board “{name}”. Code: {code}', { name: board?.name ?? '', code: value })} />}
+      {value && <CodeCard code={value} text={t('My prost Party board “{name}”. Code: {code}', { name: board?.name ?? '', code: value })} />}
     </Sheet>
   );
 }

@@ -218,7 +218,7 @@ export default function Social() {
         <h2 className="section-title">{t('Your friend code')}</h2>
         <div className="friends-code">
           <strong>{handleText(me.handle)}</strong>
-          <ShareChip label={t('Share my code')} text={t('Add me on prost! {code}', { code: handleText(me.handle) })} />
+          <ShareChip label={t('Share my code')} text={t('Add me on prost {code}', { code: handleText(me.handle) })} />
         </div>
         <AddFriend busy={busy} onAdd={(code) => act(async () => {
           const r = await addFriend(code);
@@ -538,7 +538,7 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
             <div className="friends-code">
               <span className="setting-hint">{t('Group code')}</span>
               <strong>{open.code}</strong>
-              <ShareChip label={t('Share the code')} text={t('Join my group “{name}” on prost! {code}', { name: open.name, code: open.code })} />
+              <ShareChip label={t('Share the code')} text={t('Join my group “{name}” on prost {code}', { name: open.name, code: open.code })} />
             </div>
             <h3 className="section-title">{t('Members')}</h3>
             <ul className="friends-list">

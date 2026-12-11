@@ -1,4 +1,4 @@
-# prost! Premium: implementation plan
+# prost Premium: implementation plan
 
 Spec: `PROST_PREMIUM_MASTER_PROMPT.md` (uploaded by the owner on 2026-12-01; not in the repo). Feature-by-feature status: `docs/PREMIUM_FEATURE_MATRIX.md`.
 

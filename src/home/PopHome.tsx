@@ -161,7 +161,7 @@ export default function PopHome() {
       <AppButton
         anchor="hub"
         label={t('Hub')}
-        name={t('prost! Hub')}
+        name={t('prost Hub')}
         color={me.color}
         glyph={me.photo ? <img className="app-photo" src={sharp(me.photo)} alt="" draggable={false} /> : <span className="app-initial">{initialOf(me.name) || <PersonIcon />}</span>}
         onOpen={() => navigate(paths.hub())}

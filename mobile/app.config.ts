@@ -17,7 +17,7 @@ const LIGHT = '#f1ede3';
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.moritzherb.prost';
 
 const config: ExpoConfig = {
-  name: 'prost!',
+  name: 'prost',
   slug: 'prost',
   scheme: 'prost',
   version: '1.0.0',
@@ -75,7 +75,7 @@ const config: ExpoConfig = {
         widgets: [
           {
             name: 'HubWidget',
-            displayName: 'prost! Hub',
+            displayName: 'prost Hub',
             description: 'The Hub and its areas, one tap away.',
             ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: './widgets/HubWidget.tsx' },
             android: null,

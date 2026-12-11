@@ -1,4 +1,4 @@
-# prost! im App Store und bei Google Play
+# prost im App Store und bei Google Play
 
 Diese Anleitung führt vom Code bis zur veröffentlichten App mit Werbung. Was nur du machen kannst (Konten, Zahlungen,
 Formulare in den Stores), steht als **Du:** da.
@@ -67,9 +67,9 @@ Händler. Dann sind Name, Adresse, Telefon und E-Mail im Store öffentlich sicht
 
 ## 2. App-Kennung festlegen
 
-In `mobile/app.config.ts` stehen `com.moritzherb.prost` (iOS-Bundle-ID und Android-Paketname) und der Name `prost!`.
+In `mobile/app.config.ts` stehen `com.moritzherb.prost` (iOS-Bundle-ID und Android-Paketname) und der Name `prost`.
 Nach dem ersten Release lassen sich beide Kennungen **nicht mehr ändern**. Ändere sie jetzt, falls du etwas anderes willst.
-Der Anzeigename im Store muss eindeutig sein. Ist „prost!“ schon vergeben, nimm z. B. „prost! Trinkspiele“.
+Der Anzeigename im Store muss eindeutig sein. Ist „prost“ schon vergeben, nimm z. B. „prost Trinkspiele“.
 
 ## 3. Lokal starten und bauen
 
@@ -199,7 +199,7 @@ In App Store Connect:
   weiter. Supabase speichert Backup-Inhalte nur, wenn der Nutzer das will.
 - **Premium / Käufe (RevenueCat):** zusätzlich „Käufe → Kaufverlauf“ und „Kennungen → Nutzer-ID“ (App-Funktionalität, kein Tracking) angeben. Vorbereitung und offene Punkte: `docs/PREMIUM_STORE_PRIVACY.md`.
 - **Hinweise für die Prüfung** (App Review Information → Notes), z. B.:
-  > prost! is a party game collection for adults (18+, age check on first start). Every sip can be water or a soft
+  > prost is a party game collection for adults (18+, age check on first start). Every sip can be water or a soft
   > drink – the app says so in Settings → "Play nice". No tobacco content in the app. Ads only appear between games,
   > never during play. No account needed.
 - Screenshots für iPhone 6,9″ und 6,5″.
