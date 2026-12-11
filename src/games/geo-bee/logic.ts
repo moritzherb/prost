@@ -194,7 +194,12 @@ export function guess(g: Geo, id: string, p: Point): Geo {
   return { ...g, guesses: { ...g.guesses, [id]: { lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4) } } };
 }
 
-export const allGuessed = (g: Geo) => g.players.every((p) => p.id in g.guesses);
+/** Every player still here has pinned (`here`: who is still in the room; someone who left or went
+ *  offline is not waited for). */
+export function allGuessed(g: Geo, here: (id: string) => boolean = () => true) {
+  const waiting = g.players.filter((p) => here(p.id));
+  return waiting.length > 0 && waiting.every((p) => p.id in g.guesses);
+}
 
 /** How far a pin is from the round's place, and its points. */
 export function score(g: Geo, target: Target, p: Point, world: WorldData, countries: CountriesData): Scored {

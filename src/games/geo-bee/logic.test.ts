@@ -77,6 +77,9 @@ describe('a game', () => {
     // A second pin from the same player: ignored.
     expect(guess(g, 'a', { lat: 0, lon: 0 })).toBe(g);
     expect(allGuessed(g)).toBe(false);
+    // b left the room or went offline: nobody waits for them.
+    expect(allGuessed(g, (id) => id !== 'b')).toBe(true);
+    expect(allGuessed(g, () => false)).toBe(false);
     g = guess(g, 'b', { lat: city.lat + 1, lon: city.lon });
     expect(allGuessed(g)).toBe(true);
     g = reveal(g, world, countries);

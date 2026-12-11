@@ -45,7 +45,6 @@ const newGames: Record<string, string> = {
   'Pin set. Waiting for the others ({n} of {m})…': 'Nadel gesetzt. Warten auf die anderen ({n} von {m}) …',
   'Lock in my pin': 'Meine Nadel festlegen',
   'Tap the map to put your pin': 'Tippe auf die Karte, um deine Nadel zu setzen',
-  'Show the results now ({n} of {m} pins)': 'Ergebnis jetzt zeigen ({n} von {m} Nadeln)',
   'Spot on': 'Volltreffer',
   '{n} km': '{n} km',
   'Map with everyone’s pins and the place': 'Karte mit allen Nadeln und dem gesuchten Ort',
