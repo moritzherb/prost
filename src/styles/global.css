@@ -17861,9 +17861,28 @@ html[data-look] .play-screen > .top-bar .round-btn {
   gap: 10px;
 }
 
-/* Room for the circle (left) and the turn button (right), so the hint stays clear of both. */
+/* The hint stands in the strip left of the box, read along it like the numbers (top to bottom). */
 .nf-play.sideways .nf-stage-felt {
-  margin: 0 64px 0 96px;
+  position: absolute;
+  left: 12px;
+  top: 6%;
+  bottom: 6%;
+  width: 64px;
+  margin: 0;
+  padding: 0;
+  flex-direction: row;
+  justify-content: center;
+  writing-mode: vertical-rl;
+}
+.nf-play.sideways .nf-stage-felt .nf-hint-row {
+  min-height: 0;
+  min-width: calc(2 * 1.35 * 15px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nf-play.sideways .nf-stage-felt .nf-hint {
+  font-size: 14px;
 }
 
 /* The turn button stands in the bottom right corner, its label read along the box like the numbers. */
@@ -17877,7 +17896,14 @@ html[data-look] .play-screen > .top-bar .round-btn {
   z-index: 5;
 }
 
-/* Box turned sideways: the button is a small circle in the bottom right corner, the box gets the room. */
+/* The button is out of the flow now: the title stays at the top instead of the content being pushed down. */
+.play-screen > .bd.nf-play.sideways > :first-child {
+  margin-top: 0;
+}
+
+/* Box turned sideways: the button is a small circle in the bottom left corner, the box gets the room.
+   (Said with the screen's own selector: its rule that keeps a main button in the flow would win.) */
+.screen.play-screen:not(.scrolls, .ended) .nf-play.sideways .nf-actions,
 .nf-play.sideways .nf-actions {
   position: fixed;
   left: 16px;
@@ -18514,9 +18540,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
 /* Turned a quarter: tall instead of wide, so the box gets the phone's height. */
 .nf-stage.sideways .nf-canvas-host {
   aspect-ratio: 0.8;
-  /* Leaves the bottom corners to the two buttons: the box never reaches under them. */
-  max-height: min(60dvh, calc(100dvh - 440px));
-  margin-bottom: 50px;
+  /* Down to the hint above the corner buttons: the box takes all the room between. */
+  max-height: min(74dvh, calc(100dvh - 350px));
 }
 
 .nf-turn-box {
