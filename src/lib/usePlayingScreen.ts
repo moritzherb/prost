@@ -18,3 +18,29 @@ export function usePlayingScreen(ref: RefObject<HTMLElement | null>, said: boole
   }, [ref]);
   return said ?? seen;
 }
+
+/**
+ * Whether the page is taller than the window, so it scrolls. A game screen's bar and main button are
+ * only sticky then (global.css): on iPhones a sticky part is placed by the scrolling, and a page that
+ * changed height without being scrolled could leave it drawn nowhere, its room empty (the X gone).
+ */
+export function usePageScrolls(ref: RefObject<HTMLElement | null>) {
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const look = () => {
+      const page = document.scrollingElement ?? document.documentElement;
+      setScrolls(page.scrollHeight > window.innerHeight + 1);
+    };
+    look();
+    const watch = new ResizeObserver(look);
+    watch.observe(el);
+    window.addEventListener('resize', look);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener('resize', look);
+    };
+  }, [ref]);
+  return scrolls;
+}

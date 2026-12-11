@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import countriesJson from './data/countries.json';
 import placesJson from './data/places.json';
 import worldJson from './data/world.json';
-import { allGuessed, cleanGeo, countryScale, distanceToShape, end, guess, haversine, inside, MAX_POINTS, newGeo, next, points, reveal, score, standings, validGuestGuess, WORLD_SCALE_KM, type CountriesData, type PlacesData, type WorldData } from './logic';
+import { allGuessed, cleanGeo, countryScale, distanceToShape, end, guess, haversine, inside, MAX_POINTS, newGeo, next, points, rebaseGuess, reveal, score, standings, validGuestGuess, WORLD_SCALE_KM, type CountriesData, type PlacesData, type WorldData } from './logic';
 
 const world = worldJson as WorldData;
 const countries = countriesJson as unknown as CountriesData;
@@ -77,6 +77,9 @@ describe('a game', () => {
     // A second pin from the same player: ignored.
     expect(guess(g, 'a', { lat: 0, lon: 0 })).toBe(g);
     expect(allGuessed(g)).toBe(false);
+    // b left the room or went offline: nobody waits for them.
+    expect(allGuessed(g, (id) => id !== 'b')).toBe(true);
+    expect(allGuessed(g, () => false)).toBe(false);
     g = guess(g, 'b', { lat: city.lat + 1, lon: city.lon });
     expect(allGuessed(g)).toBe(true);
     g = reveal(g, world, countries);
@@ -159,5 +162,23 @@ describe('capitals and big cities', () => {
 
   it('knows a capital for every country it asks about', () => {
     for (const c of world.c.filter((x) => x.ask)) expect(places.capitals[c.id], c.en).toBeTruthy();
+  });
+});
+
+describe('two pins at the same moment (rooms)', () => {
+  it('a pin made on an older state lands on the current one, not lost', () => {
+    const base = newGeo('world', players, 3, world, countries);
+    const p = { lat: 10, lon: 20 };
+    const cur = guess(base, players[0].id, { lat: 1, lon: 2 }); // the other pin got to the host first
+    const late = guess(base, players[1].id, p); // what the second phone sent, made from base
+    const g = rebaseGuess(cur, base, late, players[1].id)!;
+    expect(Object.keys(g.guesses).sort()).toEqual([players[0].id, players[1].id].sort());
+    expect(validGuestGuess(cur, g, players[1].id)).toBe(true);
+  });
+  it('not into another round, nor a second pin', () => {
+    const base = newGeo('world', players, 3, world, countries);
+    const late = guess(base, players[1].id, { lat: 10, lon: 20 });
+    expect(rebaseGuess({ ...base, at: 1 }, base, late, players[1].id)).toBeNull();
+    expect(rebaseGuess(guess(base, players[1].id, { lat: 5, lon: 5 }), base, late, players[1].id)).toBeNull();
   });
 });

@@ -27,9 +27,10 @@ describe('skeletons', () => {
   it('appears late, stills under reduced motion, and uses theme tokens', () => {
     const css = readFileSync(join(__dirname, '../styles/global.css'), 'utf8');
     const rule = css.slice(css.indexOf('.skel {'), css.indexOf('.skel-round'));
-    expect(rule).toMatch(/skel-in [^,]* 180ms both/);
+    // backwards: hidden through the 180ms delay, and the animation ends after (no layer kept).
+    expect(rule).toMatch(/skel-in [^,]* 180ms backwards/);
     expect(rule).toContain('var(--surface-2)');
     expect(rule).not.toMatch(/#[0-9a-f]{3,6}\b/i);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\/\*[^*]*\*\/\s*\.skel \{\s*animation: skel-in 0s 180ms both;/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\/\*[^*]*\*\/\s*\.skel \{\s*animation: skel-in 0s 180ms backwards;/);
   });
 });

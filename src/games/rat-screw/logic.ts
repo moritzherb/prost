@@ -216,6 +216,32 @@ export function slap(g: Game, seat: number): Game {
   return next;
 }
 
+/** The same game, whatever order its fields came in (one of them may have been sent between phones). */
+const canon = (x: unknown): unknown =>
+  Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon((x as Record<string, unknown>)[k])])) : x;
+const same = (a: Game, b: Game) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+
+/**
+ * Rooms: a player's move made on an older state than the host's (two phones at once), made again on
+ * the current one. Playing your card or taking the pile: when it's still yours to do. A slap: only
+ * when it comes out the same, right or wrong, as when it was made; a slap that lost the race (the
+ * pile already went to someone else) is dropped, never a wrong slap. Null: not taken.
+ */
+export function rebaseMove(cur: Game, base: Game, next: Game, seat: number): Game | null {
+  for (const move of [play, take]) {
+    const was = move(base, seat);
+    if (was !== base && same(was, next)) {
+      const now = move(cur, seat);
+      return now === cur ? null : now;
+    }
+  }
+  const was = slap(base, seat);
+  if (was === base || !same(was, next)) return null;
+  if (!!slapRule(base.middle, base.rules) !== !!slapRule(cur.middle, cur.rules)) return null;
+  const now = slap(cur, seat);
+  return now === cur ? null : now;
+}
+
 /** Survival: a wrong slap costs a life; the last one gone, out, and your cards go under the middle. */
 function survivalMiss(g: Game, seat: number): Game {
   const lives = g.lives!.map((n, i) => (i === seat ? Math.max(0, n - 1) : n));

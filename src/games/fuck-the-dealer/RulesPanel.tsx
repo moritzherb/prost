@@ -73,10 +73,10 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
         </p>
       </section>
 
-      <section className="section">
-        <h3 className="section-title">{t('Rules')}</h3>
-        {may('fuck-the-dealer.rules') ? (
-          <>
+      {may('fuck-the-dealer.rules') ? (
+        <>
+          <section className="section">
+            <h3 className="section-title">{t('Rules')}</h3>
             <div className="panel nf-opts">
               <Stepper
                 label={t('Deck moves on after')}
@@ -103,6 +103,9 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
             </div>
             {rules.scoring === 'points' && <p className="nf-opt-note on">{t('Points instead of sips: nobody has to drink. The fewest points win.')}</p>}
 
+          </section>
+
+          <section className="section">
             <h3 className="section-title">{t('Order, low to high')}</h3>
             <div className="ftd-order" aria-label={t('Order, low to high')}>
               {rules.order.map((v, i) => (
@@ -121,6 +124,9 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
               </BigButton>
             </div>
 
+          </section>
+
+          <section className="section">
             <h3 className="section-title">{t('House rules')}</h3>
             <input className="friends-input preset-input" value={rules.onRight} maxLength={120} placeholder={t('After a right guess (optional)')} aria-label={t('After a right guess')} onChange={(e) => set({ onRight: e.target.value })} />
             <input className="friends-input preset-input" value={rules.onWrong} maxLength={120} placeholder={t('After a miss (optional)')} aria-label={t('After a miss')} onChange={(e) => set({ onWrong: e.target.value })} />
@@ -140,13 +146,16 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
             <button type="button" className="text-btn" onClick={() => onChange({ ...CLASSIC_FTD, mode: rules.mode })}>
               {t('Back to the classic rules')}
             </button>
-          </>
-        ) : (
+          </section>
+        </>
+      ) : (
+        <section className="section">
+          <h3 className="section-title">{t('Rules')}</h3>
           <Locked feature="fuck-the-dealer.rules" locked className="preset-locked">
             <span className="preset-locked-title">{t('Order, misses, rewards, points instead of sips')}</span>
           </Locked>
-        )}
-      </section>
+        </section>
+      )}
     </>
   );
 }

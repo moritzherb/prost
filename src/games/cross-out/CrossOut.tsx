@@ -227,6 +227,8 @@ function Pick({ g, act }: { g: Game; act: (a: Action) => void }) {
 /* ---------------- Drawing ---------------- */
 
 const ONE_FINGER_MS = 1400;
+/** The second line of a cross has to start within this long after the first. */
+const PAIR_MS = 2500;
 
 /**
  * A surface you draw on with one finger. More fingers on it at once spoil the stroke (no
@@ -311,7 +313,7 @@ function CrossScreen({ g, me, act }: { g: Game; me: string; act: (a: Action) => 
     if (!el) return;
     const size = el.clientWidth / cols;
     const prev = first.current;
-    if (!prev || Date.now() - prev.at > ONE_FINGER_MS) {
+    if (!prev || Date.now() - prev.at > PAIR_MS) {
       first.current = { s, at: Date.now() };
       return;
     }
@@ -376,14 +378,16 @@ function Hunt({ g, me, act, caller, skip }: { g: Game; me: string; act: (a: Acti
     if (!el || locked) return;
     const v = readCircle(s, cols, cols, el.clientWidth / cols);
     if (!v.ok) return ink.say(v.why === 'many' ? t('Circle just one number') : t('Draw a ring all the way round the number'));
-    const n = g.board[v.cell];
+    // A ring that takes in two numbers counts if one of them is the called one.
+    const hit = v.cells.find((c) => g.board[c] === g.called);
+    const n = g.board[hit ?? v.cell];
     if (n !== g.called) {
       // A wrong guess costs a moment: no circling everything in reach.
       setLocked(true);
       buzz(60);
       return ink.say(t('Not that one. Wait a moment…'));
     }
-    setRing(v.cell);
+    setRing(hit ?? v.cell);
     sfx.tick();
     act({ k: 'circle', n });
   }, hunting && !locked);

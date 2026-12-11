@@ -11,7 +11,7 @@ import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
 import { BarContext, CrewButtonContext, EndedContext, MenuContext, PlayingContext, ResetContext, TurnContext, type BackToMenu, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
-import { usePlayingScreen } from '../lib/usePlayingScreen';
+import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { leaveGame, startGame } from '../progress/sessions';
@@ -32,6 +32,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   const [said, setPlaying] = useState<boolean | null>(null);
   const screen = useRef<HTMLElement>(null);
   const playing = usePlayingScreen(screen, said);
+  const scrolls = usePageScrolls(screen);
   useTableDark(!!game && hasTable(game.id));
   // Whether it shows its end screen (no rules and no clean-table switch in the bar then).
   const [ended, setEnded] = useState(false);
@@ -66,7 +67,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   if (!playable) return null;
 
   return (
-    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${ended ? ' ended' : ''}`}>
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}${ended ? ' ended' : ''}`}>
       <GameBar game={game} turn={turn} playing={playing} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} options={bar.options} undo={bar.undo} />
 
       <CrewContext.Provider value={players}>

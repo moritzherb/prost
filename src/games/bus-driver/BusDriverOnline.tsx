@@ -14,7 +14,7 @@ import Boarding from './Boarding';
 import { recordDaily } from './daily';
 import RideFinish, { type RideStats } from './RideFinish';
 import { HandRows, PyramidCards, PyramidResult, PyramidSetup } from './Pyramid';
-import { dropSeat, guestMove, layCard, leftRoom, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline } from './online-logic';
+import { dropSeat, guestMove, layCard, rebaseLay, leftRoom, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline } from './online-logic';
 import { mostCards, rowOfFlip, rowSips } from './pyramid-logic';
 import { useApp } from '../../state/AppState';
 
@@ -28,7 +28,7 @@ const sameCard = (a: Card, b: Card) => a.value === b.value && a.suit === b.suit;
  * bus the driver drives on their phone while the others watch.
  */
 export default function BusDriverOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('bd', { main: null, pyr: null, ride: null }, undefined, undefined, guestMove);
+  const { state, set, room, isHost, myId } = useShared<Shared>('bd', { main: null, pyr: null, ride: null }, undefined, undefined, guestMove, rebaseLay);
   const players: Player[] = useMemo(
     () => room.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, photo: m.photo })),
     [room.members],

@@ -399,14 +399,25 @@
   flex: 1 1 0;
   min-height: 0;
 }
+/* The map is one size in every phase (guessing, waiting, the results): nothing on the screen moves
+   when a pin is set or the round ends. The question keeps room for two lines and the button row
+   for the big button, whether it shows the button or the waiting line. */
 .bd.gb .gb-map {
-  flex: 1 1 0;
-  min-height: 140px;
+  flex: 0 0 clamp(190px, 46dvh, 520px);
+  min-height: 0;
   height: auto;
 }
-.bd.gb-reveal .gb-map {
-  flex: 0 0 min(34vh, 320px);
-  min-height: 0;
+.play-screen > .bd.gb > .gb-prompt.center {
+  margin-top: 2px; /* top, not centred: the same place while guessing and at the results */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(1.2em + 2 * 1.15 * var(--gb-title, 1.75rem) + 12px);
+}
+.bd.gb > .sticky-action {
+  min-height: 80px;
+  margin-top: auto;
+  justify-content: center;
 }
 .gb-round,
 .gb-final {

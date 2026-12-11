@@ -61,6 +61,10 @@ const GUEST_GIVE_UP_MS = 10 * 60_000;
 const JOIN_RETRY_MS = 8000;
 const JOIN_GIVE_UP_MS = 24_000;
 const HOST_SAME_CODE_TRIES = 8;
+/** A guest says hello again this often until the host answers it (a first message can get lost). */
+const HELLO_RETRY_MS = 2000;
+/** …and asks who's in this often, so a missed change (someone back online) never sticks. */
+const LOBBY_SYNC_MS = 15_000;
 
 // The room this tab is in, so a reload (phones do that in the background) rejoins it.
 const SESSION_KEY = 'prost:room';
@@ -224,6 +228,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
               buzz(20);
             }
             broadcastLobby();
+          } else if (msg.t === 'sync' && memberId) {
+            hostSend(memberId, { t: 'lobby', code: codeRef.current ?? '', members: membersRef.current, game: gameRef.current });
           } else if (msg.t === 'cheers' && memberId) {
             const from = membersRef.current.find((m) => m.id === memberId)?.name ?? t('Someone');
             showCheers(from);
@@ -286,13 +292,21 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     if (toHost.current && !toHost.current.open) toHost.current.close();
     const conn = p.connect(peerIdFor(roomCode));
     toHost.current = conn;
+    // Until the host has answered this connection's hello (with who's in), say it again: a lost hello
+    // would leave this phone linked but unknown to the host, shown offline, its moves ignored.
+    let answered = false;
+    let helloAgain: number | undefined;
+    let lobbySync: number | undefined;
 
     conn.on('open', () => {
       window.clearTimeout(joinTimer.current);
       everConnected.current = true;
       saveRoom({ role: 'guest', code: roomCode });
       retry.current.since = undefined;
-      conn.send({ t: 'hello', profile: { ...profile, caps: CAPS } } satisfies ToHost);
+      const hello = () => conn.send({ t: 'hello', profile: { ...profile, caps: CAPS } } satisfies ToHost);
+      hello();
+      helloAgain = window.setInterval(() => !answered && hello(), HELLO_RETRY_MS);
+      lobbySync = window.setInterval(() => document.visibilityState === 'visible' && conn.send({ t: 'sync' } satisfies ToHost), LOBBY_SYNC_MS);
       setStatus('open');
       setMessage(null);
     });
@@ -300,6 +314,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     conn.on('data', (raw) => {
       const msg = raw as ToGuest;
       if (msg.t === 'lobby') {
+        answered = true;
+        window.clearInterval(helloAgain);
         setAllMembers(msg.members);
         gameRef.current = msg.game;
         setGame(msg.game);
@@ -315,6 +331,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     });
 
     conn.on('close', () => {
+      window.clearInterval(helloAgain);
+      window.clearInterval(lobbySync);
       if (toHost.current !== conn || !peer.current) return;
       scheduleRetry();
     });
@@ -407,6 +425,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         window.clearTimeout(retry.current.timer);
         retry.current.since = Date.now();
         connectToHost();
+      } else if (role === 'guest') {
+        // Back from the background: who came and went meanwhile.
+        toHost.current?.send({ t: 'sync' } satisfies ToHost);
       }
     };
     document.addEventListener('visibilitychange', onVisible);

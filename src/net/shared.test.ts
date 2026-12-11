@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROOM_CAPS, RULES_CAP } from './protocol';
-import { acceptsGuest } from './shared';
+import { acceptsGuest, freshState, hostTakes, type Rebase } from './shared';
 
 type S = { g: { turn: number; rules?: { loser: number } } | null };
 const rulesOf = (s: S) => s.g?.rules ?? null;
@@ -36,5 +36,43 @@ describe('host check of a guest state (shared rooms)', () => {
     const { quizRulesInPlay } = await import('../games/pub-quiz/logic');
     const classic = { quiz: { rules: undefined, extra: undefined } };
     expect(acceptsGuest(classic, { quiz: { rules: undefined, extra: undefined } }, undefined, quizRulesInPlay, 'rules-quiz-1')).toBe(true);
+  });
+});
+
+describe('guest: states that come late or twice', () => {
+  it('never goes back to an older state from the same run of the host', () => {
+    expect(freshState({ e: 'h1', v: 7 }, 'h1', 6)).toBe(false);
+    expect(freshState({ e: 'h1', v: 7 }, 'h1', 7)).toBe(true);
+    expect(freshState({ e: 'h1', v: 7 }, 'h1', 8)).toBe(true);
+  });
+  it('a reloaded host (new run) or an older app (no run id) always counts', () => {
+    expect(freshState({ e: 'h1', v: 7 }, 'h2', 0)).toBe(true);
+    expect(freshState({ e: 'h1', v: 7 }, undefined, 0)).toBe(true);
+    expect(freshState(null, 'h1', 0)).toBe(true);
+  });
+});
+
+describe('host: a guest move made from an older state', () => {
+  type T = { marks: string[] };
+  const add: Rebase<T> = (cur, base, next, from) => {
+    const mine = next.marks.filter((m) => !base.marks.includes(m));
+    return mine.length === 1 && mine[0] === from && !cur.marks.includes(from) ? { marks: [...cur.marks, from] } : null;
+  };
+  const history = new Map<number, T>([
+    [3, { marks: [] }],
+    [4, { marks: ['a'] }],
+  ]);
+  const yes = () => true;
+  it('made from the current state: taken as it is', () => {
+    expect(hostTakes({ s: { marks: ['a'] }, v: 4 }, { s: { marks: ['a', 'b'] }, base: 4 }, 'b', history, yes)).toEqual({ marks: ['a', 'b'] });
+  });
+  it('made at the same time as another: made again on the current state, not lost', () => {
+    expect(hostTakes({ s: { marks: ['a'] }, v: 4 }, { s: { marks: ['b'] }, base: 3 }, 'b', history, yes, add)).toEqual({ marks: ['a', 'b'] });
+  });
+  it('turned down without a rebase, when it no longer fits, or when the game check says no', () => {
+    expect(hostTakes({ s: { marks: ['a'] }, v: 4 }, { s: { marks: ['b'] }, base: 3 }, 'b', history, yes)).toBeNull();
+    expect(hostTakes({ s: { marks: ['a'] }, v: 4 }, { s: { marks: ['a'] }, base: 3 }, 'a', history, yes, add)).toBeNull();
+    expect(hostTakes({ s: { marks: ['a'] }, v: 4 }, { s: { marks: ['b'] }, base: 1 }, 'b', history, yes, add)).toBeNull();
+    expect(hostTakes({ s: { marks: ['a'] }, v: 4 }, { s: { marks: ['b'] }, base: 3 }, 'b', history, () => false, add)).toBeNull();
   });
 });

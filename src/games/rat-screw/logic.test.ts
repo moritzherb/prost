@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, play, slap, slapRule, take, cardCount, type Card, type Game } from './logic';
+import { newGame, play, rebaseMove, slap, slapRule, take, cardCount, type Card, type Game } from './logic';
 
 const c = (value: number, suit: Card['suit'] = 'hearts'): Card => ({ value, suit });
 const J = c(0, 'joker');
@@ -106,5 +106,28 @@ describe('Egyptian Rat Screw', () => {
     let g = game([[c(2)], []], [c(7), c(7)], 0);
     g = slap(g, 0);
     expect(g.winner).toBe(0);
+  });
+});
+
+describe('two phones at once (rooms)', () => {
+  it('a slap that lost the race is dropped, never punished as a wrong one', () => {
+    const base = game([[c(2)], [c(4)]], [c(9), c(9)], 0); // a double: slappable
+    const first = slap(base, 0); // the host's slap got there first
+    const late = slap(base, 1); // the guest's, made from the same state
+    expect(rebaseMove(first, base, late, 1)).toBeNull();
+    expect(first.piles[1]).toHaveLength(1);
+  });
+  it('a card played while the other phone made an unrelated wrong slap still gets played', () => {
+    const base = game([[c(2), c(3)], [c(4), c(5)]], [c(7)], 1);
+    const cur = slap(base, 0); // wrong slap: a card from seat 0 under seat 1's pile
+    const late = play(base, 1);
+    const now = rebaseMove(cur, base, late, 1)!;
+    expect(now.middle.at(-1)).toEqual(c(4));
+    expect(now.piles[1]).toEqual([c(5), c(2)]);
+  });
+  it('not a move that is no longer theirs to make', () => {
+    const base = game([[c(2)], [c(4)]], [c(7)], 1);
+    const cur = play(base, 1); // already played on the host (a resend)
+    expect(rebaseMove(cur, base, play(base, 1), 1)).toBeNull();
   });
 });

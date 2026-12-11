@@ -116,6 +116,16 @@ export function buzz(b: Board, id: string): Board {
 }
 
 /**
+ * Rooms: a guest's buzz made while the host's state had moved on, put on the current state: the same
+ * clue still open and nobody in first. Two buzzes at once: the first to reach the host answers.
+ */
+export function rebaseBuzz(cur: Board, base: Board, next: Board, id: string): Board | null {
+  if (next.open?.buzz !== id || !base.open || base.open.buzz || cur.open?.i !== base.open.i) return null;
+  const b = buzz(cur, id);
+  return b === cur ? null : b;
+}
+
+/**
  * The quizmaster's verdict on `id`'s answer to clue `i`. Only counts if that's still who is
  * answering that clue, so a double tap or a late message never scores twice.
  */

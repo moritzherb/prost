@@ -11,7 +11,7 @@ import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
-import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
+import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
 
 type Act = (fn: (g: Geo) => Geo) => void;
 interface Data {
@@ -116,10 +116,15 @@ interface Shared {
   g: Geo | null;
 }
 const guestMove = (cur: Shared, nx: Shared, from: string) => !!cur.g && !!nx.g && validGuestGuess(cur.g, nx.g, from);
+// Two pins at the same moment: the later one is put on the state the first made, not lost.
+const rebase = (cur: Shared, base: Shared, nx: Shared, from: string): Shared | null => {
+  const g = cur.g && base.g && nx.g ? rebaseGuess(cur.g, base.g, nx.g, from) : null;
+  return g ? { ...cur, g } : null;
+};
 
 export function GeoBeeOnline() {
   const data = useData();
-  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove);
+  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove, rebase);
   const [setup, setSetup] = usePersistentState<Setup>('geo-bee:setup', cleanSetup(null), cleanSetup);
   useCrewButton(!state.g && isHost ? 'room' : null);
   const crew: Contestant[] = room.members.map((m) => ({ id: m.id, name: m.name, color: m.color }));
@@ -130,11 +135,15 @@ export function GeoBeeOnline() {
     if (isHost && g) act((x) => addPlayers(x, crew));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHost, key, !!g]);
-  // The host ends the round once every player has pinned (or earlier, by hand).
+  // The host ends the round once every player still online has pinned: one who left or dropped out
+  // doesn't hold the others up.
+  const online = new Set(room.members.filter((m) => m.online).map((m) => m.id));
+  const here = (id: string) => online.has(id);
+  const onlineKey = [...online].join();
   useEffect(() => {
-    if (isHost && data && g?.phase === 'guess' && allGuessed(g)) act((x) => reveal(x, data.world, data.countries));
+    if (isHost && data && g?.phase === 'guess' && allGuessed(g, here)) act((x) => reveal(x, data.world, data.countries));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHost, data, g]);
+  }, [isHost, data, g, onlineKey]);
 
   if (!data) return <Loading />;
   if (!g) {
@@ -159,7 +168,7 @@ export function GeoBeeOnline() {
       data={data}
       me={me}
       onGuess={(p) => act((x) => guess(x, myId, p))}
-      onReveal={isHost ? () => act((x) => reveal(x, data.world, data.countries)) : undefined}
+      waiting={g.players.filter((p) => here(p.id)).length}
     />
   );
 }
@@ -271,7 +280,7 @@ function Prompt({ g }: { g: Geo }) {
   );
 }
 
-function Guess({ g, data, me, onGuess, onReveal }: { g: Geo; data: Data; me?: Contestant; onGuess: (p: Point) => void; onReveal?: () => void }) {
+function Guess({ g, data, me, onGuess, waiting }: { g: Geo; data: Data; me?: Contestant; onGuess: (p: Point) => void; waiting?: number }) {
   const [pin, setPin] = useState<Point | null>(null);
   const done = me ? g.guesses[me.id] : undefined;
   const shown = done ?? pin;
@@ -291,15 +300,10 @@ function Guess({ g, data, me, onGuess, onReveal }: { g: Geo; data: Data; me?: Co
         {!me ? (
           <p className="lead center">{t('You’re watching this round.')}</p>
         ) : done ? (
-          <p className="lead center">{t('Pin set. Waiting for the others ({n} of {m})…', { n: count, m: g.players.length })}</p>
+          <p className="lead center">{t('Pin set. Waiting for the others ({n} of {m})…', { n: count, m: waiting ?? g.players.length })}</p>
         ) : (
           <BigButton size="xl" disabled={!pin} onClick={() => pin && onGuess(pin)}>
             {pin ? t('Lock in my pin') : t('Tap the map to put your pin')}
-          </BigButton>
-        )}
-        {onReveal && (
-          <BigButton variant="glass" onClick={onReveal}>
-            {t('Show the results now ({n} of {m} pins)', { n: count, m: g.players.length })}
           </BigButton>
         )}
       </div>
@@ -314,8 +318,8 @@ function Reveal({ g, data, onNext, onEnd, me }: { g: Geo; data: Data; onNext?: (
   const res = g.results[g.at] ?? {};
   const rows = g.players.filter((p) => res[p.id]).sort((a, b) => res[b.id].pts - res[a.id].pts);
   const pins: Pin[] = rows.map((p) => ({ lat: res[p.id].lat, lon: res[p.id].lon, color: p.color, label: p.name }));
-  if (target.city) pins.push({ lat: target.city.lat, lon: target.city.lon, color: '#fff', goal: true });
-  else {
+  let goal: Point | null = target.city ?? null;
+  if (!goal) {
     // A star in the middle of the country's biggest part, so a small one is easy to spot.
     const c = data.world.c.find((x) => x.id === target.country);
     const ring = c?.r.reduce((a, b) => (b.length > a.length ? b : a), [] as number[]) ?? [];
@@ -324,10 +328,12 @@ function Reveal({ g, data, onNext, onEnd, me }: { g: Geo; data: Data; onNext?: (
       let lat = 0;
       for (let i = 0; i < ring.length; i += 2) (lon += ring[i]), (lat += ring[i + 1]);
       const n = ring.length / 2;
-      pins.push({ lat: lat / n / data.world.k, lon: lon / n / data.world.k, color: '#fff', goal: true });
+      goal = { lat: lat / n / data.world.k, lon: lon / n / data.world.k };
     }
   }
-  const lines = target.city ? rows.map((p) => [res[p.id], target.city!, p.color] as [Point, Point, string]) : undefined;
+  if (goal) pins.push({ ...goal, color: '#fff', goal: true });
+  // A line from every pin to the place (to the star for a country).
+  const lines = goal ? rows.map((p) => [res[p.id], goal, p.color] as [Point, Point, string]) : undefined;
   useEffect(() => {
     if (me && res[me]?.pts > 4000) sfx.tada();
     else sfx.pop();

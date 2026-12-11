@@ -8,7 +8,7 @@
   color: var(--shot-ink);
   container-type: size;
   overflow: hidden;
-  animation: shot-in 0.22s ease-out both;
+  animation: shot-in 0.22s ease-out backwards;
   -webkit-user-select: none;
   user-select: none;
   touch-action: none;

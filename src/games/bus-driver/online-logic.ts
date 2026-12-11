@@ -219,6 +219,21 @@ export function rideMove(drive: RideSetup, cur: RideRun | null | undefined, next
  * their own cards in the pyramid, or, as the bus driver, telling how their ride goes. Part 1, the
  * tiebreaker, turning cards and choosing the road are the host's.
  */
+/**
+ * Rooms: a card laid while the host's state had moved on (someone else laid one at the same moment,
+ * or the host turned the next card), laid on the current state: the same card from the same hand on
+ * the same turned card. Null when that no longer fits.
+ */
+export function rebaseLay<M extends MainLike>(cur: BusShared<M>, base: BusShared<M>, next: BusShared<M>, fromId: string): BusShared<M> | null {
+  if (!cur.main || !cur.pyr || !base.pyr || !next.pyr || !same(cur.main, base.main) || !same(cur.ride, base.ride) || cur.pyr.flips !== base.pyr.flips) return null;
+  const seat = cur.main.seats.findIndex((x) => x.player.id === fromId);
+  if (seat < 0) return null;
+  const i = base.pyr.hands[seat].findIndex((_, j) => same(layCard(base.pyr!, seat, j), next.pyr));
+  if (i < 0 || !same(base.pyr.hands[seat], cur.pyr.hands[seat])) return null;
+  const pyr = layCard(cur.pyr, seat, i);
+  return pyr ? { ...cur, pyr } : null;
+}
+
 export function guestMove<M extends MainLike>(cur: BusShared<M>, next: BusShared<M>, fromId: string): boolean {
   if (!cur.main || !same(cur.main, next.main)) return false;
   // The pyramid: one of their own cards, on the card turned last.

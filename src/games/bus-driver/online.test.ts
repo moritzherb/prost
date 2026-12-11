@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from '../../lib/cards';
 import type { Player } from '../../state/AppState';
-import { dropSeat, guestMove, layCard, leftRoom, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline, type RideRun } from './online-logic';
+import { dropSeat, guestMove, layCard, leftRoom, rebaseLay, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline, type RideRun } from './online-logic';
 import { answerRide, startRide } from './ride';
 import { answerBoard, startBoard, type BoardState } from './board';
 import type { Guess } from './logic';
@@ -283,5 +283,22 @@ describe('the host tells leaving apart from being offline', () => {
     const back = leftRoom(one.here, [m('host'), m('ana')], 'host')!;
     expect(back.gone).toEqual([]);
     expect([...back.here]).toEqual(['host', 'ana']);
+  });
+});
+
+describe('two cards laid at the same moment (rooms)', () => {
+  it('the later one is laid on the state the first made, not lost', () => {
+    const base = shared(revealNext(pyr(), 0)!); // a 5 turned
+    const cur = shared(layCard(base.pyr!, 0, 0)!); // the host laid its 5 first
+    const late = shared(layCard(base.pyr!, 1, 0)!); // ana's 5, made from base
+    const now = rebaseLay(cur, base, late, 'ana')!;
+    expect(now.pyr!.laid[0][0]).toEqual([c(5)]);
+    expect(now.pyr!.laid[0][1]).toEqual([c(5, 'spades')]);
+    expect(guestMove(cur, now, 'ana')).toBe(true);
+  });
+  it('not on a card turned since', () => {
+    const base = shared(revealNext(pyr(), 0)!);
+    const cur = shared(revealNext(base.pyr!, 1)!);
+    expect(rebaseLay(cur, base, shared(layCard(base.pyr!, 1, 0)!), 'ana')).toBeNull();
   });
 });

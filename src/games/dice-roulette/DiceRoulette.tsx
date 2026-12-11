@@ -268,6 +268,7 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
   const BOT = 80;
   const y = BOT - level * (BOT - TOP - 8);
   const half = (R - L) / 2;
+  const mid = (L + R) / 2;
   return (
     <svg viewBox="0 0 80 100" className="dr-glass" aria-hidden="true">
       <defs>
@@ -293,19 +294,19 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
       </defs>
       <ellipse className="dr-glass-shadow" cx="42" cy="90" rx={mug ? 34 : 28} ry="6" />
       {mug && <path d={`M${R - 1} 26C${R + 18} 24 ${R + 18} 64 ${R - 3} 64`} fill="none" stroke="rgba(190,225,240,.75)" strokeWidth="5" strokeLinecap="round" />}
-      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q40 ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill="rgba(190,225,240,.22)" />
+      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q${mid} ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill="rgba(190,225,240,.22)" />
       <g clipPath={`url(#${id}c)`}>
         {level > 0.01 && (
           <>
             <rect x={L - 2} y={y} width={R - L + 4} height="90" fill={`url(#${id}d)`} />
-            <ellipse cx="40" cy={y} rx={half} ry="2.8" fill={mug ? '#f9d36b' : '#dff3ff'} />
-            {mug && level > 0.5 && <ellipse cx="40" cy={y - 0.6} rx={half - 1} ry="2.5" fill="#fffaf0" opacity=".9" />}
+            <ellipse cx={mid} cy={y} rx={half} ry="2.8" fill={mug ? '#f9d36b' : '#dff3ff'} />
+            {mug && level > 0.5 && <ellipse cx={mid} cy={y - 0.6} rx={half - 1} ry="2.5" fill="#fffaf0" opacity=".9" />}
           </>
         )}
       </g>
-      <path d={`M${L + 2} ${BOT - 3}Q40 ${BOT + 3} ${R - 2} ${BOT - 3}L${R - 2} ${BOT + 3}Q40 ${BOT + 8} ${L + 2} ${BOT + 3}Z`} fill="rgba(210,238,250,.55)" />
-      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q40 ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
-      <ellipse cx="40" cy={TOP} rx={half} ry="3.6" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
+      <path d={`M${L + 2} ${BOT - 3}Q${mid} ${BOT + 3} ${R - 2} ${BOT - 3}L${R - 2} ${BOT + 3}Q${mid} ${BOT + 8} ${L + 2} ${BOT + 3}Z`} fill="rgba(210,238,250,.55)" />
+      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q${mid} ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
+      <ellipse cx={mid} cy={TOP} rx={half} ry="3.6" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
       <path d={`M${L + 5} ${TOP + 8}L${L + 7} ${BOT - 8}`} stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
     </svg>
   );
