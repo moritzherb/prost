@@ -345,17 +345,14 @@ const ART: Record<string, Art> = {
           <path d="M44 38H52V20" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx="52" cy="14.5" r="5" />
           <rect x="11" y="17" width="30" height="15" rx="3.5" fill="#000" />
-          <rect x="13" y="19" width="8" height="11" rx="2" />
-          <rect x="22" y="19" width="8" height="11" rx="2" />
-          <rect x="31" y="19" width="8" height="11" rx="2" />
         </>
       }
       cut={<rect x="19" y="37.5" width="14" height="2.4" rx="1.2" />}
       extra={
         <>
-          <rect x="13" y="19" width="8" height="11" rx="2" fill="#e63946" />
-          <rect x="22" y="19" width="8" height="11" rx="2" fill="#2ec27e" />
-          <rect x="31" y="19" width="8" height="11" rx="2" fill="#e63946" />
+          <rect x="13" y="19" width="8" height="11" rx="1.2" fill="#e63946" shapeRendering="geometricPrecision" />
+          <rect x="22" y="19" width="8" height="11" rx="1.2" fill="#2ec27e" shapeRendering="geometricPrecision" />
+          <rect x="31" y="19" width="8" height="11" rx="1.2" fill="#e63946" shapeRendering="geometricPrecision" />
         </>
       }
     />
