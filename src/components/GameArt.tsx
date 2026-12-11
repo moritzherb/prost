@@ -99,8 +99,10 @@ const ART: Record<string, Art> = {
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
       cut={
         <g fill="none" stroke="#000" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M19.5 14C19.5 21 23 25 29 26" />
-          <path d="M44.5 14C44.5 21 41 25 35 26" />
+          <path d="M17.4 12.6H46.6" />
+          <path d="M24.5 12.6C23.2 15.5 20.8 18 17.7 19.2" />
+          <path d="M39.5 12.6C40.8 15.5 43.2 18 46.3 19.2" />
+          <path d="M32 13V19.5" />
         </g>
       }
     />
