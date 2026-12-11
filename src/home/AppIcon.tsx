@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import GameArt, { hasArt } from '../components/GameArt';
 import type { GameDefinition } from '../games/types';
@@ -87,8 +88,19 @@ export function AppButton({
   /** Gets the icon, to grow the next page out of it. */
   onOpen: (icon: Element | null) => void;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  // Home stays on screen behind the Hub: back on it the icon is free to open again (it was kept shut
+  // so a double tap opens once). Pages that replace home unmount it, which resets it as well.
+  useEffect(() => {
+    const reset = () => {
+      if (window.location.hash.replace(/^#\/?/, '') === '') button.current?.classList.remove('opened');
+    };
+    window.addEventListener('hashchange', reset);
+    return () => window.removeEventListener('hashchange', reset);
+  }, []);
   return (
     <button
+      ref={button}
       type="button"
       className={`app${returning ? ' returning' : ''}`}
       data-id={id}

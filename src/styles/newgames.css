@@ -419,9 +419,23 @@
   margin-top: auto;
   justify-content: center;
 }
+/* The results: the map shrinks to leave room for the table (it is the table people read). */
+.bd.gb.gb-reveal .gb-map {
+  flex: 0 0 clamp(140px, 28dvh, 300px);
+}
+/* Only the table scrolls, never the screen around it (an end screen's own scroller is switched off). */
+.screen.play-screen.ended > .bd.gb-end {
+  overflow: hidden;
+}
+.gb-round li,
+.gb-final li {
+  padding: 6px 12px;
+}
 .gb-round,
 .gb-final {
   flex: 1 1 0;
+  align-content: start; /* rows keep their own height instead of stretching to fill the box */
+  gap: 6px;
   min-height: 0;
   margin: 0;
   overflow-y: auto;
@@ -869,10 +883,11 @@
 .play-screen:not(.ended) .tt-foot .sticky-action {
   margin-bottom: -20px;
 }
-/* An end screen has no bottom room of its own: this gives it back, so the button stays where it was. */
+/* An end screen has no bottom room of its own (no screen padding below it): the foot is the same box
+   as while playing, so the glass stays put, and the button sits where Start game is. */
 .play-screen.ended .tt-foot {
   height: 120px;
-  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  padding-bottom: calc(2px + env(safe-area-inset-bottom));
 }
 
 /* ---------------- Cross Out ---------------- */
