@@ -17896,6 +17896,17 @@ html[data-look] .play-screen > .top-bar .round-btn {
   z-index: 5;
 }
 
+/* Box upright: the turn button stands just above the Roll button, not under the box. */
+.nf-play:not(.sideways) .nf-turn-box {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  width: max-content;
+  margin: 0 auto;
+  z-index: 5;
+}
+
 /* The button is out of the flow now: the title stays at the top instead of the content being pushed down. */
 .play-screen > .bd.nf-play.sideways > :first-child {
   margin-top: 0;
