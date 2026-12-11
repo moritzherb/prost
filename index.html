@@ -74,6 +74,45 @@
         opacity: 0;
         pointer-events: none;
       }
+      /* The start-up failed (script below): the message instead of the turning die. */
+      #boot.failed svg {
+        display: none;
+      }
+      #boot .fail {
+        display: grid;
+        gap: 14px;
+        justify-items: center;
+        max-width: min(90vw, 420px);
+        color: #f1ede3;
+        font: 16px/1.4 system-ui, sans-serif;
+        text-align: center;
+      }
+      #boot .fail p {
+        margin: 0;
+        font-weight: 600;
+      }
+      #boot .fail button {
+        padding: 12px 24px;
+        border: 0;
+        border-radius: 14px;
+        background: #d2fa4c;
+        color: #14150f;
+        font: inherit;
+        font-weight: 600;
+      }
+      #boot .fail pre {
+        margin: 0;
+        max-width: 100%;
+        max-height: 30vh;
+        overflow: auto;
+        color: #a9a899;
+        font: 11px/1.4 ui-monospace, Menlo, monospace;
+        text-align: left;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+        -webkit-user-select: text;
+      }
       @keyframes boot-spin {
         to {
           transform: rotate(360deg);
@@ -99,6 +138,56 @@
     <script>
       // When the start-up screen first showed (main.tsx keeps it up as long as a game's splash).
       window.__bootAt = performance.now();
+      // The app's script may fail before it draws anything (even while it loads, where main.tsx can't
+      // catch it): then the die would turn for ever. This plain script stays outside it and says what
+      // went wrong instead, with a way to start again. __bootStage says how far the app got
+      // (page: its script never started; script: started; mounted: drawn).
+      window.__bootStage = 'page';
+      (function () {
+        var shown = false;
+        function fail(why, force) {
+          var boot = document.getElementById('boot');
+          var root = document.getElementById('root');
+          if (shown || !boot || boot.classList.contains('done')) return;
+          // An error after the first screen is drawn is the app's own business (its ErrorBoundary).
+          if (!force && root && root.firstChild) return;
+          shown = true;
+          var de = /^de/i.test(navigator.language || '');
+          var box = document.createElement('div');
+          box.className = 'fail';
+          var p = document.createElement('p');
+          p.textContent = de ? 'Der Start hat nicht geklappt.' : "Starting didn't work.";
+          var b = document.createElement('button');
+          b.textContent = de ? 'Nochmal versuchen' : 'Try again';
+          b.onclick = function () {
+            // In the store app the page is its own bundled copy: it asks the app to load it again.
+            if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'reload' }));
+            else location.reload();
+          };
+          var pre = document.createElement('pre');
+          pre.textContent = 'stage: ' + window.__bootStage + '\n' + why;
+          box.append(p, b, pre);
+          boot.classList.add('failed');
+          boot.append(box);
+          console.error('start-up failed at stage ' + window.__bootStage + ': ' + why);
+          // So the app (and a log) can see it too; unknown messages are ignored there.
+          try {
+            window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'boot-failed', stage: window.__bootStage, why: String(why).slice(0, 500) }));
+          } catch (e) {}
+        }
+        window.addEventListener('error', function (e) {
+          var at = e.filename ? ' (' + String(e.filename).slice(-40) + ':' + e.lineno + ':' + e.colno + ')' : '';
+          fail((e.message || 'error') + at + (e.error && e.error.stack ? '\n' + String(e.error.stack).slice(0, 400) : ''));
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason;
+          fail('unhandled rejection: ' + ((r && (r.stack || r.message)) || r));
+        });
+        // Nothing wrong reported, still the start-up screen: the app is stuck somewhere.
+        setTimeout(function () {
+          fail('the start-up screen is still there after 10 s', true);
+        }, 10000);
+      })();
     </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

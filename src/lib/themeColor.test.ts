@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { parseColor, tone } from './themeColor';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { lightIconsOn, parseColor, tone } from './themeColor';
 
 describe('the strip under the clock', () => {
   it('reads the colours the browser gives back', () => {
@@ -28,5 +28,61 @@ describe('the strip under the clock', () => {
     const dark = parseColor(tone('#ff8a3d', 0.8))!;
     expect(dark[0]).toBeLessThan(255);
     expect(dark[1]).toBeLessThan(0x8a);
+  });
+});
+
+describe('the clock and battery over the page', () => {
+  it('read light on a dark colour and dark on a light one', () => {
+    expect(lightIconsOn('#20211c')).toBe(true); // the start-up screen
+    expect(lightIconsOn('#262624')).toBe(true); // the dark ground
+    expect(lightIconsOn('#f2f2f7')).toBe(false); // the light ground
+    expect(lightIconsOn('#d2fa4c')).toBe(false); // a lime splash
+    expect(lightIconsOn('#6d28d9')).toBe(true); // a deep purple one
+    // Something it can't read: the dark start-up look.
+    expect(lightIconsOn('nonsense')).toBe(true);
+  });
+});
+
+describe('what the store app is told about the edges', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The page as the app's WebView has it, with `--bg` as given; returns what was posted to the app. */
+  async function inApp(bg: string) {
+    vi.resetModules();
+    const posted: unknown[] = [];
+    vi.stubGlobal('window', {
+      __PROST_NATIVE__: { platform: 'ios', version: '1.0.0', storeSafe: true },
+      ReactNativeWebView: { postMessage: (m: string) => posted.push(JSON.parse(m)) },
+      addEventListener: () => {},
+    });
+    vi.stubGlobal('document', { querySelector: () => null, querySelectorAll: () => [], documentElement: { classList: { add: () => {} } }, addEventListener: () => {} });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => bg }));
+    const theme = await import('./themeColor');
+    return { theme, posted };
+  }
+
+  it('says whether the clock reads light or dark, and the ground, and only when that changes', async () => {
+    const { theme, posted } = await inApp('#262624');
+    theme.coverTop('#20211c');
+    expect(posted).toEqual([{ type: 'bars', dark: true, ground: '#262624' }]);
+    // A fade through colours that all read the same way: nothing more to say.
+    theme.coverTop('#2a2b26');
+    theme.coverTop('#30312b');
+    expect(posted).toHaveLength(1);
+    // The app's top turns light (a lime splash over a dark ground): the clock turns dark.
+    theme.coverTop(null);
+    const release = theme.tintTop('#d2fa4c');
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: false, ground: '#262624' });
+    release();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+  });
+
+  it('sends the ground as #rrggbb, whatever the page writes it as, and nothing it can not read', async () => {
+    const { theme, posted } = await inApp('oklab(0.97 0 0)');
+    theme.coverTop('#20211c');
+    expect(posted[0]).toMatchObject({ type: 'bars', dark: true, ground: expect.stringMatching(/^#[0-9a-f]{6}$/) });
+    const unreadable = await inApp('not a colour');
+    unreadable.theme.coverTop('#20211c');
+    expect(unreadable.posted[0]).toEqual({ type: 'bars', dark: true, ground: null });
   });
 });

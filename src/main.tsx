@@ -22,6 +22,10 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
 
+// How far start-up got, for the failure screen in index.html (it shows this with the error).
+const stage = (s: string) => ((window as { __bootStage?: string }).__bootStage = s);
+stage('script');
+
 // An app, not a page: no pinching it bigger or smaller. iPhones ignore user-scalable=no, but not
 // these gesture events (Safari only); and two-finger moves are kept from zooming as well. That last
 // one only listens while two fingers are down: a listener that may stop touch moves makes the phone
@@ -89,6 +93,7 @@ void fontsReady().then(() => {
       </ErrorBoundary>
     </StrictMode>,
   );
+  stage('mounted');
   // The store app keeps its splash screen up until the first screen is drawn.
   if (isNative) requestAnimationFrame(() => requestAnimationFrame(() => toNative({ type: 'ready' })));
   requestAnimationFrame(() => requestAnimationFrame(hideBoot));

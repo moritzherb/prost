@@ -10,10 +10,9 @@ import type { ExpoConfig } from 'expo/config';
 const TEST_APP_ID = { ios: 'ca-app-pub-3940256099942544~1458002511', android: 'ca-app-pub-3940256099942544~3347511713' };
 
 const DARK = '#20211c';
-const LIGHT = '#f1ede3';
 
 const config: ExpoConfig = {
-  name: 'prost!',
+  name: 'Prost Hub',
   slug: 'prost',
   scheme: 'prost',
   version: '1.0.0',
@@ -76,7 +75,8 @@ const config: ExpoConfig = {
         image: './assets/splash-icon.png',
         imageWidth: 160,
         resizeMode: 'contain',
-        backgroundColor: LIGHT,
+        // The page's start-up screen is dark in every look (index.html #boot): the splash is too, in light mode as well.
+        backgroundColor: DARK,
         dark: { image: './assets/splash-icon.png', backgroundColor: DARK },
       },
     ],

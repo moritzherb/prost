@@ -33,6 +33,8 @@ export type ToNative =
   /** Start the page again (after a backup was brought in). */
   | { type: 'reload' }
   | { type: 'ready' }
+  /** The page is drawn under the clock and home indicator: the clock reads light (`dark`: the page is dark there) or dark, and the page's own ground colour (#rrggbb). */
+  | { type: 'bars'; dark: boolean; ground: string | null }
   /** Open this app's page in the phone's settings (language, notifications). */
   | { type: 'settings' }
   /** Ask for a rating in the App Store or Google Play. */

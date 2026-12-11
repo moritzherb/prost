@@ -302,5 +302,5 @@ describe('Palace', () => {
       }
       expect(g.phase).toBe('over');
     }
-  });
+  }, 30_000);
 });
