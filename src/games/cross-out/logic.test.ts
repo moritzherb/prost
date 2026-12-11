@@ -89,9 +89,12 @@ describe('reading a cross', () => {
     expect(readCross(line(150, 150, 152, 152), line(152, 150, 150, 152), 3, 100).ok).toBe(false);
     expect(readCross(line(110, 150, 190, 150), line(150, 110, 150, 190), 3, 100)).toEqual({ ok: false, why: 'diagonal' });
     expect(readCross(line(115, 115, 185, 185), line(120, 120, 180, 180), 3, 100)).toEqual({ ok: false, why: 'diagonal' });
-    const zigzag = [...line(115, 115, 185, 185), ...line(185, 185, 115, 115).slice(1), ...line(115, 115, 185, 185).slice(1)];
-    expect(readCross(zigzag, line(185, 115, 115, 185), 3, 100)).toEqual({ ok: false, why: 'bent' });
     expect(readCross(line(115, 115, 185, 185), line(185, 115, 60, 240), 3, 100)).toEqual({ ok: false, why: 'outside' });
+  });
+  it('takes a shaky, short, off-centre cross inside one tile', () => {
+    const wobble = (a: Pt[]) => a.map((p, i) => ({ x: p.x + (i % 2 ? 4 : -3), y: p.y + (i % 3 ? -3 : 4) }));
+    expect(readCross(wobble(line(125, 118, 178, 175)), wobble(line(170, 120, 122, 180)), 3, 100)).toEqual({ ok: true, tile: 4 });
+    expect(readCross(line(112, 112, 160, 170), line(165, 115, 120, 160), 3, 100)).toEqual({ ok: true, tile: 4 });
   });
   it('refuses two lines that never meet', () => {
     expect(readCross(line(110, 110, 150, 160), line(190, 110, 160, 170), 3, 100)).toEqual({ ok: false, why: 'miss' });
@@ -101,11 +104,14 @@ describe('reading a cross', () => {
 describe('reading a circle', () => {
   // 4×4 board of 50-unit cells.
   it('finds the one number a loop goes round', () => {
-    expect(readCircle(ring(75, 75, 22), 4, 4, 50)).toEqual({ ok: true, cell: 5 });
+    expect(readCircle(ring(75, 75, 22), 4, 4, 50)).toEqual({ ok: true, cell: 5, cells: [5] });
+    // Not a neat circle: a flattened, slightly open loop still counts.
+    const loose = ring(75, 75, 22, 0.9).map((p) => ({ x: p.x * 1.3 - 22, y: p.y }));
+    expect(readCircle(loose, 4, 4, 50)).toMatchObject({ ok: true });
   });
   it('refuses a tap, an open curve, and a loop round two numbers', () => {
     expect(readCircle(ring(75, 75, 5), 4, 4, 50)).toEqual({ ok: false, why: 'small' });
-    expect(readCircle(ring(75, 75, 22, 0.75), 4, 4, 50)).toEqual({ ok: false, why: 'open' });
-    expect(readCircle(ring(100, 75, 45), 4, 4, 50)).toEqual({ ok: false, why: 'many' });
+    expect(readCircle(ring(75, 75, 22, 0.5), 4, 4, 50)).toEqual({ ok: false, why: 'open' });
+    expect(readCircle(ring(100, 100, 80), 4, 4, 50)).toEqual({ ok: false, why: 'many' });
   });
 });

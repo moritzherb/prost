@@ -159,47 +159,39 @@ export interface Pt {
 }
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
-const length = (s: Pt[]) => s.reduce((sum, p, i) => (i ? sum + dist(s[i - 1], p) : 0), 0);
-
-/** Where two segments meet, or null. */
-function meet(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
-  const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
-  if (Math.abs(den) < 1e-9) return null;
-  const u = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den;
-  const v = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / den;
-  return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y) } : null;
-}
-
-export type CrossVerdict = { ok: true; tile: number } | { ok: false; why: 'short' | 'bent' | 'outside' | 'diagonal' | 'miss' };
+export type CrossVerdict = { ok: true; tile: number } | { ok: false; why: 'short' | 'outside' | 'diagonal' | 'miss' };
 
 /**
- * Do two strokes make a cross in one tile of a `cols`-wide grid of `size`-sized tiles? Each line
- * must be fairly straight, run corner to corner (a diagonal, not a dash), stay inside the same tile,
- * and the two must lean opposite ways and cross near the middle. A tap or a scribble never counts.
+ * Do two strokes make a cross in one tile of a `cols`-wide grid of `size`-sized tiles? Loosely: both
+ * stay in the same tile, each runs on a slant (not a tap or a flat dash), they lean opposite ways and
+ * lie on top of each other. They needn't be straight or meet exactly.
  */
 export function readCross(a: Pt[], b: Pt[], cols: number, size: number): CrossVerdict {
   if (a.length < 2 || b.length < 2) return { ok: false, why: 'short' };
-  const tileOf = (p: Pt) => (p.x < 0 || p.y < 0 || p.x >= cols * size || p.y >= cols * size ? -1 : Math.floor(p.y / size) * cols + Math.floor(p.x / size));
-  const tile = tileOf(a[0]);
-  // A little slack round the edge: a line that just touches the next tile still counts.
-  const slack = size * 0.12;
+  const all = [...a, ...b];
+  const centre = (s: Pt[]) => ({ x: s.reduce((n, p) => n + p.x, 0) / s.length, y: s.reduce((n, p) => n + p.y, 0) / s.length });
+  const mid = centre(all);
+  const tileAt = (p: Pt) => (p.x < 0 || p.y < 0 || p.x >= cols * size || p.y >= cols * size ? -1 : Math.floor(p.y / size) * cols + Math.floor(p.x / size));
+  const tile = tileAt(mid);
+  if (tile < 0) return { ok: false, why: 'outside' };
+  // Both lines stay in the tile they are drawn in (a little slack for a shaky finger).
+  const slack = size * 0.2;
   const tx = (tile % cols) * size;
   const ty = Math.floor(tile / cols) * size;
-  const inside = (p: Pt) => p.x >= tx - slack && p.x <= tx + size + slack && p.y >= ty - slack && p.y <= ty + size + slack;
-  if (tile < 0 || ![...a, ...b].every(inside)) return { ok: false, why: 'outside' };
+  if (!all.every((p) => p.x >= tx - slack && p.x <= tx + size + slack && p.y >= ty - slack && p.y <= ty + size + slack)) return { ok: false, why: 'outside' };
+  // Anything that goes from one side of the tile towards the other on a slant is a line of the cross.
   for (const s of [a, b]) {
-    const chord = dist(s[0], s[s.length - 1]);
-    if (chord < size * 0.5) return { ok: false, why: 'short' };
-    if (length(s) > chord * 1.35) return { ok: false, why: 'bent' };
     const dx = Math.abs(s[s.length - 1].x - s[0].x);
     const dy = Math.abs(s[s.length - 1].y - s[0].y);
-    if (dx < chord * 0.4 || dy < chord * 0.4) return { ok: false, why: 'diagonal' };
+    if (Math.hypot(dx, dy) < size * 0.3) return { ok: false, why: 'short' };
+    if (dx < size * 0.12 || dy < size * 0.12) return { ok: false, why: 'diagonal' };
   }
   const slope = (s: Pt[]) => Math.sign((s[s.length - 1].x - s[0].x) * (s[s.length - 1].y - s[0].y));
   if (slope(a) === slope(b)) return { ok: false, why: 'diagonal' };
-  const m = meet(a[0], a[a.length - 1], b[0], b[b.length - 1]);
-  const mid = { x: tx + size / 2, y: ty + size / 2 };
-  if (!m || Math.abs(m.x - mid.x) > size * 0.3 || Math.abs(m.y - mid.y) > size * 0.3) return { ok: false, why: 'miss' };
+  // The two lines lie on top of each other, not side by side.
+  const ca = centre(a);
+  const cb = centre(b);
+  if (dist(ca, cb) > size * 0.35) return { ok: false, why: 'miss' };
   return { ok: true, tile };
 }
 
@@ -216,7 +208,7 @@ function winding(path: Pt[], p: Pt) {
   return w;
 }
 
-export type CircleVerdict = { ok: true; cell: number } | { ok: false; why: 'small' | 'open' | 'none' | 'many' };
+export type CircleVerdict = { ok: true; cell: number; cells: number[] } | { ok: false; why: 'small' | 'open' | 'none' | 'many' };
 
 /**
  * Which cell of a `cols`-wide board of `size`-sized cells does a stroke go all the way round? The
@@ -229,12 +221,23 @@ export function readCircle(s: Pt[], cols: number, rows: number, size: number): C
   const ys = s.map((p) => p.y);
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
-  if (Math.min(w, h) < size * 0.45) return { ok: false, why: 'small' };
-  if (dist(s[0], s[s.length - 1]) > Math.hypot(w, h) * 0.4) return { ok: false, why: 'open' };
+  if (Math.min(w, h) < size * 0.3) return { ok: false, why: 'small' };
+  // Roughly closed: the end comes back to near where it began (it needn't be a neat circle).
+  if (dist(s[0], s[s.length - 1]) > Math.hypot(w, h) * 0.7) return { ok: false, why: 'open' };
+  const mid = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
   const inside: number[] = [];
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) if (winding(s, { x: (c + 0.5) * size, y: (r + 0.5) * size }) !== 0) inside.push(r * cols + c);
-  if (!inside.length) return { ok: false, why: 'none' };
-  if (inside.length > 1) return { ok: false, why: 'many' };
-  return { ok: true, cell: inside[0] };
+  // A sloppy ring may take in a neighbour: up to two numbers count, the one nearest its middle first.
+  if (inside.length > 2) return { ok: false, why: 'many' };
+  const near = (i: number) => dist({ x: ((i % cols) + 0.5) * size, y: (Math.floor(i / cols) + 0.5) * size }, mid);
+  inside.sort((p, q) => near(p) - near(q));
+  if (!inside.length) {
+    // A ring too small or lopsided to hold a number's middle: the number it sits on.
+    const c = Math.floor(mid.x / size);
+    const r = Math.floor(mid.y / size);
+    if (w > size * 1.6 || h > size * 1.6 || c < 0 || r < 0 || c >= cols || r >= rows) return { ok: false, why: 'none' };
+    inside.push(r * cols + c);
+  }
+  return { ok: true, cell: inside[0], cells: inside };
 }
