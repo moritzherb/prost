@@ -10,12 +10,13 @@ import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
-import { addPlayers, allGuessed, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, validGuestGuess, type Contestant, type CountriesData, type Geo, type Point, type Text, type WorldData } from './logic';
+import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
 
 type Act = (fn: (g: Geo) => Geo) => void;
 interface Data {
   world: WorldData;
   countries: CountriesData;
+  places: PlacesData;
 }
 const tr = (x: Text) => x[getLang()] ?? x.en;
 
@@ -26,8 +27,8 @@ function useData(): Data | null {
   useEffect(() => {
     if (cache) return;
     let live = true;
-    void Promise.all([import('./data/world.json'), import('./data/countries.json')]).then(([w, c]) => {
-      cache = { world: w.default as WorldData, countries: c.default as unknown as CountriesData };
+    void Promise.all([import('./data/world.json'), import('./data/countries.json'), import('./data/places.json')]).then(([w, c, p]) => {
+      cache = { world: w.default as WorldData, countries: c.default as unknown as CountriesData, places: p.default as unknown as PlacesData };
       if (live) setData(cache);
     });
     return () => {
@@ -37,15 +38,24 @@ function useData(): Data | null {
   return data;
 }
 
+/** What to find: a country, a capital, a big city, or a city of one country (picked from the list). */
+type Kind = Category | 'country';
 interface Setup {
-  mode: string;
+  kind: Kind;
+  /** The country map, for the cities of one country. */
+  country: string;
   rounds: number;
 }
+const KINDS: Kind[] = [...CATEGORIES, 'country'];
 const cleanSetup = (raw: unknown): Setup => {
-  const s = raw as Partial<Setup> | null;
+  const s = raw as (Partial<Setup> & { mode?: string }) | null;
   const rounds = typeof s?.rounds === 'number' && s.rounds >= MIN_ROUNDS && s.rounds <= MAX_ROUNDS ? s.rounds : DEFAULT_ROUNDS;
-  return { mode: typeof s?.mode === 'string' ? s.mode : 'world', rounds };
+  const country = typeof s?.country === 'string' && s.country ? s.country : typeof s?.mode === 'string' && !(CATEGORIES as readonly string[]).includes(s.mode) ? s.mode : 'DE';
+  const kind: Kind = KINDS.includes(s?.kind as Kind) ? (s!.kind as Kind) : typeof s?.mode === 'string' ? ((CATEGORIES as readonly string[]).includes(s.mode) ? (s.mode as Kind) : 'country') : 'world';
+  return { kind, country, rounds };
 };
+/** The mode a game is started in. */
+const modeOf = (s: Setup, countries: CountriesData) => (s.kind === 'country' ? (s.country in countries.c ? s.country : Object.keys(countries.c)[0]) : s.kind);
 
 /* ---------------- One phone: everyone pins in turn, passing the phone ---------------- */
 
@@ -68,8 +78,8 @@ export default function GeoBee({ players, exit }: GameProps) {
   }, [data, g]);
 
   if (!data) return <Loading />;
-  if (!g) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => setG(newGeo(setup.mode, crew, setup.rounds, data.world, data.countries))} />;
-  if (g.phase === 'over') return <End g={g} again={() => setG(newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries))} exit={exit} />;
+  if (!g) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => setG(newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places))} />;
+  if (g.phase === 'over') return <End g={g} again={() => setG(newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places))} exit={exit} />;
   if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={() => act(next)} onEnd={() => act(end)} />;
   const turn = g.players.find((p) => !(p.id in g.guesses));
   if (!turn) return <Loading />;
@@ -127,7 +137,7 @@ export function GeoBeeOnline() {
 
   if (!data) return <Loading />;
   if (!g) {
-    if (isHost) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => set({ g: newGeo(setup.mode, crew, setup.rounds, data.world, data.countries) })} />;
+    if (isHost) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => set({ g: newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places) })} />;
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
@@ -138,7 +148,7 @@ export function GeoBeeOnline() {
       </div>
     );
   }
-  if (g.phase === 'over') return <End g={g} again={isHost ? () => set({ g: newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries) }) : undefined} />;
+  if (g.phase === 'over') return <End g={g} again={isHost ? () => set({ g: newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places) }) : undefined} />;
   if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={isHost ? () => act(next) : undefined} onEnd={isHost ? () => act(end) : undefined} me={myId} />;
   const me = g.players.find((p) => p.id === myId);
   return (
@@ -165,20 +175,49 @@ function Loading() {
   );
 }
 
+const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');
+const KIND_INFO: Record<Kind, { icon: string; name: () => string }> = {
+  world: { icon: '🌍', name: () => t('Countries') },
+  capitals: { icon: '🏛️', name: () => t('Capitals') },
+  cities: { icon: '🏙️', name: () => t('Big cities') },
+  country: { icon: '📍', name: () => t('Cities of a country') },
+};
+
 function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void }) {
-  const modes = [{ id: 'world', name: t('World: find the country') }, ...Object.entries(data.countries.c).map(([id, c]) => ({ id, name: t('{country}: find the city', { country: tr(c) }) }))];
+  const list = Object.entries(data.countries.c)
+    .map(([id, c]) => ({ id, name: tr(c) }))
+    .sort((a, b) => a.name.localeCompare(b.name, getLang()));
   return (
     <div className="bd gb-setup">
       <div className="bd-head center">
         <h2 className="bd-title">{t('Geography Bee')}</h2>
         <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>
       </div>
-      <div className="gb-modes" role="radiogroup" aria-label={t('Map')}>
-        {modes.map((m) => (
-          <button key={m.id} type="button" role="radio" aria-checked={setup.mode === m.id} className={setup.mode === m.id ? 'on' : ''} onClick={() => onChange({ ...setup, mode: m.id })}>
-            {m.name}
+      <div className="gb-kinds" role="radiogroup" aria-label={t('What to find')}>
+        {KINDS.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={setup.kind === k} className={setup.kind === k ? 'on' : ''} onClick={() => onChange({ ...setup, kind: k })}>
+            <span className="gb-kind-icon" aria-hidden="true">
+              {KIND_INFO[k].icon}
+            </span>
+            {KIND_INFO[k].name()}
           </button>
         ))}
+      </div>
+      <div className="gb-pick">
+        {setup.kind === 'country' ? (
+          <div className="gb-countries" role="radiogroup" aria-label={t('Country')}>
+            {list.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={setup.country === c.id} className={setup.country === c.id ? 'on' : ''} onClick={() => onChange({ ...setup, country: c.id })}>
+                <span aria-hidden="true">{flag(c.id)}</span>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="lead center gb-kind-hint">
+            {setup.kind === 'world' ? t('Find the named country on the world map.') : setup.kind === 'capitals' ? t('Find the capital of the named country.') : t('Find one of the biggest cities in the world.')}
+          </p>
+        )}
       </div>
       <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
       <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
@@ -195,7 +234,7 @@ function Prompt({ g }: { g: Geo }) {
   return (
     <div className="gb-prompt center">
       <span className="kicker">{t('Round {n} of {m}', { n: g.at + 1, m: g.rounds.length })}</span>
-      <h2 className="bd-title">{t('Where is {place}?', { place: tr(g.rounds[g.at].name) })}</h2>
+      <h2 className="bd-title">{g.rounds[g.at].of ? t('Where is the capital of {country}?', { country: tr(g.rounds[g.at].of!) }) : t('Where is {place}?', { place: tr(g.rounds[g.at].name) })}</h2>
     </div>
   );
 }
@@ -307,7 +346,7 @@ function End({ g, again, exit }: { g: Geo; again?: () => void; exit?: () => void
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="bd">
+    <div className="bd gb-end">
       <Finished game="geo-bee" end />
       <div className="bd-head center">
         <span className="kicker">{t('{n} rounds', { n: g.results.length })}</span>

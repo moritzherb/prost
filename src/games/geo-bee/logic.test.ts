@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import countriesJson from './data/countries.json';
+import placesJson from './data/places.json';
 import worldJson from './data/world.json';
-import { allGuessed, cleanGeo, countryScale, distanceToShape, end, guess, haversine, inside, MAX_POINTS, newGeo, next, points, reveal, score, standings, validGuestGuess, WORLD_SCALE_KM, type CountriesData, type WorldData } from './logic';
+import { allGuessed, cleanGeo, countryScale, distanceToShape, end, guess, haversine, inside, MAX_POINTS, newGeo, next, points, reveal, score, standings, validGuestGuess, WORLD_SCALE_KM, type CountriesData, type PlacesData, type WorldData } from './logic';
 
 const world = worldJson as WorldData;
 const countries = countriesJson as unknown as CountriesData;
+const places = placesJson as unknown as PlacesData;
 const players = [
   { id: 'a', name: 'Ann', color: '#f00' },
   { id: 'b', name: 'Ben', color: '#0f0' },
@@ -131,5 +133,31 @@ describe('a game', () => {
     const g = newGeo('FR', players, 4, world, countries);
     expect(cleanGeo(JSON.parse(JSON.stringify(g)))).toEqual(g);
     expect(cleanGeo({ mode: 1 })).toBeNull();
+  });
+});
+
+describe('capitals and big cities', () => {
+  it('capitals: one round per country, the pin is scored against the capital, on the world scale', () => {
+    const g = newGeo('capitals', players, 5, world, countries, undefined, places);
+    expect(g.rounds).toHaveLength(5);
+    for (const r of g.rounds) {
+      expect(r.of?.en).toBeTruthy();
+      expect(r.city).toEqual(places.capitals[r.country!]);
+      expect(r.name.en).toBe(r.city!.en);
+    }
+    const t = g.rounds[0];
+    expect(score(g, t, t.city!, world, countries).pts).toBe(MAX_POINTS);
+    expect(score(g, t, { lat: t.city!.lat + 18, lon: t.city!.lon }, world, countries).km).toBeGreaterThan(1900);
+  });
+
+  it('big cities: the biggest in the world, every one with a German name', () => {
+    const g = newGeo('cities', players, 5, world, countries, undefined, places);
+    expect(g.rounds).toHaveLength(5);
+    expect(places.cities.length).toBeGreaterThan(30);
+    for (const r of g.rounds) expect(r.city).toBeTruthy();
+  });
+
+  it('knows a capital for every country it asks about', () => {
+    for (const c of world.c.filter((x) => x.ask)) expect(places.capitals[c.id], c.en).toBeTruthy();
   });
 });

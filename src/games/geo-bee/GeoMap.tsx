@@ -40,7 +40,7 @@ export default function GeoMap({ mode, world, countries, pins, highlight, lines,
   onPlace?: (p: Point) => void;
   label: string;
 }) {
-  const map = mode === 'world' ? null : countries.c[mode];
+  const map = countries.c[mode] ?? null;
   // The projection: degrees to map units and back.
   const kx = map ? Math.cos((((map.box[1] + map.box[3]) / 2) * Math.PI) / 180) : 1;
   const project = (p: Point) => ({ x: p.lon * kx, y: -p.lat });

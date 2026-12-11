@@ -32,12 +32,12 @@ A category board quiz in the style the task called "Jeopardy". It is named Quiz 
 
 ## Geography Bee (`src/games/geo-bee/`)
 
-- World mode: a country's name is shown; players pin it on a world map. Country mode: a country map and a city name; players pin the city.
+- Four things to find: Countries (a country's name is shown, players pin it on the world map), Capitals ("Where is the capital of …?", on the world map), Big cities (one of the 53 biggest cities in the world, at most three per country) and Cities of a country (a country map and a city name; the country is picked from a scrolling list). Capitals and big cities come from `data/places.json`, built by `tools/geo-places.mjs` from Natural Earth; a capital is scored by great-circle distance on the world scale.
 - Supported scope: 135 countries are asked in world mode (Natural Earth countries with an estimated population of at least 2.5 million; 176 are drawn). Country mode has 10 maps: Germany, Austria, Switzerland, France, Italy, Spain, the United Kingdom, the United States, Australia and Japan, each with a curated list of large cities in English and German.
 - Maps are drawn by the app (`GeoMap.tsx`, SVG, equirectangular projection; country maps are corrected by the cosine of the middle latitude). The tap position is inverted exactly to latitude and longitude. Pan by dragging, zoom by pinching, the mouse wheel or the + and − buttons, reset with ⤢. Players can move their pin until they confirm.
 - Distance: great-circle distance (haversine, Earth radius 6371 km). In world mode a pin inside the country counts as 0 km; otherwise the distance to the nearest point of its border.
 - Score per round: `points = round(5000 × e^(−km / scale))`, so 5000 is the maximum. The scale is 2000 km in world mode and, in country mode, a tenth of the map's diagonal (at least 20 km). Tested in `logic.test.ts`.
-- Rounds: 3 to 10, 5 by default. The final standings show total points, average distance and each player's best guess.
+- Rounds: 3 to 10, 5 by default. The final standings show total points, average distance and each player's best guess. The round, results and end screens do not scroll; only the table of points does.
 - One phone: the phone is passed from player to player, and the map is only shown after "I'm {name}". Rooms: every phone pins on its own; others' pins stay hidden until the round's results; a guest may only add its own single guess (`validGuestGuess`); the results come when everybody has pinned or when the host shows them; only the host moves on.
 
 ### Map data and licensing
