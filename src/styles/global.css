@@ -16776,6 +16776,11 @@ button.profile-avatar:not(:disabled):active {
   margin-top: calc(-1 * max(8px, env(safe-area-inset-top)));
   padding-bottom: 6px;
 }
+/* An end screen scrolls inside itself (overflow hidden), and a sticky bar then keeps to the inside of its
+   padding: 8px lower than while playing. Its offset takes that padding back, so the bar never moves. */
+.screen.play-screen.ended > .top-bar {
+  top: calc(-1 * max(8px, env(safe-area-inset-top)));
+}
 html[data-table] .play-screen.tabled > .top-bar {
   /* The table's top colour, not a copy of its gradient: iPhones ignore `fixed` and drew the gradient's
      own glow inside the bar, a lighter patch around the title. */
