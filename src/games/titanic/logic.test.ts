@@ -33,6 +33,16 @@ describe('Titanic', () => {
     expect(pass(pour(g, 0, ids), false, ids)).toEqual(g);
   });
 
+  it('a plain glass spills at the brim', () => {
+    const g = newGlass(undefined, 'glass');
+    expect(g.mode).toBe('glass');
+    expect(g.sink).toBe(1);
+    expect(pour(g, 0.5, ids).sunk).toBeNull();
+    expect(pour(pour(g, 0.5, ids), 0.6, ids).sunk).toBe('a');
+    expect(cleanGlass(JSON.parse(JSON.stringify(g)))).toEqual(g);
+    expect(cleanGlass({ mode: 'glass', sink: 0.5, level: 0 }).sink).toBe(1);
+  });
+
   it('cleans what storage gives back', () => {
     const g = { ...newGlass(), sink: 0.4, level: 0.1, turn: 2, pours: 5 };
     expect(cleanGlass(JSON.parse(JSON.stringify(g)))).toEqual(g);

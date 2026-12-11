@@ -15,7 +15,7 @@ const quizBoard: GameDefinition = {
   rules: [
     tx('The board has five categories with clues worth 200 to 1000 points.'),
     tx('The quizmaster opens a clue; it appears on the screen bit by bit.'),
-    tx('Once it’s all there, buzz. The first buzz answers.'),
+    tx('Buzz any time, even while it is still being written. The first buzz pauses it and answers.'),
     tx('Right: you get the points and pick the next clue. Wrong: you lose them, and the others can buzz.'),
     tx('If nobody knows, the quizmaster shows the answer.'),
     tx('When the board is empty, the most points win.'),

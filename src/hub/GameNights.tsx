@@ -43,6 +43,9 @@ export default function GameNights() {
   const active = cleanActive(rawActive, nights);
   const [editing, setEditing] = useState<string | null>(null);
   const night = nights.find((n) => n.id === editing) ?? null;
+  // The first tap on the bin only asks; the second deletes.
+  const [sure, setSure] = useState(false);
+  useEffect(() => setSure(false), [editing]);
   const running = active && nights.find((n) => n.id === active.id);
   // Shot-o-Clock follows the night (on with it, off when it ends) at once, not on its next look.
   const shotKey = `${running?.id}:${active?.since}:${running?.shot}`;
@@ -56,7 +59,7 @@ export default function GameNights() {
   };
   const start = (n: GameNight) => {
     setActive({ id: n.id, at: 0, since: Date.now() });
-    setEditing(null);
+    // Straight to the first game: this page, and the sheet on it, go with the route (no closing animation to glitch).
     navigate(paths.game(n.games[0]), paths.hub('game-nights'));
   };
 
@@ -134,28 +137,47 @@ export default function GameNights() {
         )}
       </HubSection>
 
-      <Sheet open={!!night && planner.unlocked} onClose={() => setEditing(null)} title={night?.name || t('Game night')} closeLabel={t('Done')} tall>
-        {night && (
-          <NightEditor
-            key={night.id}
-            night={night}
-            onChange={update}
-            onStart={() => start(night)}
-            onDelete={() => {
-              setNights(nights.filter((x) => x.id !== night.id));
-              if (active?.id === night.id) setActive(null);
-              setEditing(null);
-            }}
-          />
-        )}
+      <Sheet
+        open={!!night && planner.unlocked}
+        onClose={() => setEditing(null)}
+        title={
+          <span className="gn-title">
+            <span className="gn-title-text">{night?.name || t('Game night')}</span>
+            {night && (
+              <button
+                type="button"
+                className={`gn-del${sure ? ' sure' : ''}`}
+                aria-label={sure ? t('Tap again to delete') : t('Delete')}
+                onClick={() => {
+                  if (!sure) return setSure(true);
+                  setNights(nights.filter((x) => x.id !== night.id));
+                  if (active?.id === night.id) setActive(null);
+                  setEditing(null);
+                }}
+              >
+                {sure ? t('Delete?') : <RowIcon name="trash" />}
+              </button>
+            )}
+          </span>
+        }
+        closeLabel={t('Done')}
+        tall
+        action={
+          night && (
+            <BigButton disabled={!night.games.length} onClick={() => start(night)}>
+              {t('Start the night')}
+            </BigButton>
+          )
+        }
+      >
+        {night && <NightEditor key={night.id} night={night} onChange={update} />}
       </Sheet>
     </HubPage>
   );
 }
 
-function NightEditor({ night, onChange, onStart, onDelete }: { night: GameNight; onChange: (n: GameNight) => void; onStart: () => void; onDelete: () => void }) {
+function NightEditor({ night, onChange }: { night: GameNight; onChange: (n: GameNight) => void }) {
   const [adding, setAdding] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (patch: Partial<GameNight>) => onChange({ ...night, ...patch });
   return (
     <div className="gn-editor">
@@ -216,17 +238,6 @@ function NightEditor({ night, onChange, onStart, onDelete }: { night: GameNight;
           {t('Add a game')}
         </button>
       )}
-
-      <div className="gn-foot">
-        <BigButton disabled={!night.games.length} onClick={onStart}>
-          {t('Start the night')}
-        </BigButton>
-        <div className="gn-actions">
-          <button type="button" className="chip chip-remove" onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}>
-            {confirmDelete ? t('Tap again to delete') : t('Delete')}
-          </button>
-        </div>
-      </div>
 
       <Sheet open={adding} onClose={() => setAdding(false)} title={t('Add a game')} closeLabel={t('Done')} tall>
         <div className="settings-list">

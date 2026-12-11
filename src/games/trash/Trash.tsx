@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
+import BackToNight from '../../components/BackToNight';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -402,6 +403,7 @@ export function TrashTable({
             ) : (
               <>
                 {onAgain && <BigButton size="xl" onClick={onAgain}>{t('Play again')}</BigButton>}
+                {(onAgain || exit) && <BackToNight />}
                 {exit && (
                   <BigButton variant="glass" onClick={exit}>
                     {t('Back to games')}

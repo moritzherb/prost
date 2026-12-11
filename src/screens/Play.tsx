@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
+import BackToNight from '../components/BackToNight';
 import CrewSheet from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
 import { useTableDark } from '../lib/useTableDark';
@@ -112,6 +113,7 @@ export default function Play({ game }: { game: GameDefinition }) {
             <BigButton variant="danger" onClick={exit}>
               {t('Quit game')}
             </BigButton>
+            <BackToNight />
           </>
         }
       >

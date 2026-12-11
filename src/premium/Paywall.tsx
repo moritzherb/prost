@@ -57,7 +57,7 @@ const STATUS: Partial<Record<PaywallState, string>> = {
   loading: tx('Asking the store…'),
   busy: tx('One moment…'),
   pending: tx('Your purchase is waiting for the store. Premium turns on once it’s through.'),
-  ok: tx('Premium is on. Enjoy!'),
+  ok: tx('Premium is on.'),
   restored: tx('Purchases restored.'),
   cancelled: tx('Purchase cancelled. Nothing was charged.'),
   error: tx('The purchase didn’t go through. Check your connection and try again.'),

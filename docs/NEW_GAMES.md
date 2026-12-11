@@ -12,32 +12,32 @@ A board with a bottle on it and a Spin button, nothing else. One phone only; the
 
 ## Dice Roulette (`src/games/dice-roulette/`)
 
-Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
+Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. Options: the glass type (tumbler, beer mug, wine glass, water glass; can be changed any time) and the mode, chosen before the first roll: Classic, or Clean table (all six cups start full, an empty cup that comes up is skipped, and whoever empties the last one ends the game). No table frame is drawn, only its wood under the glasses. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
 
 ## Titanic (`src/games/titanic/`)
 
-A full pint with an empty shot glass floating in it. Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
+A full pint with an empty shot glass floating in it (mode "Small glass"; the other mode, "Full glass", is a plain glass poured to the brim, where the pour that spills it loses and every pour is at least 6%; the mode is chosen before the first pour). The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes; when the full glass spills, foam and beer run over the rim and a puddle spreads. Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
 
 ## Quiz Board (`src/games/quiz-board/`)
 
 A category board quiz in the style the task called "Jeopardy". It is named Quiz Board (Quiz-Tafel in German) because "Jeopardy!" is a registered trademark; the content and design are original.
 
 - 12 original categories with 5 clues each, in English and German (`clues.ts`, separate from the logic). A game picks 5 categories at random. Values are 200 to 1000 points.
-- Flow: the player whose turn it is picks a clue; the clue appears letter by letter; buzzers open once it is fully shown; the first buzz wins; the quizmaster judges. Right adds the value, marks the clue done and gives that player the turn. Wrong subtracts the value, locks the player out of that clue and reopens the buzzers. When nobody is left, or the quizmaster chooses, the answer is shown and the clue is closed.
+- Flow: the player whose turn it is picks a clue; the clue appears letter by letter; buzzers are open from the start and the first buzz pauses the writing (a wrong verdict lets it go on); the first buzz wins; the quizmaster judges. Right adds the value, marks the clue done and gives that player the turn. Wrong subtracts the value, locks the player out of that clue and reopens the buzzers. When nobody is left, or the quizmaster chooses, the answer is shown and the clue is closed.
 - The reveal is part of the state (`shown`, per mille of the clue), so every phone shows the same amount and a reload carries on from there. The quizmaster can show the whole clue at once.
 - `judge()` only acts for the clue that is open and the player who buzzed, so a second tap on Right or Wrong changes nothing (no duplicate score changes).
 - Rooms: the host is the quizmaster; the other phones are players with a big buzzer. A guest may only change the state by buzzing (`validGuestBuzz`); the host takes the first buzz built on the current version, so the winner is decided by the host's state, never by client clocks. The host's state is saved per room, so a reloaded host carries on.
-- One phone: the quizmaster taps who buzzed and can peek at the answer.
+- One phone: the quizmaster taps who buzzed and can peek at the answer by holding the Peek button (the answer shows in a popup while held). The bottom of the screen has a fixed height, so nothing moves when someone buzzes.
 - Results: ranking with shared places, winner, play again or back.
 
 ## Geography Bee (`src/games/geo-bee/`)
 
-- World mode: a country's name is shown; players pin it on a world map. Country mode: a country map and a city name; players pin the city.
+- Four things to find: Countries (a country's name is shown, players pin it on the world map), Capitals ("Where is the capital of …?", on the world map), Big cities (one of the 53 biggest cities in the world, at most three per country) and Cities of a country (a country map and a city name; the country is picked from a scrolling list). Capitals and big cities come from `data/places.json`, built by `tools/geo-places.mjs` from Natural Earth; a capital is scored by great-circle distance on the world scale.
 - Supported scope: 135 countries are asked in world mode (Natural Earth countries with an estimated population of at least 2.5 million; 176 are drawn). Country mode has 10 maps: Germany, Austria, Switzerland, France, Italy, Spain, the United Kingdom, the United States, Australia and Japan, each with a curated list of large cities in English and German.
 - Maps are drawn by the app (`GeoMap.tsx`, SVG, equirectangular projection; country maps are corrected by the cosine of the middle latitude). The tap position is inverted exactly to latitude and longitude. Pan by dragging, zoom by pinching, the mouse wheel or the + and − buttons, reset with ⤢. Players can move their pin until they confirm.
 - Distance: great-circle distance (haversine, Earth radius 6371 km). In world mode a pin inside the country counts as 0 km; otherwise the distance to the nearest point of its border.
 - Score per round: `points = round(5000 × e^(−km / scale))`, so 5000 is the maximum. The scale is 2000 km in world mode and, in country mode, a tenth of the map's diagonal (at least 20 km). Tested in `logic.test.ts`.
-- Rounds: 3 to 10, 5 by default. The final standings show total points, average distance and each player's best guess.
+- Rounds: 3 to 10, 5 by default. The final standings show total points, average distance and each player's best guess. The round, results and end screens do not scroll; only the table of points does.
 - One phone: the phone is passed from player to player, and the map is only shown after "I'm {name}". Rooms: every phone pins on its own; others' pins stay hidden until the round's results; a guest may only add its own single guess (`validGuestGuess`); the results come when everybody has pinned or when the host shows them; only the host moves on.
 
 ### Map data and licensing
@@ -83,7 +83,7 @@ Limitations:
 
 ## Game Night
 
-A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own schedule; ending or editing it updates the schedule at once. "Don't start another timer" during a night stops it for that night only and leaves the setting alone. The new games can be added to a plan like the others.
+A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own schedule; ending or editing it updates the schedule at once. "Don't start another timer" during a night stops it for that night only and leaves the setting alone. The new games can be added to a plan like the others. The plan's sheet has the bin next to the title (two taps to delete) and "Start the night" above "Done"; starting goes straight to the first game. While a night is on, every end screen with "Play again" or "Back to games" also has "Back to Game night", and so does the quit sheet (between "Quit game" and "Keep playing").
 
 ## Backend and deployment
 

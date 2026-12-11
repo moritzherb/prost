@@ -19,7 +19,7 @@ export default function CollectionArea() {
   const [open, setOpen] = useState<string | null>(null);
   const group = GROUPS.find((g) => g.id === open);
   return (
-    <HubPage title={t('Collection & Studio')} lead={t('Every design in prost!: pick the one each game uses. Premium designs show with a lock.')}>
+    <HubPage title={t('Collection & Studio')} lead={t('Pick the design each game uses. Premium designs show with a lock.')}>
       <HubSection>
         {GROUPS.map((g) => (
           <HubRow key={g.id} icon={g.icon} label={t(g.name)} hint={t(g.hint)} onClick={() => setOpen(g.id)} />

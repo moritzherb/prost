@@ -11,7 +11,7 @@ import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import type { GameProps } from '../types';
 import type { Text } from './clues';
-import { addPlayers, again, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, revealAll, showAnswer, validGuestBuzz, type Board, type Contestant } from './logic';
+import { addPlayers, again, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, validGuestBuzz, type Board, type Contestant } from './logic';
 
 type Act = (fn: (b: Board) => Board) => void;
 const tr = (x: Text) => x[getLang()] ?? x.en;
@@ -104,12 +104,12 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
   // The clue appears a step at a time; this phone is the clock for everyone (Shot-o-Clock: it waits).
   const len = clue ? tr(clue.q).length : 1;
   useEffect(() => {
-    if (!o || o.shown >= FULL || held) return;
+    if (!o || o.shown >= FULL || held || o.buzz || o.answer) return;
     const step = (FULL * LETTERS_PER_S * TICK_MS) / 1000 / Math.max(1, len);
     const id = window.setInterval(() => act((x) => reveal(x, step)), TICK_MS);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o?.i, o && o.shown >= FULL, held, len]);
+  }, [o?.i, o && o.shown >= FULL, held, len, o?.buzz, o?.answer]);
   const [peek, setPeek] = useState(false);
   useEffect(() => setPeek(false), [o?.i]);
 
@@ -131,64 +131,76 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
     );
   }
   const by = name(o.buzz);
-  const open = o.shown >= FULL && !o.answer && !o.buzz;
   return (
     <div className="bd qb">
       <Flash b={b} />
       <Scores b={b} />
       <ClueCard b={b} />
-      {(o.answer || peek || !local) && (
-        <p className="pq-answer qb-answer">
+      {/* Always this tall, so what shows below never moves anything. */}
+      <p className="pq-answer qb-answer" style={{ visibility: o.answer || !local ? 'visible' : 'hidden' }}>
+        <span>{t('Answer')}</span> {tr(clue.a)}
+      </p>
+      {peek && (
+        <p className="pq-answer qb-peek" role="status">
           <span>{t('Answer')}</span> {tr(clue.a)}
         </p>
       )}
-      <div className="sticky-action stack">
-        {o.answer ? (
-          <BigButton size="xl" onClick={() => act(close)}>
-            {t('Back to the board')}
-          </BigButton>
-        ) : by ? (
-          <>
+      <div className="sticky-action qb-foot">
+        <div className="qb-mid">
+          {o.answer ? null : by ? (
             <p key={by.id} className="pq-buzzed" style={{ '--chip': by.color } as CSSProperties}>
               {t('{name} buzzed', { name: by.name })}
             </p>
-            <div className="pq-judge">
+          ) : local ? (
+            <>
+              <p className="lead center">{t('Who buzzed first? Tap them.')}</p>
+              <div className="qb-who">
+                {b.players.map((p) => (
+                  <button key={p.id} type="button" className="qb-chip" style={{ '--chip': p.color } as CSSProperties} disabled={!canBuzz(b, p.id)} onClick={() => act((x) => buzz(x, p.id))}>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="pq-waiting">{t('Buzzers are open…')}</p>
+          )}
+        </div>
+        <div className="qb-btns">
+          {o.answer ? (
+            <BigButton size="xl" className="qb-wide" onClick={() => act(close)}>
+              {t('Back to the board')}
+            </BigButton>
+          ) : by ? (
+            <>
               <BigButton variant="danger" onClick={() => act((x) => judge(x, o.i, by.id, false))}>
                 {t('Wrong')}
               </BigButton>
               <BigButton onClick={() => act((x) => judge(x, o.i, by.id, true))}>{t('Right')}</BigButton>
-            </div>
-          </>
-        ) : o.shown < FULL ? (
-          <BigButton variant="glass" onClick={() => act(revealAll)}>
-            {t('Show the whole clue')}
-          </BigButton>
-        ) : (
-          <>
-            {local ? (
-              <>
-                <p className="lead center">{t('Who buzzed first? Tap them.')}</p>
-                <div className="qb-who">
-                  {b.players.map((p) => (
-                    <button key={p.id} type="button" className="qb-chip" style={{ '--chip': p.color } as CSSProperties} disabled={!canBuzz(b, p.id)} onClick={() => act((x) => buzz(x, p.id))}>
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              open && <p className="pq-waiting">{t('Buzzers are open…')}</p>
-            )}
-            {local && !peek && (
-              <BigButton variant="glass" onClick={() => setPeek(true)}>
-                {t('Peek at the answer')}
+            </>
+          ) : (
+            <>
+              {local ? (
+                <button
+                  type="button"
+                  className="big-btn big-btn-lg big-btn-glass qb-hold"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    setPeek(true);
+                  }}
+                  onPointerUp={() => setPeek(false)}
+                  onPointerCancel={() => setPeek(false)}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  {t('Peek at the answer')}
+                </button>
+              ) : null}
+              <BigButton variant="glass" className={local ? undefined : 'qb-wide'} onClick={() => act(showAnswer)}>
+                {t('Nobody knows')}
               </BigButton>
-            )}
-            <BigButton variant="glass" onClick={() => act(showAnswer)}>
-              {t('Nobody knows: show the answer')}
-            </BigButton>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -234,9 +246,7 @@ function Player({ b, me, act }: { b: Board; me: string; act: Act }) {
                 ? t('{name} buzzed', { name: by.name })
                 : out
                   ? t('You’re out on this clue.')
-                  : o.shown < FULL
-                    ? t('Buzzers open when the clue is complete')
-                    : t('Buzz when you know it')}
+                  : t('Buzz when you know it')}
         </p>
       )}
       <div className="pq-buzz-room">
@@ -289,13 +299,13 @@ function ClueCard({ b }: { b: Board }) {
         <span>{tr(b.cats[clue.cat])}</span>
         <span className="qb-value">{clue.value}</span>
       </div>
-      <Reveal key={o.i} text={tr(clue.q)} shown={o.shown} />
+      <Reveal key={o.i} text={tr(clue.q)} shown={o.shown} paused={!!o.buzz} />
     </div>
   );
 }
 
 /** The clue, letter by letter up to the shared share; a phone that opens mid-clue starts where it is. */
-function Reveal({ text, shown }: { text: string; shown: number }) {
+function Reveal({ text, shown, paused }: { text: string; shown: number; paused?: boolean }) {
   const target = shown >= FULL ? text.length : Math.floor((text.length * shown) / FULL);
   const [typed, setTyped] = useState(target);
   useEffect(() => {
@@ -303,9 +313,10 @@ function Reveal({ text, shown }: { text: string; shown: number }) {
       if (typed > target) setTyped(target);
       return;
     }
+    if (paused) return;
     const id = window.setTimeout(() => setTyped((n) => Math.min(target, n + 1)), 1000 / (LETTERS_PER_S * 1.4));
     return () => window.clearTimeout(id);
-  }, [typed, target]);
+  }, [typed, target, paused]);
   return (
     <p className="qb-clue" aria-live="polite">
       <span>{text.slice(0, typed)}</span>

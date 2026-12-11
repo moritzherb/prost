@@ -127,8 +127,6 @@ export function nextDate(n: Pick<GameNight, 'date' | 'repeat'>, today: string): 
   return ymd(at);
 }
 
-export const todayString = (now = new Date()) => ymd(now);
-
 /**
  * The night being played was edited: stay on the game that was up (its new place), else on the
  * same step as far as the night still goes. A night left without games ends (null).

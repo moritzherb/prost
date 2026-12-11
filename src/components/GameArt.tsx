@@ -86,24 +86,17 @@ const ART: Record<string, Art> = {
           <rect x="39.9" y="44" width="6.8" height="8" rx="1.6" />
         </>
       }
-      cut={
-        <>
-          <rect x="18.8" y="20" width="26.4" height="12" />
-          <circle cx="21.8" cy="40.3" r="3.1" />
-          <circle cx="42.2" cy="40.3" r="3.1" />
-        </>
-      }
-      extra={
-        <g fill="#ffd23f">
-          <circle cx="21.8" cy="40.3" r="3.3" />
-          <circle cx="42.2" cy="40.3" r="3.3" />
-        </g>
-      }
+      cut={<rect x="18.8" y="20" width="26.4" height="12" />}
     />
   ),
   'hose-runter': () => (
     <Flat id="pants" box={[13.7,  7.8,  49.5,  56.6]} shape={<path d="M17 8H47L50 57H35.5L32 28L28.5 57H14Z" />}
-      cut={null}
+      cut={
+        <g fill="none" stroke="#000" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M19.5 14C19.5 21 23 25 29 26" />
+          <path d="M44.5 14C44.5 21 41 25 35 26" />
+        </g>
+      }
     />
   ),
   'kings-cup': () => (
@@ -340,9 +333,9 @@ const ART: Record<string, Art> = {
     />
   ),
   'who-drinks': () => (
-    <Flat id="bandit" box={[-0.5, 7.8, 57.5, 55.6]} shape={
+    <Flat id="bandit" box={[-0.5, 7.8, 57.5, 49.6]} shape={
         <>
-          <rect x="6" y="8" width="40" height="48" rx="8" />
+          <rect x="6" y="8" width="40" height="42" rx="8" />
           <path d="M44 38H52V20" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx="52" cy="14.5" r="5" />
           <rect x="11" y="17" width="30" height="15" rx="3.5" fill="#000" />
@@ -351,7 +344,7 @@ const ART: Record<string, Art> = {
           <rect x="31" y="19" width="8" height="11" rx="2" />
         </>
       }
-      cut={<rect x="19" y="39" width="14" height="2.4" rx="1.2" />}
+      cut={<rect x="19" y="37.5" width="14" height="2.4" rx="1.2" />}
       extra={
         <>
           <rect x="13" y="19" width="8" height="11" rx="2" fill="#e63946" />
@@ -368,7 +361,18 @@ const ART: Record<string, Art> = {
           <path d="M14 58L18 44L26 51L32 38L38 51L46 44L50 58Z" transform="translate(0 -33)" />
         </>
       }
-      cut={null}
+      cut={
+        <>
+          <circle cx="20" cy="51" r="1.7" />
+          <circle cx="32" cy="51" r="1.7" />
+          <circle cx="44" cy="51" r="1.7" />
+          <rect x="14" y="55.6" width="36" height="1.3" rx="0.65" />
+          <circle cx="32" cy="16.5" r="1.9" />
+          <circle cx="22" cy="19.5" r="1.3" />
+          <circle cx="42" cy="19.5" r="1.3" />
+          <rect x="15.5" y="22" width="33" height="1.1" rx="0.55" />
+        </>
+      }
     />
   ),
   'ten-but': () => (
@@ -383,11 +387,12 @@ const ART: Record<string, Art> = {
     />
   ),
   party: () => (
-    <Flat id="pawn" box={[16.8, 7.2, 46.5, 55.1]} shape={
+    <Flat id="pawn" box={[17.5, 9.9, 46.5, 52.5]} shape={
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
-          <circle cx="350" cy="108" r="62" />
-          <rect x="285" y="178" width="130" height="42" rx="21" />
-          <path d="M313 205H387V215C387 262 410 305 437 341C455 372 476 400 481 440V450A17 17 0 0 1 464 467H236A17 17 0 0 1 219 450V440C224 400 245 372 263 341C290 305 313 262 313 215Z" />
+          <circle cx="350" cy="110" r="64" />
+          <rect x="275" y="182" width="150" height="36" rx="18" />
+          <path d="M316 214C316 270 290 320 262 370C250 392 232 410 232 430H468C468 410 450 392 438 370C410 320 384 270 384 214Z" />
+          <rect x="205" y="426" width="290" height="46" rx="22" />
         </g>
       }
       cut={null}
@@ -610,7 +615,17 @@ const ART: Record<string, Art> = {
           {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={10 + c * 16} y={14 + r * 13.3} width="12" height="9.3" rx="2.5" />))}
         </>
       }
-      extra={<rect x="26" y="27.3" width="12" height="9.3" rx="2.5" fill="#fff" />}
+      extra={
+        <>
+          <defs>
+            <linearGradient id="qb-used" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#8b5fd6" />
+              <stop offset="1" stopColor="#4a2a8a" />
+            </linearGradient>
+          </defs>
+          {[[0, 0], [1, 1], [2, 2]].map(([r, c]) => <rect key={`${r}${c}`} x={10 + c * 16} y={14 + r * 13.3} width="12" height="9.3" rx="2.5" fill="url(#qb-used)" />)}
+        </>
+      }
     />
   ),
   'spin-bottle': () => (
@@ -627,7 +642,7 @@ const ART: Record<string, Art> = {
     />
   ),
   'dice-roulette': () => (
-    <Flat id="droul" box={[6, 6, 58, 58]} shape={<rect x="6" y="6" width="52" height="52" rx="12" />}
+    <Flat id="droul" box={[-0.5, -0.5, 64.5, 64.5]} shape={<rect x="6" y="6" width="52" height="52" rx="12" />}
       cut={
         <>
           {[[19, 19], [45, 19], [32, 32], [19, 45], [45, 45]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="5" />)}

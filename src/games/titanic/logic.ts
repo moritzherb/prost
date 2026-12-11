@@ -9,12 +9,18 @@ import { fairIndex } from '../../lib/random';
 
 export const MIN_SINK = 0.2;
 export const MAX_SINK = 0.95;
+/** The other way to play: a plain glass filled to the brim, and the pour that spills it loses. */
+export type Mode = 'shot' | 'glass';
+/** In a plain glass nobody may creep forward with a drop: a pour is at least this much. */
+export const MIN_POUR = 0.06;
 
 export interface Glass {
   /** How full the shot glass is, 0…1. */
   level: number;
   /** The level it sinks at (hidden). */
   sink: number;
+  /** A small glass floating in a pint, or a plain glass that mustn't spill. */
+  mode: Mode;
   /** Whose pour it is: an index into the players, in order. */
   turn: number;
   pours: number;
@@ -24,8 +30,10 @@ export interface Glass {
 
 export type Rnd = (n: number) => number;
 
-export function newGlass(rnd: Rnd = fairIndex): Glass {
-  return { level: 0, sink: MIN_SINK + rnd(Math.round((MAX_SINK - MIN_SINK) * 1000) + 1) / 1000, turn: 0, pours: 0, sunk: null };
+export function newGlass(rnd: Rnd = fairIndex, mode: Mode = 'shot'): Glass {
+  // A plain glass spills at the brim, which everyone can see; the small one sinks at a hidden mark.
+  const sink = mode === 'glass' ? 1 : MIN_SINK + rnd(Math.round((MAX_SINK - MIN_SINK) * 1000) + 1) / 1000;
+  return { level: 0, sink, mode, turn: 0, pours: 0, sunk: null };
 }
 
 /** Whose pour it is now, out of these players. */
@@ -51,6 +59,7 @@ export function cleanGlass(raw: unknown): Glass {
   const r = raw as Partial<Glass>;
   const num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
   const int = (x: unknown) => (typeof x === 'number' && Number.isInteger(x) && x >= 0 ? x : 0);
-  if (!num(r.sink, MIN_SINK, MAX_SINK) || !num(r.level, 0, 1) || r.level! > r.sink!) return newGlass();
-  return { level: r.level!, sink: r.sink!, turn: int(r.turn), pours: int(r.pours), sunk: typeof r.sunk === 'string' ? r.sunk : null };
+  const mode: Mode = r.mode === 'glass' ? 'glass' : 'shot';
+  if (!num(r.sink, MIN_SINK, mode === 'glass' ? 1 : MAX_SINK) || (mode === 'glass' && r.sink !== 1) || !num(r.level, 0, 1) || r.level! > r.sink!) return newGlass(undefined, mode);
+  return { level: r.level!, sink: r.sink!, mode, turn: int(r.turn), pours: int(r.pours), sunk: typeof r.sunk === 'string' ? r.sunk : null };
 }

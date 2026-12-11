@@ -233,8 +233,6 @@ export const STORE: Record<string, { en: string; de: string }> = {
   },
   'Whoever sinks the shot glass chugs the whole drink.': { en: 'Whoever sinks the small glass drinks.', de: 'Wer das kleine Glas versenkt, trinkt.' },
   '{name} sank it! Chug the whole glass.': { en: '{name} sank it! Time to drink.', de: '{name} hat es versenkt! Jetzt wird getrunken.' },
-  'The shot glass sank': { en: 'The small glass sank', de: 'Das kleine Glas ist gesunken' },
-  'The shot glass is {n}% full': { en: 'The small glass is {n}% full', de: 'Das kleine Glas ist zu {n} % voll' },
 };
 
 /** Game emojis that don't go in the store app (swearing, toilet humour, pants). */

@@ -53,6 +53,16 @@ export interface Point {
   lon: number;
 }
 
+/** The capitals of the countries the world map asks about, and the biggest cities. */
+export interface PlacesData {
+  capitals: Record<string, City>;
+  cities: City[];
+}
+
+/** What a game asks about, besides one country's cities (whose mode is the country's id). */
+export const CATEGORIES = ['world', 'capitals', 'cities'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 const rad = (d: number) => (d * Math.PI) / 180;
 
 /** Great-circle distance in km (haversine). */
@@ -133,8 +143,10 @@ export interface Contestant {
 
 /** What a round asks: a country (world mode) or a city (country mode). */
 export interface Target {
-  /** World: the country's id. */
+  /** World: the country's id. Capitals: the country the capital belongs to. */
   country?: string;
+  /** Capitals: the country's name, since the question is "the capital of …". */
+  of?: Text;
   /** Country mode: the city itself (kept whole, so an old game reads the same after a data update). */
   city?: City;
   name: Text;
@@ -146,7 +158,7 @@ export interface Scored extends Point {
 }
 
 export interface Geo {
-  /** 'world', or the id of the country map. */
+  /** 'world', 'capitals', 'cities' (the biggest in the world), or the id of a country map. */
   mode: string;
   rounds: Target[];
   /** The round being played (index). */
@@ -159,12 +171,16 @@ export interface Geo {
   phase: 'guess' | 'reveal' | 'over';
 }
 
-export function newGeo(mode: string, players: Contestant[], count: number, world: WorldData, countries: CountriesData, rnd: (n: number) => number = fairIndex): Geo {
+export function newGeo(mode: string, players: Contestant[], count: number, world: WorldData, countries: CountriesData, rnd: (n: number) => number = fairIndex, places?: PlacesData): Geo {
   const n = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, Math.round(count)));
   const pool: Target[] =
     mode === 'world'
       ? world.c.filter((c) => c.ask).map((c) => ({ country: c.id, name: { en: c.en, de: c.de } }))
-      : (countries.c[mode]?.cities ?? []).map((c) => ({ city: c, name: { en: c.en, de: c.de } }));
+      : mode === 'capitals'
+        ? world.c.filter((c) => c.ask && places?.capitals[c.id]).map((c) => ({ country: c.id, of: { en: c.en, de: c.de }, city: places!.capitals[c.id], name: { en: places!.capitals[c.id].en, de: places!.capitals[c.id].de } }))
+        : mode === 'cities'
+          ? (places?.cities ?? []).map((c) => ({ city: c, name: { en: c.en, de: c.de } }))
+          : (countries.c[mode]?.cities ?? []).map((c) => ({ city: c, name: { en: c.en, de: c.de } }));
   const rounds: Target[] = [];
   while (rounds.length < n && pool.length) rounds.push(pool.splice(rnd(pool.length), 1)[0]);
   return { mode, rounds, at: 0, players: players.filter((p, i) => players.findIndex((x) => x.id === p.id) === i), guesses: {}, results: [], phase: 'guess' };

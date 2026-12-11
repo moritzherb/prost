@@ -18,6 +18,7 @@ const diceRoulette: GameDefinition = {
     tx('The cup with that number is empty: fill it, with as much as you like.'),
     tx('It’s full: drink it. Now it’s empty again.'),
     tx('Play as many rounds as you like.'),
+    tx('Or play “clean table”: all six cups start full, empty ones are skipped, and whoever empties the last cup ends the game.'),
   ],
   component: DiceRoulette,
 };

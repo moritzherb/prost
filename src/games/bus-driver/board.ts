@@ -24,11 +24,6 @@ export const BOARD_ROWS: Record<BoardMode, number[]> = {
   zigzag: [1, 2, 1, 2, 1],
 };
 
-export const BOARD_QUESTIONS: Record<BoardMode, BoardQuestion[]> = {
-  diamond: ['color', 'higher-lower', 'higher-lower', 'higher-lower', 'higher-lower'],
-  zigzag: ['color', 'higher-lower', 'color', 'higher-lower', 'color'],
-};
-
 export type BoardGuess = { q: 'color'; color: 'red' | 'black' } | { q: 'higher-lower'; dir: 'higher' | 'lower' };
 
 export interface BoardState {

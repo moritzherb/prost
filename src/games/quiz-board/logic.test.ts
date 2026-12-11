@@ -28,15 +28,16 @@ describe('quiz board', () => {
     expect(b.clues.filter((c) => c.cat === 0).map((c) => c.value)).toEqual([...VALUES]);
   });
 
-  it('buzzers open only once the whole clue shows', () => {
-    let b = pick(newBoard(players), 0);
-    expect(canBuzz(b, 'a')).toBe(false);
-    b = reveal(b, 400);
+  it('buzzing is open while the clue is still being written; it stops the writing until a wrong verdict', () => {
+    let b = reveal(pick(newBoard(players), 0), 400);
     expect(b.open!.shown).toBe(400);
-    expect(canBuzz(b, 'a')).toBe(false);
-    b = reveal(b, 900);
-    expect(b.open!.shown).toBe(FULL);
     expect(canBuzz(b, 'a')).toBe(true);
+    b = buzz(b, 'a');
+    expect(reveal(b, 100)).toBe(b);
+    b = judge(b, 0, 'a', false);
+    expect(b.open!.shown).toBe(400);
+    expect(reveal(b, 100).open!.shown).toBe(500);
+    expect(reveal(b, 900).open!.shown).toBe(FULL);
   });
 
   it('the first buzz wins; nobody else can buzz then', () => {
@@ -107,9 +108,9 @@ describe('quiz board', () => {
     expect(validGuestBuzz(b, buzz(b, 'b'), 'b')).toBe(true);
     expect(validGuestBuzz(b, buzz(b, 'b'), 'c')).toBe(false);
     expect(validGuestBuzz(b, judge(buzz(b, 'b'), 0, 'b', true), 'b')).toBe(false);
-    // Too early (still revealing): refused.
+    // Still being written: allowed.
     const early = pick(newBoard(players), 0);
-    expect(validGuestBuzz(early, { ...early, open: { ...early.open!, buzz: 'b' } }, 'b')).toBe(false);
+    expect(validGuestBuzz(early, { ...early, open: { ...early.open!, buzz: 'a' } }, 'a')).toBe(true);
   });
 
   it('newcomers join with 0; stored boards are checked', () => {

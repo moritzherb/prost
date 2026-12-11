@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanRoulette, newRoulette, roll, rollerOf } from './logic';
+import { cleanRoulette, isClean, newRoulette, roll, rollerOf } from './logic';
 
 const ids = ['a', 'b', 'c'];
 
@@ -33,6 +33,22 @@ describe('Dice Roulette', () => {
       counts[r.last!.n]++;
     }
     for (const c of counts) expect(Math.abs(c - 1000)).toBeLessThan(150);
+  });
+
+  it('clean table: all cups start full, empty ones are skipped, the last one ends it', () => {
+    let r = newRoulette('clean', 'wine');
+    expect(r.cups.every(Boolean)).toBe(true);
+    for (let i = 0; i < 6; i++) {
+      expect(isClean(r)).toBe(false);
+      r = roll(r, ids, () => i);
+    }
+    expect(isClean(r)).toBe(true);
+    expect(roll(r, ids, () => 0)).toBe(r);
+    let s = roll(newRoulette('clean'), ids, () => 2);
+    s = roll(s, ids, () => 2);
+    expect(s.last).toEqual({ n: 2, by: 'b', filled: false, skipped: true });
+    expect(s.cups[2]).toBe(false);
+    expect(cleanRoulette(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
 
   it('cleans what storage gives back', () => {

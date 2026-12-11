@@ -98,7 +98,7 @@ export function pick(b: Board, i: number): Board {
 
 /** Show more of the clue (the quizmaster's phone, a step at a time). */
 export function reveal(b: Board, step: number): Board {
-  if (!b.open || b.open.shown >= FULL) return b;
+  if (!b.open || b.open.shown >= FULL || b.open.buzz) return b;
   return { ...b, open: { ...b.open, shown: Math.min(FULL, b.open.shown + Math.max(1, Math.round(step))) } };
 }
 
@@ -107,7 +107,7 @@ export const revealAll = (b: Board) => reveal(b, FULL);
 
 export function canBuzz(b: Board, id: string) {
   const o = b.open;
-  return !!o && !b.over && !o.answer && o.shown >= FULL && !o.buzz && !o.out.includes(id) && b.players.some((p) => p.id === id);
+  return !!o && !b.over && !o.answer && !o.buzz && !o.out.includes(id) && b.players.some((p) => p.id === id);
 }
 
 export function buzz(b: Board, id: string): Board {
@@ -129,7 +129,7 @@ export function judge(b: Board, i: number, id: string, right: boolean): Board {
   const out = [...o.out, id];
   // Nobody left to buzz: the answer for everyone.
   const left = b.players.some((p) => !out.includes(p.id));
-  return { ...b, scores, last, open: { ...o, buzz: null, out, answer: !left } };
+  return { ...b, scores, last, open: { ...o, buzz: null, out, answer: !left, shown: left ? o.shown : FULL } };
 }
 
 /** Nobody knows: show the answer to everyone. */
