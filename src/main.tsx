@@ -33,6 +33,10 @@ import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
 import { watchBackupSync } from './net/backupSync';
 import { loadRewards } from './progress/season';
+import { forgetSetups } from './lib/storage';
+
+// A game left running when the app was closed is over: opening the app again starts every game fresh.
+forgetSetups();
 
 // Pinch zoom works everywhere (accessibility) except on a game being played: there two players
 // tap at once (Speed, Rat Screw…), and two fingers must not zoom the table. Safari has its own
