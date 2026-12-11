@@ -21096,7 +21096,7 @@ html.kb-open .sheet-body {
   justify-content: center;
 }
 
-/* Long-term stats (hub/LongStats.tsx): a word in a number's place, and a game's change against the 30 days before. */
+/* Long-term stats (hub/LongStatsView.tsx): a word in a number's place, and a game's change against the 30 days before. */
 .stat-num.stat-word {
   font-size: 1.25rem;
 }
