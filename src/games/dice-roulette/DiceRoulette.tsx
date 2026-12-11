@@ -7,7 +7,8 @@ import { reducedMotion } from '../../lib/cardFly';
 import FeltDice, { THROW_MS } from '../number-flip/FeltDice';
 import { buzz, sfx } from '../../lib/fx';
 import { usePersistentState } from '../../lib/storage';
-import { useCrewButton } from '../../lib/turn';
+import Sheet from '../../components/Sheet';
+import { useBarButton, useCrewButton } from '../../lib/turn';
 import type { GameProps } from '../types';
 import EndActions from '../../components/EndActions';
 import { again, cleanRoulette, CUPS, GLASS_KINDS, isClean, newRoulette, roll, rollerOf, type GlassKind, type Mode, type Roulette } from './logic';
@@ -23,6 +24,8 @@ export default function DiceRoulette({ players }: GameProps) {
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useCrewButton('crew');
+  const [sheet, setSheet] = useState(false);
+  useBarButton('options', { label: t('Glass & mode'), icon: 'options', run: () => setSheet(true) });
   const ids = players.map((p) => p.id);
   const who = (id: string) => players.find((p) => p.id === id);
   const up = who(rollerOf(r, ids));
@@ -89,14 +92,8 @@ export default function DiceRoulette({ players }: GameProps) {
         </div>
         <FeltDice values={thrown != null ? [thrown] : last ? [last.n + 1] : null} rolls={throws} />
       </div>
-      <div className="dr-opts">
-        <div className="dr-opt-row" role="radiogroup" aria-label={t('Mode')}>
-          {(['classic', 'clean'] as Mode[]).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={r.mode === m} className={`tt-mode${r.mode === m ? ' on' : ''}`} disabled={started && r.mode !== m} onClick={() => !started && setR(newRoulette(m, r.glass))}>
-              {m === 'classic' ? t('Classic') : t('Clean table')}
-            </button>
-          ))}
-        </div>
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={t('Glass & mode')}>
+        <p className="dr-opt-label">{t('Glasses')}</p>
         <div className="dr-opt-row" role="radiogroup" aria-label={t('Glasses')}>
           {GLASS_KINDS.map((k) => (
             <button key={k} type="button" role="radio" aria-checked={r.glass === k} className={`tt-mode${r.glass === k ? ' on' : ''}`} onClick={() => setR({ ...r, glass: k })}>
@@ -104,7 +101,16 @@ export default function DiceRoulette({ players }: GameProps) {
             </button>
           ))}
         </div>
-      </div>
+        <p className="dr-opt-label">{t('Mode')}</p>
+        <div className="dr-opt-row" role="radiogroup" aria-label={t('Mode')}>
+          {(['classic', 'clean'] as Mode[]).map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={r.mode === m} className={`tt-mode${r.mode === m ? ' on' : ''}`} disabled={started && r.mode !== m} onClick={() => !started && setR(newRoulette(m, r.glass))}>
+              {m === 'classic' ? t('Classic') : t('Clean table')}
+            </button>
+          ))}
+        </div>
+        {started && <p className="tt-mode-note">{t('The mode is fixed once the first die has been rolled.')}</p>}
+      </Sheet>
       <div className="tt-foot">
         {clean ? (
           <EndActions again={() => setR(again(r))} />
@@ -182,7 +188,7 @@ function Glass({ full, kind }: { full: boolean; kind: GlassKind }) {
       </defs>
       <ellipse className="dr-glass-shadow" cx="44" cy="90" rx="32" ry="6.5" />
       {/* the outer glass, behind the drink */}
-      <path d="M6 12 L16 84 A24 6 0 0 0 64 84 L74 12Z" fill="rgba(190,225,240,.22)" />
+      <path d="M6 12 L16 84 A24 6 0 0 0 64 84 L74 12 A34 7 0 0 1 6 12Z" fill="rgba(190,225,240,.22)" />
       <g clipPath={`url(#${id}c)`}>
         {level > 0.01 && (
           <>
@@ -222,7 +228,7 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
     const TOP = 10;
     const y = BOT - level * (BOT - TOP - 14);
     const w = 22 * Math.sqrt(Math.max(0, 1 - ((y - TOP) / (BOT - TOP)) ** 2));
-    const bowl = 'M18 10C18 38 27 58 40 58C53 58 62 38 62 10Z';
+    const bowl = 'M18 10C18 38 27 58 40 58C53 58 62 38 62 10A22 4.2 0 0 1 18 10Z';
     return (
       <svg viewBox="0 0 80 100" className="dr-glass" aria-hidden="true">
         <defs>
@@ -282,12 +288,12 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
           )}
         </linearGradient>
         <clipPath id={`${id}c`}>
-          <path d={`M${L} ${TOP}L${L + 2} ${BOT}H${R - 2}L${R} ${TOP}Z`} />
+          <path d={`M${L} ${TOP}L${L + 2} ${BOT}H${R - 2}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} />
         </clipPath>
       </defs>
       <ellipse className="dr-glass-shadow" cx="42" cy="90" rx={mug ? 34 : 28} ry="6" />
       {mug && <path d={`M${R - 1} 26C${R + 18} 24 ${R + 18} 64 ${R - 3} 64`} fill="none" stroke="rgba(190,225,240,.75)" strokeWidth="5" strokeLinecap="round" />}
-      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q40 ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}Z`} fill="rgba(190,225,240,.22)" />
+      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q40 ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill="rgba(190,225,240,.22)" />
       <g clipPath={`url(#${id}c)`}>
         {level > 0.01 && (
           <>
@@ -298,8 +304,8 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
         )}
       </g>
       <path d={`M${L + 2} ${BOT - 3}Q40 ${BOT + 3} ${R - 2} ${BOT - 3}L${R - 2} ${BOT + 3}Q40 ${BOT + 8} ${L + 2} ${BOT + 3}Z`} fill="rgba(210,238,250,.55)" />
-      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q40 ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}Z`} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
-      <ellipse cx="40" cy={TOP} rx={half + 1} ry="3.6" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
+      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q40 ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
+      <ellipse cx="40" cy={TOP} rx={half} ry="3.6" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
       <path d={`M${L + 5} ${TOP + 8}L${L + 7} ${BOT - 8}`} stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
     </svg>
   );

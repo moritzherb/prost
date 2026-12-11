@@ -11,8 +11,20 @@ export const MIN_SINK = 0.2;
 export const MAX_SINK = 0.95;
 /** The other way to play: a plain glass filled to the brim, and the pour that spills it loses. */
 export type Mode = 'shot' | 'glass';
-/** In a plain glass nobody may creep forward with a drop: a pour is at least this much. */
-export const MIN_POUR = 0.06;
+/** In a plain glass nobody may skip a turn with a drop: a pour is at least this much (a tap on the button). */
+export const MIN_POUR = 0.01;
+
+/** How fast the glass fills while the button is held: a whole glass in about 4.5 s. */
+export const RATE = 0.22;
+/** In a plain glass the pour slows down from here up to the brim, so the last stretch can be poured by feel. */
+const SLOW_FROM = 0.7;
+const SLOWEST = 0.15;
+
+/** How the pour speed changes with the level: constant in the small glass, slowing near the brim in the plain one. */
+export const speedAt = (level: number, mode: Mode) => (mode === 'glass' && level > SLOW_FROM ? 1 - ((1 - SLOWEST) * (level - SLOW_FROM)) / (1 - SLOW_FROM) : 1);
+
+/** The level after pouring for `seconds` more from `level`. */
+export const advance = (level: number, seconds: number, mode: Mode) => Math.min(1, level + seconds * RATE * speedAt(level, mode));
 
 export interface Glass {
   /** How full the shot glass is, 0…1. */

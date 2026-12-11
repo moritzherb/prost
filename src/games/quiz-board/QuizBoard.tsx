@@ -135,11 +135,14 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
     <div className="bd qb">
       <Flash b={b} />
       <Scores b={b} />
-      <ClueCard b={b} />
-      {/* Always this tall, so what shows below never moves anything. */}
-      <p className="pq-answer qb-answer" style={{ visibility: o.answer || !local ? 'visible' : 'hidden' }}>
-        <span>{t('Answer')}</span> {tr(clue.a)}
-      </p>
+      {/* The clue sits in the middle of the room between the scores and the buttons; the answer hangs below it. */}
+      <div className="qb-stage">
+        <ClueCard b={b} />
+        {/* Always this tall, so what shows below never moves anything. */}
+        <p className="pq-answer qb-answer" style={{ visibility: o.answer || !local ? 'visible' : 'hidden' }}>
+          <span>{t('Answer')}</span> {tr(clue.a)}
+        </p>
+      </div>
       {peek && (
         <p className="pq-answer qb-peek" role="status">
           <span>{t('Answer')}</span> {tr(clue.a)}
