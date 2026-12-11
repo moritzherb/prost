@@ -419,9 +419,23 @@
   margin-top: auto;
   justify-content: center;
 }
+/* The results: the map shrinks to leave room for the table (it is the table people read). */
+.bd.gb.gb-reveal .gb-map {
+  flex: 0 0 clamp(140px, 28dvh, 300px);
+}
+/* Only the table scrolls, never the screen around it (an end screen's own scroller is switched off). */
+.screen.play-screen.ended > .bd.gb-end {
+  overflow: hidden;
+}
+.gb-round li,
+.gb-final li {
+  padding: 6px 12px;
+}
 .gb-round,
 .gb-final {
   flex: 1 1 0;
+  align-content: start; /* rows keep their own height instead of stretching to fill the box */
+  gap: 6px;
   min-height: 0;
   margin: 0;
   overflow-y: auto;
