@@ -605,7 +605,7 @@ html[data-look='pop'] .tr-status-hint.tr-warn {
 
 html[data-look='pop'] .sw-result.bad {
   animation:
-    mx-slip 0.4s var(--spring) 0.12s both,
+    mx-slip 0.4s var(--spring) 0.12s backwards,
     nope 0.42s var(--ease-out) 0.5s;
 }
 

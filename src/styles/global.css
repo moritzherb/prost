@@ -2342,7 +2342,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--chip);
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--chip);
   font-size: 0.95rem;
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .turn-chip > * {
@@ -3261,7 +3261,7 @@ html[data-look='pop'] .sheet-dim {
   padding: 20px;
   border-radius: var(--radius);
   color: var(--on-color);
-  animation: pop-in 0.45s var(--spring) 0.45s both;
+  animation: pop-in 0.45s var(--spring) 0.45s backwards;
 }
 
 .bd-result.correct {
@@ -3524,7 +3524,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 700;
   display: grid;
   place-items: center;
-  animation: pop-in 0.4s var(--spring) 0.65s both;
+  animation: pop-in 0.4s var(--spring) 0.65s backwards;
 }
 
 .panel.hands {
@@ -3686,7 +3686,7 @@ html[data-look='pop'] .sheet-dim {
   background: currentColor;
   opacity: 0.3;
   transform-origin: left;
-  animation: bd-auto-next 2.2s linear 0.65s both;
+  animation: bd-auto-next 2.2s linear 0.65s backwards;
 }
 
 @keyframes bd-auto-next {
@@ -3987,7 +3987,7 @@ html[data-look='pop'] .sheet-dim {
 /* A tied player's card, dealt from the deck below: it flies up, then turns over. */
 .tb-dealt {
   display: block;
-  animation: tb-deal 0.45s var(--spring) both;
+  animation: tb-deal 0.45s var(--spring) backwards;
 }
 
 @keyframes tb-deal {
@@ -4130,7 +4130,7 @@ html[data-look='pop'] .sheet-dim {
   line-height: 1.1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
-  animation: mx-fade-in 0.3s var(--ease-out) both;
+  animation: mx-fade-in 0.3s var(--ease-out) backwards;
 }
 
 /* "Start the ride": a bus pulls up, the door opens, the driver hops on, the door shuts and off
@@ -4172,7 +4172,7 @@ html[data-look='pop'] .sheet-dim {
   align-items: center;
   gap: 6px;
   text-align: center;
-  animation: pop-in 0.4s var(--spring) 0.15s both;
+  animation: pop-in 0.4s var(--spring) 0.15s backwards;
 }
 
 .boarding-title {
@@ -4361,7 +4361,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--accent);
   color: var(--on-accent);
   text-align: center;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .bd-flash-card .kicker {
@@ -4774,7 +4774,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.84rem;
   font-weight: 600;
   white-space: nowrap;
-  animation: kc-chip-in 0.3s var(--spring) both;
+  animation: kc-chip-in 0.3s var(--spring) backwards;
   transition: scale 0.15s var(--spring);
 }
 
@@ -4810,7 +4810,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 800;
   box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--accent) 70%, transparent);
   animation:
-    kc-ask-in 0.45s var(--spring) both,
+    kc-ask-in 0.45s var(--spring) backwards,
     kc-ask-breathe 1.6s ease-in-out 0.6s infinite;
 }
 
@@ -4823,7 +4823,7 @@ html[data-look='pop'] .sheet-dim {
 
 /* Done: the pill shrinks from the ask's size down to the others'. */
 .kc-chip.settle {
-  animation: kc-chip-settle 0.45s var(--spring) both;
+  animation: kc-chip-settle 0.45s var(--spring) backwards;
 }
 
 @keyframes kc-chip-settle {
@@ -4981,7 +4981,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .mx-hint {
-  animation: mx-fade-in 0.25s var(--ease-out) both;
+  animation: mx-fade-in 0.25s var(--ease-out) backwards;
   position: absolute;
   left: 0;
   right: 0;
@@ -5028,7 +5028,7 @@ html[data-look='pop'] .sheet-dim {
   box-shadow:
     0 0 0 3px var(--who),
     0 8px 22px rgba(0, 0, 0, 0.4);
-  animation: mx-slip 0.4s var(--spring) both;
+  animation: mx-slip 0.4s var(--spring) backwards;
 }
 
 .mx-handoff-avatar {
@@ -5319,7 +5319,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.9rem;
   font-weight: 700;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  animation: mx-fade-in 0.3s var(--ease-out) 0.95s both;
+  animation: mx-fade-in 0.3s var(--ease-out) 0.95s backwards;
 }
 
 /* What was announced next to what lay under the cup. */
@@ -5327,7 +5327,7 @@ html[data-look='pop'] .sheet-dim {
   display: flex;
   gap: 8px;
   /* With the line above it, not after it. */
-  animation: mx-fade-in 0.3s var(--ease-out) 0.95s both;
+  animation: mx-fade-in 0.3s var(--ease-out) 0.95s backwards;
 }
 
 .mx-compare-cell {
@@ -5636,7 +5636,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
-  animation: mx-fade-in 0.3s var(--ease-out) both;
+  animation: mx-fade-in 0.3s var(--ease-out) backwards;
 }
 
 /* No room for the name: it takes no space (and no gap), but stays measurable for the script. */
@@ -5782,7 +5782,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 700;
   white-space: nowrap;
   transform: rotate(calc(-1 * var(--rot)));
-  animation: mx-fade-in 0.25s var(--ease-out) both;
+  animation: mx-fade-in 0.25s var(--ease-out) backwards;
 }
 
 /* The small pen button in the table's corner: bank this turn's points. */
@@ -5818,7 +5818,7 @@ html[data-look='pop'] .sheet-dim {
   text-align: center;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
   /* Right after the cross or arrow (see .sw-mark). */
-  animation: mx-slip 0.4s var(--spring) 0.12s both;
+  animation: mx-slip 0.4s var(--spring) 0.12s backwards;
 }
 
 .sw-result-name {
@@ -6599,7 +6599,7 @@ html[data-look='pop'] .sheet-dim {
 
 .ftd-question.hint {
   color: var(--accent-ink);
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .ftd-ask-sub {
@@ -6707,7 +6707,7 @@ html[data-look='pop'] .sheet-dim {
   gap: 8px;
   margin-top: 12px;
   color: var(--accent-ink);
-  animation: pop-in 0.5s var(--spring) 0.15s both;
+  animation: pop-in 0.5s var(--spring) 0.15s backwards;
 }
 
 .ftd-sips.none {
@@ -7065,7 +7065,7 @@ html[data-look='pop'] .sheet-dim {
     inset 0 calc(var(--bank) * -0.05) 0 rgba(0, 0, 0, 0.18),
     0 calc(var(--bank) * 0.06) calc(var(--bank) * 0.14) rgba(0, 0, 0, 0.35);
   line-height: 1;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
   transition:
     transform 0.15s var(--spring),
     background 0.2s var(--ease-out),
@@ -7674,7 +7674,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .sp-mid-card.top {
-  animation: sp-land 0.22s var(--ease-out) both;
+  animation: sp-land 0.22s var(--ease-out) backwards;
 }
 
 @keyframes sp-land {
@@ -7702,7 +7702,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 6rem;
   line-height: 1;
   /* The whole table dims and blurs at once and stays so (only the number below pops). */
-  animation: sp-dim 0.2s var(--ease-out) both;
+  animation: sp-dim 0.2s var(--ease-out) backwards;
   pointer-events: none;
 }
 
@@ -7714,7 +7714,7 @@ html[data-look='pop'] .sheet-dim {
 
 .sp-count-n {
   display: block;
-  animation: sp-count-n 0.3s var(--ease-out) both;
+  animation: sp-count-n 0.3s var(--ease-out) backwards;
 }
 
 @keyframes sp-count-n {
@@ -7750,7 +7750,7 @@ html[data-look='pop'] .sheet-dim {
   text-align: center;
   white-space: nowrap;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .sp-stuck-title {
@@ -7888,7 +7888,7 @@ html[data-look='pop'] .sheet-dim {
   color: #fff;
   font-weight: 700;
   text-align: center;
-  animation: pop-in 0.25s var(--spring) both;
+  animation: pop-in 0.25s var(--spring) backwards;
 }
 
 .sp-ready {
@@ -8199,7 +8199,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .hs-side.open {
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .hs-start {
@@ -8274,7 +8274,7 @@ html[data-look='pop'] .sheet-dim {
 
 .hs-now-card {
   flex: none;
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .hs-now-card .pcard {
@@ -8354,7 +8354,7 @@ html[data-look='pop'] .sheet-dim {
 
 .hs-finish-card {
   margin: 6px 0;
-  animation: pop-in 0.5s var(--spring) both;
+  animation: pop-in 0.5s var(--spring) backwards;
 }
 
 /* ---------- Trash ---------- */
@@ -8472,7 +8472,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .tr-slot.up .pcard-front {
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .tr-slot.gone {
@@ -8522,7 +8522,7 @@ html[data-look='pop'] .sheet-dim {
  * smoothly: every change is the board drawn again, and smoothly that was every frame.
  */
 .tr-board.flipped .tr-slot.up .pcard-front {
-  animation: tr-laid 0.5s var(--ease-out) both;
+  animation: tr-laid 0.5s var(--ease-out) backwards;
 }
 
 @keyframes tr-laid {
@@ -8633,20 +8633,20 @@ html[data-look='pop'] .sheet-dim {
 @keyframes tr-nudge-turned-pile {
   0%,
   100% {
-    transform: none;
+    top: 0;
   }
   50% {
-    transform: translateY(6px);
+    top: 6px;
   }
 }
 
 @keyframes tr-nudge-turned {
   0%,
   100% {
-    transform: none;
+    top: 0;
   }
   50% {
-    transform: translateY(-6px);
+    top: 6px; /* (top is applied before the piece's own half turn) */
   }
 }
 
@@ -8837,7 +8837,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--surface);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   text-align: center;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 /* ---------- Confetti ---------- */
@@ -8930,12 +8930,14 @@ html[data-look='pop'] .sheet-dim {
 }
 
 @keyframes nudge {
+  /* top, not a transform: an endless transform keeps a layer of its own, and some iPhones then
+     draw nothing of it (the card or pile stayed invisible while it could still be tapped). */
   0%,
   100% {
-    translate: 0 0;
+    top: 0;
   }
   50% {
-    translate: 0 -6px;
+    top: -6px;
   }
 }
 
@@ -9982,7 +9984,7 @@ html[data-look='pop'] .sheet-dim {
   text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.01em;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .hr-decide-cards {
@@ -9994,7 +9996,7 @@ html[data-look='pop'] .sheet-dim {
 .hr-decide-card {
   display: block;
   transform: translateY(calc(var(--i) * var(--i) * 6px)) rotate(calc(var(--i) * 5deg));
-  animation: hr-decide-in 0.4s calc(0.08s + (var(--i) + 1) * 0.07s) var(--spring) both;
+  animation: hr-decide-in 0.4s calc(0.08s + (var(--i) + 1) * 0.07s) var(--spring) backwards;
 }
 
 .hr-decide-cards .pcard-lg {
@@ -10954,7 +10956,7 @@ html[data-look='pop'] .sheet-dim {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   perspective: 900px;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .pl-reveal-inner {
@@ -10996,7 +10998,7 @@ html[data-look='pop'] .sheet-dim {
   font-size: 1.3rem;
   text-transform: uppercase;
   text-align: center;
-  animation: pop-in 0.35s 0.5s var(--spring) both;
+  animation: pop-in 0.35s 0.5s var(--spring) backwards;
 }
 
 .pl-over {
@@ -11019,7 +11021,7 @@ html[data-look='pop'] .sheet-dim {
   background: var(--surface);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   text-align: center;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .pl-over-list {
@@ -11294,11 +11296,11 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 800;
   font-size: 1.6rem;
   text-transform: uppercase;
-  animation: pop-in 0.4s 0.75s var(--spring) both;
+  animation: pop-in 0.4s 0.75s var(--spring) backwards;
 }
 
 .fk-burst .kicker {
-  animation: pop-in 0.4s 0.6s var(--spring) both;
+  animation: pop-in 0.4s 0.6s var(--spring) backwards;
 }
 
 /* Speed: sort your hand from low to high. */
@@ -11723,7 +11725,7 @@ html[data-look='pop'] .sheet-dim {
   height: calc(var(--cw) * 1.4);
   border-radius: calc(var(--cw) * 0.12);
   transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 6deg));
-  animation: as-land 0.32s var(--spring) both;
+  animation: as-land 0.32s var(--spring) backwards;
   animation-delay: calc(var(--i) * 50ms);
 }
 
@@ -12097,7 +12099,7 @@ html[data-look='pop'] .sheet-dim {
   position: relative;
   width: calc(19 * var(--qw));
   height: calc(26.6 * var(--qw));
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .ar-pile-card {
@@ -12139,7 +12141,7 @@ html[data-look='pop'] .sheet-dim {
   color: var(--bg);
   transform: rotate(-4deg);
   box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.6);
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 .ar-claim strong {
@@ -12245,7 +12247,7 @@ html[data-look='pop'] .sheet-dim {
      redrawn with every move under it). */
   background: color-mix(in srgb, var(--surface) 97%, transparent);
   box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--line);
-  animation: ar-pick-in 0.25s var(--spring) both;
+  animation: ar-pick-in 0.25s var(--spring) backwards;
 }
 
 @keyframes ar-pick-in {
@@ -12334,7 +12336,7 @@ html[data-look='pop'] .sheet-dim {
   font: inherit;
   /* Dense enough that nothing under it (the cards it brings into a hand) shows through. */
   background: color-mix(in srgb, var(--bg) 92%, transparent);
-  animation: ar-reveal 0.3s var(--ease-out) both;
+  animation: ar-reveal 0.3s var(--ease-out) backwards;
 }
 
 /* Up until someone taps it. */
@@ -12348,7 +12350,7 @@ html[data-look='pop'] .sheet-dim {
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 600;
-  animation: fade-in 0.4s 2.4s var(--ease-out) both;
+  animation: fade-in 0.4s 2.4s var(--ease-out) backwards;
 }
 
 .ar-reveal-card {
@@ -12357,7 +12359,7 @@ html[data-look='pop'] .sheet-dim {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   perspective: 900px;
-  animation: pop-in 0.35s var(--spring) both;
+  animation: pop-in 0.35s var(--spring) backwards;
 }
 
 .ar-reveal-inner {
@@ -12412,7 +12414,7 @@ html[data-look='pop'] .sheet-dim {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
   font-weight: 700;
   text-align: center;
-  animation: pop-in 0.35s 1.9s var(--spring) both;
+  animation: pop-in 0.35s 1.9s var(--spring) backwards;
 }
 
 /* Your sips after a card is turned over: on top of the turned card, not behind it (placed right
@@ -12503,7 +12505,7 @@ html[data-look='pop'] .sheet-dim {
   display: grid;
   place-items: center;
   font-size: 3rem;
-  animation: pop-in 0.4s var(--spring) both;
+  animation: pop-in 0.4s var(--spring) backwards;
 }
 
 .ar-over-avatar .avatar-photo {
@@ -12517,7 +12519,7 @@ html[data-look='pop'] .sheet-dim {
   top: -12px;
   font-size: 2.2rem;
   transform: rotate(14deg);
-  animation: pop-in 0.4s 0.3s var(--spring) both;
+  animation: pop-in 0.4s 0.3s var(--spring) backwards;
 }
 
 .ar-jacks {
@@ -12532,7 +12534,7 @@ html[data-look='pop'] .sheet-dim {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   margin: 0 calc(var(--cw) * -0.18);
-  animation: as-land 0.4s var(--spring) both;
+  animation: as-land 0.4s var(--spring) backwards;
 }
 
 .ar-jack:nth-child(1) {
@@ -12576,7 +12578,7 @@ html[data-look='pop'] .sheet-dim {
   padding: 18px var(--gutter) calc(16px + env(safe-area-inset-bottom));
   border-radius: 14px 14px 0 0;
   background: var(--bg);
-  animation: slide-up 0.3s var(--ease) both;
+  animation: slide-up 0.3s var(--ease) backwards;
 }
 
 .crop-hint {
@@ -12904,7 +12906,7 @@ html[data-look='pop'] .sheet-dim {
   min-height: 0;
   /* Its own layer for good: when it only had one while dealing, iOS left a sliver of the old card behind on the next one. */
   will-change: transform;
-  animation: vt-deal 0.5s var(--spring) both;
+  animation: vt-deal 0.5s var(--spring) backwards;
 }
 
 @keyframes vt-deal {
@@ -13187,7 +13189,7 @@ html[data-look='pop'] .sheet-dim {
   white-space: nowrap;
   box-shadow: 3px 3px 0 #151612;
   transform: translate(-50%, -50%) rotate(-3deg);
-  animation: ph-stamp 0.4s var(--spring) both;
+  animation: ph-stamp 0.4s var(--spring) backwards;
   pointer-events: none;
 }
 
@@ -15368,7 +15370,7 @@ button.profile-avatar:not(:disabled):active {
 
 @keyframes cc-turn-bob {
   to {
-    transform: translateY(5px);
+    top: -15px; /* 5px under its top of -20px; top for the reason given at nudge */
   }
 }
 
@@ -15545,10 +15547,10 @@ button.profile-avatar:not(:disabled):active {
 @keyframes cc-must {
   0%,
   100% {
-    transform: translateY(0);
+    top: 0;
   }
   50% {
-    transform: translateY(-6px);
+    top: -6px;
   }
 }
 
@@ -16974,7 +16976,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  animation: sp-dim 0.15s var(--ease-out) both;
+  animation: sp-dim 0.15s var(--ease-out) backwards;
 }
 
 /* Rat Screw on a short phone (an SE): the others' seats in one line (who, then their pile), the rows a
@@ -18913,14 +18915,14 @@ html.table-phone .game-bar .top-bar-side.right {
   line-height: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--chip), 0 8px 18px rgba(0, 0, 0, 0.4);
-  animation: pop-in 0.3s var(--spring) both;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 /* A card that just came (swapped in, dealt): it turns up in its place, so you see what changed. */
 .hr-felt-cards .hr-card > .pcard,
 .hr-fan-card > .pcard,
 .hr-side > .pcard {
-  animation: hr-swap-in 0.42s var(--spring) both;
+  animation: hr-swap-in 0.42s var(--spring) backwards;
 }
 
 /* Pants Down, set up: the host's phone as the table (its row stays, so nothing jumps). */
@@ -18941,7 +18943,7 @@ html.table-phone .game-bar .top-bar-side.right {
 /* A card that has just come (swapped in): it drops onto its place. */
 .hr-player .hr-felt-cards .hr-card,
 .hr-player .hr-fan-card {
-  animation: hr-swap-in 0.42s var(--spring) both;
+  animation: hr-swap-in 0.42s var(--spring) backwards;
 }
 
 /* Swapped away: its copy is flying, the card itself waits unseen for the new table. */
@@ -19050,7 +19052,7 @@ html.table-phone .game-bar .top-bar-side.right {
 
 /* A card coming into your hand (drawn from the stock): it slides in from above. */
 .pl-card {
-  animation: pl-draw 0.45s var(--spring) both;
+  animation: pl-draw 0.45s var(--spring) backwards;
 }
 
 @keyframes pl-draw {
@@ -19127,7 +19129,7 @@ html.table-phone .game-bar .top-bar-side.right {
 
 /* A card just put down: it settles in. */
 .sol-land {
-  animation: sol-land 0.32s var(--spring) both;
+  animation: sol-land 0.32s var(--spring) backwards;
 }
 
 @keyframes sol-land {
@@ -19565,7 +19567,7 @@ html.table-phone .game-bar .top-bar-side.right {
   background: #12140f;
   color: #fff;
   text-align: center;
-  animation: rise 0.45s var(--spring) 1.2s both;
+  animation: rise 0.45s var(--spring) 1.2s backwards;
 }
 
 .vr-roundup .kicker {
@@ -19590,7 +19592,7 @@ html.table-phone .game-bar .top-bar-side.right {
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.07);
   text-align: left;
-  animation: rise 0.4s var(--spring) calc(1.35s + var(--k) * 0.08s) both;
+  animation: rise 0.4s var(--spring) calc(1.35s + var(--k) * 0.08s) backwards;
 }
 
 .vr-roundup-name {
@@ -19690,7 +19692,7 @@ html.table-phone .game-bar .top-bar-side.right {
   width: var(--cw);
   height: calc(var(--cw) * 1.4);
   margin: calc(var(--cw) * -0.7) 0 0 calc(var(--cw) * -0.5);
-  animation: sol-land 0.28s var(--spring) both;
+  animation: sol-land 0.28s var(--spring) backwards;
   transition: translate 0.5s var(--ease-out), opacity 0.5s var(--ease-out) 0.2s;
 }
 
@@ -19746,7 +19748,7 @@ html.table-phone .game-bar .top-bar-side.right {
   background: #fdfbf5;
   box-shadow: inset 0 0 0 1px #dcdfe4, 0 1px 3px rgba(0, 0, 0, 0.35);
   color: var(--card-black, #151612);
-  animation: sol-land 0.3s var(--spring) both;
+  animation: sol-land 0.3s var(--spring) backwards;
 }
 
 .vr-slot.red .vr-mini {
@@ -19942,7 +19944,7 @@ html.table-phone .game-bar .top-bar-side.right {
    smaller), so the pick reads as filling in rather than as a wall of buttons. --n (how many) keeps a
    long list within about 0.45 s. */
 .sheet .pq-chips .chip {
-  animation: pq-chip-in 0.3s var(--ease-out) both;
+  animation: pq-chip-in 0.3s var(--ease-out) backwards;
   /* Every chip in turn, the last ones too (a long list just comes up a little faster). */
   animation-delay: calc(80ms + var(--i, 0) * min(30ms, 360ms / var(--n, 12)));
 }
@@ -20024,7 +20026,7 @@ html.table-phone .game-bar .top-bar-side.right {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
   overflow-y: auto;
-  animation: pq-card-in 0.26s var(--ease-out) both;
+  animation: pq-card-in 0.26s var(--ease-out) backwards;
 }
 
 /* The next question comes in from the right, as a page turns. */
@@ -20330,12 +20332,12 @@ html.table-phone .game-bar .top-bar-side.right {
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mark), #fff 22%), var(--mark) 70%);
   box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--mark) 75%, transparent), inset 0 -4px 10px rgba(0, 0, 0, 0.12);
-  animation: pq-verdict-pop 0.55s var(--spring) both;
+  animation: pq-verdict-pop 0.55s var(--spring) backwards;
 }
 
 .pq-verdict.wrong .pq-verdict-mark {
   animation:
-    pq-verdict-pop 0.55s var(--spring) both,
+    pq-verdict-pop 0.55s var(--spring) backwards,
     pq-verdict-no 0.5s var(--ease-out) 0.62s;
 }
 
@@ -20387,7 +20389,7 @@ html.table-phone .game-bar .top-bar-side.right {
   font-size: 2.4rem;
   line-height: 1.05;
   color: var(--ink);
-  animation: pq-verdict-rise 0.4s var(--spring) 0.14s both;
+  animation: pq-verdict-rise 0.4s var(--spring) 0.14s backwards;
 }
 
 .pq-verdict-name {
@@ -20400,7 +20402,7 @@ html.table-phone .game-bar .top-bar-side.right {
   box-shadow: inset 0 0 0 1px var(--line);
   font-weight: 700;
   color: var(--ink);
-  animation: pq-verdict-rise 0.4s var(--spring) 0.22s both;
+  animation: pq-verdict-rise 0.4s var(--spring) 0.22s backwards;
 }
 
 .pq-verdict-name::before {
@@ -20660,7 +20662,7 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .more-opts-body {
-  animation: rise 0.25s var(--ease-out) both;
+  animation: rise 0.25s var(--ease-out) backwards;
 }
 
 /* Reduced motion, for everything not handled above: nothing loops. An ambient pulse or bob plays
@@ -21068,7 +21070,7 @@ html.kb-open .sheet-body {
   border-radius: 6px;
   background: linear-gradient(90deg, var(--surface-2) 30%, color-mix(in oklab, var(--surface-2) 55%, var(--line)) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
   animation:
-    skel-in 200ms ease-out 180ms both,
+    skel-in 200ms ease-out 180ms backwards,
     skel-shine 1.4s linear 380ms infinite;
 }
 
@@ -21113,7 +21115,7 @@ html.kb-open .sheet-body {
 @media (prefers-reduced-motion: reduce) {
   /* Still late, so no flash; but no fade and no shine. */
   .skel {
-    animation: skel-in 0s 180ms both;
+    animation: skel-in 0s 180ms backwards;
   }
 }
 
@@ -21507,13 +21509,13 @@ html.kb-open .sheet-body {
   background: rgba(12, 12, 14, 0.55);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  animation: hub-scrim-in 0.28s ease-out both;
+  animation: hub-scrim-in 0.28s ease-out backwards;
 }
 
 /* Back from an area: the blur is there at once (a fading parent would hold it back), only the tiles fade in. */
 .hub-over.still > .hub-over-title,
 .hub-over.still > .hub-grid {
-  animation: hub-back 0.18s ease-out both;
+  animation: hub-back 0.18s ease-out backwards;
 }
 
 .hub-over.still .hub-scrim {
