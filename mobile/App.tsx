@@ -6,15 +6,13 @@ import { getAppIconName, setAlternateAppIcon, supportsAlternateIcons } from 'exp
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, KeyboardAvoidingView, Linking, Platform, Share, StyleSheet, View } from 'react-native';
-import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import html from './web/html';
-import { bannerShown } from './src/banner';
 import { adBreak, privacyChoices, startAds, type AdsState } from './src/ads';
 import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
-import { ADS, WEB_URL } from './src/config';
+import { WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
 import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
 import { linkRoute } from './src/links';
@@ -65,9 +63,6 @@ function Shell({ quickAction }: { quickAction?: string }) {
   // check is passed: nothing for anyone who said they're under age.
   const [shown, setShown] = useState(false);
   const [adult, setAdult] = useState(() => loadSaved()['prost:age-ok'] === 'true');
-  const [playing, setPlaying] = useState(false);
-  // The screen the page shows; null until its first `screen` message (no banner before that).
-  const [route, setRoute] = useState<string | null>(null);
   // What this user owns (from the purchase provider): Premium or No Ads means no ads at all.
   const [owned, setOwned] = useState<string[]>([]);
   const ownedRef = useRef<string[]>([]);
@@ -192,7 +187,6 @@ function Shell({ quickAction }: { quickAction?: string }) {
   const restart = useCallback(() => {
     pageReady.current = false;
     setBars(BOOT_BARS);
-    setRoute(null);
     setWebKey((k) => k + 1);
   }, []);
 
@@ -284,10 +278,6 @@ function Shell({ quickAction }: { quickAction?: string }) {
               : { message: msg.url ? `${msg.text}\n${msg.url}` : msg.text, title: msg.title },
           ).catch(() => {});
           break;
-        case 'screen':
-          setPlaying(!!msg.playing);
-          setRoute(typeof msg.route === 'string' ? msg.route : null);
-          break;
         case 'break':
           if (!noAdsRef.current) adBreak();
           break;
@@ -362,12 +352,6 @@ function Shell({ quickAction }: { quickAction?: string }) {
           webviewDebuggingEnabled={__DEV__}
         />
       </KeyboardAvoidingView>
-      {bannerShown({ ready: ads.ready, on: ADS.bannerOn, playing, route, noAds }) && (
-        // The page ends above the banner then: the home indicator sits under the ad, on the page's ground.
-        <View style={[styles.banner, Platform.OS === 'ios' && { paddingBottom: insets.bottom }]}>
-          <BannerAd unitId={ADS.banner} size={BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER} />
-        </View>
-      )}
     </View>
   );
 }
@@ -375,5 +359,4 @@ function Shell({ quickAction }: { quickAction?: string }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1 },
-  banner: { alignItems: 'center' },
 });
