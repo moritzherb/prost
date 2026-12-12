@@ -242,6 +242,7 @@ export default function HorseRace({ players, exit }: GameProps) {
     return (
       <div className="bd hs-finish">
         <Finished game="horse-race" end />
+        <div className="hs-finish-scroll">
         <div className="bd-head center">
           <span className="kicker">{t('Photo finish')}</span>
           <span className="hs-finish-card">
@@ -269,6 +270,7 @@ export default function HorseRace({ players, exit }: GameProps) {
           </>
         )}
         {cup && totals && <Standings names={players.map((p) => p.name)} score={players.map((p) => totals[p.id])} best="high" played={cup.done + 1} games={cup.rules.races} unit={(n) => points(n)} />}
+        </div>
         {cup && !cupOver ? (
           <EndActions
             again={() => {
