@@ -26,7 +26,7 @@ Ein Fix an einem Spiel gilt damit für Website und App gleichzeitig.
 Unterschiede in der App:
 
 - Werbung: Interstitial **nur nach einem Spiel**, höchstens alle 4 Minuten, nie in den ersten 3 Minuten.
-  Banner nur in den Menüs, nie im Spiel.
+  Es gibt keine Banner.
 - Echte Haptik auf dem iPhone. Der Browser kann dort nicht vibrieren.
 - Der Bildschirm bleibt während eines Spiels an.
 - Teilen über das System-Menü.
@@ -96,7 +96,7 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
 
 1. In AdMob **zwei Apps** anlegen, je eine für iOS und Android. Zuerst gibst du an, dass sie noch nicht im Store
    sind. Notiere die **App-IDs** (`ca-app-pub-…~…`).
-2. Je App zwei **Anzeigenblöcke** anlegen: *Interstitial* und *Banner* (adaptiv). Notiere die **Block-IDs**
+2. Je App einen **Anzeigenblock** anlegen (*Interstitial*; Banner gibt es nicht). Notiere die **Block-IDs**
    (`ca-app-pub-…/…`).
 3. **Datenschutz & Mitteilungen → DSGVO**: Eine Einwilligungsmitteilung für beide Apps erstellen und
    **veröffentlichen**. Ohne sie zeigt die App in der EU kein Einwilligungsformular, und Google liefert dort kaum
@@ -109,10 +109,7 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
    | `ADMOB_IOS_APP_ID` | iOS-App-ID |
    | `ADMOB_ANDROID_APP_ID` | Android-App-ID |
    | `EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL` | iOS Interstitial-Block |
-   | `EXPO_PUBLIC_ADMOB_IOS_BANNER` | iOS Banner-Block |
    | `EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL` | Android Interstitial-Block |
-   | `EXPO_PUBLIC_ADMOB_ANDROID_BANNER` | Android Banner-Block |
-   | `EXPO_PUBLIC_ADS_BANNER` | `off`, wenn du keine Banner willst |
 
    Ohne diese Variablen und in jedem Development-Build laufen **Googles Test-Anzeigen**. Klick nie auf echte Anzeigen
    in deiner eigenen App: Das gilt als ungültige Zugriffe und kann das AdMob-Konto sperren. Eigene Testgeräte trägst du

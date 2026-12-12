@@ -50,8 +50,8 @@ let told = '';
 /**
  * The store app draws the page edge to edge (under the clock and the home indicator), so the page
  * is all there is to colour them. It only needs to hear two things: whether the clock reads light
- * or dark over what is at the top now, and the ground (its own colour under a banner ad, where the
- * page ends above the home indicator). Said when either changes, not with every frame of a fade.
+ * or dark over what is at the top now, and the ground (the colour at the bottom edge, under the
+ * home indicator). Said when either changes, not with every frame of a fade.
  */
 function tellApp(top: string | undefined) {
   const base = ground();

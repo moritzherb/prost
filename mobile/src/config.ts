@@ -17,18 +17,15 @@ export const PRIVACY_URL = `${WEB_URL}privacy.html`;
  * pay, and tapping them can't get the AdMob account banned.
  */
 const real = Platform.select({
-  ios: { interstitial: process.env.EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL, banner: process.env.EXPO_PUBLIC_ADMOB_IOS_BANNER },
-  android: { interstitial: process.env.EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL, banner: process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER },
-  default: { interstitial: undefined, banner: undefined },
+  ios: { interstitial: process.env.EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL },
+  android: { interstitial: process.env.EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL },
+  default: { interstitial: undefined },
 });
 const pick = (unit: string | undefined, test: string) => (!__DEV__ && unit ? unit : test);
 
 export const ADS = {
   /** Shown between games (when one ends), never during one. */
   interstitial: pick(real.interstitial, TestIds.INTERSTITIAL),
-  /** A banner under the menus (game list, rules, settings). Never in a game, never on the home screen. */
-  banner: pick(real.banner, TestIds.ADAPTIVE_BANNER),
-  bannerOn: process.env.EXPO_PUBLIC_ADS_BANNER !== 'off',
   /** At most one interstitial in this long… */
   minGapMs: 4 * 60_000,
   /** …and none in the first minutes after opening the app. */

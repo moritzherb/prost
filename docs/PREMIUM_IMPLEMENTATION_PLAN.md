@@ -35,7 +35,7 @@ This file is the roadmap and the progress log. Each phase gets its own task-leve
 - **Storage.** All app data is in `localStorage` under `prost:` keys (`src/lib/storage.ts`). The native app mirrors it. Cloud backup (`src/net/cloud.ts collectBackup`) copies **every** `prost:` key except the auth session.
   - Consequence: entitlement state must **never** live in `localStorage`. It would be editable, and a backup restore would copy it to another phone. Entitlements live in memory on the page and are pushed by the native app on every launch. The native purchase SDK keeps its own offline cache.
 - **Supabase.** One migration (`supabase/migrations/20261103000000_init.sql`): `boards` and `backups`, RLS on, closed tables, all access through `security definer` functions. Tests run against PGlite (`supabase/tests/db.test.ts`). The remote project `prost` (`tjvbycnhkilhvvgmnfki`, eu-west-1) is reachable through the Supabase MCP. **No migration is applied remotely without the owner's go-ahead.**
-- **Ads.** `mobile/src/ads.ts`: UMP consent, then ATT, then AdMob. Interstitials only at a natural pause (`break` message on leaving a game). A banner is shown on menus.
+- **Ads.** `mobile/src/ads.ts`: UMP consent, then ATT, then AdMob. Interstitials only at a natural pause (`break` message on leaving a game).
 - **i18n.** `t()` / `tx()` with English keys. German lives in `src/i18n/de/*.ts`. `src/i18n/i18n.test.ts` fails on any string without German. Store-safe wording: `src/i18n/store.ts` with `store.test.ts`.
 - **No billing SDK** in `mobile/package.json`. `docs/superpowers/plans/2026-11-18-veroeffentlichung-und-einnahmen.md` Task 9 already planned `isPro / buyPro / restorePurchases` with RevenueCat as the recommendation, but it was not implemented.
 - **Deep link scheme** `prost` already exists in `mobile/app.config.ts`. Web routing is hash-based (`src/lib/router.ts`, `paths`).
@@ -71,7 +71,7 @@ Decision, following spec §2.8 "no breaking existing user data": boards a user a
   - Terms and privacy links.
 - Bridge, page to app: `products`, `buy`, `restore`, `manage`. App to page: `entitlements`, `products`, `purchase`.
 - `mobile/src/purchases.ts` is a provider interface plus a "not configured" implementation. The real provider comes after the owner's decision (see Blockers).
-- Ads: the native side skips banners and interstitials when it holds `no_ads` or `premium`.
+- Ads: the native side skips interstitials when it holds `no_ads` or `premium`.
 
 ### Server-side entitlement (Phase 2+)
 

@@ -916,7 +916,7 @@ What exists:
 | 🔴 BILL-12 | Refund or revoke | RC+SB · P | Refund in Play Console (license tester), or revoke in RevenueCat. | Premium ends after the webhook. The server row is gone. | – | Blocked (SB+RC) | |
 | BILL-13 | Manage subscription shown only for subscribers | RC · P and F | Open the paywall as P, then as F. | P: "Manage subscription" shows and opens the App Store / Google Play subscription page. F: no button. | – | Blocked (RC) | |
 | BILL-14 | Close the paywall during a purchase | RC · F | Tap Buy, close the sheet, finish in the store sheet, reopen the paywall. | Buy and Restore are enabled again, and the result applies. | – | Blocked (RC) | |
-| 🔴 BILL-15 | No Ads with Premium | RC · P (store app) | Use menus and finish 3 games. | No banner and no interstitial. Ads never appear during play for anyone. | Free: ads as before, consent and ATT first. | Blocked (RC) | |
+| 🔴 BILL-15 | No Ads with Premium | RC · P (store app) | Use menus and finish 3 games. | No interstitial. Ads never appear during play for anyone. | Free: ads as before, consent and ATT first. | Blocked (RC) | |
 | BILL-16 | Standalone No Ads (if configured) | RC · no_ads only | Buy the No Ads product. | Ads are gone, but every Premium lock stays (spec §15). | – | Blocked (RC) | |
 | 🔴 BILL-17 | Offline after buying | RC · P | Kill the app, turn on airplane mode, reopen. | Still Premium, from the store SDK's cache. | – | Blocked (RC) | |
 | BILL-18 | Paywall legal text | RC · F | Read the paywall with products. | Price, period, renewal text, and Terms and Privacy links (check against App Store guideline 3.1.2). | – | Blocked (RC) | |
