@@ -49,7 +49,7 @@ VITE_RELAY_SERVERS=ws://127.0.0.1:9001,ws://127.0.0.1:9002 npm run build
 
 `mobile/` is an Expo / React Native app that ships this web app inside, offline: `npm run build:app` builds the whole
 app into one HTML file (`mobile/web/`), the native shell shows it in a WebView and adds what a browser can't do well:
-AdMob ads (consent first, Apple's tracking prompt, interstitials only after a game, banners only on menus), real
+AdMob ads (consent first, Apple's tracking prompt, interstitials only after a game, banners only on menus, not on the home screen), real
 haptics, keeping the screen on, the share sheet, Android's back button and a copy of the saved data. In the app no
 Party field shows tobacco (App Store rule 1.4.3). The page side of the bridge is `src/lib/native.ts`.
 

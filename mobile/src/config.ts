@@ -26,7 +26,7 @@ const pick = (unit: string | undefined, test: string) => (!__DEV__ && unit ? uni
 export const ADS = {
   /** Shown between games (when one ends), never during one. */
   interstitial: pick(real.interstitial, TestIds.INTERSTITIAL),
-  /** A banner under the menus (home, game list, rules, settings). Never in a game. */
+  /** A banner under the menus (game list, rules, settings). Never in a game, never on the home screen. */
   banner: pick(real.banner, TestIds.ADAPTIVE_BANNER),
   bannerOn: process.env.EXPO_PUBLIC_ADS_BANNER !== 'off',
   /** At most one interstitial in this long… */
