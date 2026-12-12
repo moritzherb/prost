@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../premium/catalog';
 import { HUB_AREAS, isHubArea } from './areas';
 import { premiumByGame } from './Discover';
-import GameNights from './GameNights';
+import GameNights from './GameNightsView';
 import Hub from './Hub';
 
 describe('the Hub', () => {

@@ -7,6 +7,8 @@
  * element alone, so nothing else is styled again when it changes); elsewhere the theme-color tag.
  */
 
+import { toNative } from './native';
+
 /** The ground colour of each look (light, dark): the browser's bar and the strip under the clock take it. */
 export const GROUND = ['#f2f2f7', '#262624'] as const;
 
@@ -27,11 +29,38 @@ function paint() {
     edge.style.backgroundColor = top ?? '';
     nudge();
   }
+  tellApp(top);
   const phoneDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const dark = forced ? forced === 'dark' : m.media ? m.media.includes('dark') : phoneDark;
     m.content = top ?? (dark ? pair[1] : pair[0]);
   });
+}
+
+/** Whether the clock and battery over this colour read best light (on a dark colour) or dark. */
+export function lightIconsOn(color: string): boolean {
+  const c = parseColor(color);
+  if (!c) return true;
+  const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  // WCAG relative luminance; 0.179 is where white and black text have the same contrast.
+  return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]) < 0.179;
+}
+
+let told = '';
+/**
+ * The store app draws the page edge to edge (under the clock and the home indicator), so the page
+ * is all there is to colour them. It only needs to hear two things: whether the clock reads light
+ * or dark over what is at the top now, and the ground (its own colour under a banner ad, where the
+ * page ends above the home indicator). Said when either changes, not with every frame of a fade.
+ */
+function tellApp(top: string | undefined) {
+  const base = ground();
+  const g = parseColor(base);
+  const msg = { type: 'bars' as const, dark: lightIconsOn(top ?? base), ground: g ? hexOf(g) : null };
+  const key = JSON.stringify(msg);
+  if (key === told) return;
+  told = key;
+  toNative(msg);
 }
 
 /**

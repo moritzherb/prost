@@ -44,7 +44,12 @@ function singleFile(): Plugin {
         const tag = (attr: 'src' | 'href') => new RegExp(`<(script|link)[^>]*${attr}="\\./${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>(</script>)?`);
         if (file.type === 'chunk') {
           if (!file.isEntry) throw new Error(`single-file: a second script chunk (${name})`);
-          const code = file.code.replace(/<\/(script)/gi, '<\\/$1');
+          // Vite swaps the placeholder of each import() (__VITE_PRELOAD__, its list of files to
+          // load first) after this plugin, which takes the chunk away before: left in, the first
+          // import() throws a ReferenceError (the iOS app never got past its start-up screen). With one
+          // script there is nothing to load first: what Vite writes then.
+          const code = file.code.replace(/__VITE_PRELOAD__/g, 'void 0').replace(/<\/(script)/gi, '<\\/$1');
+          if (/__VITE_[A-Z_]+__/.test(code)) throw new Error('single-file: a Vite placeholder is left in the script');
           html = html.replace(tag('src'), () => `<script type="module">${code}</script>`);
           delete bundle[name];
         } else if (name.endsWith('.css')) {

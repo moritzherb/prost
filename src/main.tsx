@@ -35,6 +35,10 @@ import { watchBackupSync } from './net/backupSync';
 import { loadRewards } from './progress/season';
 import { forgetSetups } from './lib/storage';
 
+// How far start-up got, for the failure screen in index.html (it shows this with the error).
+const stage = (s: string) => ((window as { __bootStage?: string }).__bootStage = s);
+stage('script');
+
 // A game left running when the app was closed is over: opening the app again starts every game fresh.
 forgetSetups();
 
@@ -114,6 +118,7 @@ void fontsReady().then(() => {
       </ErrorBoundary>
     </StrictMode>,
   );
+  stage('mounted');
   // The store app keeps its splash screen up until the first screen is drawn.
   if (isNative) requestAnimationFrame(() => requestAnimationFrame(() => toNative({ type: 'ready' })));
   requestAnimationFrame(() => requestAnimationFrame(hideBoot));

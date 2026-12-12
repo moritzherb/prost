@@ -5,7 +5,7 @@ import { isHubPath } from './areas';
 import CollectionArea from './CollectionArea';
 import Discover from './Discover';
 import FriendsArea from './FriendsArea';
-import GameNights from './GameNights';
+import GameNights from './GameNightsView';
 import HubOverlay from './HubOverlay';
 import SeasonPass from './SeasonPass';
 import Store from './Store';

@@ -21,6 +21,7 @@ export type FromPage =
   | { type: 'exit' }
   | { type: 'reload' }
   | { type: 'ready' }
+  | { type: 'bars'; dark: boolean; ground: string | null }
   | { type: 'store'; key: string; value: string | null }
   | { type: 'store-all'; items: Record<string, string> }
   | { type: 'settings' }

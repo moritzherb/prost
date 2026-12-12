@@ -19,7 +19,7 @@ import { useProfile } from '../net/profile';
 import { COLOR_NAMES, PLAYER_COLORS } from '../state/AppState';
 import Glyph from '../components/Glyph';
 import { ProfileBadges } from '../hub/Achievements';
-import LongStats from '../hub/LongStats';
+import LongStats from '../hub/LongStatsView';
 
 const RANKS: Rank[] = ['president', 'vice', 'citizen', 'vice-arschloch', 'arschloch'];
 
