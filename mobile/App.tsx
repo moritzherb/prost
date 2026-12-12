@@ -11,7 +11,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import html from './web/html';
-import { bannerShown, isHomeRoute } from './src/banner';
+import { bannerShown } from './src/banner';
 import { adBreak, privacyChoices, startAds, type AdsState } from './src/ads';
 import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
 import { ADS, WEB_URL } from './src/config';
@@ -66,7 +66,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
   const [shown, setShown] = useState(false);
   const [adult, setAdult] = useState(() => loadSaved()['prost:age-ok'] === 'true');
   const [playing, setPlaying] = useState(false);
-  const [home, setHome] = useState(false);
+  // The screen the page shows; null until its first `screen` message (no banner before that).
+  const [route, setRoute] = useState<string | null>(null);
   // What this user owns (from the purchase provider): Premium or No Ads means no ads at all.
   const [owned, setOwned] = useState<string[]>([]);
   const ownedRef = useRef<string[]>([]);
@@ -191,6 +192,7 @@ function Shell({ quickAction }: { quickAction?: string }) {
   const restart = useCallback(() => {
     pageReady.current = false;
     setBars(BOOT_BARS);
+    setRoute(null);
     setWebKey((k) => k + 1);
   }, []);
 
@@ -284,7 +286,7 @@ function Shell({ quickAction }: { quickAction?: string }) {
           break;
         case 'screen':
           setPlaying(!!msg.playing);
-          setHome(isHomeRoute(String(msg.route ?? '')));
+          setRoute(typeof msg.route === 'string' ? msg.route : null);
           break;
         case 'break':
           if (!noAdsRef.current) adBreak();
@@ -360,7 +362,7 @@ function Shell({ quickAction }: { quickAction?: string }) {
           webviewDebuggingEnabled={__DEV__}
         />
       </KeyboardAvoidingView>
-      {bannerShown({ ready: ads.ready, on: ADS.bannerOn, playing, home, noAds }) && (
+      {bannerShown({ ready: ads.ready, on: ADS.bannerOn, playing, route, noAds }) && (
         // The page ends above the banner then: the home indicator sits under the ad, on the page's ground.
         <View style={[styles.banner, Platform.OS === 'ios' && { paddingBottom: insets.bottom }]}>
           <BannerAd unitId={ADS.banner} size={BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER} />
