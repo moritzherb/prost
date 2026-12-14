@@ -2331,6 +2331,39 @@ html[data-look='pop'] .sheet-dim {
   gap: 8px;
 }
 
+/* A clean table with who's on: their name right of their face. The left takes what the game's name
+   and the buttons leave (the game's name gives up the exact middle for it), and a long name wraps,
+   breaking anywhere if it must, never covering the game's name. */
+.top-bar.game-bar.has-turn {
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) max-content;
+}
+
+.game-bar.has-turn .top-bar-title {
+  max-width: 30vw;
+  font-size: clamp(0.9rem, 4.4vw, 1.35rem);
+}
+
+/* The quit button keeps its size however long the name beside it. */
+.game-bar .top-bar-side:first-child > .round-btn {
+  flex: none;
+}
+
+.turn-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 800;
+  font-size: clamp(0.8rem, 3.8vw, 0.95rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  /* 18 letters (the longest name) fit in three lines on a 320-wide phone, inside the bar's height. */
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  animation: fade-in 0.25s ease-out backwards;
+}
+
 .turn-chip {
   flex: none;
   display: grid;
