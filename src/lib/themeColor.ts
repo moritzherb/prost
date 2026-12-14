@@ -183,6 +183,9 @@ export function followFade(el: Element, from: string | (() => string), to: strin
   let frame = 0;
   let settle = 0;
   let prev = { t: 0, o: -1 };
+  let slope = 0;
+  // Where the strip was last set (as an opacity), -1 before the first.
+  let lead = -1;
   const moving = () => typeof el.getAnimations === 'function' && el.getAnimations().some((a) => a.playState === 'running' || a.pending);
   const opacity = () => Math.min(1, Math.max(0, parseFloat(getComputedStyle(el).opacity)));
   const tick = (now: number) => {
@@ -194,10 +197,17 @@ export function followFade(el: Element, from: string | (() => string), to: strin
     const dt = now - prev.t;
     // The phone shows the strip a little late: given what will show then, along the way it's going
     // (an animation, or a finger moving it by hand: both go on in the same frame as the page).
-    const slope = prev.o >= 0 && dt > 0 && dt < 100 ? (o - prev.o) / dt : 0;
-    const ahead = o + slope * STRIP_LAG;
+    // Still going the same way (a finger let go and the closing fade takes over, slower, from the same
+    // opacity), the strip never steps back: it would darken again for a frame, the top fading behind
+    // the rest of the dim.
+    const was = slope;
+    slope = prev.o >= 0 && dt > 0 && dt < 100 ? (o === prev.o ? slope : (o - prev.o) / dt) : 0;
+    let ahead = Math.min(1, Math.max(0, Number.isNaN(o + slope * STRIP_LAG) ? 1 : o + slope * STRIP_LAG));
+    if (lead >= 0 && slope < 0 && was <= 0) ahead = Math.min(ahead, lead);
+    if (lead >= 0 && slope > 0 && was >= 0) ahead = Math.max(ahead, lead);
+    lead = ahead;
     prev = { t: now, o };
-    set(mix(at(from), at(to), Math.min(1, Math.max(0, Number.isNaN(ahead) ? 1 : ahead))));
+    set(mix(at(from), at(to), ahead));
     if (on) frame = requestAnimationFrame(tick);
     // A finger that stops: the strip was set ahead, so it comes to where the page really is.
     else if (slope) settle = window.setTimeout(() => ((prev = { t: 0, o: -1 }), tick(performance.now())), 120);
