@@ -14,7 +14,6 @@ const HOUSE_SPEC = { game: 'maexchen', kind: 'house', data: (raw: unknown) => (r
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Sheet from '../../components/Sheet';
-import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
@@ -24,6 +23,7 @@ import type { GameProps } from '../types';
 import { allowedAfter, announce, believe, isDouble, MAEXCHEN, newRound, peek, reveal, shake, valueOf, VALUES, type Round, type Value } from './logic';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
+import WhoStarts from '../../components/WhoStarts';
 
 const SHAKE_MS = 650;
 /** When the verdict lands after the cup is lifted (matches the CSS). */
@@ -116,27 +116,7 @@ export default function Maexchen({ players, exit }: GameProps) {
   if (!r) {
     return (
       <div className="bd">
-        <div className="bd-head">
-          <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the cup goes round to the left. Lie well, doubt better.')}</p>}
-        </div>
-        <div className="pick-grid">
-          {players.map((p) => (
-            <Tap
-              key={p.id}
-              className={`pick-chip${p.id === starterId ? ' selected' : ''}`}
-              style={{ '--chip': p.color } as CSSProperties}
-              onClick={() => setStarterId(p.id)}
-            >
-              <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
-              <span className="pick-chip-name">{p.name}</span>
-              {p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
-            </Tap>
-          ))}
-        </div>
-        <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
-          {t('Random pick')}
-        </button>
+        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} lead={!known && t('Then the cup goes round to the left. Lie well, doubt better.')} />
 
         <LooksRow categories={['dice', 'table']} title={t('Dice & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />

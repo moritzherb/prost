@@ -1,3 +1,6 @@
+import { reducedMotion } from './cardFly';
+import { EASE_OUT } from './listMotion';
+
 /*
  * Setup screens: every settings group ("House rules", "Rules", "Teams" …) folds under its title and
  * opens on a tap, so a setup shows a few quiet lines instead of every option at once. They all start closed. Done here, for all games alike: a title is
@@ -52,8 +55,21 @@ function summary(section: HTMLElement): string {
 function toggle(title: HTMLElement) {
   const section = title.closest<HTMLElement>('.section.fold');
   if (!section) return;
+  // A setup stands in the middle of the screen (global.css .bd), so a group opening or closing moves
+  // everything by half its height: in one frame that was a jump. They glide there instead, and what
+  // opens fades in; where everything ends up is the same.
+  const moved = section.parentElement ? [...section.parentElement.children].filter((c): c is HTMLElement => c instanceof HTMLElement) : [];
+  const was = moved.map((c) => c.getBoundingClientRect().top);
   const folded = section.classList.toggle('folded');
   title.setAttribute('aria-expanded', String(!folded));
+  if (reducedMotion() || typeof section.animate !== 'function') return;
+  moved.forEach((c, i) => {
+    const dy = was[i] - c.getBoundingClientRect().top;
+    if (Math.abs(dy) >= 1) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 240, easing: EASE_OUT });
+  });
+  if (!folded)
+    for (const c of section.children)
+      if (c !== title) c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: EASE_OUT });
 }
 
 export function watchFolds() {

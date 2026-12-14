@@ -93,31 +93,33 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
       <RoomCrewSheet open={showCrew && crewButton === 'room'} onClose={() => setShowCrew(false)} />
       <CrewSheet game={game} open={showCrew && crewButton === 'crew'} onClose={() => setShowCrew(false)} />
 
-      {/* Host: ends the game for everyone. Everyone else: leaves just this phone, after asking first too. */}
+      {/* Host: ends the game for everyone. Everyone else: leaves just this phone, after asking first too.
+          Laid out as the quit question of a game on one phone (screens/Play.tsx): a line in the
+          middle, the buttons at the foot. */}
       <Sheet
         open={confirmExit}
         onClose={() => setConfirmExit(false)}
         title={isHost ? t('End the game for everyone?') : t('Leave the game?')}
         closeLabel={t('Keep playing')}
-      >
-        {isHost ? (
-          <BigButton
-            variant="danger"
-            onClick={() => {
-              room.endGame();
-              navigate(paths.room);
-            }}
-          >
-            {t('End game')}
-          </BigButton>
-        ) : (
-          <>
-            <p className="lead">{t('The others keep playing. You can come back any time under Play together.')}</p>
+        action={
+          isHost ? (
+            <BigButton
+              variant="danger"
+              onClick={() => {
+                room.endGame();
+                navigate(paths.room);
+              }}
+            >
+              {t('End game')}
+            </BigButton>
+          ) : (
             <BigButton variant="danger" onClick={() => navigate(paths.home)}>
               {t('Leave game')}
             </BigButton>
-          </>
-        )}
+          )
+        }
+      >
+        <p className="lead center">{isHost ? t('Every phone goes back to the room.') : t('The others keep playing. You can come back any time under Play together.')}</p>
       </Sheet>
     </main>
   );

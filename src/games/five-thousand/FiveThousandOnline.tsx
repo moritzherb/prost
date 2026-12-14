@@ -1,6 +1,5 @@
-import { useMemo, useState, type CSSProperties, type SetStateAction } from 'react';
+import { useMemo, useState, type SetStateAction } from 'react';
 import BigButton from '../../components/BigButton';
-import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { useShared } from '../../net/shared';
 import { useApp, type Player } from '../../state/AppState';
@@ -14,7 +13,7 @@ import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 
 const CAP = ROOM_CAPS['five-thousand'];
-import Avatar from '../../components/Avatar';
+import WhoStarts from '../../components/WhoStarts';
 import { usePhotoOf } from '../../net/photos';
 import { useCrewButton } from '../../lib/turn';
 
@@ -61,24 +60,13 @@ export default function FiveThousandOnline() {
     const starter = seats.find((p) => p.id === starterId) ?? seats[0];
     return (
       <div className="bd">
-        <div className="bd-head">
-          <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Everyone rolls on their own phone, the others watch. First to exactly {n} wins.', { n: fmt(old ? 5000 : setup.target) })}</p>}
-        </div>
-        <div className="pick-grid">
-          {seats.map((p) => (
-            <Tap
-              key={p.id}
-              className={`pick-chip${p.id === starter?.id ? ' selected' : ''}`}
-              style={{ '--chip': p.color } as CSSProperties}
-              onClick={() => setStarterId(p.id)}
-            >
-              <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={photoOf(p.id)} /></span>
-              <span className="pick-chip-name">{p.name}</span>
-              {p.id === starter?.id && <span className="pick-chip-badge">{t('Starts')}</span>}
-            </Tap>
-          ))}
-        </div>
+        <WhoStarts
+          players={seats.map((p) => ({ ...p, photo: photoOf(p.id) }))}
+          starterId={starter?.id}
+          onPick={setStarterId}
+          lead={!known && t('Everyone rolls on their own phone, the others watch. First to exactly {n} wins.', { n: fmt(old ? 5000 : setup.target) })}
+          below={null}
+        />
         {setup.view}
         {/* Said before the deal: with an older app in the room, the classic rules are played. */}
         <OldPhones members={people} cap={CAP} custom={setup.custom} />

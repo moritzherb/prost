@@ -264,8 +264,6 @@ function slide(from: string, to: string, show: () => void): boolean {
   const v = veil();
   const bare = ground();
   let strip = topLayer(topColor());
-  /** What the top of the screen under the veil shows (its own colour, or the ground). */
-  let under = strip.under();
   let phase: 'out' | 'drawn' | 'in' = 'out';
   let shown = false;
   let frame = 0;
@@ -288,7 +286,9 @@ function slide(from: string, to: string, show: () => void): boolean {
   const draw = () => {
     const k = coverAt(at);
     v.style.opacity = String(k);
-    strip.set(mix(under, bare, coverAt(at + STRIP_LAG)));
+    // Under it, what the top of the screen shows now (its own colour, or the ground): asked each frame,
+    // as a screen can fade its own colour in under the veil (the Hub's dim, coming as the veil goes).
+    strip.set(mix(strip.under(), bare, coverAt(at + STRIP_LAG)));
   };
   const showNext = () => {
     if (shown) return;
@@ -303,7 +303,6 @@ function slide(from: string, to: string, show: () => void): boolean {
     // over it, and comes to it as the veil goes.
     strip.release();
     strip = topLayer(topColor());
-    under = strip.under();
   };
   const stop = (andShow: boolean) => {
     cancelAnimationFrame(frame);

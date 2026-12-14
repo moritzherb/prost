@@ -26,6 +26,7 @@ import {
   type Game,
 } from './logic';
 import Avatar from '../../components/Avatar';
+import WhoStarts from '../../components/WhoStarts';
 import Glyph from '../../components/Glyph';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
@@ -59,37 +60,24 @@ export default function FiveThousand({ players, exit }: GameProps) {
   if (!g) {
     return (
       <div className="bd">
-        <div className="bd-head">
-          <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(setup.target) })}</p>}
-        </div>
-        <div className="pick-grid">
-          {players.map((p, i) => {
+        <WhoStarts
+          players={players}
+          starterId={starterId}
+          onPick={setStarterId}
+          lead={!known && t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(setup.target) })}
+          // Team mode: a tap moves the player to the next team; else it picks who starts.
+          team={(_, i) => {
             const team = setup.sides?.[i];
-            return (
-              <Tap
-                key={p.id}
-                className={`pick-chip${team != null ? ' teamed' : p.id === starterId ? ' selected' : ''}`}
-                style={{ '--chip': team != null ? TEAM_COLORS[team % TEAM_COLORS.length] : p.color } as CSSProperties}
-                // Team mode: a tap moves the player to the next team; else it picks who starts.
-                onClick={() => (team != null ? setup.cycleTeam(i) : setStarterId(p.id))}
-              >
-                <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
-                <span className="pick-chip-name">{p.name}</span>
-                {team != null ? <span className="pick-chip-badge">{t('Team {n}', { n: team + 1 })}</span> : p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
-              </Tap>
-            );
-          })}
-        </div>
-        {setup.sides ? (
-          <button type="button" className="text-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
-            {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
-          </button>
-        ) : (
-          <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
-            {t('Random pick')}
-          </button>
-        )}
+            return team == null ? null : { color: TEAM_COLORS[team % TEAM_COLORS.length], label: t('Team {n}', { n: team + 1 }), onTap: () => setup.cycleTeam(i) };
+          }}
+          below={
+            setup.sides ? (
+              <button type="button" className="text-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
+                {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
+              </button>
+            ) : undefined
+          }
+        />
 
         {setup.view}
         <div className="sticky-action">
