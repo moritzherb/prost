@@ -8902,6 +8902,10 @@ html:not([data-table]) .play-screen:has(.kl) {
   overflow: hidden;
 }
 
+.tr-status-text.toss {
+  color: var(--bad-ink);
+}
+
 .tr-status-hint {
   color: var(--muted);
   font-size: 0.72rem;

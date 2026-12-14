@@ -81,3 +81,12 @@ describe('random picks', () => {
     expect(out).toContain('pick-chip-badge">Dealer<');
   });
 });
+
+describe('Trash', () => {
+  it('shows "Fits nowhere" in red', () => {
+    const src = readFileSync(join(__dirname, 'trash/Trash.tsx'), 'utf8');
+    expect(src).toMatch(/tr-status-text\$\{[^}]*kind === 'toss' \? ' toss'/);
+    const css = readFileSync(join(__dirname, '../styles/global.css'), 'utf8');
+    expect(css).toMatch(/\.tr-status-text\.toss \{\s*color: var\(--bad-ink\);/);
+  });
+});

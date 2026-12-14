@@ -342,7 +342,7 @@ export function TrashTable({
           <span className="tr-status-name" style={{ color: player.color }}>
             <Avatar name={player.name} color={player.color} photo={player.photo} />
           </span>
-          <span className="tr-status-text">{status}</span>
+          <span className={`tr-status-text${mine && g.phase === 'place' && kind === 'toss' ? ' toss' : ''}`}>{status}</span>
           {msg ? (
             <span key={msg} className="tr-status-hint tr-warn">
               {msg}
