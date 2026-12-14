@@ -5,6 +5,7 @@ import { CloseIcon, PlusIcon } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
+import { useListMotion } from '../lib/listMotion';
 import { unfill } from '../lib/noAutofill';
 import { backTo, navigate, paths } from '../lib/router';
 import Sheet from '../components/Sheet';
@@ -38,6 +39,9 @@ export default function Players({ next }: { next: string | null }) {
   const [name, setName] = useState('');
   const [armClear, setArmClear] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  // One taken out fades first, then the rows under it close up (as in the crew sheet in a game).
+  const list = useRef<HTMLUListElement>(null);
+  const motion = useListMotion(list, players);
   // Only a player added now pops in; the ones already there just show (a long list popping at once is heavy).
   const [listed] = useState(() => new Set(players.map((p) => p.id)));
   const full = players.length >= MAX_PLAYERS;
@@ -131,9 +135,9 @@ export default function Players({ next }: { next: string | null }) {
           <p className="lead">{t('It’s quiet in here. Add the squad.')}</p>
         </div>
       ) : (
-        <ul className="player-list">
+        <ul ref={list} className="player-list">
           {players.map((p) => (
-            <li key={p.id} className={`player-row${listed.has(p.id) ? '' : ' pop-in'}`} style={{ '--chip': p.color } as CSSProperties}>
+            <li key={p.id} data-key={p.id} className={`player-row${listed.has(p.id) ? '' : ' pop-in'}`} style={{ '--chip': p.color } as CSSProperties}>
               <button
                 type="button"
                 className="player-avatar"
@@ -157,10 +161,10 @@ export default function Players({ next }: { next: string | null }) {
                 type="button"
                 className="player-remove"
                 aria-label={t('Remove {name}', { name: p.name })}
-                onClick={() => {
+                onClick={(e) => {
                   sfx.boo();
                   buzz(30);
-                  removePlayer(p.id);
+                  motion.leave(e.currentTarget.closest('li'), () => removePlayer(p.id));
                 }}
               >
                 <CloseIcon />

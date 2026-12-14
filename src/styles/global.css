@@ -1953,6 +1953,12 @@ html[data-look='pop'] .sheet-dim {
   color: var(--bad-ink);
 }
 
+/* With a line under it, the name gives up some of the room above it: the two lines stand in the
+   middle of the row, level with the face (the field's 8px over it against 4px under the line). */
+.player-name:has(.player-stats) > .player-name-input {
+  padding-top: 4px;
+}
+
 /* Under a crew member's name: how much they've played here. */
 .player-stats {
   display: block;
