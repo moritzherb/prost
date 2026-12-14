@@ -33,7 +33,7 @@ export const FEATURES = {
   'bus-driver.custom-ride': local('bus-driver', tx('Custom rides'), tx('Build your own ride: road, length, which questions in which order, and what a miss does. Save it, and share it with friends.')),
   'five-thousand.rules': local('five-thousand', tx('Custom rules'), tx('Play to 3,000, 10,000 or any target, set the entry threshold and the penalty, and save, share and load your rule sets. What the dice are worth never changes.')),
   'five-thousand.teams': local('five-thousand', tx('Team mode'), tx('Two or more teams: teammates take turns and add to one team score, first team to exactly 5,000 wins.')),
-  'maexchen.house-rules': local('maexchen', tx('House rules'), tx('Choose your house rules: the blind shake, equal values, what a Mäxchen costs. Save, share and load them.')),
+  'maexchen.house-rules': local('maexchen', tx('House rules'), tx('Choose your house rules: the blind shake, equal values, what a Max costs. Save, share and load them.')),
   'maexchen.scoring': local('maexchen', tx('Points and lives'), tx('Play for penalty points or lives instead: the last one standing, or the fewest points, wins.')),
   'schweinerei.risk': local('schweinerei', tx('Risk mode'), tx('Every scoring throw counts double, but a Faule Sau also costs 10 points from your pen.')),
   'schweinerei.challenges': local('schweinerei', tx('Custom challenges'), tx('Make your own bonus throws and rule sets: save, share and load them.')),
