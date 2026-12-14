@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AppProvider } from '../state/AppState';
@@ -41,5 +43,19 @@ describe('Pigs setup', () => {
     const out = setupOf('schweinerei');
     expect(out).not.toContain('Pigs &amp; table');
     expect(out).not.toMatch(/>Table</);
+  });
+});
+
+describe('Rulebreaker', () => {
+  it('has no table row in the setup: the table is picked in the Collection', () => {
+    const out = setupOf('klatschen');
+    expect(out).not.toMatch(/>Table</);
+    expect(out).toMatch(/aria-label="[^"]*\. Premium feature, locked/); // the deck stays Premium
+  });
+
+  it('paints its pop-art over the whole play screen when no table is picked', () => {
+    const css = readFileSync(join(__dirname, '../styles/global.css'), 'utf8');
+    expect(css).toContain('html:not([data-table]):has(.play-screen .kl),');
+    expect(css).toMatch(/html:not\(\[data-table\]\) \.play-screen \.kl-table \{\s*background: none;/);
   });
 });

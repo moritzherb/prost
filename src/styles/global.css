@@ -6157,6 +6157,30 @@ html[data-look='pop'] .sheet-dim {
     inset 0 -40px 60px rgba(0, 0, 0, 0.12);
 }
 
+/* No table picked: the pop-art is the whole screen, not only the play field (a picked table does the same,
+   styles/premium.css). Klatschen.tsx puts the screen in the light theme on it (useLightGround). */
+html:not([data-table]):has(.play-screen .kl),
+html:not([data-table]) body:has(.play-screen .kl) {
+  background:
+    radial-gradient(circle, rgba(21, 22, 18, 0.16) 1.3px, transparent 1.8px) 0 0 / 11px 11px,
+    radial-gradient(ellipse 80% 50% at 50% 55%, rgba(255, 255, 255, 0.28), transparent 70%) fixed,
+    linear-gradient(180deg, #ffb03a, #ff6a4a 60%, #ff4f7b) fixed;
+}
+
+html:not([data-table]) .play-screen .kl-table {
+  background: none;
+  box-shadow: none;
+}
+
+/* The bar takes the pop-art's top colour (KL_TOP), as it takes a picked table's. */
+html:not([data-table]) .play-screen:has(.kl) > .top-bar {
+  background: #ffb03a;
+}
+
+html:not([data-table]) .play-screen:has(.kl) {
+  --muted: rgba(21, 22, 18, 0.72);
+}
+
 .kl-table.slapping {
   animation: kl-shake 0.25s steps(2) 0.16s;
 }

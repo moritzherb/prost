@@ -12,7 +12,6 @@ import type { GameProps } from '../types';
 import { GLASS_ID, STANDING_RULES, type TaskCard } from './cards';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
@@ -22,6 +21,7 @@ import { allowedDeck, cardsFor, cleanDeckConfig, deckOf, type DeckConfig } from 
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
+import { useLightGround } from '../../lib/useTableDark';
 
 interface State {
   /** Card ids, a face-down stack: the next one drawn is cards[drawn]. */
@@ -77,7 +77,6 @@ export default function Klatschen({ players, exit }: GameProps) {
     save(PICK_KEY, p);
   };
   const [editing, setEditing] = useState<{ id: string | null; name: string; deck: DeckConfig } | null>(null);
-  const [looks, setLooks] = useState(false);
   // The pick plays only while it is still saved and Premium; otherwise the original deck (shown picked).
   const live = pick && may('klatschen.deck') && listPresets('klatschen', 'deck').some((p) => p.id === pick.id) ? pick : null;
   // Checked against Premium each time a game starts (Let's go and Play again).
@@ -130,8 +129,6 @@ export default function Klatschen({ players, exit }: GameProps) {
           )}
         </section>
 
-        <LooksRow categories={['table']} title={t('Table')} onClick={() => setLooks(true)} />
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['table']} title={t('Table')} />
         {editing && (
           <DeckEditor
             initial={editing}
@@ -173,6 +170,9 @@ export default function Klatschen({ players, exit }: GameProps) {
   return <Table s={s} setS={setS} players={players} known={known} rulesOpen={rulesOpen} setRulesOpen={setRulesOpen} byPlayer={byPlayer} />;
 }
 
+/** The pop-art's colour at the top of the screen (styles: html:has(.kl)). */
+const KL_TOP = '#ffb03a';
+
 /** How long the slap takes before the card comes off the stack (the CSS animations match). */
 const SLAP_MS = 230;
 
@@ -195,6 +195,8 @@ function Table({
 }) {
   const player = players[s.turn % players.length];
   useTurnBubble(player);
+  // The pop-art is the whole screen while playing, not only the box in its middle (unless a table is picked).
+  useLightGround(true, KL_TOP);
   const left = s.cards.length - s.drawn;
   const all = cardsFor(s.cfg);
   const byId = (id: string): Card => all.find((c) => c.id === id)!;
