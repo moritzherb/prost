@@ -4,6 +4,7 @@ import { AppButton } from '../home/AppIcon';
 import { t } from '../i18n';
 import { reducedMotion } from '../lib/cardFly';
 import { navigate, paths } from '../lib/router';
+import { useTopTint } from '../lib/useTopTint';
 import { HUB_AREAS } from './areas';
 
 /** Ghosts behind a flying tile: this many afterimages, each a little later and fainter. */
@@ -25,6 +26,9 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const running = useRef<Animation[]>([]);
   const closing = useRef(false);
+  const scrim = useRef<HTMLDivElement>(null);
+  // The strip under the clock dims with the scrim, as under any other overlay.
+  useTopTint(scrim);
 
   const tiles = () => [...(root.current?.querySelectorAll<HTMLElement>('.hub-grid > .app') ?? [])];
   const origin = () => document.querySelector<HTMLElement>('.app[data-anchor="hub"] .app-icon');
@@ -114,7 +118,7 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
 
   return (
     <div ref={root} className={`hub-over${still ? ' still' : ''}`} role="dialog" aria-modal="true" aria-label={t('prost Hub')}>
-      <div className="hub-scrim" onClick={close} />
+      <div ref={scrim} className="hub-scrim" onClick={close} />
       <h1 className="hub-over-title">{t('prost Hub')}</h1>
       <nav className="hub-grid" aria-label={t('prost Hub')}>
         {HUB_AREAS.map((a) => (
