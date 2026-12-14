@@ -2496,6 +2496,42 @@ html[data-look='pop'] .sheet-dim {
   gap: 10px;
 }
 
+/* A crew of more than 12: four chips a row and a smaller board, so all of them fit on the screen. */
+.who-drinks.crowd .spin-grid {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.who-drinks.crowd .spin-chip {
+  gap: 2px;
+  padding: 8px 4px 9px;
+}
+
+.who-drinks.crowd .spin-chip-avatar {
+  font-size: 1.4rem;
+}
+
+.who-drinks.crowd .spin-chip-name {
+  font-size: 0.82rem;
+}
+
+.who-drinks.crowd :is(.who-drinks-hint, .result-card) {
+  min-height: 120px;
+}
+
+.who-drinks.crowd .result-avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 2.2rem;
+}
+
+/* The board never scrolls away: on a short screen the chips go under it. */
+.play-screen.scrolls .who-drinks :is(.who-drinks-hint, .result-card) {
+  position: sticky;
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  z-index: 3;
+}
+
 .spin-chip {
   --chip: var(--accent);
   position: relative;
@@ -20862,10 +20898,15 @@ html.kb-open {
 }
 
 /* A sheet is open (components/Sheet.tsx): the page behind it doesn't scroll, not even when the keyboard
-   comes up for a field in the sheet. */
-html.sheet-open,
-html.sheet-open body {
+   comes up for a field in the sheet. The body clips rather than hides: `hidden` would make it a scroll
+   box of its own, and a sticky bar or board on a scrolled screen would jump off it as the sheet opens. */
+html.sheet-open {
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.sheet-open body {
+  overflow: clip;
   overscroll-behavior: none;
 }
 
