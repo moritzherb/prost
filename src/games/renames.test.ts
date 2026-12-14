@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { translate } from '../i18n';
+import de from '../i18n/de';
+import { STORE } from '../i18n/store';
 import { searchGames } from '../home/search-logic';
 import { GAMES } from './registry';
 
@@ -8,11 +10,11 @@ import { GAMES } from './registry';
  * rows all use the id, so only the names people see change.
  */
 const RENAMED: [id: string, en: string, de: string, storeEn: string, storeDe: string][] = [
-  ['schweinerei', 'Pigs', 'Schweinerei', 'Pigs', 'Schweinerei'],
+  ['schweinerei', 'Pigs', 'Pigs', 'Pigs', 'Pigs'],
   ['arschloch', 'Fool', 'Arschloch', 'Fool', 'Bettler'],
   ['maexchen', 'Max und Moritz', 'Max und Moritz', 'Max und Moritz', 'Max und Moritz'],
   ['rat-screw', 'ERS', 'ERS', 'ERS', 'ERS'],
-  ['klatschen', 'Rulebreaker', 'Klatschen', 'Rulebreaker', 'Klatschen'],
+  ['klatschen', 'Rulebreaker', 'Rulebreaker', 'Rulebreaker', 'Rulebreaker'],
 ];
 
 describe('renamed games', () => {
@@ -26,10 +28,21 @@ describe('renamed games', () => {
     expect(searchGames(en, GAMES, (g) => [translate('en', g.name, undefined, false)]).map((g) => g.id)[0]).toBe(id);
   });
 
-  it('President ranks read Fool / Vice Fool in English and keep the German ranks', () => {
-    expect(translate('en', 'Vice Fool', undefined, false)).toBe('Vice Fool');
+  it('President ranks read Fool / Vice Fool in English and Bettler / Vize-Bettler in German', () => {
+    for (const store of [false, true]) {
+      expect(translate('en', 'Fool@rank', undefined, store)).toBe('Fool');
+      expect(translate('en', 'Vice Fool', undefined, store)).toBe('Vice Fool');
+      expect(translate('de', 'Fool@rank', undefined, store)).toBe('Bettler');
+      expect(translate('de', 'Vice Fool', undefined, store)).toBe('Vize-Bettler');
+    }
+    // The game itself keeps its German name on the web.
     expect(translate('de', 'Fool', undefined, false)).toBe('Arschloch');
-    expect(translate('de', 'Vice Fool', undefined, false)).toBe('Vize-Arschloch');
-    expect(translate('de', 'Vice Fool', undefined, true)).toBe('Vize-Bettler');
+  });
+
+  it('no German or English text shows the old names', () => {
+    const shown = [...Object.keys(de), ...Object.values(de), ...Object.values(STORE).flatMap((s) => [s.en, s.de])];
+    for (const old of ['Schweinerei', 'Mäxchen', 'Maexchen']) expect(shown.filter((x) => x.includes(old))).toEqual([]);
+    // "klatschen" stays the game's word for drinking ("clap"), never its name.
+    expect(shown.filter((x) => x === 'Klatschen')).toEqual([]);
   });
 });

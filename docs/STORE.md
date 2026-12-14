@@ -39,7 +39,7 @@ Unterschiede in der App:
   | Mystery Shot (gemixt) | Mystery-Aufgabe (harmlose Aufgabe oder 2 Schlucke) |
   | Wasserfall | Prost-Runde (alle trinken 1) |
   | King's Cup: Becher füllen und austrinken | Könige sind Toasts (alle 1), der 4. König: 3 Schlucke |
-  | Klatschen: Klatschglas füllen und auf ex | Klatschglas = 2, das 4. = 3 |
+  | Rulebreaker: Klatschglas füllen und auf ex | Klatschglas = 2, das 4. = 3 |
   | Pyramide „×2“ (bis 32 Schlucke) | entfällt; „Nehmen oder Verdoppeln“ endet bei 4 |
   | F*ck the Dealer 🤬, Arschloch 💩, Hose runter 👖 | Schlag den Dealer 🎴, Bettler 🃏, Einunddreißig 🎯 |
   | Popo-Klaps 🍑 | High Five 🙌 |
