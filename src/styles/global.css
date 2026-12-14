@@ -8463,11 +8463,12 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 /* One line, always the same height ("Next card" and the longer "Turn the side card" take turns):
-   a button growing to two lines made the track above shrink and every card on it jump. */
+   a button growing to two lines made the track above shrink and every card on it jump. 60px, the
+   height of the bets screen's "And they're off": the button doesn't jump as the race starts. */
 .hs-actions .big-btn {
   flex: 1;
   min-width: 0;
-  height: 64px;
+  height: 60px;
   font-size: clamp(1.05rem, 5vw, 1.6rem);
   white-space: nowrap;
   overflow: hidden;
@@ -8475,7 +8476,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 
 .hs-auto {
   flex: none;
-  height: 64px;
+  height: 60px;
   padding: 0 14px;
   border-radius: var(--radius);
   background: var(--surface-2);
