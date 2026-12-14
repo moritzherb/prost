@@ -109,8 +109,6 @@ const newGames: Record<string, string> = {
   'Mode': 'Modus',
   'Glass & mode': 'Glas & Modus',
   'The mode is fixed once the first die has been rolled.': 'Der Modus steht fest, sobald der erste Würfel gerollt wurde.',
-  'A plain glass: pour it full, and whoever spills it loses.': 'Ein normales Glas: füllt es bis zum Rand, wer es überlaufen lässt, verliert.',
-  'A small glass floats in a pint: whoever sinks it loses.': 'Ein kleines Glas schwimmt in einem Bier: wer es versenkt, verliert.',
   'Pick a country': 'Land wählen',
   'Change': 'Ändern',
   'Close': 'Schließen',
@@ -124,8 +122,6 @@ const newGames: Record<string, string> = {
   'Wine': 'Wein',
   'Water': 'Wasser',
   'Or play “clean table”: all six cups start full, empty ones are skipped, and whoever empties the last cup ends the game.': 'Oder spielt „Tisch leeren“: Alle sechs Becher starten voll, leere werden übersprungen, und wer den letzten Becher leert, beendet das Spiel.',
-  'Small glass': 'Kleines Glas',
-  'Full glass': 'Volles Glas',
   'Or fill a glass to the brim: whoever makes it spill drinks.': 'Oder füllt ein Glas bis zum Rand: Wer es überlaufen lässt, trinkt.',
   // Cross Out
   'Cross Out': 'Wegkreuzen',
