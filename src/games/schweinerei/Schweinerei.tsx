@@ -131,8 +131,8 @@ export default function Schweinerei({ players, exit }: GameProps) {
           />
         </section>
 
-        <LooksRow categories={['throw', 'table']} title={t('Pigs & table')} onClick={() => setLooks(true)} />
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['throw', 'table']} title={t('Pigs & table')} />
+        <LooksRow categories={['throw']} title={t('Pigs@figures')} onClick={() => setLooks(true)} />
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['throw']} title={t('Pigs@figures')} />
         {editing && (
           <RulesEditor
             initial={editing}

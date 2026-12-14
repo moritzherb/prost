@@ -264,7 +264,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 SCHW-00 | Classic regression | L · F | Play a full classic game. | It plays as before. | – | Not tested | |
-| 🔴 SCHW-01 | Locks | L · F | Tap "Risk mode", "Custom challenges", "Tournament", and the Premium tiles in "Pigs & table". | Lock check. | Nothing changes. | Not tested | |
+| 🔴 SCHW-01 | Locks | L · F | Tap "Risk mode", "Custom challenges", "Tournament", and the Premium tiles in "Pigs" (the table is picked in the Collection). | Lock check. | Nothing changes. | Not tested | |
 | SCHW-02 | Risk mode | L · P | Play in Risk mode. | Scoring throws count double, and a Faule Sau costs 10 points from your pen. It is about points only and adds no drinking. | Locked for F. | Not tested | |
 | SCHW-03 | Tournament | L · P | Play best of 3, then best of 5. | The most games won wins. The tournament ends correctly. | Locked for F. | Not tested | |
 | SCHW-04 | Custom challenges | L · P | Make your own bonus throws and points to win; save, rename, edit, delete; play one. | Your bonus throws score as set. The game ends at your points to win. **End-of-game sips are capped at 10 at any target.** | Locked for F. | Not tested | |
@@ -765,7 +765,7 @@ The shelf ("Rule sets", "Decks", "Your rides", "Saved quizzes", …) is the same
 **Where:**
 - **Settings → Cards:** card backs and card reveals.
 - **Settings → Dice, tables & worlds:** dice, tables, the Number Flip box, the Party worlds.
-- **In-game buttons:** "Cards & table", "Dice & table", "Race looks", "Wheels", "Board designs", "Quiz designs", "Pigs & table", "World & dice".
+- **In-game buttons:** "Cards & table", "Dice & table", "Race looks", "Wheels", "Board designs", "Quiz designs", "Pigs", "World & dice".
 - Each sheet says "Only the look changes, never the game."
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |

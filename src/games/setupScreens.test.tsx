@@ -35,3 +35,11 @@ describe('Number Flip setup', () => {
     for (const mode of ['Survival', 'Daily challenge', 'Time attack', 'Challenges']) expect(out).toMatch(new RegExp(`aria-label="${mode}\\. Premium feature, locked`));
   });
 });
+
+describe('Pigs setup', () => {
+  it('offers the pigs look but not the table: the table is picked in the Collection', () => {
+    const out = setupOf('schweinerei');
+    expect(out).not.toContain('Pigs &amp; table');
+    expect(out).not.toMatch(/>Table</);
+  });
+});
