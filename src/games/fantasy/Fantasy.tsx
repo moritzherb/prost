@@ -369,7 +369,7 @@ function Table({
               </span>
               <span className="fz-name">
                 {s.name}
-                {teamOf(i) && <small className="deck-cat"> · {teamOf(i)}</small>}
+                {teamOf(i) && <small className="deck-cat"> ({teamOf(i)})</small>}
               </span>
               <span className="fz-bid">{t('{won} of {bid}', { won: g.won[i], bid: g.bids[i] ?? 0 })}</span>
               <span className={`fz-gain${g.gained[i] >= 0 ? ' up' : ' down'}`}>{g.gained[i] > 0 ? `+${g.gained[i]}` : g.gained[i]}</span>

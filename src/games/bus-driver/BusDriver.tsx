@@ -210,7 +210,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
     return (
       <div className="bd">
         <div className="bd-head">
-          <span className="kicker">{t('Part 1 · Collect your cards')}</span>
+          <span className="kicker">{t('Part 1: Collect your cards')}</span>
           <h2 className="bd-title">{t('Who’s dealing?')}</h2>
           {!known && <p className="lead">{t('Play starts left of the dealer. The dealer plays too and goes last.')}</p>}
         </div>
@@ -370,7 +370,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
           </span>
           <span>
             <strong>{first.name}</strong> {t('starts')}
-            {dealer ? ` · ${t('{name} deals', { name: dealer.name })}` : ''}
+            {dealer ? `, ${t('{name} deals', { name: dealer.name })}` : ''}
           </span>
         </div>
         {host && (
@@ -416,7 +416,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
         <span className="bd-player-text">
           <span className="bd-player-name">{seat.player.name}</span>
           <span className="bd-player-sub">
-            {isDealer ? `${t('Dealer')} · ` : ''}
+            {isDealer ? `${t('Dealer')}, ` : ''}
             {t('{n} of {total}', { n: s.turn + 1, total: s.seats.length })}
           </span>
         </span>

@@ -103,7 +103,7 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
       <div className="pq-card" key={q.at}>
         <div className="pq-meta">
           <span>
-            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {topicOf(item)}
+            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })}: {topicOf(item)}
           </span>
           <LevelDots level={item.level} />
         </div>

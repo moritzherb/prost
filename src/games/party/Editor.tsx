@@ -486,7 +486,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
         </BigButton>
         {/* Unfinished: kept as a draft (to go on with later); finished: a board to play. */}
         <BigButton size="md" onClick={() => setNaming(true)} disabled={!drawn}>
-          {blocker ? t('Save draft') : t('Save · {n} fields', { n: spots.length - 1 })}
+          {blocker ? t('Save draft') : t('Save ({n} fields)', { n: spots.length - 1 })}
         </BigButton>
       </div>
 
@@ -504,7 +504,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
           onKeyDown={(e) => e.key === 'Enter' && save()}
         />
         <BigButton size="xl" onClick={save}>
-          {blocker ? t('Save draft') : t('Save board · {n} fields', { n: spots.length - 1 })}
+          {blocker ? t('Save draft') : t('Save board ({n} fields)', { n: spots.length - 1 })}
         </BigButton>
       </Sheet>
 

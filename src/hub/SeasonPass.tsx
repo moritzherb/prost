@@ -115,7 +115,7 @@ export default function SeasonPass() {
             <h2 className="pass-name">{season.name}</h2>
             <p className="setting-hint">
               {t('Week {n} of {all}', { n: weekOf(season, Date.now()).week, all: weekOf(season, Date.now()).weeks })}
-              {' · '}
+              <br />
               {t('Ends {date}', { date: new Date(season.endsAt).toLocaleDateString(getLang(), { dateStyle: 'medium' }) })}
             </p>
             <p className="pass-xp">

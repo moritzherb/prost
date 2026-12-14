@@ -124,7 +124,7 @@ export function useFkSetup(players: { name: string }[]) {
                   setRuleSet(p.id);
                 } else {
                   const id = `rules-${Date.now().toString(36)}`;
-                  if (savePreset({ v: 1, id, game: 'five-thousand', kind: 'rules', name: t('{target} · in at {entry}', { target: fmt(rules.target), entry: fmt(rules.entry) }), data: rules, updatedAt: Date.now() })) setRuleSet(id);
+                  if (savePreset({ v: 1, id, game: 'five-thousand', kind: 'rules', name: t('{target}, in at {entry}', { target: fmt(rules.target), entry: fmt(rules.entry) }), data: rules, updatedAt: Date.now() })) setRuleSet(id);
                 }
                 bump((n) => n + 1);
               }}

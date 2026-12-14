@@ -24,8 +24,8 @@ export const EFFECT_NAME: Record<Effect, string> = { reset: tx('Start again'), c
 
 const MODE_NAME = { classic: tx('Classic'), chaos: tx('Chaos'), hardcore: tx('Hardcore') };
 
-/** The rules in one line, for everyone at the table: "Chaos · 2: Start again · 3: Copy · …". */
-export const rulesText = (r: PalaceRules) => [t(MODE_NAME[r.mode]), ...SPECIALS.map((v) => `${v}: ${t(EFFECT_NAME[r.effects[v]])}`)].join(' · ');
+/** The rules in one line, for everyone at the table: "Chaos; 2: Start again; 3: Copy; …". */
+export const rulesText = (r: PalaceRules) => [t(MODE_NAME[r.mode]), ...SPECIALS.map((v) => `${v}: ${t(EFFECT_NAME[r.effects[v]])}`)].join('; ');
 
 /** The host's Palace rules: mode, what the special cards do, presets and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; onChange: (s: PalaceSetup) => void }) {

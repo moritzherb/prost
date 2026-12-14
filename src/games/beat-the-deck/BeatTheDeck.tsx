@@ -190,7 +190,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
             g.rules?.mode === 'perfect' ? t('Perfect run') : null,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join(', ')}
         </p>
       )}
       <SoloSheet

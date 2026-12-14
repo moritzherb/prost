@@ -265,7 +265,7 @@ export function PyramidSetup({ deck, onStart }: { deck: Card[]; onStart: (rows: 
   return (
     <div className="bd">
       <div className="bd-head">
-        <span className="kicker">{t('Part 2 · The pyramid')}</span>
+        <span className="kicker">{t('Part 2: The pyramid')}</span>
         <h2 className="bd-title">{t('Get rid of your cards.')}</h2>
         {!known && (
           <p className="lead">

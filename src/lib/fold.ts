@@ -46,7 +46,7 @@ function summary(section: HTMLElement): string {
     const l = el.querySelector('.nf-opt-label')?.textContent?.trim();
     if (v && l) out.push(`${l} ${v}`);
   });
-  return out.join(' · ');
+  return out.join(', ');
 }
 
 function toggle(title: HTMLElement) {

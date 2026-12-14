@@ -165,7 +165,7 @@ export default function Accordion({ exit }: GameProps) {
             g.rules && g.rules.reach !== 'classic' ? t(REACH_NAME[g.rules.reach]) : null,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join(', ')}
         </p>
       )}
       {undoOn && moves.length > 0 && (

@@ -616,13 +616,13 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
           </span>
           <span className="pl-status-need">
             {needText(view.need)}
-            <small>{t('Stock · {n}', { n: view.stock })}</small>
+            <small>{t('Stock: {n}', { n: view.stock })}</small>
           </span>
         </div>
         {view.rules && (
           <span className="pl-status-sub pl-rules">
             {rulesText(view.rules)}
-            {view.rules.mode === 'chaos' && ` · ${view.dir === -1 ? t('Direction turned round') : t('Direction as dealt')}`}
+            {view.rules.mode === 'chaos' && `. ${view.dir === -1 ? t('Direction turned round') : t('Direction as dealt')}`}
           </span>
         )}
         <span className="pl-status-text">{headline}</span>

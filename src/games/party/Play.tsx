@@ -290,13 +290,13 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
   const here = g.fields[pawn.pos];
   let status =
     pawn.pos === 0
-      ? t('At the start · {total} fields to go', { total: last })
-      : t('Field {n} of {total} · {field}', {
+      ? t('At the start, {total} fields to go', { total: last })
+      : t('Field {n} of {total}: {field}', {
           n: pawn.pos,
           total: last,
           field: FIELDS[here.kind].title(param(here)),
         });
-  if (rolled) status = `${t('Rolled {a} + {b} = {n}', { a: rolled[0], b: rolled[1], n: rolled[0] + rolled[1] })} · ${status}`;
+  if (rolled) status = `${t('Rolled {a} + {b} = {n}', { a: rolled[0], b: rolled[1], n: rolled[0] + rolled[1] })}. ${status}`;
   if (pawn.jailed) status = t('In prison: only a 6 gets you out');
   else if (pawn.gate) status = param(g.fields[pawn.pos]) ? t('At the bridge: a 1 or 2 gets you over') : t('At the bridge: a 5 or 6 gets you over');
 

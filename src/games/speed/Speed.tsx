@@ -311,7 +311,7 @@ export default function Speed() {
         </div>
         {relay && seats.length >= 2 && (
           <p className="nf-opt-note on">
-            {t('Team 1: {a} · Team 2: {b}', { a: teams[0].map((x) => x.name).join(', '), b: teams[1].map((x) => x.name).join(', ') })}
+            {t('Team 1: {a}; Team 2: {b}', { a: teams[0].map((x) => x.name).join(', '), b: teams[1].map((x) => x.name).join(', ') })}
           </p>
         )}
         {!known && !relay && people.length > 2 && <p className="fine-print">{t('Everyone else watches the table.')}</p>}

@@ -305,7 +305,7 @@ function Table({
         {g.rules && (
           <span className="ar-rules">
             {t('{cards} make the Fool', { cards: loserText(g.rules) })}
-            {g.rules.mode === 'nomercy' ? ` · ${t('No Mercy')}` : g.rules.mode === 'double' ? ` · ${t('Double Trouble')}` : ''}
+            {g.rules.mode === 'nomercy' ? `. ${t('No Mercy')}` : g.rules.mode === 'double' ? `. ${t('Double Trouble')}` : ''}
           </span>
         )}
       </div>
@@ -529,7 +529,7 @@ function Reveal({ e, seats, onClose }: { e: Extract<Entry, { k: 'call' }>; seats
       </span>
       <span className="ar-reveal-stamp">{e.lied ? t('Lie') : t('True')}</span>
       <span className="ar-reveal-text">
-        {t('Said {claim}', { claim: rank(e.claim) })} · {t('{name} takes the pile', { name: seats[e.taker]?.name ?? '' })}
+        {t('Said {claim}', { claim: rank(e.claim) })}, {t('{name} takes the pile', { name: seats[e.taker]?.name ?? '' })}
       </span>
       <span className="ar-reveal-hint">{t('Tap to go on')}</span>
     </button>

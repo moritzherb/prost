@@ -50,7 +50,7 @@ export function ModeLine({ q, onTimeUp }: { q: Quiz; onTimeUp?: () => void }) {
   }, [left]);
   if (!r || r.mode === 'classic') return null;
   const name = { sudden: t('Sudden Death'), speed: t('Speed'), wager: t('Wager'), survival: t('Survival') }[r.mode];
-  return <p className="pl-rules center">{speed && q.phase === 'ask' ? `${name} · ${t('{n} s left', { n: Math.max(0, left) })}` : name}</p>;
+  return <p className="pl-rules center">{speed && q.phase === 'ask' ? `${name}: ${t('{n} s left', { n: Math.max(0, left) })}` : name}</p>;
 }
 
 interface Shared {
@@ -360,7 +360,7 @@ function Master({ q, act, onNew }: { q: Quiz; act: (next: (q: Quiz) => Quiz) => 
       <div className="pq-card" key={q.at}>
         <div className="pq-meta">
           <span>
-            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {topicOf(item)}
+            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })}: {topicOf(item)}
           </span>
           <LevelDots level={item.level} />
         </div>
