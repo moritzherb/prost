@@ -59,3 +59,25 @@ describe('Rulebreaker', () => {
     expect(css).toMatch(/html:not\(\[data-table\]\) \.play-screen \.kl-table \{\s*background: none;/);
   });
 });
+
+describe('random picks', () => {
+  // The grey box under the chips (who starts, the dealer, the rest's bets), the same in every setup.
+  it.each([
+    ['five-thousand', 'Random pick'],
+    ['schweinerei', 'Random pick'],
+    ['maexchen', 'Random pick'],
+    ['bus-driver', 'Pick a random dealer'],
+    ['horse-race', 'Random for the rest'],
+    ['trash', 'Random dealer'],
+  ])('%s has one grey random button', (id, label) => {
+    const out = setupOf(id, id === 'trash' ? 2 : 4);
+    expect(out.match(/class="text-btn random-btn"[^>]*>([^<]+)</g)).toEqual([expect.stringContaining(`>${label}<`)]);
+  });
+
+  it('Trash picks the dealer from chips, as 5000 picks who starts', () => {
+    const out = setupOf('trash', 2);
+    expect(out).not.toContain('seg two');
+    expect(out.match(/class="pick-chip( selected)?"/g)).toHaveLength(2);
+    expect(out).toContain('pick-chip-badge">Dealer<');
+  });
+});

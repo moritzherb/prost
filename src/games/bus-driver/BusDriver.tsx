@@ -231,7 +231,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
           ))}
         </div>
         {/* Chance picks the dealer, and the cards are dealt straight away. */}
-        <button type="button" className="text-btn" disabled={!!lit} onClick={rollDealer}>
+        <button type="button" className="text-btn random-btn" disabled={!!lit} onClick={rollDealer}>
           {t('Pick a random dealer')}
         </button>
 

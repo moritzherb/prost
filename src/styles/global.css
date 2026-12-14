@@ -2085,6 +2085,17 @@ html[data-look='pop'] .sheet-dim {
   animation: jiggle 0.25s linear 2;
 }
 
+/* Chance picks one (who starts, the dealer, the rest's bets): the same grey box under the chips in every
+   setup, so it reads as a button and not as a link. */
+.text-btn.random-btn {
+  margin-top: 2px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .empty {
   display: flex;
   flex-direction: column;

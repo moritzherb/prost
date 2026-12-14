@@ -165,7 +165,7 @@ export default function HorseRace({ players, exit }: GameProps) {
         </div>
         <button
           type="button"
-          className="text-btn"
+          className="text-btn random-btn"
           onClick={() => setBets(Object.fromEntries(players.map((p) => [p.id, bets[p.id] ?? pick(SUITS)])))}
         >
           {t('Random for the rest')}

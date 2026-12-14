@@ -72,7 +72,7 @@ export default function FiveThousand({ players, exit }: GameProps) {
           }}
           below={
             setup.sides ? (
-              <button type="button" className="text-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
+              <button type="button" className="text-btn random-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
                 {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
               </button>
             ) : undefined

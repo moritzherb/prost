@@ -7,6 +7,7 @@ import { useShared } from '../../net/shared';
 import { useApp, type Player } from '../../state/AppState';
 import type { Game, Who } from './logic';
 import { startMatch, TrashTable } from './Trash';
+import DealerPick from './DealerPick';
 import RulesPanel, { cleanSetup } from './RulesPanel';
 import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { allowedTrash, cleanTrash, isClassic } from './premium';
@@ -87,14 +88,7 @@ export default function TrashOnline() {
         {seats.length === 2 && (
           <>
             <h3 className="section-title">{t('Who deals first?')}</h3>
-            <div className="seg two">
-              {seats.map((p, i) => (
-                <button key={p.id} type="button" className={`seg-btn${dealer === i ? ' active' : ''}`} onClick={() => setDealer(i as Who)}>
-                  <span className="seg-main">{p.name}</span>
-                  <span className="seg-sub">{dealer === i ? 'Dealer' : t('starts')}</span>
-                </button>
-              ))}
-            </div>
+            <DealerPick two={seats} dealer={dealer} onPick={setDealer} />
           </>
         )}
         <RulesPanel setup={setup} onChange={setSetup} />

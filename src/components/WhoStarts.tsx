@@ -66,7 +66,7 @@ export default function WhoStarts({
         })}
       </div>
       {below === undefined ? (
-        <button type="button" className="text-btn" onClick={() => onPick(pick(players).id)}>
+        <button type="button" className="text-btn random-btn" onClick={() => onPick(pick(players).id)}>
           {t('Random pick')}
         </button>
       ) : (
