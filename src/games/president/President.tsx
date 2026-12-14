@@ -42,7 +42,7 @@ export const RANK_NAME: Record<Rank, string> = {
   vice: tx('Vice President'),
   citizen: tx('Citizen'),
   'vice-arschloch': tx('Vice Fool'),
-  arschloch: tx('Fool'),
+  arschloch: tx('Fool@rank'),
 };
 export const RANK_ICON: Record<Rank, GlyphName> = {
   president: 'crown',
