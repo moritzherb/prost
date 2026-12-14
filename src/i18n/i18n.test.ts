@@ -28,6 +28,12 @@ describe('i18n', () => {
     expect(translate('en', 'Next: {name} →', { name: 'Lena' })).toBe('Next: Lena →');
   });
 
+  it('drops a tag after @ in English and looks the tagged text up in German', () => {
+    expect(translate('en', 'Fool@card', undefined, false)).toBe('Fool');
+    expect(translate('de', 'Fool@card', undefined, false)).toBe('Narr');
+    expect(translate('de', 'Fool', undefined, false)).toBe('Arschloch');
+  });
+
   it('falls back to English', () => {
     expect(translate('de', 'This text has no translation yet')).toBe('This text has no translation yet');
   });

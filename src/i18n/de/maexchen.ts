@@ -1,12 +1,13 @@
 // German translations for this game. Keys are the exact English text.
 const maexchen: Record<string, string> = {
   // Game info (index.ts)
-  Mäxchen: 'Mäxchen',
+  'Max und Moritz': 'Max und Moritz',
+  Max: 'Max',
   'Two dice, one cup, a lot of lying.': 'Zwei Würfel, ein Becher und viele Lügen.',
   'Two dice under a cup on a beer mat. The phone is the cup: it goes round to the left.':
     'Zwei Würfel unter einem Becher auf einem Bierdeckel. Das Handy ist der Becher: Er geht reihum nach links.',
-  'The higher die counts first: 6 and 3 is 63. From low to high: 31, 32, 41 … 65, then the doubles 11 … 66, and the Mäxchen (2 and 1) beats everything.':
-    'Der höhere Würfel zählt zuerst: 6 und 3 ist 63. Von klein nach groß: 31, 32, 41 … 65, dann die Päsche 11 … 66, und das Mäxchen (2 und 1) schlägt alles.',
+  'The higher die counts first: 6 and 3 is 63. From low to high: 31, 32, 41 … 65, then the doubles 11 … 66, and the Max (2 and 1) beats everything.':
+    'Der höhere Würfel zählt zuerst: 6 und 3 ist 63. Von klein nach groß: 31, 32, 41 … 65, dann die Päsche 11 … 66, und der Max (2 und 1) schlägt alles.',
   'Shake, look under the cup (or don’t) and announce a value. It has to beat the one before, and it may be a lie.':
     'Schütteln, unter den Becher schauen (oder nicht) und einen Wert ansagen. Er muss den vorigen schlagen und darf gelogen sein.',
   'Once you’ve looked, you may shake one more time, blind: then no more looking, you have to announce something anyway.':
@@ -23,7 +24,7 @@ const maexchen: Record<string, string> = {
   'Shaken blind: no more looking, announce something': 'Blind geschüttelt: nicht mehr reinschauen, sag was an',
   'Announce, or shake once more blind': 'Ansagen, oder nochmal blind schütteln',
   'believe it or lift the cup?': 'glauben oder aufdecken?',
-  'Mäxchen: you have to lift the cup': 'Mäxchen: du musst aufdecken',
+  'Max: you have to lift the cup': 'Max: du musst aufdecken',
   'Tap the cup to shake': 'Becher antippen zum Schütteln',
   'Hold the cup to look under it': 'Becher gedrückt halten zum Reinschauen',
   'Hand the phone to {name}': 'Gib das Handy an {name}',
@@ -46,7 +47,7 @@ const maexchen: Record<string, string> = {
   '{name} lied': '{name} hat gelogen',
   'Announced': 'Angesagt',
   'Under the cup': 'Unterm Becher',
-  'Mäxchen. Nothing beats it: lift the cup.': 'Mäxchen. Höher geht nicht: aufdecken.',
+  'Max. Nothing beats it: lift the cup.': 'Max. Höher geht nicht: aufdecken.',
   Shake: 'Schütteln',
   'Announce…': 'Ansagen …',
   'Shaken blind': 'Blind geschüttelt',
@@ -57,18 +58,18 @@ const maexchen: Record<string, string> = {
   'What do you announce?': 'Was sagst du an?',
   Double: 'Pasch',
   'Double {n}s': '{n}er-Pasch',
-  'Low to high: 31 … 65, then the doubles, then the Mäxchen (21).': 'Von klein nach groß: 31 … 65, dann die Päsche, dann das Mäxchen (21).',
+  'Low to high: 31 … 65, then the doubles, then the Max (21).': 'Von klein nach groß: 31 … 65, dann die Päsche, dann der Max (21).',
   'Pick a value': 'Wert wählen',
   'Announce {value}': '{value} ansagen',
   'Lifted: if the dice show at least what was announced, the one who lifted loses the round. If not, the liar loses it.': 'Aufgedeckt: Zeigen die Würfel mindestens das Angesagte, verliert, wer aufgedeckt hat. Sonst verliert der Lügner.',
-  'A Mäxchen can’t be beaten, so the next player has to lift the cup.': 'Ein Mäxchen ist nicht zu schlagen, also muss der Nächste aufdecken.',
+  'A Max can’t be beaten, so the next player has to lift the cup.': 'Ein Max ist nicht zu schlagen, also muss der Nächste aufdecken.',
   'loses the round': 'verliert die Runde',
-  'A lost Mäxchen': 'Ein verlorenes Mäxchen',
+  'A lost Max': 'Ein verlorener Max',
   'A lost round costs a life. Out of lives, out of the game: the last one in wins.': 'Eine verlorene Runde kostet ein Leben. Keine Leben mehr, raus aus dem Spiel: wer übrig bleibt, gewinnt.',
-  'A lost round is a penalty point (a Mäxchen counts as set above). Who reaches the limit ends the game: the fewest points win.': 'Eine verlorene Runde ist ein Strafpunkt (ein Mäxchen zählt wie oben eingestellt). Wer die Grenze erreicht, beendet das Spiel: die wenigsten Punkte gewinnen.',
+  'A lost round is a penalty point (a Max counts as set above). Who reaches the limit ends the game: the fewest points win.': 'Eine verlorene Runde ist ein Strafpunkt (ein Max zählt wie oben eingestellt). Wer die Grenze erreicht, beendet das Spiel: die wenigsten Punkte gewinnen.',
   'Allowed': 'Erlaubt',
   'Announce something': 'Sag etwas an',
-  'Blind shake, equal values, what a Mäxchen costs': 'Blind schütteln, gleiche Werte, was ein Mäxchen kostet',
+  'Blind shake, equal values, what a Max costs': 'Blind schütteln, gleiche Werte, was ein Max kostet',
   'Change the rules': 'Regeln ändern',
   'Count it and go on': 'Zählen und weiter',
   'Counts double': 'Zählt doppelt',
@@ -88,7 +89,7 @@ const maexchen: Record<string, string> = {
   '{n} lives lost': '{n} Leben verloren',
   '{n} penalty points': '{n} Strafpunkte',
   'A set number of rounds; penalty points add up, the fewest wins overall.': 'Eine feste Zahl von Runden; Strafpunkte zählen zusammen, die wenigsten gewinnen insgesamt.',
-  'Choose your house rules: the blind shake, equal values, what a Mäxchen costs. Save, share and load them.': 'Wähl eure Hausregeln: blind schütteln, gleiche Werte, was ein Mäxchen kostet. Speichern, teilen und laden.',
+  'Choose your house rules: the blind shake, equal values, what a Max costs. Save, share and load them.': 'Wähl eure Hausregeln: blind schütteln, gleiche Werte, was ein Max kostet. Speichern, teilen und laden.',
   'Play for penalty points or lives instead: the last one standing, or the fewest points, wins.': 'Spielt stattdessen um Strafpunkte oder Leben: wer übrig bleibt oder die wenigsten Punkte hat, gewinnt.',
   'Points and lives': 'Punkte und Leben',
 };

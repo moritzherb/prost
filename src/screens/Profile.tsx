@@ -202,12 +202,12 @@ export default function Profile({ onBack = () => navigate(paths.home) }: { onBac
         <ul className="profile-games">
           <li>
             <span className="profile-game-emoji">💩</span>
-            <span className="profile-game-name">{t('Ended up the Asshole')}</span>
+            <span className="profile-game-name">{t('Ended up the Fool')}</span>
             <span className="profile-game-n">{t('{n}×', { n: stats.lost.arschloch })}</span>
           </li>
         </ul>
       )}
-      <p className="fine-print">{t('Sips are counted in the games that know who drinks (President and Asshole, so far).')}</p>
+      <p className="fine-print">{t('Sips are counted in the games that know who drinks (President and Fool, so far).')}</p>
 
       <ProfileBadges />
       <LongStats />

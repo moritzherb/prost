@@ -39,7 +39,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'velvet', category: 'table', name: tx('Red velvet'), requires: 'premium' },
   { id: 'bar', category: 'table', name: tx('Bar top'), requires: 'premium' },
   { id: 'midnight-table', category: 'table', name: tx('Midnight'), requires: 'premium' },
-  { id: 'pig', category: 'throw', name: tx('Pigs'), requires: null },
+  { id: 'pig', category: 'throw', name: tx('Pigs@figures'), requires: null },
   { id: 'cow', category: 'throw', name: tx('Cows'), requires: 'premium' },
   { id: 'duck', category: 'throw', name: tx('Ducks'), requires: 'premium' },
   { id: 'frog', category: 'throw', name: tx('Frogs'), requires: 'premium' },

@@ -6208,6 +6208,11 @@ html[data-look='pop'] .sheet-dim {
   transform: rotate(-6deg);
 }
 
+/* "Rulebreaker" has two letters more than "Klatschen": smaller, so it stays inside the card. */
+.kl-back-word.long {
+  font-size: min(calc(4.8 * var(--qw)), calc(3.7 * var(--qh)));
+}
+
 .kl-stack-left {
   position: absolute;
   left: 50%;

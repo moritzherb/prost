@@ -148,7 +148,7 @@ export default function Maexchen({ players, exit }: GameProps) {
               <div className="panel nf-opts">
                 <Pills label={t('Shake once more, blind')} options={[true, false]} value={house.blindShake} names={{ true: t('Allowed'), false: t('Not allowed') }} onPick={(blindShake) => changeHouse({ ...house, blindShake })} />
                 <Pills label={t('The same value again')} options={[true, false]} value={house.equalAllowed} names={{ true: t('Allowed'), false: t('Has to be higher') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
-                <Pills label={t('A lost Mäxchen')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
+                <Pills label={t('A lost Max')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
               </div>
               <PresetShelf
                 feature="maexchen.house-rules"
@@ -172,7 +172,7 @@ export default function Maexchen({ players, exit }: GameProps) {
             </>
           ) : (
             <Locked feature="maexchen.house-rules" locked className="preset-locked">
-              <span className="preset-locked-title">{t('Blind shake, equal values, what a Mäxchen costs')}</span>
+              <span className="preset-locked-title">{t('Blind shake, equal values, what a Max costs')}</span>
             </Locked>
           )}
         </section>
@@ -204,7 +204,7 @@ export default function Maexchen({ players, exit }: GameProps) {
             {shownScoring.kind === 'sips'
               ? t('Who loses a round drinks, as always.')
               : shownScoring.kind === 'points'
-                ? t('A lost round is a penalty point (a Mäxchen counts as set above). Who reaches the limit ends the game: the fewest points win.')
+                ? t('A lost round is a penalty point (a Max counts as set above). Who reaches the limit ends the game: the fewest points win.')
                 : t('A lost round costs a life. Out of lives, out of the game: the last one in wins.')}
           </p>
         </section>
@@ -401,7 +401,7 @@ function MaexchenTable({
               <Avatar name={who.name} color={who.color} photo={who.photo} />
             </span>
             <span className="mx-handoff-text">{t('Hand the phone to {name}', { name: who.name })}</span>
-            <span className="mx-handoff-sub">{mustLift ? t('Mäxchen: you have to lift the cup') : t('believe it or lift the cup?')}</span>
+            <span className="mx-handoff-sub">{mustLift ? t('Max: you have to lift the cup') : t('believe it or lift the cup?')}</span>
             {claim?.blind && <span className="mx-handoff-blind">{t('{name} shook it blind and never looked', { name: players[claim.by].name })}</span>}
           </span>
         )}
@@ -482,7 +482,7 @@ function MaexchenTable({
         {r.phase === 'pass' && claim && (
           <>
             {mustLift ? (
-              <span className="mx-slot mx-must">{t('Mäxchen. Nothing beats it: lift the cup.')}</span>
+              <span className="mx-slot mx-must">{t('Max. Nothing beats it: lift the cup.')}</span>
             ) : (
               <BigButton onClick={doBelieve}>{t('Believe it and shake')}</BigButton>
             )}
@@ -506,7 +506,7 @@ function MaexchenTable({
           {claim && (
             <span className="mx-info">
               <span className="mx-info-label">{t('To beat')}</span>
-              <span className="mx-info-val">{claim.value === MAEXCHEN ? t('Mäxchen') : claim.value}</span>
+              <span className="mx-info-val">{claim.value === MAEXCHEN ? t('Max') : claim.value}</span>
             </span>
           )}
           <span className="mx-info under">
@@ -539,14 +539,14 @@ function MaexchenTable({
                     }}
                   >
                     <span className="mx-value-num">{v}</span>
-                    {v === MAEXCHEN ? <span className="mx-value-name">{t('Mäxchen')}</span> : isDouble(v) && <span className="mx-value-tag">{t('Double')}</span>}
+                    {v === MAEXCHEN ? <span className="mx-value-name">{t('Max')}</span> : isDouble(v) && <span className="mx-value-tag">{t('Double')}</span>}
                   </button>
                 );
               })}
             </Fragment>
           ))}
         </div>
-        {!known && <p className="fine-print">{t('Low to high: 31 … 65, then the doubles, then the Mäxchen (21).')}</p>}
+        {!known && <p className="fine-print">{t('Low to high: 31 … 65, then the doubles, then the Max (21).')}</p>}
         <BigButton size="xl" onClick={doAnnounce} disabled={choice == null}>
           {choice == null ? t('Pick a value') : t('Announce {value}', { value: label(choice) })}
         </BigButton>
@@ -555,9 +555,9 @@ function MaexchenTable({
   );
 }
 
-/** "54", "Double 4s" or "Mäxchen". */
+/** "54", "Double 4s" or "Max". */
 function label(v: Value) {
-  if (v === MAEXCHEN) return t('Mäxchen');
+  if (v === MAEXCHEN) return t('Max');
   if (isDouble(v)) return t('Double {n}s', { n: v % 10 });
   return String(v);
 }
@@ -565,7 +565,7 @@ function label(v: Value) {
 function ValueText({ v }: { v: Value }) {
   return (
     <span className="mx-claim-value">
-      {v === MAEXCHEN ? t('Mäxchen') : v}
+      {v === MAEXCHEN ? t('Max') : v}
       {isDouble(v) && <span className="mx-claim-tag">{t('Double')}</span>}
     </span>
   );

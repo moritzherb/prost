@@ -33,49 +33,49 @@ export const STORE: Record<string, { en: string; de: string }> = {
   /* ---------- Intensity ---------- */
   Tipsy: { en: 'Lively', de: 'Munter' },
 
-  /* ---------- Asshole (game) / President ranks: Beggar ---------- */
-  Asshole: { en: 'Beggar', de: 'Bettler' },
-  'Vice Asshole': { en: 'Vice Beggar', de: 'Vize-Bettler' },
-  'Sips are counted in the games that know who drinks (President and Asshole, so far).': {
-    en: 'Sips are counted in the games that know who drinks (President and Beggar, so far).',
+  /* ---------- Fool (game) / President ranks: the German store app says Bettler, not Arschloch ---------- */
+  Fool: { en: 'Fool', de: 'Bettler' },
+  'Vice Fool': { en: 'Vice Fool', de: 'Vize-Bettler' },
+  'Sips are counted in the games that know who drinks (President and Fool, so far).': {
+    en: 'Sips are counted in the games that know who drinks (President and Fool, so far).',
     de: 'Schlucke zählen in den Spielen, die wissen, wer trinkt (bisher Präsident und Bettler).',
   },
-  'How many cards the Asshole hands over, or no exchange at all. Save, share and load your rules.': { en: 'How many cards the Beggar hands over, or no exchange at all. Save, share and load your rules.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch. Speichere, teile und lade deine Regeln.' },
-  'Which four (or three) cards make the Asshole, and what four of a kind hand out. Save, share and load your rules.': { en: 'Which four (or three) cards make the Beggar, and what four of a kind hand out. Save, share and load your rules.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen. Speichere, teile und lade deine Regeln.' },
-  'Double Trouble: two values make the Asshole. No Mercy: every card has to be said higher than the one before.': { en: 'Double Trouble: two values make the Beggar. No Mercy: every card has to be said higher than the one before.', de: 'Double Trouble: Zwei Werte machen den Bettler. No Mercy: Jede Karte muss höher angesagt werden als die davor.' },
-  '3, 5 or 7 games: who is the Asshole the fewest times wins.': { en: '3, 5 or 7 games: who is the Beggar the fewest times wins.', de: '3, 5 oder 7 Spiele: Wer am seltensten der Bettler ist, gewinnt.' },
-  'Two values make the Asshole: the one set below and the one above it (the King, with the Ace).': { en: 'Two values make the Beggar: the one set below and the one above it (the King, with the Ace).', de: 'Zwei Werte machen den Bettler: der unten eingestellte und der darüber (beim Ass der König).' },
-  'Makes the Asshole': { en: 'Makes the Beggar', de: 'Macht den Bettler' },
-  'Now: {cards} make the Asshole. With your own rules, a pile taken up costs at most 10 sips.': { en: 'Now: {cards} make the Beggar. With your own rules, a pile taken up costs at most 10 sips.', de: 'Jetzt: {cards} machen den Bettler. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.' },
-  'What makes the Asshole, what four of a kind hand out': { en: 'What makes the Beggar, what four of a kind hand out', de: 'Was den Bettler macht, was vier Gleiche verteilen' },
-  '{cards} make the Asshole': { en: '{cards} make the Beggar', de: '{cards} machen den Bettler' },
+  'How many cards the Fool hands over, or no exchange at all. Save, share and load your rules.': { en: 'How many cards the Fool hands over, or no exchange at all. Save, share and load your rules.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch. Speichere, teile und lade deine Regeln.' },
+  'Which four (or three) cards make the Fool, and what four of a kind hand out. Save, share and load your rules.': { en: 'Which four (or three) cards make the Fool, and what four of a kind hand out. Save, share and load your rules.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen. Speichere, teile und lade deine Regeln.' },
+  'Double Trouble: two values make the Fool. No Mercy: every card has to be said higher than the one before.': { en: 'Double Trouble: two values make the Fool. No Mercy: every card has to be said higher than the one before.', de: 'Double Trouble: Zwei Werte machen den Bettler. No Mercy: Jede Karte muss höher angesagt werden als die davor.' },
+  '3, 5 or 7 games: who is the Fool the fewest times wins.': { en: '3, 5 or 7 games: who is the Fool the fewest times wins.', de: '3, 5 oder 7 Spiele: Wer am seltensten der Bettler ist, gewinnt.' },
+  'Two values make the Fool: the one set below and the one above it (the King, with the Ace).': { en: 'Two values make the Fool: the one set below and the one above it (the King, with the Ace).', de: 'Zwei Werte machen den Bettler: der unten eingestellte und der darüber (beim Ass der König).' },
+  'Makes the Fool': { en: 'Makes the Fool', de: 'Macht den Bettler' },
+  'Now: {cards} make the Fool. With your own rules, a pile taken up costs at most 10 sips.': { en: 'Now: {cards} make the Fool. With your own rules, a pile taken up costs at most 10 sips.', de: 'Jetzt: {cards} machen den Bettler. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.' },
+  'What makes the Fool, what four of a kind hand out': { en: 'What makes the Fool, what four of a kind hand out', de: 'Was den Bettler macht, was vier Gleiche verteilen' },
+  '{cards} make the Fool': { en: '{cards} make the Fool', de: '{cards} machen den Bettler' },
   'All four Jacks. Empty your glass': { en: 'All four Jacks. Drink 3!', de: 'Alle vier Buben. Trink 3!' },
-  'Whoever ends up with all four Jacks is the Asshole. The game is over.': {
-    en: 'Whoever ends up with all four Jacks is the Beggar. The game is over.',
+  'Whoever ends up with all four Jacks is the Fool. The game is over.': {
+    en: 'Whoever ends up with all four Jacks is the Fool. The game is over.',
     de: 'Wer alle vier Buben auf der Hand hat, ist der Bettler. Das Spiel ist aus.',
   },
-  'You’re the Asshole': { en: 'You’re the Beggar!', de: 'Du bist der Bettler!' },
-  '{name} is the Asshole': { en: '{name} is the Beggar!', de: '{name} ist der Bettler!' },
-  'Ended up the Asshole': { en: 'Ended up the Beggar', de: 'Bettler geworden' },
-  'The first round, whoever holds the 7 of clubs starts. After that the Asshole starts.': {
-    en: 'The first round, whoever holds the 7 of clubs starts. After that the Beggar starts.',
+  'You’re the Fool': { en: 'You’re the Fool!', de: 'Du bist der Bettler!' },
+  '{name} is the Fool': { en: '{name} is the Fool!', de: '{name} ist der Bettler!' },
+  'Ended up the Fool': { en: 'Ended up the Fool', de: 'Bettler geworden' },
+  'The first round, whoever holds the 7 of clubs starts. After that the Fool starts.': {
+    en: 'The first round, whoever holds the 7 of clubs starts. After that the Fool starts.',
     de: 'In der ersten Runde fängt an, wer die Kreuz 7 hat. Danach fängt der Bettler an.',
   },
-  'Out of cards: you’re out, the earlier the better. The last one with cards is the Asshole.': {
-    en: 'Out of cards: you’re out, the earlier the better. The last one with cards is the Beggar.',
+  'Out of cards: you’re out, the earlier the better. The last one with cards is the Fool.': {
+    en: 'Out of cards: you’re out, the earlier the better. The last one with cards is the Fool.',
     de: 'Keine Karten mehr: Du bist raus, je früher desto besser. Wer als Letzter noch Karten hat, ist der Bettler.',
   },
-  'Ranks: President, Vice President, citizens, Vice Asshole, Asshole. With 3 players there are no vices.': {
-    en: 'Ranks: President, Vice President, citizens, Vice Beggar, Beggar. With 3 players there are no vices.',
+  'Ranks: President, Vice President, citizens, Vice Fool, Fool. With 3 players there are no vices.': {
+    en: 'Ranks: President, Vice President, citizens, Vice Fool, Fool. With 3 players there are no vices.',
     de: 'Ränge: Präsident, Vizepräsident, Bürger, Vize-Bettler, Bettler. Zu dritt gibt es keine Vizes.',
   },
-  'Next round: the Asshole gives their 2 best cards to the President, the Vice Asshole their best one to the Vice President. They give any cards of their choice back.':
+  'Next round: the Fool gives their 2 best cards to the President, the Vice Fool their best one to the Vice President. They give any cards of their choice back.':
     {
-      en: 'Next round: the Beggar gives their 2 best cards to the President, the Vice Beggar their best one to the Vice President. They give any cards of their choice back.',
+      en: 'Next round: the Fool gives their 2 best cards to the President, the Vice Fool their best one to the Vice President. They give any cards of their choice back.',
       de: 'Nächste Runde: Der Bettler gibt seine 2 besten Karten dem Präsidenten, der Vize-Bettler seine beste dem Vizepräsidenten. Die geben beliebige Karten ihrer Wahl zurück.',
     },
-  'Each player on their own phone. Get rid of your cards first: the last one is the Asshole.': {
-    en: 'Each player on their own phone. Get rid of your cards first: the last one is the Beggar.',
+  'Each player on their own phone. Get rid of your cards first: the last one is the Fool.': {
+    en: 'Each player on their own phone. Get rid of your cards first: the last one is the Fool.',
     de: 'Jeder am eigenen Handy. Werd deine Karten als Erster los: Der Letzte ist der Bettler.',
   },
 
@@ -107,39 +107,39 @@ export const STORE: Record<string, { en: string; de: string }> = {
   Waterfall: { en: 'Cheers round', de: 'Prost-Runde' },
   'Everyone starts drinking, you first. Nobody may stop before the person before them.': { en: 'Everyone drinks 1, you first.', de: 'Alle trinken 1, du zuerst.' },
 
-  /* ---------- Klatschen: the clap glass is 2, the 4th one 3 ---------- */
+  /* ---------- Rulebreaker: the kip glass is 2, the 4th one 3 ---------- */
   '60 task cards lie face down in a stack, an empty glass next to it. Round the table, everyone slaps the stack in turn: the top card flies off, do what it says.':
     {
       en: '60 task cards lie face down in a stack. Round the table, everyone slaps the stack in turn: the top card flies off, do what it says.',
       de: '60 Aufgabenkarten liegen verdeckt auf einem Stapel. Reihum haut jeder auf den Stapel: Die oberste Karte fliegt raus, und man macht, was draufsteht.',
     },
-  'There are 4 clap glass cards. Each one: pour a splash from your glass into the one in the middle.': {
-    en: 'There are 4 clap glass cards. Each one: clap 2.',
-    de: 'Es gibt 4 Klatschglas-Karten. Bei jeder klatschst du 2.',
+  'There are 4 kip glass cards. Each one: pour a splash from your glass into the one in the middle.': {
+    en: 'There are 4 kip glass cards. Each one: kip 2.',
+    de: 'Es gibt 4 Kippglas-Karten. Bei jeder kippst du 2.',
   },
-  'Whoever draws the 4th clap glass claps the whole glass in the middle, and the game is over.': {
-    en: 'Whoever draws the 4th clap glass claps 3, and the game is over.',
-    de: 'Wer das 4. Klatschglas zieht, klatscht 3, und das Spiel ist vorbei.',
+  'Whoever draws the 4th kip glass kips the whole glass in the middle, and the game is over.': {
+    en: 'Whoever draws the 4th kip glass kips 3, and the game is over.',
+    de: 'Wer das 4. Kippglas zieht, kippt 3, und das Spiel ist vorbei.',
   },
-  'Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps the glass in the middle, and the game is over.': {
-    en: 'Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps 3, and the game is over.',
-    de: 'Reihum zieht jeder eine Karte und macht, was draufsteht. Wer das 4. Klatschglas zieht, klatscht 3, und das Spiel ist vorbei.',
+  'Draw a card each round the table and do what it says. Whoever draws the 4th kip glass kips the glass in the middle, and the game is over.': {
+    en: 'Draw a card each round the table and do what it says. Whoever draws the 4th kip glass kips 3, and the game is over.',
+    de: 'Reihum zieht jeder eine Karte und macht, was draufsteht. Wer das 4. Kippglas zieht, kippt 3, und das Spiel ist vorbei.',
   },
-  'You clap the whole glass in the middle. Down in one': { en: 'You clap 3. The game is over.', de: 'Du klatschst 3. Das Spiel ist vorbei.' },
-  '{name} claps the glass': { en: '{name} claps 3!', de: '{name} klatscht 3!' },
+  'You kip the whole glass in the middle. Down in one': { en: 'You kip 3. The game is over.', de: 'Du kippst 3. Das Spiel ist vorbei.' },
+  '{name} kips the glass': { en: '{name} kips 3!', de: '{name} kippt 3!' },
   'All the way down. Cheers': { en: 'Cheers!', de: 'Prost!' },
-  'Pour a splash from your glass into the one in the middle. Whoever draws the 4th one claps the whole glass.': {
-    en: 'Clap 2. Whoever draws the 4th one claps 3 and ends the game.',
-    de: 'Klatsch 2. Wer das 4. zieht, klatscht 3 und beendet das Spiel.',
+  'Pour a splash from your glass into the one in the middle. Whoever draws the 4th one kips the whole glass.': {
+    en: 'Kip 2. Whoever draws the 4th one kips 3 and ends the game.',
+    de: 'Kipp 2. Wer das 4. zieht, kippt 3 und beendet das Spiel.',
   },
-  'Pour a splash from your glass into the one in the middle. Whoever draws the last one claps the whole glass.': {
-    en: 'Clap 2. Whoever draws the last one claps 3 and ends the game.',
-    de: 'Klatsch 2. Wer das letzte zieht, klatscht 3 und beendet das Spiel.',
+  'Pour a splash from your glass into the one in the middle. Whoever draws the last one kips the whole glass.': {
+    en: 'Kip 2. Whoever draws the last one kips 3 and ends the game.',
+    de: 'Kipp 2. Wer das letzte zieht, kippt 3 und beendet das Spiel.',
   },
   'That was the last King. Down the whole cup!': { en: 'That was the last King. Drink 3!', de: 'Das war der letzte König. Trink 3!' },
-  'Everyone starts clapping, you first. Nobody may stop before the person on their right has stopped.': {
-    en: 'Everyone claps 1, you first.',
-    de: 'Alle klatschen 1, du zuerst.',
+  'Everyone starts kipping, you first. Nobody may stop before the person on their right has stopped.': {
+    en: 'Everyone kips 1, you first.',
+    de: 'Alle kippen 1, du zuerst.',
   },
 
   /* ---------- Party: sips, not shots; no downing, no mixing, no smacking ---------- */
