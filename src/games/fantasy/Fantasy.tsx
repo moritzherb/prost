@@ -769,7 +769,7 @@ export function CardFace({ card }: { card: Card }) {
     const ink = mage ? '#e2c27a' : '#5b5446';
     const glyph = mage ? STAR : MOON;
     return (
-      <svg className={`fz-card ${card.kind}`} viewBox="0 0 100 150" role="img" aria-label={mage ? t('Archmage') : t('Fool')}>
+      <svg className={`fz-card ${card.kind}`} viewBox="0 0 100 150" role="img" aria-label={mage ? t('Archmage') : t('Fool@card')}>
         <rect x="0" y="0" width="100" height="150" rx="9" className="fz-card-ground" />
         <Frame stroke={ink} opacity={0.45} gap={24} />
         <g color={ink} fill={ink}>
@@ -798,7 +798,7 @@ const MOON = <path d="M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.5 3.2z" />;
 
 function cardName(c: Card) {
   if (c.kind === 'number') return `${t(FACTION_NAME[c.faction])} ${c.rank}`;
-  return c.kind === 'archmage' ? t('Archmage') : t('Fool');
+  return c.kind === 'archmage' ? t('Archmage') : t('Fool@card');
 }
 
 /** The back of a card, as drawn: gold rings and rays on near-black, the four signs round a star. */

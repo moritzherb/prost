@@ -25,7 +25,7 @@ const spellbound: Record<string, string> = {
   Nature: 'Natur',
   Astral: 'Astral',
   Archmage: 'Erzmagier',
-  Fool: 'Narr',
+  'Fool@card': 'Narr',
   'Waiting for {name} to deal…': 'Warte, bis {name} austeilt…',
   'Waiting for the host to deal…': 'Warte, bis der Host austeilt…',
   '3 to 6 players, 60 cards': '3 bis 6 Spieler, 60 Karten',
