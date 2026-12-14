@@ -107,39 +107,39 @@ export const STORE: Record<string, { en: string; de: string }> = {
   Waterfall: { en: 'Cheers round', de: 'Prost-Runde' },
   'Everyone starts drinking, you first. Nobody may stop before the person before them.': { en: 'Everyone drinks 1, you first.', de: 'Alle trinken 1, du zuerst.' },
 
-  /* ---------- Klatschen: the clap glass is 2, the 4th one 3 ---------- */
+  /* ---------- Rulebreaker: the kip glass is 2, the 4th one 3 ---------- */
   '60 task cards lie face down in a stack, an empty glass next to it. Round the table, everyone slaps the stack in turn: the top card flies off, do what it says.':
     {
       en: '60 task cards lie face down in a stack. Round the table, everyone slaps the stack in turn: the top card flies off, do what it says.',
       de: '60 Aufgabenkarten liegen verdeckt auf einem Stapel. Reihum haut jeder auf den Stapel: Die oberste Karte fliegt raus, und man macht, was draufsteht.',
     },
-  'There are 4 clap glass cards. Each one: pour a splash from your glass into the one in the middle.': {
-    en: 'There are 4 clap glass cards. Each one: clap 2.',
-    de: 'Es gibt 4 Klatschglas-Karten. Bei jeder klatschst du 2.',
+  'There are 4 kip glass cards. Each one: pour a splash from your glass into the one in the middle.': {
+    en: 'There are 4 kip glass cards. Each one: kip 2.',
+    de: 'Es gibt 4 Kippglas-Karten. Bei jeder kippst du 2.',
   },
-  'Whoever draws the 4th clap glass claps the whole glass in the middle, and the game is over.': {
-    en: 'Whoever draws the 4th clap glass claps 3, and the game is over.',
-    de: 'Wer das 4. Klatschglas zieht, klatscht 3, und das Spiel ist vorbei.',
+  'Whoever draws the 4th kip glass kips the whole glass in the middle, and the game is over.': {
+    en: 'Whoever draws the 4th kip glass kips 3, and the game is over.',
+    de: 'Wer das 4. Kippglas zieht, kippt 3, und das Spiel ist vorbei.',
   },
-  'Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps the glass in the middle, and the game is over.': {
-    en: 'Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps 3, and the game is over.',
-    de: 'Reihum zieht jeder eine Karte und macht, was draufsteht. Wer das 4. Klatschglas zieht, klatscht 3, und das Spiel ist vorbei.',
+  'Draw a card each round the table and do what it says. Whoever draws the 4th kip glass kips the glass in the middle, and the game is over.': {
+    en: 'Draw a card each round the table and do what it says. Whoever draws the 4th kip glass kips 3, and the game is over.',
+    de: 'Reihum zieht jeder eine Karte und macht, was draufsteht. Wer das 4. Kippglas zieht, kippt 3, und das Spiel ist vorbei.',
   },
-  'You clap the whole glass in the middle. Down in one': { en: 'You clap 3. The game is over.', de: 'Du klatschst 3. Das Spiel ist vorbei.' },
-  '{name} claps the glass': { en: '{name} claps 3!', de: '{name} klatscht 3!' },
+  'You kip the whole glass in the middle. Down in one': { en: 'You kip 3. The game is over.', de: 'Du kippst 3. Das Spiel ist vorbei.' },
+  '{name} kips the glass': { en: '{name} kips 3!', de: '{name} kippt 3!' },
   'All the way down. Cheers': { en: 'Cheers!', de: 'Prost!' },
-  'Pour a splash from your glass into the one in the middle. Whoever draws the 4th one claps the whole glass.': {
-    en: 'Clap 2. Whoever draws the 4th one claps 3 and ends the game.',
-    de: 'Klatsch 2. Wer das 4. zieht, klatscht 3 und beendet das Spiel.',
+  'Pour a splash from your glass into the one in the middle. Whoever draws the 4th one kips the whole glass.': {
+    en: 'Kip 2. Whoever draws the 4th one kips 3 and ends the game.',
+    de: 'Kipp 2. Wer das 4. zieht, kippt 3 und beendet das Spiel.',
   },
-  'Pour a splash from your glass into the one in the middle. Whoever draws the last one claps the whole glass.': {
-    en: 'Clap 2. Whoever draws the last one claps 3 and ends the game.',
-    de: 'Klatsch 2. Wer das letzte zieht, klatscht 3 und beendet das Spiel.',
+  'Pour a splash from your glass into the one in the middle. Whoever draws the last one kips the whole glass.': {
+    en: 'Kip 2. Whoever draws the last one kips 3 and ends the game.',
+    de: 'Kipp 2. Wer das letzte zieht, kippt 3 und beendet das Spiel.',
   },
   'That was the last King. Down the whole cup!': { en: 'That was the last King. Drink 3!', de: 'Das war der letzte König. Trink 3!' },
-  'Everyone starts clapping, you first. Nobody may stop before the person on their right has stopped.': {
-    en: 'Everyone claps 1, you first.',
-    de: 'Alle klatschen 1, du zuerst.',
+  'Everyone starts kipping, you first. Nobody may stop before the person on their right has stopped.': {
+    en: 'Everyone kips 1, you first.',
+    de: 'Alle kippen 1, du zuerst.',
   },
 
   /* ---------- Party: sips, not shots; no downing, no mixing, no smacking ---------- */

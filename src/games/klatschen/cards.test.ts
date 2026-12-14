@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, DECK, GLASS_ID } from './cards';
 
 describe('klatschen deck', () => {
-  it('has 60 cards, 4 of them clap glasses', () => {
+  it('has 60 cards, 4 of them kip glasses', () => {
     expect(DECK).toHaveLength(60);
     expect(DECK.filter((id) => id === GLASS_ID)).toHaveLength(4);
   });
