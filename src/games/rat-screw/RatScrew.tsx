@@ -78,7 +78,7 @@ export default function RatScrew() {
       return (
         <div className="bd">
           <div className="connecting">
-            <h2 className="bd-title">{t('Egyptian Rat Screw')}</h2>
+            <h2 className="bd-title">{t('ERS')}</h2>
             <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function RatScrew() {
       <div className="bd">
         <div className="bd-head">
           <span className="kicker">{t('2 to 8 players, every card dealt')}</span>
-          <h2 className="bd-title big">{t('Egyptian Rat Screw')}</h2>
+          <h2 className="bd-title big">{t('ERS')}</h2>
           {!known && <p className="lead">{t('Play your top card in turn. Slap the pile when the cards allow it: the first slap takes it all.')}</p>}
         </div>
         <h3 className="section-title">{t('Who plays?')}</h3>

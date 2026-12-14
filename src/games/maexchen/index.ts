@@ -5,7 +5,7 @@ import Maexchen from './Maexchen';
 const maexchen: GameDefinition = {
   id: 'maexchen',
   table: 'clean',
-  name: tx('Mäxchen'),
+  name: tx('Max und Moritz'),
   emoji: '🤥',
   tagline: tx('Two dice, one cup, a lot of lying.'),
   color: 'var(--c-yellow)',

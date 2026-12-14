@@ -71,7 +71,7 @@ export default function Arschloch() {
         <div className="bd">
           <div className="connecting">
             <div className="connecting-emoji">💩</div>
-            <h2 className="bd-title">{t('Asshole')}</h2>
+            <h2 className="bd-title">{t('Fool')}</h2>
             <p className="lead">{host ? t('Waiting for {name} to lay out the circle…', { name: host.name }) : t('Waiting for the host to start…')}</p>
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function Arschloch() {
       <div className="bd">
         <div className="bd-head">
           <span className="kicker">{t('2 to 8 players, 32 cards')}</span>
-          <h2 className="bd-title big">{t('Asshole')}</h2>
+          <h2 className="bd-title big">{t('Fool')}</h2>
           {!known && <p className="lead">{t('Each player on their own phone. Lie about your cards, catch the liars, and don’t end up with all four Jacks.')}</p>}
         </div>
         <h3 className="section-title">{t('Who plays?')}</h3>
@@ -215,7 +215,7 @@ function Table({
     let text = '';
     for (const e of fresh) {
       if (e.k === 'lose' && e.by === me) {
-        text = t('You’re the Asshole');
+        text = t('You’re the Fool');
         recordLoss('arschloch');
       } else if (e.k === 'lose') celebrate();
     }
@@ -304,7 +304,7 @@ function Table({
         <span className="ar-status-text">{headline}</span>
         {g.rules && (
           <span className="ar-rules">
-            {t('{cards} make the Asshole', { cards: loserText(g.rules) })}
+            {t('{cards} make the Fool', { cards: loserText(g.rules) })}
             {g.rules.mode === 'nomercy' ? ` · ${t('No Mercy')}` : g.rules.mode === 'double' ? ` · ${t('Double Trouble')}` : ''}
           </span>
         )}
@@ -553,7 +553,7 @@ function Over({
 }) {
   const loser = seats[g.loser ?? 0];
   const classic = !g.rules || isClassic(g.rules);
-  // The cards that made the Asshole (the Jacks in the classic game).
+  // The cards that made the Fool (the Jacks in the classic game).
   const losers = loserValues(g.rules);
   const jacks = g.hands[g.loser ?? 0].filter((c) => (classic ? c.value === JACK : losers.includes(c.value)));
   const reveal = [...g.log].reverse().find((e): e is Extract<Entry, { k: 'call' }> => e.k === 'call');
@@ -565,7 +565,7 @@ function Over({
         <span className="ar-over-avatar" style={{ '--chip': loser?.color } as CSSProperties}>
           <Avatar name={loser?.name ?? ''} color={loser?.color} photo={loser ? photoOf(loser.id) : undefined} />
         </span>
-        <h2 className="bd-title big">{g.loser === me ? t('You’re the Asshole') : t('{name} is the Asshole', { name: loser?.name ?? '' })}</h2>
+        <h2 className="bd-title big">{g.loser === me ? t('You’re the Fool') : t('{name} is the Fool', { name: loser?.name ?? '' })}</h2>
         <p className="lead">{classic ? t('All four Jacks. Empty your glass') : t('{cards}. The game is over.', { cards: loserText(g.rules!) })}</p>
         {classic && reveal && <p className="fine-print">{reveal.lied ? t('Caught lying, and the pile held the last Jack.') : t('Turned over the truth, and the pile held the last Jack.')}</p>}
       </div>

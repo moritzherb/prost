@@ -4,7 +4,7 @@ import Schweinerei from './Schweinerei';
 
 const schweinerei: GameDefinition = {
   id: 'schweinerei',
-  name: tx('Schweinerei'),
+  name: tx('Pigs'),
   emoji: '🐷',
   tagline: tx('Two little pigs. Know when to stop.'),
   color: 'var(--c-pink)',

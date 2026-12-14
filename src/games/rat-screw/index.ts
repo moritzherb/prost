@@ -5,7 +5,7 @@ import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const ratScrew: GameDefinition = {
   id: 'rat-screw',
-  name: tx('Egyptian Rat Screw'),
+  name: tx('ERS'),
   emoji: '🐀',
   tagline: tx('Play, watch, slap. The first hand on the pile takes it.'),
   color: 'var(--c-orange)',

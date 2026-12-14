@@ -1,7 +1,7 @@
 // German translations for this game. Keys are the exact English text.
 const schweinerei: Record<string, string> = {
   // Game info (index.ts)
-  Schweinerei: 'Schweinerei',
+  Pigs: 'Schweinerei',
   'Two little pigs. Know when to stop.': 'Zwei Schweinchen. Wer gierig wird, verliert.',
   'Throw the two little pigs. How they land scores. Keep throwing to add up your turn, or put the points in the pen and hand on.':
     'Wirf die zwei Schweinchen. Wie sie landen, bringt Punkte. Wirf weiter, um sie zu sammeln, oder bring sie in den Stall und gib weiter.',
@@ -65,7 +65,7 @@ const schweinerei: Record<string, string> = {
   'Bonus': 'Bonus',
   'Bonus throws ({n} of {max})': 'Bonuswürfe ({n} von {max})',
   'In these poses': 'In diesen Lagen',
-  'Pigs': 'Schweine',
+  'Pigs@figures': 'Schweine',
   'Points to win': 'Punkte zum Sieg',
   'Take this bonus out': 'Diesen Bonus entfernen',
   'That’s the most this phone keeps. Delete one to save another.': 'Mehr hebt dieses Handy nicht auf. Lösche eins, um ein weiteres zu speichern.',

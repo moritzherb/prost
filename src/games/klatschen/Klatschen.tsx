@@ -295,7 +295,7 @@ function Table({
           {left > 0 && (
             <span className="kl-stack-card top">
               <span className="kl-back-logo prost-die" aria-hidden />
-              <span className="kl-back-word">{t('Klatschen')}</span>
+              <span className={`kl-back-word${t('Rulebreaker').length > 9 ? ' long' : ''}`}>{t('Rulebreaker')}</span>
             </span>
           )}
           <span className="kl-stack-left">{t('{n} left', { n: left })}</span>

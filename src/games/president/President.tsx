@@ -41,8 +41,8 @@ export const RANK_NAME: Record<Rank, string> = {
   president: tx('President'),
   vice: tx('Vice President'),
   citizen: tx('Citizen'),
-  'vice-arschloch': tx('Vice Asshole'),
-  arschloch: tx('Asshole'),
+  'vice-arschloch': tx('Vice Fool'),
+  arschloch: tx('Fool'),
 };
 export const RANK_ICON: Record<Rank, GlyphName> = {
   president: 'crown',
@@ -102,7 +102,7 @@ export default function President() {
         <div className="bd-head">
           <span className="kicker">{t('3 to 6 players, 32 cards')}</span>
           <h2 className="bd-title big">{t('President')}</h2>
-          {!known && <p className="lead">{t('Each player on their own phone. Get rid of your cards first: the last one is the Asshole.')}</p>}
+          {!known && <p className="lead">{t('Each player on their own phone. Get rid of your cards first: the last one is the Fool.')}</p>}
         </div>
         <h3 className="section-title">{t('Who plays?')}</h3>
         <div className="pick-grid">

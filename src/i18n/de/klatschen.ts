@@ -2,7 +2,7 @@
 // In Klatschen nobody says "trinken": "klatschen" means drinking.
 const klatschen: Record<string, string> = {
   // Game info (index.ts)
-  Klatschen: 'Klatschen',
+  Rulebreaker: 'Klatschen',
   'Never say drink. Clap.': 'Sag nie trinken. Klatsch.',
   '60 task cards lie face down in a stack, an empty glass next to it. Round the table, everyone slaps the stack in turn: the top card flies off, do what it says.':
     '60 Aufgabenkarten liegen verdeckt auf einem Stapel, daneben ein leeres Glas. Reihum haut jeder auf den Stapel: Die oberste Karte fliegt raus, und man macht, was draufsteht.',

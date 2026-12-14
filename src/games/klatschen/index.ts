@@ -4,7 +4,7 @@ import Klatschen from './Klatschen';
 
 const klatschen: GameDefinition = {
   id: 'klatschen',
-  name: tx('Klatschen'),
+  name: tx('Rulebreaker'),
   emoji: '👏',
   tagline: tx('Never say drink. Clap.'),
   color: 'var(--c-orange)',

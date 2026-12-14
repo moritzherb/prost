@@ -60,7 +60,7 @@ export default function RulesEditor({ initial, onDone }: { initial: { id: string
         <h3 className="section-title">{t('Bonus throws ({n} of {max})', { n: bonuses.length, max: MAX_BONUSES })}</h3>
         {bonuses.map((b, i) => (
           <div key={i} className="panel nf-opts sw-bonus-edit">
-            <Stepper label={t('Pigs')} value={b.count} min={1} max={10} name={String} onChange={(count) => setBonus(i, { ...b, count })} />
+            <Stepper label={t('Pigs@figures')} value={b.count} min={1} max={10} name={String} onChange={(count) => setBonus(i, { ...b, count })} />
             <div className="nf-opt pt-setting" role="group" aria-label={t('In these poses')}>
               {POSES.map((p) => {
                 const on = b.poses.includes(p.id);
