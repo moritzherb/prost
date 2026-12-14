@@ -4382,6 +4382,20 @@ html[data-look='pop'] .sheet-dim {
   justify-content: center;
 }
 
+/* The bus ride's setup: the driver, the bus and "… drives the bus" stay under the bar while the
+   choices under them scroll (the bar: its padding-top, a 44px button, 6px padding-bottom). */
+.ride-head {
+  position: sticky;
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 0 var(--gutter) 12px;
+  background: var(--bg);
+}
+
 .driver-hero {
   position: relative;
   display: flex;
