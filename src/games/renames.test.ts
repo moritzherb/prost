@@ -26,6 +26,13 @@ describe('renamed games', () => {
     expect(translate('en', game!.name, undefined, true)).toBe(storeEn);
     expect(translate('de', game!.name, undefined, true)).toBe(storeDe);
     expect(searchGames(en, GAMES, (g) => [translate('en', g.name, undefined, false)]).map((g) => g.id)[0]).toBe(id);
+    expect(searchGames(de, GAMES, (g) => [translate('de', g.name, undefined, false)]).map((g) => g.id)[0]).toBe(id);
+  });
+
+  it('German search no longer finds a game by its old name', () => {
+    // What the app searches: name, tagline and categories (home/Search.tsx).
+    const text = (g: (typeof GAMES)[number]) => [translate('de', g.name, undefined, false), translate('de', g.tagline, undefined, false)];
+    for (const old of ['Schweinerei', 'Klatschen', 'Mäxchen']) expect(searchGames(old, GAMES, text).map((g) => g.id)).toEqual([]);
   });
 
   it('President ranks read Fool / Vice Fool in English and Bettler / Vize-Bettler in German', () => {
