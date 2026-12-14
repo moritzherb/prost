@@ -3362,8 +3362,9 @@ html[data-look='pop'] .sheet-dim {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
+/* The bus driver (or the tiebreaker's players): marked in green, picked out rather than punished. */
 .bd-summary-row.loser {
-  box-shadow: inset 0 0 0 3px var(--bad);
+  box-shadow: inset 0 0 0 3px var(--good);
 }
 
 .bd-summary-who {

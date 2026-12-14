@@ -11,7 +11,6 @@ const STAT_ROWS = new Set([
   'Average {km} · best {best}',
   'Team {a}: {x} · Team {b}: {y}',
   'drank {drank} · gave {gave}',
-  '{n} left · gave {gave}',
   'Attempt {n} · {sips} sips',
 ]);
 
