@@ -561,9 +561,12 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g, held]);
 
+  // Points just put in the pen: the snout on that player's score sniffs them up.
+  const [sniff, setSniff] = useState<{ who: number; at: number } | null>(null);
   const doBank = () => {
     sfx.tada();
     buzz([30, 30, 60]);
+    setSniff({ who: g.turn, at: Date.now() });
     setG(bank(g));
   };
 
@@ -605,7 +608,14 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         <div className="sw-board-players" ref={board} aria-label={t('Scores')}>
           {players.map((p, i) => (
             <span key={p.id} className={`sw-score${i === g.turn ? ' on' : ''}`} style={{ '--who': p.color } as CSSProperties}>
-              <span className="sw-score-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
+              <span className="sw-score-avatar">
+                <Avatar name={p.name} color={p.color} photo={p.photo} />
+                {sniff?.who === i && (
+                  <span key={sniff.at} className="sw-sniff" aria-hidden onAnimationEnd={() => setSniff(null)}>
+                    <Glyph name="snout" />
+                  </span>
+                )}
+              </span>
               <span className="sw-score-num">{g.scores[i]}</span>
             </span>
           ))}
@@ -713,7 +723,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         {!g.ended && g.turnPts > 0 && mode === 'rest' && (
           <Tap className="fk-bank sw-bank" onClick={doBank} ariaLabel={t('Into the pen: +{n}', { n: g.turnPts })}>
             <span className="fk-bank-icon" aria-hidden>
-              <Glyph name="house" />
+              <Glyph name="snout" />
             </span>
             <span className="fk-bank-text">{t('Pen')}</span>
             <span className="fk-bank-amount">+{g.turnPts}</span>

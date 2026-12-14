@@ -174,6 +174,12 @@ const Nose: GlyphNode = [
   ['path', { d: 'M12.4 3.5c-.4 3.6-1.6 7-3.6 9.8-1 1.4-.6 3.4 1 4.2 1.4.7 3 .7 4.4.1 1.5-.6 2.1-2.4 1.2-3.8' }],
   ['path', { d: 'M9.3 17.8c-.9 1-.8 2.4.2 3M15.1 17.6c.9.9 1 2.3.1 3' }],
 ];
+/** A pig's snout from the front: the round disc and its two nostrils. */
+const Snout: GlyphNode = [
+  ['ellipse', { cx: '12', cy: '12', rx: '8.5', ry: '6.8' }],
+  ['ellipse', { cx: '9', cy: '12', rx: '1.4', ry: '2.3', fill: 'currentColor' }],
+  ['ellipse', { cx: '15', cy: '12', rx: '1.4', ry: '2.3', fill: 'currentColor' }],
+];
 const Pyramid: GlyphNode = [['path', { d: 'M12 3.5 2.8 19.5h18.4z' }], ['path', { d: 'M7.4 11.5h9.2M5.1 15.5h13.8' }]];
 const Prison: GlyphNode = [
   ['rect', { x: '3.5', y: '3.5', width: '17', height: '17', rx: '2.5' }],
@@ -231,6 +237,7 @@ const GLYPHS = {
   mouth: Mouth,
   silence: MouthOff,
   nose: Nose,
+  snout: Snout,
   ear: Ear,
   eye: Eye,
   eyeOff: EyeOff,
