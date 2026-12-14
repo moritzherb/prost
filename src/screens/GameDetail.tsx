@@ -81,7 +81,7 @@ export default function GameDetail({ game }: { game: GameDefinition }) {
         {game.needs?.length ? (
           <div className="stat wide">
             <span className="stat-label">{t('You’ll need')}</span>
-            <span className="stat-value">{game.needs.map((n) => t(n)).join(' · ')}</span>
+            <span className="stat-value">{game.needs.map((n) => t(n)).join(', ')}</span>
           </div>
         ) : null}
       </div>

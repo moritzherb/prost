@@ -404,7 +404,7 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
       <div className={`hr-status${myTurn ? ' mine' : ''}`}>
         {/* STOP sits next to the round, so the line never pushes the table down. */}
         <div className="hr-status-top">
-          <span className="hr-status-round">{t('Round {round} · {name} deals', { round: view.round, name: dealer?.name ?? '' })}</span>
+          <span className="hr-status-round">{t('Round {round}: {name} deals', { round: view.round, name: dealer?.name ?? '' })}</span>
           {stopper && (
             <span className="hr-stop-banner">
             <Glyph name="hand" /> {stopper.id === myId ? t('You said STOP') : t('{name} said STOP', { name: stopper.name })}</span>
@@ -483,7 +483,7 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
               />
               <span className="hr-hand-label">
                 {t('Your cards')}
-                {score && <strong> · {t('{points} points', { points: formatPoints(score.points) })}</strong>}
+                {score && <strong>, {t('{points} points', { points: formatPoints(score.points) })}</strong>}
                 {score && score.kind !== 'suit' && <ScoreBadge score={score} />}
                 {/* Picked up: put them down again (here, under the cards, never over them). */}
                 {fanOpen && (

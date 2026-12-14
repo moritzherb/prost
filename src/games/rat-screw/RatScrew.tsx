@@ -236,8 +236,8 @@ function Table({
             ...(g.rules.mode !== 'classic' ? [g.rules.mode === 'chaos' ? t('Chaos') : t('Survival')] : []),
             ...(['joker', 'double', 'sandwich', 'tens', 'run', 'marriage'] as const).filter((k) => !g.rules!.slaps[k]).map((k) => t('No {rule}', { rule: t(SLAP_NAME[k]) })),
             ...g.rules.custom.map(comboText),
-          ].join(' · ')}
-          {g.lives && me >= 0 && ` · ${t('Your lives: {n}', { n: g.lives[me] })}`}
+          ].join(', ')}
+          {g.lives && me >= 0 && `, ${t('Your lives: {n}', { n: g.lives[me] })}`}
         </p>
       )}
 
@@ -333,7 +333,7 @@ function flashText(e: Entry, name: (i: number) => string) {
 
 /** Under the flash: why. */
 function flashWhy(e: Entry) {
-  if (e.k === 'slap') return `${t(RULE_NAME[e.rule])} · ${t('{n} cards', { n: e.n })}`;
+  if (e.k === 'slap') return `${t(RULE_NAME[e.rule])}: ${t('{n} cards', { n: e.n })}`;
   if (e.k === 'wrong') return e.gave === 1 ? t('Nothing to slap: a card to the other player') : t('Nothing to slap: a card to each of the others');
   if (e.k === 'out') return t('Slapped wrong without cards');
   return t('{n} cards', { n: e.n });

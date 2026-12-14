@@ -267,7 +267,7 @@ export function FiveThousandTable({
           <span className="bd-player-text">
             <span className="bd-player-name">{me.name}</span>
             <span className="bd-player-sub">
-              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(target - score) }) : t('Not in yet · needs {n}', { n: fmt(rulesOf(g).entry) })}
+              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(target - score) }) : t('Not in yet, needs {n}', { n: fmt(rulesOf(g).entry) })}
             </span>
           </span>
         </div>

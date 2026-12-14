@@ -56,7 +56,7 @@ const pantsDown: Record<string, string> = {
   '{name} deals and checks their cards…': '{name} gibt und checkt die Karten…',
   'Last turn. Swap one or all.': 'Letzter Zug. Tausch eine oder alle.',
   '{name} is swapping…': '{name} tauscht…',
-  'Round {round} · {name} deals': 'Runde {round} · {name} gibt',
+  'Round {round}: {name} deals': 'Runde {round}: {name} gibt',
   'You said STOP': 'Du hast Stopp gesagt',
   '{name} said STOP': '{name} hat Stopp gesagt',
   Middle: 'Mitte',

@@ -720,7 +720,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain, exit }: PlayPro
 function TurnTitle({ m, who, setup }: { m: Match; who: Player; setup: Setup }) {
   const round =
     setup.mode === 'daily'
-      ? t('Daily challenge · {date}', { date: today() })
+      ? t('Daily challenge: {date}', { date: today() })
       : setup.mode === 'challenge'
         ? t('Challenge')
         : setup.mode === 'classic' && m.order.length > 1
@@ -844,7 +844,7 @@ function RoundEnd({
     <div className="bd nf-end">
       <Finished game="number-flip" players={m.order.map(byId)} end />
       <div className="bd-head center">
-        <span className="nf-end-kicker">{setup.mode === 'daily' ? t('Daily challenge · {date}', { date: today() }) : t(MODE_INFO[setup.mode].name)}</span>
+        <span className="nf-end-kicker">{setup.mode === 'daily' ? t('Daily challenge: {date}', { date: today() }) : t(MODE_INFO[setup.mode].name)}</span>
         <h2 className="bd-title big">{title}</h2>
         {!last && best.length > 0 && !solo && <p className="lead">{t('Lowest this round: {names}', { names: names(best) })}</p>}
       </div>

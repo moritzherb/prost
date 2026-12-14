@@ -65,7 +65,7 @@ export default function Discover() {
             key={game.id}
             icon={<GameGlyph game={game} />}
             label={t(game.name)}
-            hint={features.map((f) => t(FEATURES[f].name)).join(' · ')}
+            hint={features.map((f) => t(FEATURES[f].name)).join(', ')}
             locked={!unlocked(features[0], owned)}
             onClick={() => open(game.id, features[0])}
           />

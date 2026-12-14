@@ -43,7 +43,6 @@ export default function AgeGate({ onConfirm }: { onConfirm: () => void }) {
             <button type="button" onClick={() => openLegal('terms')}>
               {t('Terms of use')}
             </button>
-            <span aria-hidden>·</span>
             <button type="button" onClick={() => openLegal()}>
               {t('Privacy policy')}
             </button>

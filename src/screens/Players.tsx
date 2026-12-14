@@ -316,7 +316,7 @@ function PlayerName({
             {stats.total === 1 ? t('1 game played') : t('{n} games played', { n: stats.total })}
             {fav && (
               <>
-                {' · '}
+                {', '}
                 <GameGlyph game={fav} /> {t(fav.name)}
               </>
             )}

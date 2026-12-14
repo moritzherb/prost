@@ -167,7 +167,7 @@ function Table({
     const base = lt.kind === 'queens' ? queens * P.queen : lt.kind === 'king' ? (king ? P.king : 0) : lt.kind === 'tricks' ? P.trick : 0;
     const pts = lt.pts ?? base;
     const card = lt.kind === 'queens' && queens ? (queens === 1 ? t('A Queen') : t('{n} Queens', { n: queens })) : lt.kind === 'king' && king ? t('The King of clubs') : null;
-    const what = pts > base ? [card, t('Last trick +{n}', { n: pts - base })].filter(Boolean).join(' · ') : card;
+    const what = pts > base ? [card, t('Last trick +{n}', { n: pts - base })].filter(Boolean).join(', ') : card;
     setGain(pts ? { seat: lt.by, pts, what, key: g.seq } : null);
     if (what) {
       sfx.boo();
@@ -291,7 +291,7 @@ function Table({
         </span>
       </p>
       {g.rules && g.rules.set !== 'classic' && <p className="pl-rules center">{t(SET_TEXT[g.rules.set])}</p>}
-      {coming.length > 0 && <p className="pl-rules center">{t('Still to come: {rounds}', { rounds: coming.join(' · ') })}</p>}
+      {coming.length > 0 && <p className="pl-rules center">{t('Still to come: {rounds}', { rounds: coming.join(', ') })}</p>}
 
       <div className="vr-board vr-drop">
         {g.phase === 'call' ? (
@@ -305,7 +305,7 @@ function Table({
               ))}
             </div>
           ) : (
-            <p className="vr-wait">{t('Left: {rounds}', { rounds: ROUNDS.filter((r) => !g.played.includes(r)).map((r) => t(ROUND_NAME[r])).join(' · ') })}</p>
+            <p className="vr-wait">{t('Left: {rounds}', { rounds: ROUNDS.filter((r) => !g.played.includes(r)).map((r) => t(ROUND_NAME[r])).join(', ') })}</p>
           )
         ) : g.phase === 'jacks' ? (
           <JackLines g={g} />

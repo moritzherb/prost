@@ -181,7 +181,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
       <h2 className="bd-question">
         <span className="bd-question-num">
           {t('Row {n}/{total}', { n: row + 1, total: rows.length })}
-          {prev && questions[row] === 'higher-lower' ? ` · ${t('than {card}', { card: cardName(prev) })}` : ''}
+          {prev && questions[row] === 'higher-lower' ? `, ${t('than {card}', { card: cardName(prev) })}` : ''}
         </span>{' '}
         {t(TITLES[questions[row]])}
       </h2>

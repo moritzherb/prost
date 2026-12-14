@@ -164,7 +164,7 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
           </span>
         </div>
         <div className="bd-head center">
-          <span className="kicker">{t('Part 3 · The bus ride')}</span>
+          <span className="kicker">{t('Part 3: The bus ride')}</span>
           <h2 className="bd-title big">{t('{name} drives the bus', { name: driver.name })}</h2>
         </div>
 

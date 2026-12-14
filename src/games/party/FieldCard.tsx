@@ -176,7 +176,7 @@ function Card({ f, pos, lander, chosen, text, children }: { f: Field; pos: numbe
           <FieldIcon icon={info.icon} />
         </span>
         <span className="pt-card-heading">
-          <span className="pt-card-kicker">{chosen ? t('{name} chose', { name: lander.name }) : t('{name} · field {n}', { name: lander.name, n: pos })}</span>
+          <span className="pt-card-kicker">{chosen ? t('{name} chose', { name: lander.name }) : t('{name}, field {n}', { name: lander.name, n: pos })}</span>
           <span className="pt-card-title">{info.title(n)}</span>
         </span>
       </div>

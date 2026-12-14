@@ -91,7 +91,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                   <Glyph name={b.premium ? (b.icon ?? 'dice') : 'pencil'} />
                 </span>
                 <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-                <span className="pt-board-sub">{b.premium ? t('Board pack · {n} fields', { n: b.fields.length - 1 }) : t('Your own · {n} fields', { n: b.fields.length - 1 })}</span>
+                <span className="pt-board-sub">{b.premium ? t('Board pack, {n} fields', { n: b.fields.length - 1 }) : t('Your own, {n} fields', { n: b.fields.length - 1 })}</span>
               </Locked>
             ) : (
             <button
@@ -109,7 +109,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 <Glyph name={b.icon ?? THEME_ICON[b.theme] ?? 'dice'} />
               </span>
               <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-              <span className="pt-board-sub">{b.custom ? t('Your own · {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
+              <span className="pt-board-sub">{b.custom ? t('Your own, {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
             </button>
             )}
             {b.custom && <MoreButton name={b.name} onClick={() => setMenu({ board: b })} />}
@@ -129,7 +129,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                   <Glyph name={b.premium ? (b.icon ?? 'dice') : 'pencil'} />
                 </span>
                 <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-                <span className="pt-board-sub">{b.premium ? t('Board pack · {n} fields', { n: b.fields.length - 1 }) : t('Your own · {n} fields', { n: b.fields.length - 1 })}</span>
+                <span className="pt-board-sub">{b.premium ? t('Board pack, {n} fields', { n: b.fields.length - 1 }) : t('Your own, {n} fields', { n: b.fields.length - 1 })}</span>
               </Locked>
             ) : (
             <button
@@ -147,7 +147,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 <Glyph name={b.icon ?? THEME_ICON[b.theme] ?? 'dice'} />
               </span>
               <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-              <span className="pt-board-sub">{b.custom ? t('Your own · {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
+              <span className="pt-board-sub">{b.custom ? t('Your own, {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
             </button>
             )}
             {b.custom && <MoreButton name={b.name} onClick={() => setMenu({ board: b })} />}
@@ -161,7 +161,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                   <Glyph name="pencil" />
                 </span>
                 <span className="pt-board-name">{d.name}</span>
-                <span className="pt-board-sub">{t('Draft · {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
+                <span className="pt-board-sub">{t('Draft, {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
               </Locked>
             ) : (
             <button
@@ -177,7 +177,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 <Glyph name="pencil" />
               </span>
               <span className="pt-board-name">{d.name}</span>
-              <span className="pt-board-sub">{t('Draft · {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
+              <span className="pt-board-sub">{t('Draft, {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
             </button>
             )}
             <MoreButton name={d.name} onClick={() => setMenu({ draft: d })} />

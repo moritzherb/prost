@@ -418,13 +418,13 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
             <span className="bd-player-sub">
               {rulesOf(g) === CLASSIC_FTD || !g.rules
                 ? g.saved === 1
-                  ? t('Dealer · 1 sip so far')
-                  : t('Dealer · {n} sips so far', { n: g.saved })
+                  ? t('Dealer: 1 sip so far')
+                  : t('Dealer: {n} sips so far', { n: g.saved })
                 : g.rules.mode === 'survival'
                   ? t('Dealer')
                   : g.rules.mode === 'reverse'
-                    ? t('Dealer · pot: {n}', { n: g.saved })
-                    : t('Dealer · {amount} so far', { amount: amount(g.saved, g.rules.scoring) })}
+                    ? t('Dealer: pot {n}', { n: g.saved })
+                    : t('Dealer: {amount} so far', { amount: amount(g.saved, g.rules.scoring) })}
             </span>
           </span>
         </div>
@@ -544,7 +544,7 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
   return (
     <div className="ftd ftd-deckphone fill">
       <div className="ftd-deckphone-head">
-        <span className="kicker">{t('Deck · {name} deals', { name: dealer.name })}</span>
+        <span className="kicker">{t('Deck: {name} deals', { name: dealer.name })}</span>
         <span className="ftd-deckphone-ask">
           {r ? null : dir ? (
             <span className="ftd-question hint">{dir === 'higher' ? t('It’s higher') : t('It’s lower')}</span>

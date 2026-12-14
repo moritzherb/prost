@@ -425,7 +425,7 @@ function Table({
       </p>
       {g.rules && (g.rules.mode !== 'classic' || g.rules.jumpIn) && (
         <p className="pl-rules center">
-          {[...(g.rules.mode === 'chaos' ? [t('Chaos: +2 and +4 answer each other')] : g.rules.mode === 'reverse' ? [t('Reverse: the next number down goes on too')] : []), ...(g.rules.jumpIn ? [t('Dazwischen werfen')] : [])].join(' · ')}
+          {[...(g.rules.mode === 'chaos' ? [t('Chaos: +2 and +4 answer each other')] : g.rules.mode === 'reverse' ? [t('Reverse: the next number down goes on too')] : []), ...(g.rules.jumpIn ? [t('Dazwischen werfen')] : [])].join('; ')}
         </p>
       )}
       {/* One place under it, as tall whatever it holds: a button to press, or else what to do. */}

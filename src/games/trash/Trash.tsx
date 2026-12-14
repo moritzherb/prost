@@ -371,7 +371,7 @@ export function TrashTable({
             g.rules.kings === 'wild' ? t('Kings wild') : null,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join(', ')}
         </p>
       )}
       <Board g={g} who={bottom} player={two[bottom]} hint={mine} onSlot={(i, el) => dropOnSlot(bottom, i, el)} />
