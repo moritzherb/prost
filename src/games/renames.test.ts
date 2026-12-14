@@ -49,7 +49,7 @@ describe('renamed games', () => {
   it('no German or English text shows the old names', () => {
     const shown = [...Object.keys(de), ...Object.values(de), ...Object.values(STORE).flatMap((s) => [s.en, s.de])];
     for (const old of ['Schweinerei', 'Mäxchen', 'Maexchen']) expect(shown.filter((x) => x.includes(old))).toEqual([]);
-    // "klatschen" stays the game's word for drinking ("clap"), never its name.
+    // Rulebreaker's word for drinking is now "kippen" / "kip" (terminology.test.ts); "Klatschen" is gone.
     expect(shown.filter((x) => x === 'Klatschen')).toEqual([]);
   });
 });
