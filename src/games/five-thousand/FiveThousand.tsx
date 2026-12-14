@@ -317,7 +317,18 @@ export function FiveThousandTable({
               : null
         }
         coin={ended?.kind === 'banked' ? `+${fmt(ended.gained)}` : null}
-        stamp={ended ? <TurnStamp g={g} name={me.name} /> : null}
+        stamp={
+          won ? (
+            // The win lies over the board, as a turn's stamp does: the board keeps its size and place.
+            <div className="fk-burst" aria-live="polite">
+              <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
+              <span className="fk-burst-num">{fmt(target)}</span>
+              <span className="fk-burst-name">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</span>
+            </div>
+          ) : ended ? (
+            <TurnStamp g={g} name={me.name} />
+          ) : null
+        }
       />
 
       {/*
@@ -377,11 +388,6 @@ export function FiveThousandTable({
 
       {won && (
         <>
-          <div className="fk-burst" aria-live="polite">
-            <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
-            <span className="fk-burst-num">{fmt(target)}</span>
-            <span className="fk-burst-name">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</span>
-          </div>
           <div className="sticky-action">
             <BigButton size="xl" onClick={() => setPodium(true)}>
               {t('Show the standings')}

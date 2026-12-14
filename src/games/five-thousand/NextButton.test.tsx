@@ -31,4 +31,10 @@ describe('5000 after a turn', () => {
     expect(out).not.toContain('bd-auto-next');
     expect(out).toContain('Show the standings');
   });
+
+  it('the win lies over the board, where a turn’s stamp lands, not under it', () => {
+    const out = table(over({ kind: 'won' }));
+    expect(out).toContain('class="fk-burst"');
+    expect(out.indexOf('class="fk-burst"')).toBeLessThan(out.indexOf('class="fk-below"'));
+  });
 });

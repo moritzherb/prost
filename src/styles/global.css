@@ -11333,12 +11333,21 @@ html:not([data-table]) .play-screen:has(.kl) {
 
 /* 5000: the winning roll stays on the table and a big 5000 flies at you. */
 .fk-burst {
+  /* On the board, where a turn's stamp lands (.fk-stamp): the board keeps its size under it. */
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: 5;
+  translate: -50% -50%;
+  width: max-content;
+  max-width: 94%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   text-align: center;
   perspective: 700px;
+  pointer-events: none;
 }
 
 .fk-burst-num {
