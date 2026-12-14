@@ -1,3 +1,4 @@
+
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
@@ -25,6 +26,7 @@ import RulesEditor from './RulesEditor';
 const RULES_SPEC = { game: 'schweinerei', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && cleanRules(raw).bonuses ? cleanRules(raw) : null) };
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
+import WhoStarts from '../../components/WhoStarts';
 import Glyph from '../../components/Glyph';
 
 const POSE_NAME: Record<Pose, string> = {
@@ -93,27 +95,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
   if (!g) {
     return (
       <div className="bd">
-        <div className="bd-head">
-          <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET })}</p>}
-        </div>
-        <div className="pick-grid">
-          {players.map((p) => (
-            <Tap
-              key={p.id}
-              className={`pick-chip${p.id === starterId ? ' selected' : ''}`}
-              style={{ '--chip': p.color } as CSSProperties}
-              onClick={() => setStarterId(p.id)}
-            >
-              <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
-              <span className="pick-chip-name">{p.name}</span>
-              {p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
-            </Tap>
-          ))}
-        </div>
-        <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
-          {t('Random pick')}
-        </button>
+        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} lead={!known && t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET })} />
 
         <section className="section">
           <h3 className="section-title">{t('Risk mode')}</h3>
