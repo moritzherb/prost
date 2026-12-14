@@ -16,7 +16,7 @@ describe('Klatschen custom decks', () => {
     expect(deck).toHaveLength(59);
     expect(cardsFor(cfg).find((c) => c.id === 'custom-c1')).toMatchObject({ title: 'Dance', text: 'Dance for 10 seconds.', icon: ICONS[0] });
   });
-  it('keeps the glass at 1 to 4 (never more to clap), cards 8 to 60, sound custom cards', () => {
+  it('keeps the glass at 1 to 4 (never more to kip), cards 8 to 60, sound custom cards', () => {
     expect(cleanDeckConfig({ counts: { glass: 9 } })!.counts.glass).toBe(4);
     expect(cleanDeckConfig({ counts: { glass: 0 } })!.counts.glass).toBe(1);
     expect(cleanDeckConfig({ counts: Object.fromEntries(CARDS.map((c) => [c.id, 0])) })).toBeNull();

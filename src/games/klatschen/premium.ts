@@ -5,7 +5,7 @@ import { CARDS, DECK, GLASS_ID, type TaskCard } from './cards';
 /*
  * Klatschen's custom decks (master spec 6.4): turn cards on and off, choose how many of each, and
  * add cards of your own (title, text, icon). The original 60-card deck stays free. The glass stays
- * at 1 to 4 (never more to clap at the end) and a deck at 8 to 60 cards. Custom standing rules
+ * at 1 to 4 (never more to kip at the end) and a deck at 8 to 60 cards. Custom standing rules
  * are not part of it: the game's premise stays as it is.
  */
 

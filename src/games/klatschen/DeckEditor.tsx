@@ -74,7 +74,7 @@ export default function DeckEditor({ initial, onDone }: { initial: { id: string 
             />
           ))}
         </div>
-        <p className="nf-opt-note on">{t('The clap glass stays in, 1 to 4 times: whoever draws the last one claps the glass.')}</p>
+        <p className="nf-opt-note on">{t('The kip glass stays in, 1 to 4 times: whoever draws the last one kips the glass.')}</p>
 
         <h3 className="section-title">{t('Cards of your own ({n} of {max})', { n: d.custom.length, max: LIMITS.custom })}</h3>
         {d.custom.map((c, i) => (
