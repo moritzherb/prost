@@ -6,6 +6,7 @@ import NextName from '../../components/NextName';
 import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
 import { pick } from '../../lib/random';
 import { useCrewButton, usePlaying, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
@@ -116,6 +117,11 @@ export default function FiveThousand({ players, exit }: GameProps) {
  * The game once it runs. On one phone (`me` left out) the phone goes round. In a room every phone
  * shows the same table and only the player whose turn it is (`me`) rolls and picks.
  */
+/** When a turn's stamp has landed (styles: .fk-stamp, .fk-stamp.correct), and how long Next then waits. */
+const STAMP_MS = 850;
+const BANKED_STAMP_MS = 1650;
+const AUTO_NEXT_MS = 2200;
+
 export function FiveThousandTable({
   g,
   setG,
@@ -149,6 +155,22 @@ export function FiveThousandTable({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const won = g.end?.kind === 'won';
+  // After a turn the stamp lands (the banked one after the points fly into the bank), then the bar on
+  // Next fills and the next player is on, as in Bus Driver. The phone whose turn it was moves the game
+  // on (any phone can tap); not while Shot-o-Clock holds the game.
+  const turnOver = g.phase === 'over' && !!g.end && !won;
+  const stampMs = g.end?.kind === 'banked' ? BANKED_STAMP_MS : STAMP_MS;
+  const held = useHeld();
+  const onward = () => {
+    setPicked([]);
+    setG(nextTurn(g));
+  };
+  useEffect(() => {
+    if (!turnOver || !mine || held) return;
+    const id = window.setTimeout(onward, stampMs + AUTO_NEXT_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnOver, mine, held, g]);
   // Confetti, except on the phones of the ones who lost (a winner's teammates won too).
   const lost = won && !local && seat != null && sideOf(g, seat) !== sideOf(g, g.current);
   useEffect(() => {
@@ -368,16 +390,9 @@ export function FiveThousandTable({
         </>
       )}
 
-      {g.phase === 'over' && g.end && !won && (local || seat != null) && (
+      {turnOver && (local || seat != null) && (
         <div className="sticky-action">
-          <BigButton
-            size="xl"
-            variant="light"
-            onClick={() => {
-              setPicked([]);
-              setG(nextTurn(g));
-            }}
-          >
+          <BigButton size="xl" variant="light" className={`bd-auto-next fk-after-stamp${g.end?.kind === 'banked' ? ' banked' : ''}`} onClick={onward}>
             <NextName text={t('Next: {name} →')} name={players[(g.current + 1) % players.length].name} />
           </BigButton>
         </div>

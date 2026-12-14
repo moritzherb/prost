@@ -3746,6 +3746,14 @@ html[data-look='pop'] .sheet-dim {
   }
 }
 
+/* 5000: the bar starts once the turn's stamp has landed (FiveThousand.tsx STAMP_MS, BANKED_STAMP_MS). */
+.bd-auto-next.fk-after-stamp::after {
+  animation-delay: 0.85s;
+}
+.bd-auto-next.fk-after-stamp.banked::after {
+  animation-delay: 1.65s;
+}
+
 /* The pyramid's and the ride board's cards are drawn plainly, not each on a layer of its own: with
    a layer per card, iPhones left whole rows out (the top ones, for good). Instead the cards that
    move (nudge, turn, are picked, or have the bubble at them) lie over all the others, so no other
