@@ -26,3 +26,12 @@ describe('Pub Quiz setup', () => {
     expect(out).toMatch(/aria-label="Impossible\. Premium feature, locked/);
   });
 });
+
+describe('Number Flip setup', () => {
+  it('lists 4 players next to Classic and Survival last; the Premium modes stay locked', () => {
+    const out = setupOf('number-flip');
+    const names = [...out.matchAll(/class="nf-mode-name">([^<]+)</g)].map((m) => m[1]);
+    expect(names).toEqual(['Classic', '4 players', 'Daily challenge', 'Time attack', 'Challenges', 'Survival']);
+    for (const mode of ['Survival', 'Daily challenge', 'Time attack', 'Challenges']) expect(out).toMatch(new RegExp(`aria-label="${mode}\\. Premium feature, locked`));
+  });
+});
