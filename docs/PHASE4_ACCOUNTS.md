@@ -68,7 +68,7 @@ The profile shows the account's name, username and avatar, and two kinds of numb
 
 The existing social tables are keyed by the user id, so they become account relationships as soon as the user is permanent. Added: find a friend by username (exact match only, no browsing of users), friends shown with username, and "online now". Online is reported by the app itself every few minutes while it is open (`last_seen`), shown as "online" within the last five minutes, and only to friends; anyone can switch it off. It is a heartbeat, not a guarantee, and the screen words it that way ("active now").
 
-Friends features need a permanent account. A guest keeps what it already has (the friend code profile keeps working) but sees "Create an account to add friends" for new requests. **Decision needed (D1):** whether guests should keep the ability to send new friend requests at all. The default implemented is that existing guests keep their profile and friends, and new friend requests need an account.
+**Decision needed (D1):** whether guests (no account) should keep the ability to send new friend requests. Restricting them would take away something guests can do today, so nothing was changed: guests still add friends by code (and, since 4.4, by username), exactly as before. If the owner decides otherwise, it is one check in `friend_add`.
 
 ### Stories (P4-F)
 
@@ -113,7 +113,7 @@ These are project settings, and production settings are out of bounds here:
 
 | # | Question | Default implemented | Reversible |
 | --- | --- | --- | --- |
-| D1 | May guests (no account) still send friend requests? | No: existing guest profiles keep working, new requests need an account | Yes, one check in `friend_add` |
+| D1 | May guests (no account) still send friend requests? | Unchanged pending the decision: guests can, as before | Yes, one check in `friend_add` |
 | D2 | Photo stories at launch? | Implemented, behind a flag | Yes |
 | D3 | Offer Google sign-in at all? It makes Sign in with Apple mandatory on iOS. | Both implemented | Yes |
 
@@ -204,3 +204,35 @@ Status: Implemented, awaiting simulator/device verification. The native modules 
 - The Google SDK in this version takes no nonce, so the Google token is accepted without one (as Supabase's own React Native guide does).
 - When linking fails because the identity has an account, the same token is used for the sign-in that follows. If Supabase ever refuses a token twice, the user would have to tap again.
 - An e-mail account linked to Apple or Google now counts as "linked" for the achievement tiers (`private.linked()` reads `auth.identities`), as it did before for any user with such an identity. An e-mail-only account still does not.
+
+## 4.4 Profiles, friends by username, active now
+
+Status: Implemented and tested (PGlite and unit tests). The migration is not applied to any database. Not run against a real Supabase project or on a device.
+
+### What was added
+
+- `supabase/migrations/20261219000000_social_accounts.sql`, with `supabase/rollbacks/20261219000000_social_accounts_down.sql`.
+  - `social_profiles.last_seen` and `social_profiles.show_online` (on by default).
+  - `social_heartbeat()`: sets `last_seen`, at most once a minute, and not while the switch is off.
+  - `social_online(on)`: the switch. Turning it off also clears `last_seen`.
+  - `social_friends()` now also returns each person's username (null for a guest) and, for friends only, whether the app was open in the last five minutes. Pending requests and blocked people never show it.
+  - `social_me()` now also returns the switch and the user's own username.
+  - `friend_add_username(name)`: exact match, ignoring case and outer spaces; the same answers as `friend_add` (which it calls, so blocks and the lookup limit apply). A name that matches nobody, your own name, an account without a friend profile and a blocked pair all answer `not-found`, and a miss still counts against the 100-a-day lookup limit, so names can't be tried for free.
+  - `profile_stats(handle default null)`: your own verified stats (games the server saw finish, room wins, room losses, achievements, games per game), or a friend's totals while they share their stats. A friend's games per game are left out on purpose: game by game is the Premium head-to-head, and this free call must not hand it out. Strangers and friends who don't share both get null, so the answer can't tell them apart.
+- `src/net/social.ts`: `addTarget` and `addFriendTyped` (one box takes a friend code or a username; `@name`, or anything with `_` or `.` or of another length, is a username; a word that could be either is tried as a code first, then as a username), `addFriendByUsername`, `setOnline`, `profileStats` (never signs in by itself), `readVerified`, and `watchPresence`, started in `main.tsx`: a heartbeat when the app comes to the front on a phone that has joined, then every two minutes while it stays there, nothing while hidden.
+- `src/hub/Social.tsx`: the add box says "Friend code or @username"; your own username is shown under your code; friends show `@username` (or the code for guests) and a green dot with "active now"; a third privacy switch "Show when I'm active"; the friend sheet shows their verified totals when they share their stats.
+- `src/hub/VerifiedStats.tsx` and `src/screens/Profile.tsx`: a "Verified stats" section under the phone's own numbers, only once the phone has a user on the server, with loading, offline and retry states.
+
+### Tests
+
+- `supabase/tests/socialAccounts.test.ts` (14): username requests (case, spaces, both directions to friends), every `not-found` case, misses counted by the lookup limit, sign-in and profile required; active now only for friends, stale after five minutes, one write a minute, switch off clears and stops it, switch on again; `social_me` username and switch; own stats with wins, losses, achievements and per game, own stats without a friend profile, a friend's totals only while shared and never per game, strangers get null; private helper and `last_seen` closed to phones; rollback restores `social_me` and `social_friends` exactly and the migration applies again.
+- `src/net/socialAccounts.test.ts` (8): code or username detection, code-then-username order, reading usernames and active now (friends only, bad usernames dropped), own switch and username, verified numbers cleaned, stats never sign in, the heartbeat (only joined, only in front, stops when hidden, starts again, stops on cleanup).
+
+### Limits
+
+- "Active now" is a heartbeat from the app, not a guarantee. A phone that loses its connection, is killed, or sits in the background shows as active for up to five minutes after the last beat. iOS stops timers in the background, so a phone put away shows the last beat until it goes stale. The screen says "active now", never "online".
+- Each heartbeat is one request every two minutes per open app. With many users that is load the owner should keep an eye on; the server writes at most once a minute per user.
+- Usernames show to everyone who has a friend relationship or a pending request with the user, and anyone who knows a username can send a request (as with codes). There is no search or browsing of users.
+- Verified wins and losses only exist for room games with a winner, so many players will see 0 wins and 0 losses at first. The Profile says so.
+- Size: the main bundle grew from 698.52 kB to 700.92 kB (gzip 216.88 to 217.62 kB).
+

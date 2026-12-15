@@ -22078,3 +22078,22 @@ html.kb-open .sheet-body {
 .hr-stats-name {
   font-weight: 700;
 }
+
+/* A friend who is active now (Hub, Friends): a green dot on their picture. */
+.friends-face-wrap {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+}
+
+.online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--good);
+  /* Rows sit on the list's surface colour: the ring cuts the dot out of the picture. */
+  box-shadow: 0 0 0 2px var(--surface);
+}

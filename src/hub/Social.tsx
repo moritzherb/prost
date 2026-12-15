@@ -11,10 +11,10 @@ import { loadStats } from '../lib/stats';
 import { CloudError } from '../net/cloud';
 import { useProfile } from '../net/profile';
 import {
-  addFriend,
+  addFriendTyped,
+  addTarget,
   answerFriend,
   blockFriend,
-  cleanHandle,
   createGroup,
   deleteGroup,
   feed,
@@ -27,9 +27,11 @@ import {
   leaveGroup,
   listFriends,
   myGroups,
+  profileStats,
   publishStats,
   ranked,
   removeFriend,
+  setOnline,
   setPrivacy,
   socialMe,
   unblockFriend,
@@ -38,7 +40,9 @@ import {
   type Friend,
   type Group,
   type SocialMe,
+  type VerifiedStats,
 } from '../net/social';
+import { VerifiedTiles } from './VerifiedStats';
 import { useFeature } from '../premium/catalog';
 import { HubRow, HubSection, Switch } from './HubPage';
 
@@ -220,9 +224,10 @@ export default function Social() {
           <strong>{handleText(me.handle)}</strong>
           <ShareChip label={t('Share my code')} text={t('Add me on prost {code}', { code: handleText(me.handle) })} />
         </div>
-        <AddFriend busy={busy} onAdd={(code) => act(async () => {
-          const r = await addFriend(code);
-          if (r === 'not-found') throw new Answer(t('No one with that code.'));
+        {me.username && <p className="setting-hint">{t('Or your username: @{name}', { name: me.username })}</p>}
+        <AddFriend busy={busy} onAdd={(typed) => act(async () => {
+          const r = await addFriendTyped(typed);
+          if (r === 'not-found') throw new Answer(t('No one with that code or username.'));
           setNote(r === 'friends' ? t('You’re friends now.') : t('Asked. You’re friends once they say yes.'));
         })} />
       </section>
@@ -286,6 +291,7 @@ export default function Social() {
       <HubSection title={t('Privacy')}>
         <Switch label={t('Share my activity')} hint={t('Friends and groups see the games you finish')} on={me.showActivity} disabled={busy} onToggle={() => void act(() => setPrivacy(!me.showActivity, null))} />
         <Switch label={t('Share my stats')} hint={t('Friends and groups see how often you played each game')} on={me.showStats} disabled={busy} onToggle={() => void act(() => setPrivacy(null, !me.showStats))} />
+        <Switch label={t('Show when I’m active')} hint={t('Friends see “Active now” while the app is open')} on={me.showOnline} disabled={busy} onToggle={() => void act(() => setOnline(!me.showOnline))} />
       </HubSection>
       {by('blocked').length > 0 && (
         <HubSection title={t('Blocked')}>
@@ -304,13 +310,19 @@ export default function Social() {
 
 type Act = (fn: () => Promise<unknown>, done?: string) => Promise<boolean>;
 
-function PersonRow({ f, children, onClick }: { f: { name: string; color: string; handle: string }; children?: ReactNode; onClick?: () => void }) {
+/** Who someone is besides their name: their username if they have an account, else their friend code. */
+const who = (f: { handle: string; username?: string | null }) => (f.username ? `@${f.username}` : handleText(f.handle));
+
+function PersonRow({ f, children, onClick }: { f: { name: string; color: string; handle: string; username?: string | null; online?: boolean | null }; children?: ReactNode; onClick?: () => void }) {
   const inner = (
     <>
-      <Face name={f.name} color={f.color} />
+      <span className="friends-face-wrap">
+        <Face name={f.name} color={f.color} />
+        {f.online && <span className="online-dot" aria-hidden="true" />}
+      </span>
       <span className="setting-text">
         <span className="setting-label">{f.name}</span>
-        <span className="setting-hint">{handleText(f.handle)}</span>
+        <span className="setting-hint">{f.online ? t('{who}, active now', { who: who(f) }) : who(f)}</span>
       </span>
     </>
   );
@@ -328,19 +340,19 @@ function PersonRow({ f, children, onClick }: { f: { name: string; color: string;
   );
 }
 
-function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (code: string) => Promise<boolean> }) {
+function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (typed: string) => Promise<boolean> }) {
   const [code, setCode] = useState('');
-  const clean = cleanHandle(code);
+  const ok = addTarget(code) !== null;
   return (
     <form
       className="friends-add hub-add"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy && clean.length === 8) void onAdd(clean).then((ok) => ok && setCode(''));
+        if (!busy && ok) void onAdd(code.trim()).then((done) => done && setCode(''));
       }}
     >
-      <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Their friend code')} aria-label={t('Their friend code')} maxLength={9} type="search" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
-      <BigButton type="submit" disabled={busy || clean.length !== 8}>
+      <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Friend code or @username')} aria-label={t('Friend code or @username')} maxLength={21} type="search" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
+      <BigButton type="submit" disabled={busy || !ok}>
         {t('Add friend')}
       </BigButton>
     </form>
@@ -393,7 +405,8 @@ function FriendList({ friends, busy, act }: { friends: Friend[]; busy: boolean; 
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''} closeLabel={t('Done')}>
         {open && (
           <div className="hub-sheet">
-            <p className="setting-hint">{handleText(open.handle)}</p>
+            <p className="setting-hint">{open.online ? t('{who}, active now', { who: who(open) }) : who(open)}</p>
+            <FriendStats key={open.handle} handle={open.handle} name={open.name} />
             {boards.unlocked && mine && (
               <>
                 <h3 className="section-title">{t('Head-to-head')}</h3>
@@ -574,4 +587,17 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
       </Sheet>
     </HubSection>
   );
+}
+
+/** A friend's verified totals (free), when they share their stats. Game by game is the Premium head-to-head. */
+function FriendStats({ handle, name }: { handle: string; name: string }) {
+  const [stats, setStats] = useState<VerifiedStats | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    profileStats(handle).then(setStats, () => setFailed(true));
+  }, [handle]);
+  if (failed) return <p className="fine-print">{t('Their stats didn’t load. Try again in a moment.')}</p>;
+  if (stats === undefined) return <SkeletonList rows={1} />;
+  if (!stats) return <p className="fine-print">{t('{name} doesn’t share their stats.', { name })}</p>;
+  return <VerifiedTiles stats={stats} />;
 }

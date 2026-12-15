@@ -217,9 +217,9 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 |---|---|---|---|
 | P4-A | Real accounts (email, social login, username and password) | PARTIALLY IMPLEMENTED | 4.1: usernames, account state and account deletion on the server (`20261218000000_accounts.sql`, `delete-account`), tested in PGlite and unit tests, unapplied. 4.2: e-mail code sign-up and sign-in, optional password, recovery, username, sign-out, deletion in Settings (`src/net/account.ts`, `AccountSection.tsx`), unit tested; not run against a real Auth server. 4.3: Apple and Google through the store app (native modules, bridge, link or merge), unit tested, awaiting simulator/device verification and the owner's provider settings (docs/PHASE4_ACCOUNTS.md) |
 | P4-B | Move anonymous accounts to real ones | PARTIALLY IMPLEMENTED | Upgrade in place keeps the same id; 4.1 adds the merge into an existing account (`account_merge_ticket`, `account_merge`), tested in PGlite, unapplied. 4.2: the app makes the ticket before signing in and redeems it after, retrying on the next start; unit tested |
-| P4-C | Profiles with real stats | PARTIALLY IMPLEMENTED | Profile screen exists; stats depend on the server functions missing in production (P2-Q1) |
-| P4-D | Friends | PARTIALLY IMPLEMENTED | Friend codes and `20261208000000_social.sql`; not in production |
-| P4-E | Hub and social features | PARTIALLY IMPLEMENTED | Hub exists |
+| P4-C | Profiles with real stats | PARTIALLY IMPLEMENTED | 4.4: verified stats (games, room wins and losses, achievements) on the Profile and a friend's totals in the friend sheet (`profile_stats` in `20261219000000_social_accounts.sql`, `src/hub/VerifiedStats.tsx`), PGlite and unit tested, unapplied |
+| P4-D | Friends | PARTIALLY IMPLEMENTED | Friend codes and `20261208000000_social.sql`; 4.4 adds adding by username and usernames in the lists (`friend_add_username`), tested in PGlite, unapplied; not in production |
+| P4-E | Hub and social features | PARTIALLY IMPLEMENTED | Hub exists; 4.4 adds "active now" for friends with its own privacy switch (heartbeat, five-minute window), PGlite and unit tested, unapplied |
 | P4-F | Stories | NOT STARTED | |
 | P4-G | Cloud sync | PARTIALLY IMPLEMENTED | Backups table in production; sync migration not applied |
 

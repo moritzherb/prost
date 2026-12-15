@@ -32,6 +32,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
 import { watchBackupSync } from './net/backupSync';
+import { watchPresence } from './net/social';
 import { loadRewards } from './progress/season';
 import { forgetSetups } from './lib/storage';
 
@@ -101,6 +102,8 @@ watchRipples();
 installRadioKeys();
 // Cloud Sync: the backup kept up to date on the way to the background, when turned on (net/backupSync.ts).
 watchBackupSync();
+// "Active now" for friends, once this phone has joined (net/social.ts).
+watchPresence();
 // Season Pass rewards claimed earlier, owned again (progress/season.ts).
 loadRewards();
 

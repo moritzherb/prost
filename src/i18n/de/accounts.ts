@@ -59,6 +59,19 @@ const accounts: Record<string, string> = {
   'Connect {provider}': 'Mit {provider} verbinden',
   'Another way to sign in': 'Noch eine Art, dich anzumelden',
   'Continue with {provider}': 'Weiter mit {provider}',
+  // Friends by username, active now, verified stats (batch 4.4)
+  'Or your username: @{name}': 'Oder dein Benutzername: @{name}',
+  'No one with that code or username.': 'Niemand mit diesem Code oder Benutzernamen.',
+  'Show when I’m active': 'Zeigen, wenn ich aktiv bin',
+  'Friends see “Active now” while the app is open': 'Freunde sehen „Gerade aktiv“, solange die App offen ist',
+  '{who}, active now': '{who}, gerade aktiv',
+  'Friend code or @username': 'Freundescode oder @Benutzername',
+  'Their stats didn’t load. Try again in a moment.': 'Die Statistiken wurden nicht geladen. Versuch es gleich noch mal.',
+  Wins: 'Siege',
+  Losses: 'Niederlagen',
+  'You’re offline. Verified stats need a connection.': 'Du bist offline. Bestätigte Statistiken brauchen eine Verbindung.',
+  'Verified stats': 'Bestätigte Statistiken',
+  'Counted by the server from games it saw finish, so friends can trust them. Wins and losses come from games in a room.': 'Vom Server gezählt, aus Spielen, deren Ende er gesehen hat. So können Freunde sich darauf verlassen. Siege und Niederlagen stammen aus Spielen in einem Raum.',
 };
 
 export default accounts;
