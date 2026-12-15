@@ -184,8 +184,8 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
 | P3-0 | Games load on demand; offline, ids, deep links and registry order kept; no loading flash; load error with retry | Implemented, awaiting simulator/device verification | `docs/CODE_SPLITTING.md`, `src/games/lazy.test.tsx`, `src/lib/serviceWorker.test.ts`, `src/lib/appBuild.test.ts`, browser checks |
-| P3-A | Pigs dice mode (1 or 2 dice, bank or keep rolling, a 1 loses the unbanked turn, first to 50 banked) | Not implemented, rules approved (Q1) | |
-| P3-B | Ready Steady Go (3+ players, roles reset after the third 6) | Not implemented, rules approved (Q2) | |
+| P3-A | Pigs dice mode (1 or 2 dice, bank or keep rolling, a 1 loses the unbanked turn, first to 50 banked) | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): `src/games/schweinerei/dice.ts` and tests, English and German, browser play-through to the end screen |
+| P3-B | Ready Steady Go (3+ players, roles reset after the third 6) | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): logic and unit tests, English and German, browser play-through to the end screen; no verified XP until the catalog migration is approved |
 | P3-C | Pizza Box | Not implemented, rules approved (Q3) | |
 | P3-D | 20 Words or Less | Not implemented, rules approved (Q4) | |
 | P3-E | Pairs / Paare (was Memory) | Not implemented, rules approved (Q5) | |
@@ -193,19 +193,20 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P3-G | Reverse Charades | Not implemented, rules approved (Q7) | |
 | P3-H | Summit / Gipfelsturm (working title, Phase 10-style) | Blocked pending approval: a more original design is requested | |
 | P3-I | Crepet | Blocked pending approval: starting-card placement to be confirmed visually (Q8) | |
-| P3-J | Luck of the Irish | Not implemented, rules approved (Q9) | |
+| P3-J | Luck of the Irish | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): logic and unit tests, English and German, browser play-through to the end screen; no verified XP until the catalog migration is approved |
 | P3-K | Spoons (room game) | Not implemented, rules approved (Q10, Q11) | |
 | P3-L | War (with Flip for Both) | Not implemented, rules approved (Q12) | |
 | P3-M | King's Corner (room game) | Not implemented, rules approved (Q10) | |
-| P3-N | Sevens Out | Not implemented, rules approved (Q13) | |
+| P3-N | Sevens Out | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): logic and unit tests, English and German, browser play-through to the end screen; no verified XP until the catalog migration is approved |
 | P3-O | Elevens (room game) | Not implemented, rules approved (Q10, Q14) | |
 | P3-P | 21 (room game) | Not implemented, rules approved (Q10, Q15) | |
 | P3-Q | Spit, as a mode of Speed | Not implemented, rules approved (Q16) | |
 | P3-R | Kemp's (room game) | Not implemented, rules approved (Q17); unresolved cases to be documented | |
-| P3-S | Double Trouble | Not implemented, rules approved | |
+| P3-S | Double Trouble | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): logic and unit tests, English and German, browser play-through to the end screen; no verified XP until the catalog migration is approved |
 | P3-T | Six Stack / Sechserstapel (was James Bond; room game) | Not implemented, rules approved (Q18) | |
 | P3-U | Audit and finish existing game Premium features (Bus Driver roads and lengths, Kings Cup, Rulebreaker deck, Party boards, Number Flip, Pigs, Hose Runter) | Implemented and tested | Batch 3.1 audit: every gate matches the approved requirements, none changed or removed (`docs/PREMIUM_AUDIT_PHASE3.md`) |
 | P3-U-HR | Hose Runter long-term stats as Premium (new gate, stored on the phone) | Implemented, awaiting simulator/device verification | `hose-runter.stats`; unit tests and a two-phone browser room run pass; cloud sync is Phase 4 (`docs/PREMIUM_AUDIT_PHASE3.md`) |
+| P3-CAT | The four new 3.2 games in the server catalog (`private.games`) for verified XP | Blocked pending approval | Needs a database migration, which the 3.2 approval rules out; proposed SQL in `docs/PHASE3_BATCH_3_2.md` |
 
 ## Phase 4: accounts, Hub, social
 

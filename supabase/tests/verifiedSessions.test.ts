@@ -121,7 +121,11 @@ beforeAll(async () => {
 describe('rules match the approved economy', () => {
   it('has every game with the lengths, windows and categories of the app', async () => {
     const games = await admin<{ id: string; length: string; categories: string[]; floor_s: number; full_s: number; win: string }>(`select * from private.games order by id`);
-    expect(games.map((g) => g.id)).toEqual(GAME_PROFILES.map((g) => g.id).sort());
+    // Games waiting for their catalog migration (Phase 3.2) are the only ones missing, and none of them is there yet.
+    const pending = GAME_PROFILES.filter((g) => g.pendingCatalog).map((g) => g.id).sort();
+    expect(pending).toEqual(['double-trouble', 'luck-of-the-irish', 'ready-steady-go', 'sevens-out']);
+    expect(games.map((g) => g.id)).toEqual(GAME_PROFILES.filter((g) => !g.pendingCatalog).map((g) => g.id).sort());
+    expect(games.filter((g) => pending.includes(g.id))).toEqual([]);
     for (const g of games) {
       const p = GAME_PROFILES.find((x) => x.id === g.id)!;
       expect([g.length, g.floor_s, g.full_s, g.win]).toEqual([p.length, p.floor * 60, p.full * 60, p.win]);

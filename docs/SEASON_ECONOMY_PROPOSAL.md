@@ -674,6 +674,10 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | spin-bottle | short (est.) | 2 min | 5 min | – | spun a while (it never ends by itself) |
 | dice-roulette | short (est.) | 2 min | 5 min | – | rolled a while (it never ends by itself) |
 | titanic | short (est.) | 2 min | 5 min | – | the shot glass sank |
+| ready-steady-go | short (est.) | 2 min | 5 min | – | rolled a while (no winner: the group ends it) |
+| luck-of-the-irish | short (est.) | 2 min | 5 min | – | flipped a while (no winner: the group ends it) |
+| sevens-out | medium | 4 min | 10 min | – | a player banked 500 points |
+| double-trouble | medium | 5 min | 12 min | – | all 36 squares have a rule |
 | rat-screw | medium | 4 min | 10 min | room win | one player holds every card |
 | mega-ttt | medium | 3 min | 8 min | – | a board is won or drawn |
 | geo-bee | medium (est.) | 3 min | 8 min | – | the last round was revealed, or the game was ended |
