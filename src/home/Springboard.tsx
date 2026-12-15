@@ -186,12 +186,12 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       showPull(0, 250, EASE);
       return pullEnds(300);
     }
-    // The search opens with its field just where this one is (the same field) over the same veil,
-    // and both glide up into place together; these stay until the search has faded in over them.
+    // The search opens with its field just where this one is (the same field) over the same veil
+    // (blur and all), at once: these go in the same frame. Left under it a moment longer, the two
+    // veils lay over each other and the screen darkened, then lightened again.
     onSearch(below(dy));
-    showPull(PULL, 200, GLIDE);
-    window.setTimeout(() => showPull(0), 320);
-    pullEnds(360);
+    showPull(0);
+    pullEnds(0);
   };
 
   /**

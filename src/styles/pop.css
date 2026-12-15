@@ -1524,12 +1524,15 @@ html[data-look='pop'] .os-home.has-wall {
   animation: none;
 }
 
-/* The search's veil (as .os-search's, without its blur), coming over home with the pull. */
+/* The search's veil (as .os-search's, blur and all), coming over home with the pull: the search then
+   opens over it looking just the same. */
 .sb-pull-dim {
   position: fixed;
   inset: 0;
   z-index: 9;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   opacity: 0;
   pointer-events: none;
   will-change: opacity;
@@ -2014,10 +2017,16 @@ html[data-look='pop'] .os-search {
   background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
 
-/* Nothing behind the search scrolls along. */
+/* Nothing behind the search scrolls along. The blur is there from the first frame (a fading veil
+   showed the icons sharp through it for a moment); only what's on it comes in. */
 .os-search {
   overscroll-behavior: contain;
   will-change: opacity;
+  animation: none;
+}
+
+.os-search:not(.pulled) > .os-search-body {
+  animation: sheet-dim-in 0.2s var(--ease-out) backwards;
 }
 
 .os-search-h {

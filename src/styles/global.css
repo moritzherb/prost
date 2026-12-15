@@ -21871,12 +21871,19 @@ html.kb-open .sheet-body {
   padding: 24px 16px;
 }
 
+/* The blur is there from the first frame (fading in with the dim, the icons showed sharp through it
+   for a moment); only the dim over it fades in. */
+.hub-blur {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .hub-scrim {
   position: absolute;
   inset: 0;
   background: rgba(12, 12, 14, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   animation: hub-scrim-in 0.28s ease-out backwards;
 }
 

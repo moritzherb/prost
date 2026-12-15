@@ -27,6 +27,7 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
   const running = useRef<Animation[]>([]);
   const closing = useRef(false);
   const scrim = useRef<HTMLDivElement>(null);
+  const blur = useRef<HTMLDivElement>(null);
   // The strip under the clock dims with the scrim, as under any other overlay.
   useTopTint(scrim);
 
@@ -107,6 +108,12 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
     // The title goes at once; it must not outstay the tiles.
     root.current?.querySelector('.hub-over-title')?.animate([{ opacity: 0 }], { duration: 60, fill: 'forwards' });
     const anims = fly(false);
+    // The blur and the dim go as the last tile sets off, over its flight, so they are gone as it lands
+    // (held to the end, the screen stayed blurred with nothing on it).
+    const fade: KeyframeAnimationOptions = { duration: IN.duration, delay: (HUB_AREAS.length - 1) * IN.step, easing: 'ease-out', fill: 'forwards' };
+    for (const el of [blur.current, scrim.current]) if (el) anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+    // The strip under the clock follows the dim's fade (useTopTint looks again on a style change).
+    scrim.current?.style.setProperty('--closing', '1');
     Promise.all(anims.map((a) => a.finished)).then(go, go);
   };
 
@@ -118,6 +125,7 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
 
   return (
     <div ref={root} className={`hub-over${still ? ' still' : ''}`} role="dialog" aria-modal="true" aria-label={t('prost Hub')}>
+      <div ref={blur} className="hub-blur" />
       <div ref={scrim} className="hub-scrim" onClick={close} />
       <h1 className="hub-over-title">{t('prost Hub')}</h1>
       <nav className="hub-grid" aria-label={t('prost Hub')}>
