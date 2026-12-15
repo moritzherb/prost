@@ -4,10 +4,11 @@ import { rememberPeople } from '../lib/people';
 import { buzz, sfx } from '../lib/fx';
 import { load } from '../lib/storage';
 import { cloudOn } from './cloud';
-import { CAPS, cleanCaps, newRoomCode, peerIdFor, type Member, type Profile, type ToGuest, type ToHost } from './protocol';
+import { capsWith, cleanCaps, newRoomCode, peerIdFor, SEALED_CAP, type Member, type Profile, type ToGuest, type ToHost } from './protocol';
 import { SUPABASE_LINE } from './realtime';
 import { DataConnection, Peer, type PeerError } from './relay';
 import { forgetSavedGames } from './saved';
+import { admit, inOrder, isPublicKey, myKeyPair, pairKey, seal, sealContext, unseal } from './seal';
 import { useApp } from '../state/AppState';
 
 export type RoomStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'error' | 'closed';
@@ -72,7 +73,10 @@ type SavedRoom = { role: 'host' | 'guest'; code: string; game?: string | null };
 function saveRoom(room: SavedRoom | null) {
   try {
     if (room) sessionStorage.setItem(SESSION_KEY, JSON.stringify(room));
-    else sessionStorage.removeItem(SESSION_KEY);
+    else {
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(KEYS_KEY);
+    }
   } catch {
     /* storage blocked */
   }
@@ -84,6 +88,33 @@ function savedRoom(): SavedRoom | null {
   } catch {
     return null;
   }
+}
+
+// The keys seen in the room (seal.ts), kept with it for a reload: the host's list of which key each
+// guest proved (so nobody else takes that seat), a guest's copy of the host's key.
+const KEYS_KEY = 'prost:room-keys';
+type RoomKeys = { code: string; guests: Record<string, string>; host?: string };
+function roomKeys(code: string): RoomKeys {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(KEYS_KEY) ?? 'null') as RoomKeys | null;
+    if (raw?.code === code && typeof raw.guests === 'object' && raw.guests) return raw;
+  } catch {
+    /* storage blocked or damaged */
+  }
+  return { code, guests: {} };
+}
+function saveRoomKeys(keys: RoomKeys) {
+  try {
+    sessionStorage.setItem(KEYS_KEY, JSON.stringify(keys));
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** Sealing on one link: its key, and its queue (messages are sealed and opened in order). */
+interface Link {
+  key: CryptoKey;
+  run: ReturnType<typeof inOrder>;
 }
 
 /**
@@ -120,6 +151,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const peer = useRef<Peer | null>(null);
   const toHost = useRef<DataConnection | null>(null);
   const guests = useRef(new Map<string, DataConnection>()); // memberId → connection (host only)
+  /** Host: the guests' links that are sealed. */
+  const links = useRef(new WeakMap<DataConnection, Link>());
+  /** Host: which key each guest proved. Guest: the host's key. */
+  const keys = useRef<RoomKeys>({ code: '', guests: {} });
+  /** Guest: send to the host on the current link (sealed once it can be; false: can't right now). */
+  const sendHost = useRef<(msg: ToHost) => boolean>(() => false);
   const membersRef = useRef<Member[]>([]);
   const codeRef = useRef<string | null>(null);
   const profileRef = useRef<Profile | null>(null);
@@ -167,15 +204,26 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   /* ---------------- Host ---------------- */
 
-  const broadcastLobby = useCallback(() => {
-    const msg: ToGuest = { t: 'lobby', code: codeRef.current ?? '', members: membersRef.current, game: gameRef.current };
-    guests.current.forEach((c) => c.open && c.send(msg));
+  /** Host → one guest's link: sealed if the link is, else in the clear (an old app). */
+  const sendOn = useCallback((c: DataConnection | undefined, memberId: string, msg: ToGuest) => {
+    if (!c?.open) return;
+    const link = links.current.get(c);
+    if (!link) return c.send(msg);
+    const room = codeRef.current ?? '';
+    void link.run(async () => {
+      const x = await seal(link.key, msg, sealContext('to-guest', room, memberId));
+      if (c.open) c.send({ t: 'sealed', x } satisfies ToGuest);
+    });
   }, []);
 
-  const hostSend = (memberId: string, msg: ToGuest) => {
-    const c = guests.current.get(memberId);
-    if (c?.open) c.send(msg);
-  };
+  const lobbyMsg = (): Extract<ToGuest, { t: 'lobby' }> => ({ t: 'lobby', code: codeRef.current ?? '', members: membersRef.current, game: gameRef.current, key: keys.current.host });
+
+  const broadcastLobby = useCallback(() => {
+    const msg = lobbyMsg();
+    guests.current.forEach((c, id) => sendOn(c, id, msg));
+  }, [sendOn]);
+
+  const hostSend = (memberId: string, msg: ToGuest) => sendOn(guests.current.get(memberId), memberId, msg);
 
   const host = useCallback(
     (profile: Profile, preferredCode?: string, attempt = 0) => {
@@ -193,6 +241,13 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       }
       codeRef.current = roomCode;
       setCode(roomCode);
+      // Reopening after a reload: the guests keep the seats their keys proved.
+      keys.current = preferredCode ? roomKeys(roomCode) : { code: roomCode, guests: {} };
+      void myKeyPair().then((k) => {
+        if (codeRef.current !== roomCode) return;
+        keys.current.host = k?.pub;
+        saveRoomKeys(keys.current);
+      });
       const p = new Peer({ id: peerIdFor(roomCode), owner: profile.clientId, servers });
       peer.current = p;
 
@@ -202,47 +257,103 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         setStatus('open');
         saveRoom({ role: 'host', code: roomCode, game: gameRef.current });
         if (!membersRef.current.some((m) => m.host)) {
-          setAllMembers([{ id: profile.clientId, name: profile.name, avatar: profile.avatar, color: profile.color, photo: profile.photo, host: true, online: true, caps: CAPS }]);
+          setAllMembers([{ id: profile.clientId, name: profile.name, avatar: profile.avatar, color: profile.color, photo: profile.photo, host: true, online: true, caps: capsWith(!!globalThis.crypto?.subtle) }]);
         }
       });
 
       p.on('connection', (conn) => {
+        /** Who this link is, once known: at the hello of an old app, at the first sealed message otherwise. */
         let memberId: string | null = null;
-        conn.on('data', (raw) => {
-          const msg = raw as ToHost;
-          if (msg.t === 'hello') {
-            const pr = msg.profile;
-            memberId = pr.clientId;
-            // Same phone again (reconnect): replace the old connection, keep the seat.
-            const old = guests.current.get(pr.clientId);
-            if (old && old !== conn) old.close();
-            guests.current.set(pr.clientId, conn);
-            const others = membersRef.current.filter((m) => m.id !== pr.clientId);
-            const existing = membersRef.current.find((m) => m.id === pr.clientId);
-            // Only a small picture is passed on to everyone (anything else is dropped).
-            const photo = typeof pr.photo === 'string' && pr.photo.startsWith('data:image/') && pr.photo.length < 16_000 ? pr.photo : undefined;
-            const member: Member = { id: pr.clientId, name: pr.name, avatar: pr.avatar, color: pr.color, photo, host: false, online: true, caps: cleanCaps(pr.caps) };
-            setAllMembers(existing ? membersRef.current.map((m) => (m.id === pr.clientId ? member : m)) : [...others, member]);
-            if (!existing) {
-              sfx.tick();
-              buzz(20);
-            }
-            broadcastLobby();
-          } else if (msg.t === 'sync' && memberId) {
-            hostSend(memberId, { t: 'lobby', code: codeRef.current ?? '', members: membersRef.current, game: gameRef.current });
-          } else if (msg.t === 'cheers' && memberId) {
+        let link: Link | null = null;
+        /** A hello with a key, not proven yet: the link is that phone once it sends a message sealed with that key. */
+        let claim: { profile: Profile; pub: string; key: Promise<CryptoKey | null> } | null = null;
+        const run = inOrder();
+
+        const welcome = (pr: Profile, sealed: boolean) => {
+          memberId = pr.clientId;
+          // Same phone again (reconnect): replace the old connection, keep the seat.
+          const old = guests.current.get(pr.clientId);
+          if (old && old !== conn) old.close();
+          guests.current.set(pr.clientId, conn);
+          const others = membersRef.current.filter((m) => m.id !== pr.clientId);
+          const existing = membersRef.current.find((m) => m.id === pr.clientId);
+          // Only a small picture is passed on to everyone (anything else is dropped).
+          const photo = typeof pr.photo === 'string' && pr.photo.startsWith('data:image/') && pr.photo.length < 16_000 ? pr.photo : undefined;
+          const caps = cleanCaps(pr.caps)?.filter((c) => sealed || c !== SEALED_CAP);
+          const member: Member = { id: pr.clientId, name: pr.name, avatar: pr.avatar, color: pr.color, photo, host: false, online: true, caps };
+          setAllMembers(existing ? membersRef.current.map((m) => (m.id === pr.clientId ? member : m)) : [...others, member]);
+          if (!existing) {
+            sfx.tick();
+            buzz(20);
+          }
+          broadcastLobby();
+        };
+
+        // From a member (proven, or an old app's link).
+        const handle = (msg: ToHost) => {
+          if (!memberId) return;
+          if (msg.t === 'sync') {
+            hostSend(memberId, lobbyMsg());
+          } else if (msg.t === 'cheers') {
             const from = membersRef.current.find((m) => m.id === memberId)?.name ?? t('Someone');
             showCheers(from);
-            guests.current.forEach((c) => c.open && c.send({ t: 'cheers', from } satisfies ToGuest));
-          } else if (msg.t === 'game' && memberId) {
+            guests.current.forEach((c, id) => sendOn(c, id, { t: 'cheers', from }));
+          } else if (msg.t === 'game') {
             emitGame(msg.data, memberId);
-          } else if (msg.t === 'leave' && memberId) {
+          } else if (msg.t === 'leave') {
             const gone = memberId;
             guests.current.delete(gone);
             setAllMembers(membersRef.current.filter((m) => m.id !== gone));
             broadcastLobby();
           }
-        });
+        };
+
+        const onData = async (raw: unknown) => {
+          const msg = raw as ToHost;
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.t === 'sealed') {
+            const id = link ? memberId : claim?.profile.clientId;
+            const key = link?.key ?? (claim ? await claim.key : null);
+            if (!id || !key) return;
+            const inner = (await unseal(key, msg.x, sealContext('to-host', codeRef.current ?? '', id))) as ToHost | undefined;
+            if (!inner || typeof inner !== 'object' || inner.t === 'sealed') return;
+            if (!link && claim) {
+              // The proof: this link holds the key it offered. Still the key that phone is known by?
+              if (admit(keys.current.guests[id], claim.pub) === 'reject') return;
+              keys.current.guests[id] = claim.pub;
+              saveRoomKeys(keys.current);
+              link = { key, run };
+              links.current.set(conn, link);
+              const pr = inner.t === 'hello' && inner.profile?.clientId === id ? inner.profile : claim.profile;
+              claim = null;
+              welcome(pr, true);
+              if (inner.t !== 'hello') handle(inner);
+              return;
+            }
+            if (inner.t === 'hello') {
+              if (inner.profile?.clientId === memberId) welcome(inner.profile, true);
+            } else handle(inner);
+            return;
+          }
+          // A sealed link takes nothing in the clear (anyone could put that on it).
+          if (link) return;
+          if (msg.t === 'hello') {
+            const pr = msg.profile;
+            if (!pr || typeof pr.clientId !== 'string' || !pr.clientId || (memberId && memberId !== pr.clientId)) return;
+            const verdict = admit(keys.current.guests[pr.clientId], msg.key);
+            if (verdict === 'reject') return; // that seat is someone else's phone
+            const mine = verdict === 'prove' ? await myKeyPair() : null;
+            // An old app, or no encryption on this phone: as before, in the clear.
+            if (!mine || !isPublicKey(msg.key)) return welcome(pr, false);
+            if (claim?.pub !== msg.key || claim.profile.clientId !== pr.clientId) {
+              claim = { profile: pr, pub: msg.key, key: pairKey(mine.priv, msg.key).catch(() => null) };
+            }
+            if (conn.open) conn.send({ ...lobbyMsg(), key: mine.pub } satisfies ToGuest);
+            return;
+          }
+          handle(msg);
+        };
+        conn.on('data', (raw) => void run(() => onData(raw)));
         conn.on('close', () => {
           if (!memberId || guests.current.get(memberId) !== conn) return;
           guests.current.delete(memberId);
@@ -275,7 +386,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         setMessage(friendlyError(err, roomCode));
       });
     },
-    [teardown, broadcastLobby, showCheers],
+    [teardown, broadcastLobby, showCheers, sendOn],
   );
 
   /* ---------------- Guest ---------------- */
@@ -292,35 +403,86 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     if (toHost.current && !toHost.current.open) toHost.current.close();
     const conn = p.connect(peerIdFor(roomCode));
     toHost.current = conn;
-    // Until the host has answered this connection's hello (with who's in), say it again: a lost hello
-    // would leave this phone linked but unknown to the host, shown offline, its moves ignored.
+    // Until the host has this phone in the room (on this link), say hello again: a lost hello would
+    // leave this phone linked but unknown to the host, shown offline, its moves ignored.
     let answered = false;
     let helloAgain: number | undefined;
     let lobbySync: number | undefined;
+    // Sealed to the host once its key is known (seal.ts); `heard`: the host has sent something sealed.
+    let link: Link | null = null;
+    let heard = false;
+    let mine: Awaited<ReturnType<typeof myKeyPair>> = null;
+    const run = inOrder();
+    const send = (msg: ToHost) => {
+      if (!conn.open) return false;
+      if (link) {
+        const k = link.key;
+        void run(async () => {
+          const x = await seal(k, msg, sealContext('to-host', roomCode, profile.clientId));
+          if (conn.open) conn.send({ t: 'sealed', x } satisfies ToHost);
+        });
+        return true;
+      }
+      // A host with a key gets nothing in the clear but the hello; an old one gets everything so.
+      if (keys.current.host) return false;
+      conn.send(msg);
+      return true;
+    };
+    const me = () => ({ ...profile, caps: capsWith(!!mine) });
+    const hello = () => (link ? send({ t: 'hello', profile: me() }) : conn.send({ t: 'hello', profile: me(), key: mine?.pub } satisfies ToHost));
 
-    conn.on('open', () => {
-      window.clearTimeout(joinTimer.current);
-      everConnected.current = true;
-      saveRoom({ role: 'guest', code: roomCode });
-      retry.current.since = undefined;
-      const hello = () => conn.send({ t: 'hello', profile: { ...profile, caps: CAPS } } satisfies ToHost);
-      hello();
-      helloAgain = window.setInterval(() => !answered && hello(), HELLO_RETRY_MS);
-      lobbySync = window.setInterval(() => document.visibilityState === 'visible' && conn.send({ t: 'sync' } satisfies ToHost), LOBBY_SYNC_MS);
-      setStatus('open');
-      setMessage(null);
-    });
+    conn.on('open', () =>
+      void run(async () => {
+        mine = await myKeyPair();
+        if (toHost.current !== conn || !conn.open) return;
+        window.clearTimeout(joinTimer.current);
+        everConnected.current = true;
+        saveRoom({ role: 'guest', code: roomCode });
+        retry.current.since = undefined;
+        sendHost.current = send;
+        hello();
+        helloAgain = window.setInterval(() => !answered && hello(), HELLO_RETRY_MS);
+        lobbySync = window.setInterval(() => document.visibilityState === 'visible' && send({ t: 'sync' }), LOBBY_SYNC_MS);
+        // Already in the room (on another link before): open as before; else once the host lets us in.
+        if (membersRef.current.some((m) => m.id === profile.clientId)) setStatus('open');
+        setMessage(null);
+      }),
+    );
 
-    conn.on('data', (raw) => {
-      const msg = raw as ToGuest;
+    const onData = async (raw: unknown) => {
+      let msg = raw as ToGuest;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.t === 'sealed') {
+        if (!link) return;
+        const inner = (await unseal(link.key, msg.x, sealContext('to-guest', roomCode, profile.clientId))) as ToGuest | undefined;
+        if (!inner || typeof inner !== 'object' || inner.t === 'sealed') return;
+        heard = true;
+        msg = inner;
+      } else if (heard) {
+        return; // a sealed link takes nothing in the clear (anyone could put that on it)
+      } else if (keys.current.host || (mine && msg.t === 'lobby' && msg.key !== undefined)) {
+        // A host with a key: in the clear, only its key (for the first link, or the same key again).
+        if (msg.t !== 'lobby' || !mine || !isPublicKey(msg.key) || (keys.current.host && keys.current.host !== msg.key)) return;
+        if (!link) {
+          keys.current = { ...keys.current, code: roomCode, host: msg.key };
+          saveRoomKeys(keys.current);
+          const k = await pairKey(mine.priv, msg.key).catch(() => null);
+          if (!k || toHost.current !== conn) return;
+          link = { key: k, run };
+          hello(); // sealed: proves this phone holds its key
+        }
+        return;
+      }
       if (msg.t === 'lobby') {
-        answered = true;
-        window.clearInterval(helloAgain);
+        if (msg.members.some((m) => m.id === profile.clientId)) {
+          answered = true;
+          window.clearInterval(helloAgain);
+          setStatus('open');
+        }
         setAllMembers(msg.members);
         gameRef.current = msg.game;
         setGame(msg.game);
-      }
-      else if (msg.t === 'cheers') showCheers(msg.from);
+      } else if (msg.t === 'cheers') showCheers(msg.from);
       else if (msg.t === 'game') emitGame(msg.data, null);
       else if (msg.t === 'bye') {
         teardown();
@@ -328,7 +490,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         setStatus('closed');
         setMessage(msg.reason === 'removed' ? t('The host removed you from the room.') : t('The host closed the room.'));
       }
-    });
+    };
+    conn.on('data', (raw) => void run(() => onData(raw)));
 
     conn.on('close', () => {
       window.clearInterval(helloAgain);
@@ -360,6 +523,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       teardown();
       profileRef.current = profile;
       codeRef.current = roomCode;
+      // The host's key, if this tab was in the room before (a reload): only that phone is the host.
+      keys.current = roomKeys(roomCode);
       everConnected.current = false;
       setCode(roomCode);
       setRole('guest');
@@ -427,7 +592,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         connectToHost();
       } else if (role === 'guest') {
         // Back from the background: who came and went meanwhile.
-        toHost.current?.send({ t: 'sync' } satisfies ToHost);
+        sendHost.current({ t: 'sync' });
       }
     };
     document.addEventListener('visibilitychange', onVisible);
@@ -467,14 +632,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       leave: () => {
         saveRoom(null);
         if (role === 'host') {
-          guests.current.forEach((c) => c.open && c.send({ t: 'bye', reason: 'closed' } satisfies ToGuest));
+          guests.current.forEach((c, id) => sendOn(c, id, { t: 'bye', reason: 'closed' }));
           // Give the goodbye a moment to go out before the connections close.
           window.setTimeout(teardown, 300);
         } else {
           // Tell the host we're gone for good (not just a locked phone), then close a moment later.
           const conn = toHost.current;
           const p = peer.current;
-          if (conn?.open) conn.send({ t: 'leave' } satisfies ToHost);
+          if (conn?.open) sendHost.current({ t: 'leave' });
           toHost.current = null;
           peer.current = null;
           teardown();
@@ -521,24 +686,20 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         if (role === 'host') {
           const from = profileRef.current?.name ?? t('Host');
           showCheers(from);
-          guests.current.forEach((c) => c.open && c.send({ t: 'cheers', from } satisfies ToGuest));
-        } else if (toHost.current?.open) {
-          toHost.current.send({ t: 'cheers' } satisfies ToHost);
+          guests.current.forEach((c, id) => sendOn(c, id, { t: 'cheers', from }));
+        } else {
+          sendHost.current({ t: 'cheers' });
         }
       },
-      sendToHost: (data) => {
-        if (!toHost.current?.open) return false;
-        toHost.current.send({ t: 'game', data } satisfies ToHost);
-        return true;
-      },
-      broadcast: (data) => guests.current.forEach((c) => c.open && c.send({ t: 'game', data } satisfies ToGuest)),
+      sendToHost: (data) => sendHost.current({ t: 'game', data }),
+      broadcast: (data) => guests.current.forEach((c, id) => sendOn(c, id, { t: 'game', data })),
       sendTo: (memberId, data) => hostSend(memberId, { t: 'game', data }),
       onGame: (listener) => {
         listeners.current.add(listener);
         return () => listeners.current.delete(listener);
       },
     }),
-    [status, role, code, members, message, cheers, game, host, join, teardown, broadcastLobby, showCheers],
+    [status, role, code, members, message, cheers, game, host, join, teardown, broadcastLobby, showCheers, sendOn],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

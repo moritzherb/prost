@@ -127,6 +127,8 @@ const phase3Live: Record<string, string> = {
   'A wrong call does nothing. After a point the cards are dealt again and the dealer moves on.':
     'Ein falscher Ruf hat keine Folgen. Nach einem Punkt wird neu gegeben und der Geber wechselt.',
   'First team to four points wins.': 'Das erste Team mit vier Punkten gewinnt.',
+  // 3.7: games with private hands only for phones with sealed messages
+  '{names} need the newest prost to play this game. Until they update, they can’t be dealt in.': '{names} brauchen das neueste prost für dieses Spiel. Bis sie aktualisieren, bekommen sie keine Karten.',
 };
 
 export default phase3Live;

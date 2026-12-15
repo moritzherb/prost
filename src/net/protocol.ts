@@ -20,7 +20,14 @@ export interface Profile {
  */
 export const RULES_CAP = 'rules-1'; // Fuck the Dealer, Palace, President, Arschloch (batch 5)
 export const ROOM_CAPS = { trash: 'rules-trash-1', 'rat-screw': 'rules-ers-1', 'color-clash': 'rules-clash-1', spellbound: 'rules-spell-1', vierer: 'rules-vierer-1', 'pub-quiz': 'rules-quiz-1', speed: 'rules-speed-1', 'five-thousand': 'rules-5000-1', spit: 'rules-spit-1' } as const;
-export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS)];
+/**
+ * Seals game messages (seal.ts): only such a phone gets a game with private hands. The host takes it
+ * off a phone whose link to it isn't sealed (an old app, or no encryption there).
+ */
+export const SEALED_CAP = 'sealed-1';
+export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS), SEALED_CAP];
+/** What this phone says it can do: without encryption here, no sealed games. */
+export const capsWith = (canSeal: boolean) => (canSeal ? CAPS : CAPS.filter((c) => c !== SEALED_CAP));
 
 /** Capabilities a phone says it has, as the host keeps them (short known-looking strings only). */
 export const cleanCaps = (raw: unknown) => (Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string' && /^[a-z0-9-]{1,32}$/.test(c)).slice(0, 64) : undefined);
@@ -37,7 +44,10 @@ export interface Member extends Omit<Profile, 'clientId'> {
 
 /** Guest → host */
 export type ToHost =
-  | { t: 'hello'; profile: Profile }
+  /** `key`: this phone's public key (seal.ts); missing from an old app. */
+  | { t: 'hello'; profile: Profile; key?: string }
+  /** Any of these, sealed for the host (seal.ts). */
+  | { t: 'sealed'; x: unknown }
   | { t: 'cheers' }
   /** Leaving for good (Leave room): off the member list, not just offline. */
   | { t: 'leave' }
@@ -49,7 +59,10 @@ export type ToHost =
 /** Host → guest */
 export type ToGuest =
   /** `game`: id of the game the host has running in this room, or null in the lobby. */
-  | { t: 'lobby'; code: string; members: Member[]; game: string | null }
+  /** `key`: the host's public key (seal.ts); missing from an old app. */
+  | { t: 'lobby'; code: string; members: Member[]; game: string | null; key?: string }
+  /** Any of these, sealed for this guest (seal.ts). */
+  | { t: 'sealed'; x: unknown }
   | { t: 'cheers'; from: string }
   /** Anything a game wants to tell one or all guests (state, a private hand). */
   | { t: 'game'; data: unknown }
