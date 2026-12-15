@@ -3,13 +3,13 @@ import BigButton from '../../components/BigButton';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { pick } from '../../lib/random';
-import { useShared } from '../../net/shared';
+import { BLANK, blank, canSeal, useTable, type TableGame } from '../../net/table';
 import { useApp, type Player } from '../../state/AppState';
-import type { Game, Who } from './logic';
+import { applyMove, type Game, type Move, type Who } from './logic';
 import { startMatch, TrashTable } from './Trash';
 import DealerPick from './DealerPick';
 import RulesPanel, { cleanSetup } from './RulesPanel';
-import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { allowedTrash, cleanTrash, isClassic } from './premium';
 import { ROOM_CAPS } from '../../net/protocol';
 const CAP = ROOM_CAPS.trash;
@@ -22,14 +22,31 @@ interface Shared {
   seats: Player[];
 }
 
-/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
-const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanTrash(g.rules) } : g);
 
+/**
+ * The game on the host. Face-down cards are face down for everyone (their owner too) and the stock is
+ * only a count: no phone is sent a card nobody may see yet. Moves only from the player on turn.
+ */
+export const TABLE: TableGame<Shared, Move> = {
+  initial: { g: null, seats: [] },
+  move: (s, m, from) => {
+    const me = s.seats.findIndex((x) => x.id === from);
+    if (!s.g || me < 0) return null;
+    const g = checked(s.g);
+    // Between rounds either player deals the next one; otherwise only the one on turn moves.
+    if (m?.k === 'next' ? g.phase !== 'round-over' : me !== g.turn) return null;
+    const next = applyMove(g, m);
+    return next === g ? null : { ...s, g: next };
+  },
+  mask: (s) =>
+    s.g ? { ...s, g: { ...s.g, stock: blank(s.g.stock), sides: s.g.sides.map((side) => side.map((x) => (x.up ? x : { ...x, card: BLANK }))) as Game['sides'] } } : s,
+};
+
 /** Trash on two phones: the same table, each player sees their own side at the bottom. */
 export default function TrashOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('tr', { g: null, seats: [] }, rulesInPlay, CAP);
+  const { state, set, move, room, isHost, myId } = useTable('tr', TABLE);
   const [setup, setSetup] = useStored('trash:setup', cleanSetup);
   // Once per new state (a fresh object every render would re-run the table's effects).
   const game = useMemo(() => state.g && checked(state.g), [state.g]);
@@ -56,7 +73,9 @@ export default function TrashOnline() {
       );
     }
     // Two play; whoever else is in the room watches. Default: the first two phones.
-    const chosen = (picked.length ? picked : people.slice(0, 2).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    // Only phones the game can reach sealed play (an older app watches).
+    const able = people.filter(canSeal);
+    const chosen = (picked.length ? picked : able.slice(0, 2).map((m) => m.id)).filter((id) => able.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-2));
     const seats = chosen.map((id) => people.find((m) => m.id === id)!).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
     return (
@@ -73,9 +92,9 @@ export default function TrashOnline() {
               {people.map((m) => (
                 <Tap
                   key={m.id}
-                  className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`}
+                  className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online && canSeal(m) ? '' : ' offline'}`}
                   style={{ '--chip': m.color } as CSSProperties}
-                  onClick={() => toggle(m.id)}
+                  onClick={() => canSeal(m) && toggle(m.id)}
                 >
                   <span className="pick-chip-avatar"><Avatar name={m.name} color={m.color} photo={m.photo} /></span>
                   <span className="pick-chip-name">{m.name}</span>
@@ -92,6 +111,7 @@ export default function TrashOnline() {
           </>
         )}
         <RulesPanel setup={setup} onChange={setSetup} />
+        <OldApps members={people} />
         <OldPhones members={room.members} cap={CAP} custom={!isClassic(allowedTrash(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
@@ -112,7 +132,7 @@ export default function TrashOnline() {
   return (
     <TrashTable
       g={game ?? state.g}
-      setG={(g) => set((s) => ({ ...s, g: checked(g) }))}
+      move={move}
       two={state.seats}
       me={seat >= 0 ? (seat as Who) : null}
       known={known}

@@ -13,7 +13,7 @@ import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import DealerPick from './DealerPick';
-import { draw, fitsDown, newGame, nextRound, place, slotFor, swapsJack, takeDiscard, toss, usable, type Game, type Who } from './logic';
+import { applyMove, fitsDown, newGame, place, slotFor, swapsJack, takeDiscard, usable, type Game, type Move, type Who } from './logic';
 import { allowedTrash, CLASSIC_TRASH, isClassic, type TrashRules } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
 import { useStored } from '../../premium/RulesBits';
@@ -101,7 +101,7 @@ export default function Trash({ players, exit }: GameProps) {
   return (
     <TrashTable
       g={g}
-      setG={setG}
+      move={(m) => setG(applyMove(g, m))}
       two={two}
       known={known}
       onAgain={() => setG(null)}
@@ -125,7 +125,7 @@ export function startMatch(rules: TrashRules, dealer: Who, members: Pick<Member,
  */
 export function TrashTable({
   g,
-  setG,
+  move,
   two,
   me,
   known,
@@ -133,7 +133,8 @@ export function TrashTable({
   exit,
 }: {
   g: Game;
-  setG: (g: Game) => void;
+  /** A move of the player whose turn it is (on two phones: sent to the host, which makes it). */
+  move: (m: Move) => void;
   two: Player[];
   me?: Who | null;
   known: boolean;
@@ -177,9 +178,9 @@ export function TrashTable({
   // A move on this phone: the card glides from where it was touched. A move from the other phone:
   // work out where the card in play came from (the stock, the discard pile or a slot).
   const own = useRef(false);
-  const play = (next: Game) => {
+  const play = (m: Move) => {
     own.current = true;
-    setG(next);
+    move(m);
   };
   const [seen, setSeen] = useState(g);
   if (seen !== g) {
@@ -196,7 +197,7 @@ export function TrashTable({
     sfx.tick();
     buzz(10);
     from(el);
-    play(draw(g));
+    play({ k: 'draw' });
   };
   const tapDiscard = (el: Element) => {
     if (!mine) return;
@@ -214,7 +215,7 @@ export function TrashTable({
     }
     sfx.tick();
     from(el);
-    play(next);
+    play({ k: 'take' });
   };
   const miss = (text: string) => {
     buzz([30, 30, 30]);
@@ -225,7 +226,7 @@ export function TrashTable({
    * The held card dropped (or tapped) onto a slot. Returns whether it went in. `base` is the game to
    * play on: a card dragged straight from the discard pile is taken first.
    */
-  const dropOnSlot = (who: Who, i: number, el: Element | null, base: Game = g) => {
+  const dropOnSlot = (who: Who, i: number, el: Element | null, base: Game = g, take = false) => {
     const card = base.hand;
     const k = kindOf(base);
     if (base.phase !== 'place' || !card || !mine) return false;
@@ -242,7 +243,7 @@ export function TrashTable({
     // The card that lay there comes up into the hand spot: turning over, or the swapped-out Jack.
     from(el);
     setMsg(null);
-    play(next);
+    play({ k: 'place', at: i, take });
     return true;
   };
   /** The top of the discard pile dragged straight onto a slot: taken and played in one go. */
@@ -252,7 +253,7 @@ export function TrashTable({
     const taken = takeDiscard(g);
     if (taken === g) return miss(t('You can only take it if you can use it'));
     const [, who, i] = (drop.dataset.drop ?? '').split(':');
-    return dropOnSlot(Number(who) as Who, Number(i), drop, taken);
+    return dropOnSlot(Number(who) as Who, Number(i), drop, taken, true);
   };
   const dropOnDiscard = () => {
     if (g.phase !== 'place' || !hand || !mine) return false;
@@ -261,7 +262,7 @@ export function TrashTable({
     buzz([40, 30, 40]);
     setFly(null);
     setMsg(null);
-    play(toss(g));
+    play({ k: 'toss' });
     return true;
   };
 
@@ -390,7 +391,7 @@ export function TrashTable({
             )}
             {g.phase === 'round-over' ? (
               local || me != null ? (
-                <BigButton size="xl" onClick={() => play(nextRound(g))}>
+                <BigButton size="xl" onClick={() => play({ k: 'next' })}>
                   {t('Next round')}
                 </BigButton>
               ) : null
