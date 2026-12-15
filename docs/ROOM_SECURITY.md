@@ -58,7 +58,7 @@ Apps from before `sealed-1` still join, the old way:
 - Their seat is bound to no key. Anyone who knows that member id can take that seat in the clear. When the app is updated, the seat moves to the first key that proves it.
 - In every room game except 5000 and Cross Out (the two that show every phone the same, open state), the host sends nothing of the game to an older app and takes no game message from it. Those games don't seat older apps; the host sees "Old need the newest prost to play this game."
 - Room-wide extras with nothing private in them (the Shot-o-Clock state) still reach older apps in the lobby and in 5000 and Cross Out.
-- This app joining an older host: after four unanswered `hi` messages (about 6 seconds) it joins the old way, in the clear, but only when nothing says the host seals (no fingerprint, no key from before, no answer with a key, no claim naming a key).
+- This app joining an older host: after four unanswered `hi` messages (about 6 seconds) it joins the old way, in the clear, but only when nothing says the host seals (no fingerprint, no key from before, no answer with a key, no claim naming a key). The whole room then runs as before this release: an older host's card games send every hand to every phone. Nothing on this app's side can change what an older host sends.
 
 ## What each phone sees
 

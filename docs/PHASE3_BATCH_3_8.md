@@ -53,3 +53,27 @@ Not tested here: real phones, Supabase Realtime (the browser runs use the MQTT p
 ### Status
 
 P3-PRIV stays "Implemented, awaiting simulator/device verification". The handshake is stronger, not authenticated end to end: a typed-code join still depends on the rooms server, and the host still sees everything (`docs/ROOM_SECURITY.md`).
+
+## Batch 3.8b: real games in the browser
+
+Each run uses separate Chromium contexts as separate phones over the in-memory MQTT broker, this build on port 5190 (and a build of `main` on 5191 where an older app is needed). Every bot acts only through its own screen: it reads its cards from the page and taps what a player would tap. No game state is injected and no move is sent past the UI. Each phone records every sealed message it opens (the page's `crypto.subtle.decrypt` is wrapped), so the checks below look at exactly what each phone received. The scripts are `speed38.cjs`, `spitcompat38.cjs`, `spell38.cjs`, `trash38.cjs` and `ftd38.cjs` in the session scratchpad.
+
+| Game | Phones | What was played | Reloads | What each phone received | Wire |
+| --- | --- | --- | --- | --- | --- |
+| Speed | host, guest | A whole game to "Ben wins": host 18 plays and 15 draws, guest 20 plays and 15 draws, both piles down from 20 to 3 and 1. Bots play only a card one above or below a middle card (Ace on King or 2). | guest after 6 plays, host after 14 | 101 game states opened by the guest, 100 with its own hand; the other hand, both draw piles and the side stacks blank in all of them | 185 sealed frames, 0 game messages in the clear |
+| Spit | host, guest | A whole game to a winner: host 42 plays, guest 37, both 52-card piles down to 2 and 6 | both | 140 states, own hand in all 140, nothing else readable | 242 sealed, 0 in the clear |
+| Spellbound | host, 2 guests | A whole quick match, 5 rounds to "Ana wins": 15 bids, 45 cards played, 15 tricks taken, 4 "Next round" taps. Trump came from the turned card every round, so choosing a trump by hand was not exercised. | Ben in round 3, host in round 4 | 230 states opened by the two guests; another player's hand only ever as placeholders (0 real cards) | 374 sealed, 0 in the clear |
+| Trash | host, guest | 5 whole rounds (each "Next round" dealt the winner one card fewer), slots down to 8 and 7: 178 draws, 15 cards taken from the discard pile, 279 cards placed, 63 tossed, 7 Jacks swapped out. Stopped by the 6-minute limit before the game ended. | guest after 4 placements, host after 10 | 424 states; the stock and all 4,266 face-down cards blank, the owner's own included | 843 sealed, 0 in the clear |
+| F*ck the Dealer | host (table), Ben (deck), Cy | A whole game until the deck ran out: 101 guesses entered on the deck phone, 38 "Next", 13 dealer changes with the deck taken over, final tally on the table (Cy 18, Ben 15, Ana 12 sips) | Ben after 8 guesses, host after 20 | Ben: 186 states, the card in play in 184 of them (the dealer peeks at it), never a card below it. Cy: 190 states, no card of the deck at all | 736 sealed, 0 in the clear |
+
+Every run: no page errors.
+
+### Spit's compatibility paths (15 of 15 checks)
+
+- **A phone without Spit.** No released app seals messages but lacks Spit (both arrived before any release), so the run simulates one: Ben runs this build, but his outgoing hello has `rules-spit-1` removed before it is sealed. The host picked Spit. The host saw "Ben, Old need the newest prost for your own rules…", the deal fell back to classic Speed (no Spit flag, five-card hands, a Speed table on Ben's screen), and both phones then made real plays.
+- **An older app in the room.** A build of `main` joined the same lobby. The host saw "Old need the newest prost to play this game…", the older app could not be picked, and after the deal no game message went to it. The older app itself sent two `sync` requests in the clear; the host drops them (the same path was checked with a forged move in 3.8a, run I).
+- **This build under an older host.** A build of `main` hosted and dealt Speed; this build joined the old way (in the clear) and made a play. In such a room the older host's Speed sends both hands to both phones, as every release so far does. This build cannot change what an older host sends; the room is only private once the host has updated.
+
+### What this does not cover
+
+Real phones; the Supabase Realtime path (all runs use MQTT); slow or lossy networks; Trash to the end of a whole game.
