@@ -4514,7 +4514,7 @@ html[data-look='pop'] .sheet-dim {
 .kc-ring {
   position: relative;
   /* As big as the free space allows, in both directions. */
-  width: min(calc(100 * var(--pqw)), calc(calc(100 * var(--pqh)) - var(--kc-over) - 6px), 560px);
+  width: min(calc(100 * var(--pqw)), calc(calc(100 * var(--pqh)) - var(--kc-over) - var(--kc-below) - 6px), 560px);
   flex: none;
   aspect-ratio: 1;
   isolation: isolate;
@@ -4582,7 +4582,8 @@ html[data-look='pop'] .sheet-dim {
   pointer-events: none;
   transform: translate(-50%, calc(-66 * var(--qw))) scale(0.78);
   transition: none;
-  animation: kc-crown-onto 0.45s var(--spring) 0.42s both;
+  /* 0.36s, not 0.42s: the crown comes about 5% sooner after the tap than it used to. */
+  animation: kc-crown-onto 0.45s var(--spring) 0.36s both;
 }
 
 @keyframes kc-crown-onto {
@@ -4810,6 +4811,8 @@ html[data-look='pop'] .sheet-dim {
 /* The circle sits in the middle of the free space between player row and button. */
 .kc-stage {
   --kc-over: 40px;
+  /* The strip under the circle: Rules & deck, and the 8's or Jack's ask (48px tall). */
+  --kc-below: 54px;
   --kc-under: 98px;
   position: relative;
   flex: 1 1 0;
@@ -4832,6 +4835,90 @@ html[data-look='pop'] .sheet-dim {
 /* The strip for the pills above the circle is always kept free. */
 .kc-stage::before {
   min-height: var(--kc-over);
+}
+
+.kc-stage::after {
+  min-height: var(--kc-below);
+}
+
+/* Under the circle and over Next, kept free like the strip above: nothing moves when a button comes. */
+.kc-below {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: 48px;
+}
+
+.kc-below .kc-chip:not(.ask) {
+  height: 40px;
+  padding: 0 16px 0 12px;
+  font-size: 0.95rem;
+}
+
+.kc-idea {
+  min-height: 40px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: kc-chip-in 0.3s var(--spring) backwards;
+}
+
+/* Writing the Jack's rule: in the strip above the circle, out of the keyboard's way. */
+.kc-writer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  animation: kc-chip-in 0.25s var(--spring) backwards;
+}
+
+.kc-writer .add-player-input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.kc-writer-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.kc-writer-btn.ok {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.kc-writer-btn:disabled {
+  opacity: 0.4;
+}
+
+.kc-writer-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The end screen: in the middle of the room over the buttons. */
+.play-screen > .kc-end > :first-child {
+  margin-top: auto;
+}
+
+.play-screen > .kc-end > :last-child:not(.sticky-action),
+.play-screen > .kc-end > :nth-last-child(2):has(+ .sticky-action) {
+  margin-bottom: auto;
 }
 
 /* The Next button stands under the table (hidden while picking; `~`, not `+`: an open sheet sits
