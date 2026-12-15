@@ -66,19 +66,20 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   let dx = 0;
   let dy = 0;
   const small = (r.width * 0.5) / 110;
+  emoji.style.willChange = 'transform';
   // Not in a straight line: on a gentle arc, bowed to one side (as a thing tossed moves), the bow
   // largest halfway.
   let far = 1;
   let bow = 0;
+  // Drawn once at its full size and scaled down to the icon's: a phone draws a scaled layer at the
+  // biggest scale it will reach, so it is as sharp on the way as when it has arrived. (Grown by its
+  // font size instead, a phone kept the small drawing and swapped in the sharp one at the end: a
+  // visible jump from soft to sharp.) The shadow is in the same layer and grows with it.
   const at = (k: number) => {
     if (k >= 1) return 'none';
     const lift = bow * 4 * k * (1 - k);
-    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px)`;
+    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) scale(${small + (1 - small) * k})`;
   };
-  // Grown by its size, not by scaling a picture: a picture drawn small and scaled up shows soft the
-  // whole way, drawn anew at each size it stays sharp (the drawing and its shadow are in em).
-  const sized = (k: number) => `${110 * (small + (1 - small) * Math.min(k, 1))}px`;
-  emoji.style.fontSize = sized(0);
   veil.append(fill, emoji);
   fill.style.opacity = '1';
   document.body.append(veil);
@@ -108,18 +109,16 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   let glide: Animation | null = null;
   if (typeof emoji.animate === 'function') {
     const N = 24;
+    // Swooshes in: quick off the icon, a long soft arrival (no abrupt stop), then it keeps drifting
+    // a touch bigger while it holds, so it never stands dead still before it goes.
     glide = emoji.animate(
-      Array.from({ length: N + 1 }, (_, i) => ({ transform: at(inOut(i / N)), fontSize: sized(inOut(i / N)) })),
-      { duration: GROW, easing: 'linear', fill: 'forwards' },
+      [
+        ...Array.from({ length: N + 1 }, (_, i) => ({ transform: at(swoosh(i / N)), offset: (i / N) * (GROW / (GROW + HOLD)) })),
+        { transform: `scale(${DRIFT})`, offset: 1 },
+      ],
+      { duration: GROW + HOLD, easing: 'linear', fill: 'forwards' },
     );
     glide.startTime = start;
-    // Grown, the splash is drawn afresh at its own size: a picture kept from the start, when it was small, shows soft.
-    glide.onfinish = () => {
-      if (!veil.isConnected) return;
-      emoji.style.transform = 'none';
-      emoji.style.fontSize = '';
-      glide?.cancel();
-    };
   }
   const fadeAt = GROW + HOLD;
   /** The time between frames (ms), as it goes: 60 a second, 120, 30 when saving power. */
@@ -162,6 +161,11 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     const there = target?.querySelector('svg.game-art');
     const here = emoji.querySelector('svg.game-art');
     if (!target || !there || !here || typeof emoji.animate !== 'function') return false;
+    // It sets off from where the hold's drift has it (a touch grown), so nothing jumps; measured
+    // without the drift (both in this one frame, nothing is drawn in between).
+    const now = getComputedStyle(emoji).transform;
+    glide?.cancel();
+    emoji.style.transform = 'none';
     // The page's picture bobs: held still where it is, so this one lands on exactly it, then let go.
     target.style.animationPlayState = 'paused';
     const a = here.getBoundingClientRect();
@@ -186,7 +190,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       veil.append(wrap);
       wrap.append(emoji);
     }
-    emoji.animate([{ transform: 'none' }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    emoji.animate([{ transform: now === 'none' ? 'none' : now }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     // The shadows grow into the page picture's (its two filters, in pixels, divided by the scale this one lands at, since the scale grows them too), so nothing changes when the pictures trade places.
     const k = size / a.width;
     const landed = (f: string) => f.replace(/(-?[\d.]+)px/g, (_, n) => `${parseFloat(n) / k}px`);
@@ -194,9 +198,12 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       const end = getComputedStyle(to2).filter;
       if (end && end !== 'none') from.animate([{ filter: getComputedStyle(from).filter }, { filter: landed(end) }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     }
-    // The two pictures trade places without a dip: the page's turns on (under this one) at 97%, once this one has all but landed, and this one goes at the very end. (A crossfade left both half see-through for a few frames.)
-    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.99 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
-    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.97 }, { opacity: 1, offset: 0.971 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
+    // The two pictures trade places in one and the same frame: both animations start together and
+    // share a clock, so the page's turns on exactly as this one goes. (Overlapping, even for a frame,
+    // both shadows showed at once: the shadow darkened as it landed and then lightened again. A
+    // crossfade left both half see-through.)
+    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: SWAP }, { opacity: 0, offset: SWAP + 0.0001 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
+    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: SWAP }, { opacity: 1, offset: SWAP + 0.0001 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
     own.onfinish = () => {
       own.cancel();
       target.style.animationPlayState = '';
@@ -209,10 +216,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     else if (now > prev) shown += Math.min(now - prev, 2 * step);
     if (prev && now > prev) step += (Math.min(50, now - prev) - step) * 0.3;
     prev = now;
-    if (!glide) {
-      emoji.style.transform = at(1);
-      emoji.style.fontSize = '';
-    }
+    if (!glide) emoji.style.transform = at(1);
     if (!fade && shown >= fadeAt) {
       veil.style.pointerEvents = 'none';
       if (typeof fill.animate === 'function') {
@@ -223,7 +227,8 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
           { duration: FADE, easing: 'linear', fill: 'forwards' },
         );
         fade.onfinish = done;
-        if (!flyToPage()) emoji.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 0.4, easing: 'ease-out', fill: 'forwards' });
+        // No page picture to land on: it swooshes out the way it came in, growing on as it fades.
+        if (!flyToPage()) emoji.animate([{ opacity: 1, transform: `scale(${DRIFT})` }, { opacity: 0, transform: `scale(${DRIFT * 1.08})` }], { duration: FADE * 0.6, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
       } else return done();
     }
     // The phone shows the strip a little late (themeColor.ts STRIP_LAG): it is set that much ahead,
@@ -276,6 +281,18 @@ export function fadeBoot(boot: HTMLElement) {
   // In case the frames stop (the app sent to the background meanwhile): gone in any case.
   window.setTimeout(done, BOOT_FADE + 500);
 }
+
+/** The glide in: off quickly, then a long soft arrival (ease-out quartic, 0 to 1). */
+export const swoosh = (x: number) => {
+  const t = Math.max(0, Math.min(1, x));
+  return 1 - (1 - t) ** 4;
+};
+
+/** How much bigger the splash drifts while it holds (it never stands dead still). */
+const DRIFT = 1.035;
+
+/** When the splash's picture hands over to the page's on landing (a share of the flight). */
+const SWAP = 0.985;
 
 /** Slow in, slow out (0 to 1), and never steep: a strip a moment off would show a shade off. */
 const inOut = (x: number) => {
