@@ -12,6 +12,7 @@ import { useShared } from '../../net/shared';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
 import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
+import { useApp } from '../../state/AppState';
 
 type Act = (fn: (g: Geo) => Geo) => void;
 interface Data {
@@ -194,6 +195,7 @@ const KIND_INFO: Record<Kind, { icon: string; name: () => string }> = {
 };
 
 function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void }) {
+  const known = useApp().knows('geo-bee');
   const [listOpen, setListOpen] = useState(false);
   const list = Object.entries(data.countries.c)
     .map(([id, c]) => ({ id, name: tr(c) }))
@@ -204,7 +206,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
       <div className="gb-setup-mid">
         <div className="bd-head center">
           <h2 className="bd-title">{t('Geography Bee')}</h2>
-          <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>
+          {!known && <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>}
         </div>
         <div className="gb-kinds" role="radiogroup" aria-label={t('What to find')}>
           {KINDS.map((k) => (
@@ -233,7 +235,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
               <span className="gb-chosen-name">{chosen.name}</span>
               <span className="gb-chosen-change">{t('Change')}</span>
             </button>
-          ) : (
+          ) : known ? null : (
             <p className="lead center gb-kind-hint">
               {setup.kind === 'world' ? t('Find the named country on the world map.') : setup.kind === 'capitals' ? t('Find the capital of the named country.') : t('Find one of the biggest cities in the world.')}
             </p>

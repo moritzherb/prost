@@ -8,6 +8,7 @@ import { useHeld } from "../../lib/hold";
 import { usePersistentState } from "../../lib/storage";
 import { useCrewButton } from "../../lib/turn";
 import type { GameProps } from "../types";
+import { useApp } from "../../state/AppState";
 import {
   advance,
   cleanGlass,
@@ -20,6 +21,7 @@ import {
 } from "./logic";
 
 export default function Titanic({ players }: GameProps) {
+  const known = useApp().knows('titanic');
   const [g, setG] = usePersistentState<Glass>(
     "titanic:game",
     newGlass(),
@@ -136,7 +138,9 @@ export default function Titanic({ players }: GameProps) {
                 })
             : live != null
               ? t("Pouring…")
-              : plain
+              : known
+                ? "\u00a0"
+                : plain
                 ? t("Hold to pour. Don’t spill it.")
                 : t("Hold to pour. Let go when you dare.")}
         </p>

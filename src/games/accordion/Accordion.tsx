@@ -22,6 +22,7 @@ import { useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { recordPlay } from '../../premium/solo';
+import { useApp } from '../../state/AppState';
 
 const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
 
@@ -38,6 +39,7 @@ const REACH_NAME = { classic: tx('Classic (1 or 3 back)'), easy: tx('Easy (1, 2 
 
 /** Accordion: deal, squeeze the line together; one pile left is the rare win. */
 export default function Accordion({ exit }: GameProps) {
+  const known = useApp().knows('accordion');
   const [setup, setSetup] = useStored<AccRules>('accordion:setup', cleanAcc);
   const [how, setHow] = useState<SoloStart<AccRules>>({ kind: 'free' });
   const [g, setG] = useState(() => start({ kind: 'free' }, setup));
@@ -156,7 +158,7 @@ export default function Accordion({ exit }: GameProps) {
 
   return (
     <div className="sol bd-play fill">
-      <p className="sol-status">{pick != null ? t('Onto which pile?') : anyMove(g) ? t('Tap a pile to move it') : t('Deal the next card')}</p>
+      <p className="sol-status">{known ? '\u00a0' : pick != null ? t('Onto which pile?') : anyMove(g) ? t('Tap a pile to move it') : t('Deal the next card')}</p>
       {(g.rules || how.kind !== 'free') && (
         <p className="pl-rules center">
           {[

@@ -12,9 +12,11 @@ import { useBarButton, useCrewButton } from '../../lib/turn';
 import type { GameProps } from '../types';
 import EndActions from '../../components/EndActions';
 import { again, cleanRoulette, CUPS, GLASS_KINDS, isClean, newRoulette, roll, rollerOf, type GlassKind, type Mode, type Roulette } from './logic';
+import { useApp } from '../../state/AppState';
 
 
 export default function DiceRoulette({ players }: GameProps) {
+  const known = useApp().knows('dice-roulette');
   const [r, setR] = usePersistentState<Roulette>('dice-roulette:game', newRoulette(), cleanRoulette);
   // The roll is drawn at the tap and shown once the die has stopped.
   const [rolling, setRolling] = useState(false);
@@ -109,7 +111,7 @@ export default function DiceRoulette({ players }: GameProps) {
             </button>
           ))}
         </div>
-        {started && <p className="tt-mode-note">{t('The mode is fixed once the first die has been rolled.')}</p>}
+        {started && !known && <p className="tt-mode-note">{t('The mode is fixed once the first die has been rolled.')}</p>}
       </Sheet>
       <div className="tt-foot">
         {clean ? (

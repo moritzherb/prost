@@ -10,6 +10,7 @@ import { useRoom } from '../../net/RoomProvider';
 import { savedFor } from '../../net/saved';
 import { useChanged, useFreshMoves, useMoveNumbers, useResync } from '../../net/sync';
 import { addPlayers, again, applyAction, cleanGame, DEFAULT_SETUP, newGame, NUMBER_CHOICES, ranking, readCircle, readCross, side, TILE_CHOICES, type Action, type Contestant, type Game, type Pt, type Setup } from './logic';
+import { useApp } from '../../state/AppState';
 
 /* ---------------- Messages between phones ---------------- */
 
@@ -153,6 +154,7 @@ export default function CrossOutOnline() {
 }
 
 function Start({ crew, onStart }: { crew: Contestant[]; onStart: (s: Setup) => void }) {
+  const known = useApp().knows('cross-out');
   const [setup, setSetup] = useState<Setup>(() => {
     const s = load<Setup>('cross-out:setup', DEFAULT_SETUP);
     return NUMBER_CHOICES.includes(s.numbers) && TILE_CHOICES.includes(s.tiles) ? s : DEFAULT_SETUP;
@@ -165,7 +167,7 @@ function Start({ crew, onStart }: { crew: Contestant[]; onStart: (s: Setup) => v
     <div className="bd">
       <div className="bd-head center">
         <h2 className="bd-title">{t('Cross Out')}</h2>
-        <p className="lead">{t('Call a number and cross out your tiles until someone circles it on the board. Cross out your whole grid first to win.')}</p>
+        {!known && <p className="lead">{t('Call a number and cross out your tiles until someone circles it on the board. Cross out your whole grid first to win.')}</p>}
       </div>
       <div className="dr-opts">
         <p className="xo-opt-label">{t('Numbers on the board')}</p>
@@ -200,6 +202,7 @@ function Start({ crew, onStart }: { crew: Contestant[]; onStart: (s: Setup) => v
 
 /** The caller names a number still on the board (a plain tap is fine here). */
 function Pick({ g, act }: { g: Game; act: (a: Action) => void }) {
+  const known = useApp().knows('cross-out');
   const cols = side(g.setup.numbers);
   const found = g.finder ? g.players.find((p) => p.id === g.finder) : null;
   return (
@@ -207,7 +210,7 @@ function Pick({ g, act }: { g: Game; act: (a: Action) => void }) {
       <div className="bd-head center">
         {found && <span className="kicker">{t('You found it')}</span>}
         <h2 className="bd-title">{t('Call a number')}</h2>
-        <p className="lead">{t('Then cross out your tiles until someone circles it.')}</p>
+        {!known && <p className="lead">{t('Then cross out your tiles until someone circles it.')}</p>}
       </div>
       <div className="xo-pick" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
         {Array.from({ length: g.setup.numbers }, (_, i) => i + 1).map((n) => {
@@ -300,6 +303,7 @@ const CrossMark = () => (
 
 /** The caller's own grid: cross tiles out by drawing an X in each, while the others hunt. */
 function CrossScreen({ g, me, act }: { g: Game; me: string; act: (a: Action) => void }) {
+  const known = useApp().knows('cross-out');
   const cols = side(g.setup.tiles);
   const mine = g.players.find((p) => p.id === me)?.crossed ?? [];
   // Crosses drawn here show at once; the host's copy catches up (or drops them once the turn is over).
@@ -336,7 +340,7 @@ function CrossScreen({ g, me, act }: { g: Game; me: string; act: (a: Action) => 
         <span className="kicker">{t('The others look for')}</span>
         <span className="xo-called">{g.called}</span>
       </div>
-      <p className="xo-hint">{ink.warn ?? t('Cross out your tiles: draw an X in each')}</p>
+      <p className="xo-hint">{ink.warn ?? (known ? ' ' : t('Cross out your tiles: draw an X in each'))}</p>
       <div className="xo-grid xo-draw" ref={ink.ref} {...ink.handlers} style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
         {Array.from({ length: g.setup.tiles }, (_, i) => (
           <div key={i} className={`xo-tile${crossed.includes(i) ? ' done' : ''}`}>

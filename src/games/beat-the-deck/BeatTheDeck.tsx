@@ -23,6 +23,7 @@ import { ModeSeg, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { recordPlay } from '../../premium/solo';
+import { useApp } from '../../state/AppState';
 
 const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
 
@@ -43,6 +44,7 @@ const TURN_LAST_MS = 760;
 
 /** Beat the Deck: higher or lower on one of nine cards, through the whole deck. */
 export default function BeatTheDeck({ exit }: GameProps) {
+  const known = useApp().knows('beat-the-deck');
   const [setup, setSetup] = useStored<BtdRules>('beat-the-deck:setup', cleanBtd);
   const [g, setG] = useState(() => start({ kind: 'free' }, setup));
   const [how, setHow] = useState<SoloStart<BtdRules>>({ kind: 'free' });
@@ -179,7 +181,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
         />
       )}
       <p className="sol-status">
-        {sel ? t('Higher or lower than {rank}?', { rank: rankLabel(sel.top.value) }) : t('Pick a card')}
+        {sel ? t('Higher or lower than {rank}?', { rank: rankLabel(sel.top.value) }) : known ? '\u00a0' : t('Pick a card')}
       </p>
       {(g.rules || how.kind !== 'free') && (
         <p className="pl-rules center">
