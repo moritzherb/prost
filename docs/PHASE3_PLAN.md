@@ -1,6 +1,6 @@
 # Phase 3 plan: game expansion and game-specific Premium
 
-Status: proposal, waiting for approval. Nothing in this file has been implemented yet.
+Status: 3.0 (code splitting) and 3.1 (Premium audit) approved on 2026-12-15, with the rule decisions Q1 to Q20 in section 8. 3.0 is done, see `docs/CODE_SPLITTING.md`. The game batches start only after 3.0 and 3.1 are reported. Crepet and Summit stay blocked.
 Branch: `claude/phase3-games`, based on the Phase 2 head `claude/phase2-game-fixes` @ 81f8e55.
 Measured on 2026-12-15 from that commit.
 
@@ -111,7 +111,7 @@ Goal: Home, the Library and the game info pages load no game screen code. A game
 3. `GameDetail` calls `load()` when it mounts. Play and OnlinePlay wrap the game in `Suspense` with a fallback built from the existing `Skeleton` pieces inside the normal play shell, so the bar and background do not jump.
 4. A failed load (offline, or a deploy in between) shows the existing error style with "Try again" and, on a new build, the existing update reload.
 5. Offline web: the build writes the list of game files into the page, and the service worker keeps those files and fetches them once the app is idle after start. Then every game still works offline after one visit, as today.
-6. The store app keeps its single file. The lazy imports are inlined, so offline behaviour there does not change.
+6. The store app keeps its single file. In that build the game imports are turned back into plain imports (`eagerGames` in `vite.config.ts`), because inlined lazy imports only added 260 kB of wrappers there. Offline behaviour does not change.
 7. Move the President rank constants to a small module so Profile does not pull in the President screen.
 8. No new dependencies. Measure before and after with the same build and source-map script, and record main script size, gzip size, and the time to Home on a throttled Chromium run.
 
@@ -188,7 +188,32 @@ Name: "Summit" in English, "Gipfelsturm" in German.
 - Scoring: when a round ends, players who did not lay down add up the cards left in their hand: 2 to 9 are 5 points, 10 to King 10, Ace 15, joker 25. The first player to complete stage 8 wins; on a tie, the lower total wins.
 - It needs hidden hands, so it follows the answer to Q10.
 
-## 8. Rule questions that need your decision
+## 8. Rule questions and the decisions
+
+The decisions approved on 2026-12-15, in short (the approval text is the reference):
+
+- Q1 Pigs dice mode: one or two dice; roll on or bank; with two dice, a 1 on either die loses only the unbanked turn points; otherwise add the dice; first to 50 banked wins.
+- Q2 Ready Steady Go: three or more players; a player may hold several roles; roles reset after the third 6; no overall winner.
+- Q3 Pizza Box: fixed-size circles and a virtual coin flick; a hit means the coin's centre ends inside a circle; a miss or bounce off skips the next turn; full when no new circle fits.
+- Q4 20 Words or Less: players enter their own seven answers; 20 hints still wins; two rounds per match with roles swapped; fewer hints wins, equal is a draw.
+- Q5 Memory is renamed Pairs / Paare; four-card variant: four of the same rank, suits don't matter; Solo tracks turns and time on the phone; two decks scroll.
+- Q6 Gin: one 52-card deck, no jokers; reshuffle the discard pile except its top card when the stock runs out.
+- Q7 Reverse Charades: always two teams; the guesser rotates; as many words as possible in 30 seconds; the guesser never sees the word.
+- Q8 Crepet: original layout kept; starting-card placement to be confirmed visually; blocked until then.
+- Q9 Luck of the Irish: as asked, including the all-or-nothing second attempt.
+- Q10 Hidden hands and simultaneous play: room games only, no pass-the-phone mode.
+- Q11 Spoons: tap the spoon row; the host phone decides the order; eliminated players are out.
+- Q12 War: running out of cards during a war loses; a Flip for Both button flips once for each player.
+- Q13 Sevens Out: a seven banks only the points before it; players may bank earlier; doubles count double; first to 500.
+- Q14 Elevens: no shorter hands; Queens and Kings take one matching card each; Jacks sweep; middle cards left at the end are unclaimed.
+- Q15 21: the dealer plays and can win; Ace is 11 unless that busts; if all others bust or fold the dealer wins unless bust; first to five round wins; ties give both a win.
+- Q16 Spit is a mode inside Speed.
+- Q17 Kemp's: physical signal; partner taps Kemp's, opponents tap Steal; free for all by default; no invented penalties.
+- Q18 James Bond is renamed Six Stack / Sechserstapel; one pile visible at a time.
+- Q19 Hose Runter long-term stats: approved as a new Premium gate, stored on the phone; cloud sync noted for Phase 4.
+- Q20 Names as above; Summit / Gipfelsturm is a working title, and a more original design is to be proposed.
+
+The questions as asked:
 
 Q1 Pigs dice mode. Is it one roll per turn? With two dice, does a 1 on either die reset the score, and is the score the sum of both dice? "Score resets to zero" means the whole score, not only the current turn: correct?
 

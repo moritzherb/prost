@@ -179,31 +179,33 @@ Done in Phase 1 (P1-05, P1-07, P1-08, P1-09). Not redone.
 
 ## Phase 3: game Premium features and new games
 
-Not authorised yet. Nothing started.
+Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Premium audit). The game batches wait until 3.0 and 3.1 are reported. Rule decisions Q1 to Q20 are approved; Crepet and Summit stay blocked.
 
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
-| P3-A | Pigs dice mode (2+ players, 1 or 2 dice, a 1 resets, first to 50) | NOT STARTED | |
-| P3-B | Ready Steady Go | NOT STARTED | |
-| P3-C | Pizza Box | NOT STARTED | |
-| P3-D | 20 Words or Less | NOT STARTED | |
-| P3-E | Memory | NOT STARTED | |
-| P3-F | Gin | NOT STARTED | |
-| P3-G | Reverse Charades | NOT STARTED | |
-| P3-H | Phase 10-style game | NOT STARTED | |
-| P3-I | Crepet | NOT STARTED | |
-| P3-J | Luck of the Irish | NOT STARTED | |
-| P3-K | Spoons | NOT STARTED | |
-| P3-L | War | NOT STARTED | |
-| P3-M | King's Corner | NOT STARTED | |
-| P3-N | Sevens Out | NOT STARTED | |
-| P3-O | Elevens | NOT STARTED | |
-| P3-P | 21 | NOT STARTED | |
-| P3-Q | Spit | NOT STARTED | |
-| P3-R | Kemp's | NOT STARTED | |
-| P3-S | Double Trouble | NOT STARTED | |
-| P3-T | James Bond | NOT STARTED | |
-| P3-U | Audit and finish existing game Premium features (Bus Driver roads and lengths, Kings Cup, Rulebreaker deck, Party boards, Number Flip, Pigs, Hose Runter) | PARTIALLY IMPLEMENTED | Gates exist and are frozen in `catalog.test.ts`; not audited for completeness |
+| P3-0 | Games load on demand; offline, ids, deep links and registry order kept; no loading flash; load error with retry | Implemented, awaiting simulator/device verification | `docs/CODE_SPLITTING.md`, `src/games/lazy.test.tsx`, `src/lib/serviceWorker.test.ts`, `src/lib/appBuild.test.ts`, browser checks |
+| P3-A | Pigs dice mode (1 or 2 dice, bank or keep rolling, a 1 loses the unbanked turn, first to 50 banked) | Not implemented, rules approved (Q1) | |
+| P3-B | Ready Steady Go (3+ players, roles reset after the third 6) | Not implemented, rules approved (Q2) | |
+| P3-C | Pizza Box | Not implemented, rules approved (Q3) | |
+| P3-D | 20 Words or Less | Not implemented, rules approved (Q4) | |
+| P3-E | Pairs / Paare (was Memory) | Not implemented, rules approved (Q5) | |
+| P3-F | Gin (room game) | Not implemented, rules approved (Q6, Q10) | |
+| P3-G | Reverse Charades | Not implemented, rules approved (Q7) | |
+| P3-H | Summit / Gipfelsturm (working title, Phase 10-style) | Blocked pending approval: a more original design is requested | |
+| P3-I | Crepet | Blocked pending approval: starting-card placement to be confirmed visually (Q8) | |
+| P3-J | Luck of the Irish | Not implemented, rules approved (Q9) | |
+| P3-K | Spoons (room game) | Not implemented, rules approved (Q10, Q11) | |
+| P3-L | War (with Flip for Both) | Not implemented, rules approved (Q12) | |
+| P3-M | King's Corner (room game) | Not implemented, rules approved (Q10) | |
+| P3-N | Sevens Out | Not implemented, rules approved (Q13) | |
+| P3-O | Elevens (room game) | Not implemented, rules approved (Q10, Q14) | |
+| P3-P | 21 (room game) | Not implemented, rules approved (Q10, Q15) | |
+| P3-Q | Spit, as a mode of Speed | Not implemented, rules approved (Q16) | |
+| P3-R | Kemp's (room game) | Not implemented, rules approved (Q17); unresolved cases to be documented | |
+| P3-S | Double Trouble | Not implemented, rules approved | |
+| P3-T | Six Stack / Sechserstapel (was James Bond; room game) | Not implemented, rules approved (Q18) | |
+| P3-U | Audit and finish existing game Premium features (Bus Driver roads and lengths, Kings Cup, Rulebreaker deck, Party boards, Number Flip, Pigs, Hose Runter) | Partially implemented | Gates exist and are frozen in `catalog.test.ts`; audit is batch 3.1 |
+| P3-U-HR | Hose Runter long-term stats as Premium (new gate, stored on the phone) | Not implemented, approved (Q19) | |
 
 ## Phase 4: accounts, Hub, social
 
