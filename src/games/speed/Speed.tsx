@@ -15,7 +15,7 @@ import { useRoom } from '../../net/RoomProvider';
 import { useChanged, useQueuedSend, useResync } from '../../net/sync';
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
-import { CLASSIC_SPEED, draw, limitOf, markReady, newGame, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type SpeedRules, type Who } from './logic';
+import { CLASSIC_SPEED, draw, limitOf, markReady, newGame, newSpit, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type SpeedRules, type Who } from './logic';
 import { addDuel, allowedSpeed, cleanSeries, cleanSpeed, duelSeats, isClassic, newSeries, seriesWinner, type Series } from './premium';
 import RulesPanel, { cleanSetup, modeText } from './RulesPanel';
 import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
@@ -50,13 +50,17 @@ interface Match {
 }
 
 const CAP = ROOM_CAPS.speed;
+/** Spit rules: a phone from before them would play the game wrongly, so they need this. */
+const SPIT_CAP = ROOM_CAPS.spit;
 
 /**
  * The game for the room: Premium checked now (Speed's rules for every phone with this version;
  * with an older app in the room, the classic duel).
  */
-function dealWith(rules: SpeedRules, members: { caps?: string[]; name: string }[]) {
-  const r = outdated(members, CAP).length ? CLASSIC_SPEED : rules;
+function dealWith(rules: SpeedRules, members: { caps?: string[]; name: string }[], spit = false) {
+  // Spit is free; with an older app in the room, the classic duel.
+  if (spit && !outdated(members, SPIT_CAP).length) return { game: newSpit(), rules: CLASSIC_SPEED };
+  const r = spit || outdated(members, CAP).length ? CLASSIC_SPEED : rules;
   return { game: newGame(undefined, r), rules: r };
 }
 
@@ -276,15 +280,15 @@ export default function Speed() {
     // Two play; whoever else is in the room watches the table. Default: the first two phones.
     // Team Relay: everyone picked plays, in two teams (picked 1st, 3rd… and 2nd, 4th…).
     const rules = allowedSpeed(setup.rules, may);
-    const relay = rules.mode === 'relay' && !outdated(people, CAP).length;
+    const relay = !setup.spit && rules.mode === 'relay' && !outdated(people, CAP).length;
     const chosen = (picked.length ? picked : people.slice(0, relay ? people.length : 2).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : relay ? [...chosen, id] : [...chosen, id].slice(-2));
     const seats = chosen.map((id) => people.find((m) => m.id === id)!).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
     const teams: [Seat[], Seat[]] = [seats.filter((_, i) => i % 2 === 0), seats.filter((_, i) => i % 2 === 1)];
     const deal = () => {
       // Premium checked again as the cards are dealt.
-      const { game, rules: r } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), people);
-      const series = newSeries(r) ?? undefined;
+      const { game, rules: r } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), people, setup.spit);
+      const series = game.spit ? undefined : (newSeries(r) ?? undefined);
       if (r.mode === 'relay' && teams[1].length) return setHostMatch({ game, seats: duelSeats(teams, 0), count: 0, series, teams });
       setHostMatch({ game, seats: [seats[0], seats[1]], count: 0, series });
     };
@@ -315,8 +319,19 @@ export default function Speed() {
           </p>
         )}
         {!known && !relay && people.length > 2 && <p className="fine-print">{t('Everyone else watches the table.')}</p>}
-        <RulesPanel setup={setup} onChange={setSetup} />
-        <OldPhones members={people} cap={CAP} custom={!isClassic(rules)} />
+        <section className="section">
+          <h3 className="section-title">{t('Variant')}</h3>
+          <div className="nf-opt" role="radiogroup" aria-label={t('Variant')}>
+            {([false, true] as const).map((spit) => (
+              <button key={String(spit)} type="button" role="radio" aria-checked={!!setup.spit === spit} className={`nf-pill${!!setup.spit === spit ? ' on' : ''}`} onClick={() => setSetup({ ...setup, spit })}>
+                {spit ? t('Spit') : t('Speed')}
+              </button>
+            ))}
+          </div>
+          {setup.spit && <p className="nf-opt-note on">{t('Spit: a whole deck each and four cards face up that refill by themselves. When nobody can play, you both turn over a card: Spit! One game.')}</p>}
+        </section>
+        {setup.spit ? <OldPhones members={people} cap={SPIT_CAP} custom /> : <RulesPanel setup={setup} onChange={setSetup} />}
+        {!setup.spit && <OldPhones members={people} cap={CAP} custom={!isClassic(rules)} />}
         <div className="sticky-action">
           <BigButton size="xl" disabled={seats.length < 2} onClick={deal}>
             {people.length < 2 ? t('Waiting for players…') : seats.length < 2 ? t('Pick two players') : t('Deal the cards')}
@@ -390,9 +405,9 @@ export default function Speed() {
     };
     // The same players again (a match starts over) with the host's setup, the rules checked again.
     const rematch = () => {
-      const { game, rules } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), room.members);
-      const series = newSeries(rules) ?? undefined;
-      const teams = rules.mode === 'relay' && match.teams?.every((team) => team.every(inRoom)) ? match.teams : undefined;
+      const { game, rules } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), room.members, setup.spit);
+      const series = game.spit ? undefined : (newSeries(rules) ?? undefined);
+      const teams = !game.spit && rules.mode === 'relay' && match.teams?.every((team) => team.every(inRoom)) ? match.teams : undefined;
       const seats = teams ? duelSeats(teams, 0) : match.seats;
       if (!seats.every(inRoom)) return setHostMatch(null);
       setHostMatch({ game, seats, count: 0, series, teams });
@@ -444,6 +459,7 @@ export default function Speed() {
           <div className="sp-ready">
             {g.rules && <p className="sp-ready-hint">{matchLine(match)}</p>}
             {!known && <p className="sp-ready-hint">{t('Tap a card to put it on a middle pile that’s one higher or lower. Ace goes on King or 2.')}</p>}
+            {g.spit && <p className="sp-ready-hint">{t('Spit rules: your four cards refill from your pile by themselves.')}</p>}
             {g.ready[mine] ? (
               <BigButton variant="glass" disabled>
                 {t('Waiting for {name}…', { name: match.seats[them].name })}
@@ -562,7 +578,8 @@ function MyHalf({
         </button>
         <span className="sp-info-text">
           <span className="sp-left">{left === 1 ? t('1 card left') : t('{n} cards left', { n: left })}</span>
-          {!known && g.phase !== 'over' && <span className="sp-info-hint">{max === 5 ? t('Tap your pile to draw. Never more than 5 in your hand.') : t('Tap your pile to draw. Never more than {n} in your hand.', { n: max })}</span>}
+          {g.spit && g.phase !== 'over' && <span className="sp-info-hint">{t('Your cards refill from this pile by themselves.')}</span>}
+          {!known && !g.spit && g.phase !== 'over' && <span className="sp-info-hint">{max === 5 ? t('Tap your pile to draw. Never more than 5 in your hand.') : t('Tap your pile to draw. Never more than {n} in your hand.', { n: max })}</span>}
         </span>
         {g.phase !== 'over' && side.hand.length > 1 && (
           <SortButton
@@ -600,7 +617,8 @@ function Middle({ g, count, children }: { g: Game; count: number | null; childre
       {g.middle.map((pile, p) => (
         <span key={p} className="sp-mid-pile">
           {pile.slice(-3).map((c, i, shown) => (
-            <span key={`${c.value}${c.suit}`} className={`sp-mid-card${i === shown.length - 1 ? ' top' : ''}`} style={{ '--tilt': `${wobble(c) * 14}deg` } as CSSProperties}>
+            // By place in the pile too: with Spit's two decks the same card can be in the middle twice.
+            <span key={`${pile.length - shown.length + i}${c.value}${c.suit}`} className={`sp-mid-card${i === shown.length - 1 ? ' top' : ''}`} style={{ '--tilt': `${wobble(c) * 14}deg` } as CSSProperties}>
               <CardFace card={c} />
             </span>
           ))}
@@ -610,7 +628,7 @@ function Middle({ g, count, children }: { g: Game; count: number | null; childre
       {nobody && (
         <span className="sp-stuck">
           <span className="sp-stuck-title">{t('Nobody can play')}</span>
-          <span className="sp-stuck-sub">{t('Two new cards are coming…')}</span>
+          <span className="sp-stuck-sub">{g.spit ? t('Spit! You both turn over a card…') : t('Two new cards are coming…')}</span>
         </span>
       )}
       {/* The table dimmed and blurred all over while it counts down (it stays; only the number pops). */}

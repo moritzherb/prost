@@ -103,6 +103,7 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 - New migration `supabase/migrations/20261214000000_phase3_open_card_games.sql` adds War and Pairs the same way. It is also **not applied**.
 - New migration `supabase/migrations/20261215000000_phase3_word_party_games.sql` adds 20 Words or Less, Reverse Charades and Pizza Box the same way. It is also **not applied**.
 - New migration `supabase/migrations/20261216000000_phase3_hand_games.sql` adds King's Corner, Elevens, 21 and Gin the same way, with `win = 'room'`. It is also **not applied**.
+- New migration `supabase/migrations/20261217000000_phase3_live_games.sql` adds Six Stack, Spoons and Kemp's the same way, with `win = 'room'`. Spit is a mode of Speed and needs no entry. It is also **not applied**.
 - `src/progress/proposal/economy.ts` lists the five games (and Cross Out) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 

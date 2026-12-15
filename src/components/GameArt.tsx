@@ -845,6 +845,42 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'six-stack': () => (
+    // Six piles of cards, two rows of three.
+    <Flat id="six" box={[8, 10, 56, 54]}
+      shape={
+        <>
+          {[0, 1, 2].flatMap((c) => [0, 1].map((r) => <rect key={`${c}${r}`} x={8 + c * 17} y={10 + r * 23} width="14" height="21" rx="3" />))}
+        </>
+      }
+      cut={null}
+    />
+  ),
+  spoons: () => (
+    // A spoon, lying across the tile.
+    <Flat id="spn" box={[8, 8, 56, 56]}
+      shape={
+        <g transform="rotate(45 32 32)">
+          <ellipse cx="32" cy="18" rx="10" ry="13" />
+          <rect x="29" y="28" width="6" height="30" rx="3" />
+        </g>
+      }
+      cut={null}
+    />
+  ),
+  kemps: () => (
+    // A winking face: the secret signal.
+    <Flat id="kmp" box={[8, 8, 56, 56]}
+      shape={<circle cx="32" cy="32" r="24" />}
+      cut={
+        <>
+          <circle cx="23" cy="27" r="4" />
+          <path d="M36 28Q41 23 46 28" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
+          <path d="M21 39Q32 49 43 39" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
+        </>
+      }
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */

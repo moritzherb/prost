@@ -75,6 +75,7 @@ describe('the registry', () => {
       'war', 'pairs',
       'twenty-words', 'reverse-charades', 'pizza-box',
       'kings-corner', 'elevens', 'twenty-one', 'gin',
+      'six-stack', 'spoons', 'kemps',
     ]);
   });
 

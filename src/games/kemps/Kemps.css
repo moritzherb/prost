@@ -1,0 +1,60 @@
+/* Kemp's: the score, the four middle cards, your hand and the call buttons. */
+.kemps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.kemps-score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.kemps-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 2px solid transparent;
+  text-align: center;
+}
+.kemps-team.mine {
+  border-color: var(--accent);
+}
+.kemps-team-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.kemps-team-pts {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.kemps-middle {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.kemps-mid {
+  border-radius: 8px;
+  transition: transform 140ms var(--ease-out);
+}
+.kemps-mid.on {
+  transform: translateY(-8px);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.kemps-steal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.kemps-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+}

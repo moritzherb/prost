@@ -14,6 +14,11 @@ import { shuffle } from '../../lib/random';
  *   and play goes on.
  * - The first to get rid of every card wins.
  * Premium rules (below) change the hand limit and the cards each starts with.
+ *
+ * Spit rules (a free mode of Speed, approved as Q16): each player has a whole 52-card deck. Four
+ * cards lie face up in front of you and refill from your own pile by themselves; there is no
+ * drawing and no side stacks. On 3-2-1 (and whenever neither player can play: "Spit!") each player
+ * turns their pile's top card onto their middle pile. One game; the first out of cards wins.
  */
 
 export const HAND_MAX = 5;
@@ -54,9 +59,30 @@ export interface Game {
   winner: 0 | 1 | null;
   /** Premium only: the hand limit and starting cards this game is dealt with. */
   rules?: SpeedRules;
+  /** Spit rules (see above). */
+  spit?: true;
 }
 
 export type Who = 0 | 1;
+
+/** Spit: the face-up cards in front of each player. */
+export const SPIT_HAND = 4;
+
+/** A Spit game: two whole decks, one per player, four cards face up each. */
+export function newSpit(decks: [Card[], Card[]] = [shuffle(newDeck()), shuffle(newDeck())]): Game {
+  return {
+    spit: true,
+    sides: [
+      { pile: decks[0].slice(SPIT_HAND), hand: decks[0].slice(0, SPIT_HAND) },
+      { pile: decks[1].slice(SPIT_HAND), hand: decks[1].slice(0, SPIT_HAND) },
+    ],
+    stacks: [[], []],
+    middle: [[], []],
+    phase: 'ready',
+    ready: [false, false],
+    winner: null,
+  };
+}
 
 export function newGame(deck: Card[] = shuffle(newDeck()), rules?: SpeedRules): Game {
   const custom = rules && JSON.stringify(rules) !== JSON.stringify(CLASSIC_SPEED) ? rules : undefined;
@@ -90,7 +116,7 @@ export function fits(card: Card, onto: Card | undefined) {
 const tops = (g: Game) => [g.middle[0].at(-1), g.middle[1].at(-1)] as const;
 
 /** The hand limit of this game (5 in the classic one). */
-export const limitOf = (g: Game) => g.rules?.hand ?? HAND_MAX;
+export const limitOf = (g: Game) => (g.spit ? SPIT_HAND : (g.rules?.hand ?? HAND_MAX));
 
 /** Drew more than the limit: has to put cards back before playing on. */
 export const overDrawn = (g: Game, who: Who) => g.sides[who].hand.length > limitOf(g);
@@ -112,7 +138,8 @@ export function markReady(g: Game, who: Who): Game {
 /** Take the top card of your pile into your hand (even past 5 – then it has to go back). */
 export function draw(g: Game, who: Who): Game {
   const s = g.sides[who];
-  if (g.phase === 'over' || !s.pile.length) return g;
+  // Spit: the face-up cards refill by themselves.
+  if (g.phase === 'over' || !s.pile.length || g.spit) return g;
   return { ...g, sides: setSide(g, who, { pile: s.pile.slice(1), hand: [...s.hand, s.pile[0]] }) };
 }
 
@@ -139,7 +166,9 @@ export function play(g: Game, who: Who, index: number, onto?: 0 | 1): Game {
   if (g.phase !== 'play' || !card || overDrawn(g, who)) return g;
   const target = onto ?? targetFor(g, card);
   if (target == null || !fits(card, g.middle[target].at(-1))) return g;
-  const side = { pile: s.pile, hand: s.hand.filter((_, i) => i !== index) };
+  const rest = s.hand.filter((_, i) => i !== index);
+  // Spit: the gap is filled from your own pile straight away.
+  const side = g.spit && s.pile.length ? { pile: s.pile.slice(1), hand: [...rest, s.pile[0]] } : { pile: s.pile, hand: rest };
   const middle: [Card[], Card[]] = target === 0 ? [[...g.middle[0], card], g.middle[1]] : [g.middle[0], [...g.middle[1], card]];
   const done = !side.hand.length && !side.pile.length;
   return { ...g, sides: setSide(g, who, side), middle, phase: done ? 'over' : g.phase, winner: done ? who : g.winner };
@@ -158,6 +187,17 @@ export const stuck = (g: Game) => g.phase === 'play' && blocked(g, 0) && blocked
 
 /** 1-2-3: turn a card from each side stack onto the middle. Once the stacks are empty, every card in the middle is shuffled into two new ones first. */
 export function turnOver(g: Game, rand: <T>(items: readonly T[]) => T[] = shuffle): Game {
+  // Spit: each player turns their own pile's top card onto their middle pile. Once neither has a
+  // pile left, Speed's own rule takes over: the middle is shuffled into two stacks to turn from.
+  if (g.spit && (g.sides[0].pile.length || g.sides[1].pile.length)) {
+    const flip = (w: Who): [Side, Card[]] => {
+      const s = g.sides[w];
+      return s.pile.length ? [{ ...s, pile: s.pile.slice(1) }, [...g.middle[w], s.pile[0]]] : [s, g.middle[w]];
+    };
+    const [a, m0] = flip(0);
+    const [b, m1] = flip(1);
+    return { ...g, sides: [a, b], middle: [m0, m1], phase: 'play' };
+  }
   let { stacks, middle } = g;
   if (!stacks[0].length || !stacks[1].length) {
     const all = rand([...middle[0], ...middle[1], ...stacks[0], ...stacks[1]]);

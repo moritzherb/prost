@@ -687,6 +687,9 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | elevens | medium | 4 min | 10 min | room win | the deck ran out and the last hands were played |
 | twenty-one | medium | 5 min | 12 min | room win | a player reached five round wins |
 | gin | medium | 4 min | 10 min | room win | a player called Gin |
+| six-stack | short (est.) | 2 min | 5 min | room win | one player finished all six piles |
+| spoons | medium (est.) | 5 min | 12 min | room win | a player spelled SPOONS, or one player is left |
+| kemps | medium (est.) | 5 min | 12 min | room win | a team reached four points |
 | rat-screw | medium | 4 min | 10 min | room win | one player holds every card |
 | mega-ttt | medium | 3 min | 8 min | – | a board is won or drawn |
 | geo-bee | medium (est.) | 3 min | 8 min | – | the last round was revealed, or the game was ended |

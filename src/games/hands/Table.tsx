@@ -13,7 +13,7 @@ import { sameCard, toSeats, type Seat } from './seats';
 import './Table.css';
 
 /** Host: pick who plays and deal. Guests: wait for the host. */
-export function Lobby({ emoji, title, kicker, lead, min, max, onDeal }: { emoji: string; title: string; kicker: string; lead: string | false; min: number; max: number; onDeal: (seats: Seat[]) => void }) {
+export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }: { emoji: string; title: string; kicker: string; lead: string | false; min: number; max: number; onDeal: (seats: Seat[]) => void; children?: ReactNode }) {
   const room = useRoom();
   const isHost = room.role === 'host';
   useCrewButton(isHost ? 'room' : null);
@@ -53,6 +53,7 @@ export function Lobby({ emoji, title, kicker, lead, min, max, onDeal }: { emoji:
         ))}
       </div>
       <p className="fine-print center">{t('Everyone else in the room watches.')}</p>
+      {children}
       <div className="sticky-action">
         <BigButton size="xl" disabled={seats.length < min} onClick={() => onDeal(seats)}>
           {seats.length < min ? t('At least {n} players', { n: min }) : t('Deal the cards')}
