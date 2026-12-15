@@ -1,0 +1,244 @@
+# Requirements and status
+
+Every requirement from the owner's "prost fixes" notes and the six-phase master prompt, with the
+phase it belongs to, its status and the evidence. The master prompt restates the notes, so each note
+appears under the master prompt's letter; the few notes it did not restate are listed under
+"Notes only" in Phase 2.
+
+Statuses: NOT STARTED, ALREADY IMPLEMENTED — VERIFIED, PARTIALLY IMPLEMENTED, IN PROGRESS,
+IMPLEMENTED — NOT VERIFIED, VERIFIED, BLOCKED.
+
+"VERIFIED" here means unit tests plus a check in desktop Chromium. Nothing in this list was tested
+on a phone, a simulator or an emulator. Items whose behaviour only shows on a device (native splash,
+keyboard feel, Android animations) are IMPLEMENTED — NOT VERIFIED until someone checks them on one.
+
+Commits are on `claude/phase2-game-fixes` unless a PR is named.
+
+## Phase 1: foundation, renames, terminology, shared UI
+
+Open, unmerged stack: [moritzherb/prost#263](https://github.com/moritzherb/prost/pull/263) ← [moritzherb/prost#264](https://github.com/moritzherb/prost/pull/264) ← [moritzherb/prost#265](https://github.com/moritzherb/prost/pull/265). Not redone in Phase 2.
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P1-01 | Schweinerei → Pigs, Beggar → Fool (Arschloch in German), Mäxchen → Max und Moritz, Egyptian Rat Screw → ERS, Klatschen → Rulebreaker; legacy ids and saved data kept | VERIFIED | #263, `i18n.test.ts`, rename tests |
+| P1-02 | Rulebreaker: Kippen / Kip; pouring kept apart from drinking; literal clapping kept | VERIFIED | #263 |
+| P1-03 | The 21 roll in Max und Moritz is called Max in both languages | VERIFIED | #263 |
+| P1-04 | No "•" as a separator between words; normal punctuation | VERIFIED | #264, `separators.test.ts` |
+| P1-05 | Shared menus, modals and screen centring; Play Together, Host a Room, Collection & Studio centred (master 2-I) | VERIFIED | #265 |
+| P1-06 | Shared status-bar behaviour | VERIFIED | #265 |
+| P1-07 | Crew tiles balanced; name editing keeps the screen fixed; removing a member has no delay (master 2-G) | VERIFIED | #265 |
+| P1-08 | End screens: content scrolls, bottom buttons stay (master 2-D) | VERIFIED | #265, 33-game sweep |
+| P1-09 | Setup buttons, menus and dropdowns centred; no jumps when a dropdown opens; 5000 as the Who Starts? reference (master 2-E) | VERIFIED | #265 (`lib/fold.ts`), Horse and Pub Quiz checks in Phase 2 |
+| P1-10 | Keyboard: screen stays still, no needless close button, Enter confirms (master 2-F) | IMPLEMENTED — NOT VERIFIED | #265; keyboard simulated in Chromium only |
+
+## Phase 2: existing game fixes, global UX, Premium UI, ads
+
+### A. Splash and loading
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-A1 | Icon sharp for the whole flight; no low-to-high quality swap | VERIFIED | 067b3fe: grows by `transform: scale` from a full-size picture; `launch.test.ts`; frame grabs |
+| P2-A2 | Swoosh in and out evenly; no abrupt stop at the settle; shadow follows smoothly, no darker shadow before the idle bob | VERIFIED | 067b3fe: `swoosh` ease, slow drift instead of a stop, one shadow layer, one-frame hand-over to the bobbing icon |
+| P2-A3 | No dark band over the clock; clock colour stays steady through the splash | VERIFIED | 1f1ab35: `holdIcons()` keeps the icon colour while a splash passes; native bars recorder showed no white→black→white; `themeColor.test.ts` |
+| P2-A4 | No big static green die before the spinner; spinner as long as loading takes; no added delay | IMPLEMENTED — NOT VERIFIED | 66f759d: the page tells the store app when its turning die is drawn and the native splash hides then; native splash die sized to the page's die. Needs a native build and a device |
+
+### B. Blur and search
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-B1 | Blur at once when the Hub opens, no sharp flash | VERIFIED | 4c673db: blur on its own layer with no fade-in; `homeLayers.test.ts`; frame grabs |
+| P2-B2 | Hub blur fades as the last tile flies in; gone when it lands | VERIFIED | 4c673db: measured 1.00 at 150 ms, 0 at 550 ms |
+| P2-B3 | Pulling search down: blur only, no brightness change | VERIFIED | 4c673db: pull veil and search sheet use the same blur and dim and swap in one frame |
+
+### C. Home screen and App Library
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-C1 | Pull down in the App Library opens its search; the screen does not shift | VERIFIED | e66eca5; Chromium touch run |
+| P2-C2 | Long-press an app in the App Library and drag it onto the home screen | VERIFIED | e66eca5, `useLibraryDrag.test.ts`; Chromium touch run. Works inside the app's own home screen; iOS's system home screen is out of reach of a web app |
+| P2-C3 | Four search suggestions, a full row | VERIFIED | 213d8a5, `recent.test.ts` |
+
+### D, E, G, I
+
+Done in Phase 1 (P1-05, P1-07, P1-08, P1-09). Not redone.
+
+### F. Keyboard
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-F1 | Shared keyboard behaviour | ALREADY IMPLEMENTED — VERIFIED | P1-10 |
+| P2-F2 | X to dismiss the keyboard in the Kings Cup writer | IMPLEMENTED — NOT VERIFIED | 984f790; the X closes the writer. Keyboard feel needs a device |
+
+### H. Quit dialogs
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-H1 | Party: no Back to Menu; Quit game and Keep playing only, Titanic spacing | VERIFIED | 6aea7ef |
+| P2-H2 | Same spacing in every quit dialog | ALREADY IMPLEMENTED — VERIFIED | One shared dialog in `screens/Play.tsx` and `screens/OnlinePlay.tsx` |
+
+### J–P. Single items
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-J1 | Party pawn icon in its parts with even gaps | VERIFIED | 6aea7ef |
+| P2-K1 | Tic Tac Toe: board and rules behind an icon next to X; X/O swap as a grey box | VERIFIED | 3d859d3 |
+| P2-L1 | Dice Roulette: one grey die in the setup | VERIFIED | 5dc8514 |
+| P2-L2 | Beer handle clear of the beer; same frosted inside rim on every glass (also AG) | VERIFIED | 5dc8514; screenshots of every glass |
+| P2-M1 | Quiz Board: the referee sees the answer as soon as someone buzzes | VERIFIED | 90360d8 |
+| P2-N1 | "We know the games" hides tips and tutorials, keeps what is needed to play | VERIFIED | 276fd9d (the six games that still showed tips), `knowsGames.test.tsx`; the others already used `knows()` |
+| P2-O1 | Rate prost opens the store review page; native sheet as fallback | IMPLEMENTED — NOT VERIFIED | 49c8b58, `mobile/src/review.test.ts`. iOS needs `EXPO_PUBLIC_APP_STORE_ID` set (docs/STORE.md); needs a native build |
+| P2-P1 | Spin the Bottle: a Premium mode that gives a question, dare or task; original mode unchanged | VERIFIED | f726fba: new gate `spin-bottle.prompts` (asked for), `logic.test.ts`, `catalog.test.ts`; paywall shown to free users in Chromium |
+
+### Q. Achievements
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-Q1 | Achievements progress (tracking, recording, persistence, completion, UI) | BLOCKED | Production has none of the migrations, so the session and achievement functions do not exist there. Client paths checked and fine. Applying the migrations is a production change for the owner. See `docs/ACHIEVEMENTS_AUDIT.md` |
+| P2-Q2 | Staged milestones: Finish 500 and 1,000 games | BLOCKED | Needs a server unlock rule (a migration) and XP values (economy). Proposed SQL and questions in `docs/ACHIEVEMENTS_AUDIT.md` |
+
+### R–AH. Game items
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-R1 | Bus Driver: random dealer as a grey box | VERIFIED | 9c0ca18 |
+| P2-R2 | Pyramid result: driver ringed green, cards left only | VERIFIED | b48bd1b, `PyramidResult.test.tsx` |
+| P2-R3 | Ride setup: head fixed, list scrolls; Daily challenge last | VERIFIED | af077b7, `BusRideSetup.test.tsx` |
+| P2-S1 | Kings Cup: Rules & Deck under the ring | VERIFIED | 984f790 |
+| P2-S2 | Rule sheets close by swipe evenly, in every game | VERIFIED | 984f790 |
+| P2-S3 | Set a Rule, Pick a mate under the ring, above Next; up top while writing | VERIFIED | 984f790 |
+| P2-S4 | Writer stays put with the keyboard; X to close | IMPLEMENTED — NOT VERIFIED | 984f790; device needed for the keyboard |
+| P2-S5 | Rule, mate and Queen displays wait for the card to turn | VERIFIED | 984f790 |
+| P2-S6 | Queen display never flashes green | VERIFIED | 984f790 |
+| P2-S7 | Last King's crown about 5% earlier | VERIFIED | 984f790 |
+| P2-S8 | End screen centred | VERIFIED | 984f790 |
+| P2-S9 | Add or remove crew mid-game without a restart, turn order kept | VERIFIED | 984f790, tests |
+| P2-S10 | Random category ideas | VERIFIED | 984f790 |
+| P2-T1 | Rulebreaker: no table design in the setup | VERIFIED | d5002be |
+| P2-U1 | 5000: Random Pick as a grey box | VERIFIED | 9c0ca18 |
+| P2-U2 | Timed Next after Banked | VERIFIED | 9b01cb6, `NextButton.test.tsx` |
+| P2-U3 | Win animation over the board, no page jump | VERIFIED | ef9b6c7 |
+| P2-U4 | Custom goal shown in the win (10,000, not 5000) | ALREADY IMPLEMENTED — VERIFIED | `fmt(target)` already; existing tests |
+| P2-V1 | Pigs: Random Pick as a grey box | VERIFIED | 9c0ca18 |
+| P2-V2 | Pigs: no table menu in the setup, pigs menu kept | VERIFIED | bd05800 |
+| P2-V3 | Nose and tail right in every formation; tail attached | VERIFIED | 1897e37, `Pigs.test.tsx`, grid of every pose |
+| P2-V4 | Grey timed Next | VERIFIED | 9b01cb6 |
+| P2-V5 | Snout sniffs the points into the pen | VERIFIED | 1897e37 |
+| P2-W1 | Horse: Random for rest as a grey box | VERIFIED | 9c0ca18 |
+| P2-W2 | Mode dropdown no longer moves And they're off | VERIFIED | Phase 1 fold fix plus the 60 px button height, `Racer.test.tsx` |
+| P2-W3 | Side card turn is its own tap, then the Ace moves | VERIFIED | 502311b, `logic.test.ts` |
+| P2-W4 | Auto mode keeps time | VERIFIED | 502311b |
+| P2-X1 | Trash: Who starts? like 5000; random dealer under Players | VERIFIED | 9c0ca18 |
+| P2-X2 | "Fits nowhere" in red | VERIFIED | 719152f |
+| P2-X3 | Crew keyboard in game | IMPLEMENTED — NOT VERIFIED | Shared handling from P1-10 |
+| P2-Y1 | Who Drinks: shorter spin with many players | VERIFIED | 6f18a37 |
+| P2-Y2 | Action board fixed on top, resizes, never scrolls | VERIFIED | 6f18a37, `WhoDrinks.test.tsx` |
+| P2-Y3 | Sheets no longer push Spin again off screen, in any game | VERIFIED | 6f18a37 (`html.sheet-open`) |
+| P2-Z1 | Princess/King and 10/10: Save and Share decks removed | VERIFIED | 978b925. This removed the Premium presets for these two games, as asked |
+| P2-AA1 | Party: + Custom board ring brief, editor opens at once | VERIFIED | 236fec0 (120 ms), `play.test.ts` |
+| P2-AA2 | Party: keyboard does not move the layout | IMPLEMENTED — NOT VERIFIED | Shared handling from P1-10 |
+| P2-AA3 | Bridge crossed before Roll again appears | VERIFIED | 236fec0 |
+| P2-AA4 | Ace chip shows the card | VERIFIED | 236fec0 |
+| P2-AA5 | No Back to Menu on X | VERIFIED | P2-H1 |
+| P2-AB1 | Number Flip: 4 players and Survival swapped | VERIFIED | 5e39988, `setupScreens.test.tsx` |
+| P2-AB2 | Number Flip setup centring audited | ALREADY IMPLEMENTED — VERIFIED | Uses the shared centred setup from #265 |
+| P2-AB3 | No new Custom Scoring | VERIFIED | none added; `catalog.test.ts` |
+| P2-AC1 | Tic Tac Toe (same as K) | VERIFIED | P2-K1 |
+| P2-AD1 | Beat the Deck: Played cards switch above the 5, 9 or 12 places | VERIFIED | 19bb9e1, `setupScreens.test.tsx` |
+| P2-AE1 | Pub Quiz: no "Free: …" text under the pickers | VERIFIED | f9a7391 |
+| P2-AE2 | Pub Quiz: Mode dropdown does not move Start the quiz | VERIFIED | Phase 1 fold fix |
+| P2-AF1 | Geo Bee: country list shorter and scrollable | VERIFIED | 3e3479f |
+| P2-AF2 | Round end fits the answer and every pin | VERIFIED | 3e3479f |
+| P2-AF3 | No close-up flash before the whole map | VERIFIED | 3e3479f |
+| P2-AF4 | Round and end screens centred | VERIFIED | 3e3479f |
+| P2-AF5 | No glitch when a round starts or players switch | VERIFIED | 3e3479f |
+| P2-AG1 | Dice Roulette glass artwork (same as L2) | VERIFIED | P2-L2 |
+| P2-AH1 | Rulebreaker pop-art over the whole background | VERIFIED | d5002be |
+
+### AI. Android
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-AI1 | Icon grows out of the round launcher icon without a jump | IMPLEMENTED — NOT VERIFIED | 9007ebb: on Android the splash shows the adaptive icon's own die at the launcher scale (288 dp slot), so the zoom does not shrink it; `mobile/src/splash.test.ts`. Needs a native build and a device |
+| P2-AI2 | Closing back to the home screen animates cleanly | NOT STARTED | The close animation is drawn by the launcher from the app window; nothing in the app config changes it. Needs a device to see what goes wrong |
+| P2-AI3 | Closing the Hub without a stutter | IMPLEMENTED — NOT VERIFIED | 5201b7f: no page-wide rescans each frame (60 per close before), one layout pass at the tap. Chromium with 6x CPU slowdown: longest frame 117–133 ms → 33–67 ms. Needs an Android phone |
+
+### AJ. Premium UI and ads
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-AJ1 | Locks shown where gates exist, one look, paywall on tap; nothing unlocked by accident | VERIFIED | c9e042a, `PremiumLock.test.tsx`, `catalog.test.ts` (93 gates frozen), Free/Premium audit in EN and DE |
+| P2-AJ2 | No banners anywhere; post-game interstitial only, caps unchanged; Premium and No Ads suppress it | VERIFIED | 2fbfbaf, `mobile/src/ads.test.ts` |
+| P2-AJ3 | No change to prices, entitlements, RevenueCat or production | VERIFIED | none made |
+
+### Notes only (not restated in the master prompt)
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P2-N-01 | Cross Out: circling the right number counts | VERIFIED | e5e27f8 |
+| P2-N-02 | Titanic: Full glass mode removed | VERIFIED | 73aff17, `Titanic.test.tsx` |
+
+## Phase 3: game Premium features and new games
+
+Not authorised yet. Nothing started.
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P3-A | Pigs dice mode (2+ players, 1 or 2 dice, a 1 resets, first to 50) | NOT STARTED | |
+| P3-B | Ready Steady Go | NOT STARTED | |
+| P3-C | Pizza Box | NOT STARTED | |
+| P3-D | 20 Words or Less | NOT STARTED | |
+| P3-E | Memory | NOT STARTED | |
+| P3-F | Gin | NOT STARTED | |
+| P3-G | Reverse Charades | NOT STARTED | |
+| P3-H | Phase 10-style game | NOT STARTED | |
+| P3-I | Crepet | NOT STARTED | |
+| P3-J | Luck of the Irish | NOT STARTED | |
+| P3-K | Spoons | NOT STARTED | |
+| P3-L | War | NOT STARTED | |
+| P3-M | King's Corner | NOT STARTED | |
+| P3-N | Sevens Out | NOT STARTED | |
+| P3-O | Elevens | NOT STARTED | |
+| P3-P | 21 | NOT STARTED | |
+| P3-Q | Spit | NOT STARTED | |
+| P3-R | Kemp's | NOT STARTED | |
+| P3-S | Double Trouble | NOT STARTED | |
+| P3-T | James Bond | NOT STARTED | |
+| P3-U | Audit and finish existing game Premium features (Bus Driver roads and lengths, Kings Cup, Rulebreaker deck, Party boards, Number Flip, Pigs, Hose Runter) | PARTIALLY IMPLEMENTED | Gates exist and are frozen in `catalog.test.ts`; not audited for completeness |
+
+## Phase 4: accounts, Hub, social
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P4-A | Real accounts (email, social login, username and password) | NOT STARTED | Only anonymous sign-in exists |
+| P4-B | Move anonymous accounts to real ones | NOT STARTED | |
+| P4-C | Profiles with real stats | PARTIALLY IMPLEMENTED | Profile screen exists; stats depend on the server functions missing in production (P2-Q1) |
+| P4-D | Friends | PARTIALLY IMPLEMENTED | Friend codes and `20261208000000_social.sql`; not in production |
+| P4-E | Hub and social features | PARTIALLY IMPLEMENTED | Hub exists |
+| P4-F | Stories | NOT STARTED | |
+| P4-G | Cloud sync | PARTIALLY IMPLEMENTED | Backups table in production; sync migration not applied |
+
+## Phase 5: progression, Season Pass, Dice Coins, shop
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P5-A | Keep the XP system | PARTIALLY IMPLEMENTED | Server-side XP in `20261210000000_verified_sessions.sql`; not in production |
+| P5-B | Season Pass | PARTIALLY IMPLEMENTED | Code and `docs/SEASON_PASS_PROPOSAL.md`; not in production |
+| P5-C | Dice Coins | NOT STARTED | |
+| P5-D | Prost Shop | NOT STARTED | |
+| P5-E | Earning Dice Coins | NOT STARTED | |
+| P5-F | Rewarded ads and multiplier wheel | NOT STARTED | |
+| P5-G | Premium and subscriptions | ALREADY IMPLEMENTED — VERIFIED | Existing; unchanged (P2-AJ) |
+| P5-H | Ad policy | ALREADY IMPLEMENTED — VERIFIED | P2-AJ2 |
+| P5-I | Security and economy integrity | PARTIALLY IMPLEMENTED | Server-side validation in the migrations; not in production |
+
+## Phase 6: native features, widgets, polish
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| P6-A | Widget Menu to customise the home screen | NOT STARTED | |
+| P6-B | Story widget (rings, green when unseen) | NOT STARTED | |
+| P6-C | Season Pass page left of the first home page, iOS and Android | NOT STARTED | |
+| P6-D | Native widgets and integrations | PARTIALLY IMPLEMENTED | iOS Hub widget and Quick Actions exist; no Android widget |
+| P6-E | Home Indicator | NOT STARTED | |
+| P6-F | Native animation and performance | PARTIALLY IMPLEMENTED | Android splash and Hub close in P2-AI |
+| P6-G | Final release readiness | NOT STARTED | |

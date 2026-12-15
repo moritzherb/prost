@@ -226,7 +226,7 @@ export function PyramidResult({ seats, game, onContinue, waiting }: {
               </span>
               <span className="bd-summary-name">{seats[i].player.name}</span>
               <span className="bd-summary-stats">
-                {t('{n} left · gave {gave}', { n: game.hands[i].length, gave: game.gave[i] })}
+                {game.hands[i].length === 1 ? t('1 card left') : t('{n} cards left', { n: game.hands[i].length })}
               </span>
             </div>
             {game.hands[i].length > 0 && (

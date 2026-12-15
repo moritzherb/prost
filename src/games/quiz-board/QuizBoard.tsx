@@ -100,6 +100,12 @@ function Start({ onStart, need }: { onStart: () => void; need?: string }) {
   );
 }
 
+/**
+ * Whether the quizmaster sees the answer under the clue. On their own phone in a room: always.
+ * On the one shared phone: once someone buzzed (to judge them) or the answer is out.
+ */
+export const answerShown = (o: Pick<NonNullable<Board['open']>, 'answer' | 'buzz'>, local?: boolean) => !local || !!o.answer || !!o.buzz;
+
 /** The quizmaster's phone: picks, reveals and judges (on one phone, also taps who buzzed). */
 function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
   const held = useHeld();
@@ -144,7 +150,7 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
       <div className="qb-stage">
         <ClueCard b={b} />
         {/* Always this tall, so what shows below never moves anything. */}
-        <p className="pq-answer qb-answer" style={{ visibility: o.answer || !local ? 'visible' : 'hidden' }}>
+        <p className="pq-answer qb-answer" style={{ visibility: answerShown(o, local) ? 'visible' : 'hidden' }}>
           <span>{t('Answer')}</span> {tr(clue.a)}
         </p>
       </div>

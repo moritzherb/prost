@@ -236,9 +236,9 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
       if (path.length) return move(id, path);
     }
     if (o.then === 'again') {
-      // Over the bridge: across it to its far end, then roll again. The button that said so rolls:
-      // no second button to roll with.
-      if (f.kind === 'bridge') {
+      // Over the bridge: across it to its far end, then roll again (a roll made on the card has taken
+      // the pawn over already). The button that said so rolls: no second button to roll with.
+      if (f.kind === 'bridge' && !o.crossed) {
         setPhase({ kind: 'busy' });
         await scene.current?.cross(id);
       }
@@ -307,7 +307,9 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
         <div className="pt-effects">
           {effects.map((e) => (
             <button key={e.key} type="button" className="pt-effect" onClick={() => setShowEffects(true)}>
-              <span aria-hidden>{e.icon}</span>
+              <span className="pt-effect-icon" aria-hidden>
+                <FieldIcon icon={e.icon} />
+              </span>
               <span className="pt-effect-text">{e.text}</span>
             </button>
           ))}
@@ -358,6 +360,10 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
               lander={me}
               onDone={(o) => act(() => resolve(o, phase.pos, phase.chosen ?? phase.field))()}
               onChoose={(f) => setPhase({ ...phase, chosen: f })}
+              onCross={async () => {
+                commit(setPawn(gRef.current, me.id, { gate: false, crossed: true }));
+                await scene.current?.cross(me.id);
+              }}
             />
           ) : phase.kind === 'note' ? (
             <div className="pt-card slide-up" style={{ '--field': FIELDS[pawn.jailed ? 'prison' : 'bridge'].color } as CSSProperties}>

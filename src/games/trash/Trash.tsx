@@ -12,6 +12,7 @@ import { pick } from '../../lib/random';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
+import DealerPick from './DealerPick';
 import { draw, fitsDown, newGame, nextRound, place, slotFor, swapsJack, takeDiscard, toss, usable, type Game, type Who } from './logic';
 import { allowedTrash, CLASSIC_TRASH, isClassic, type TrashRules } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
@@ -80,14 +81,7 @@ export default function Trash({ players, exit }: GameProps) {
         {(players.length > 2 || two.length === 2) && (
           <div className="trash-deal" style={two.length === 2 ? undefined : { visibility: 'hidden' }} aria-hidden={two.length !== 2}>
             {players.length > 2 && <h3 className="section-title">{t('Who deals first?')}</h3>}
-            <div className="seg two">
-              {(two.length === 2 ? two : players.slice(0, 2)).map((p, i) => (
-                <button key={p.id} type="button" tabIndex={two.length === 2 ? undefined : -1} className={`seg-btn${dealer === i ? ' active' : ''}`} onClick={() => setDealer(i as Who)}>
-                  <span className="seg-main">{p.name}</span>
-                  <span className="seg-sub">{dealer === i ? 'Dealer' : t('starts')}</span>
-                </button>
-              ))}
-            </div>
+            <DealerPick two={two.length === 2 ? two : players.slice(0, 2)} dealer={dealer} onPick={setDealer} />
           </div>
         )}
         <RulesPanel setup={setup} onChange={setSetup} />
@@ -348,7 +342,7 @@ export function TrashTable({
           <span className="tr-status-name" style={{ color: player.color }}>
             <Avatar name={player.name} color={player.color} photo={player.photo} />
           </span>
-          <span className="tr-status-text">{status}</span>
+          <span className={`tr-status-text${mine && g.phase === 'place' && kind === 'toss' ? ' toss' : ''}`}>{status}</span>
           {msg ? (
             <span key={msg} className="tr-status-hint tr-warn">
               {msg}

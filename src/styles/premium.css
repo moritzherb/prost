@@ -70,6 +70,19 @@
   height: 12px;
 }
 
+/* A pill or a link is too small for a corner lock (it lands on the label, "Ha🔒"): the lock follows the label instead. */
+.chip.premium-locked > .premium-badge,
+.nf-pill.premium-locked > .premium-badge,
+.text-btn.premium-locked > .premium-badge,
+.big-btn.premium-locked > .premium-badge {
+  position: static;
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+.big-btn.premium-locked > .premium-badge {
+  margin-left: 8px;
+}
+
 .premium-badge .glyph {
   width: 11px;
   height: 11px;

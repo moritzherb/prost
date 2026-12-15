@@ -76,7 +76,6 @@ const schweinerei: Record<string, string> = {
   'Every scoring throw counts double, but a Faule Sau also costs 10 points from your pen.': 'Jeder Wurf mit Punkten zählt doppelt, aber eine Faule Sau kostet auch 10 Punkte aus deinem Stall.',
   'Next game': 'Nächstes Spiel',
   'One game': 'Ein Spiel',
-  'Pigs & table': 'Schweine & Tisch',
   'Risk mode': 'Risikomodus',
   'Then the pigs go round to the left. First to {n} wins.': 'Dann gehen die Schweine nach links weiter. Wer zuerst {n} hat, gewinnt.',
   'Make your own bonus throws and rule sets: save, share and load them.': 'Bau eigene Bonuswürfe und Regelsätze: speichern, teilen und laden.',

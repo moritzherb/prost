@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import NextName from '../../components/NextName';
+import { useHeld } from '../../lib/hold';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
 import { t, tx } from '../../i18n';
@@ -131,8 +132,8 @@ export default function Schweinerei({ players, exit }: GameProps) {
           />
         </section>
 
-        <LooksRow categories={['throw', 'table']} title={t('Pigs & table')} onClick={() => setLooks(true)} />
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['throw', 'table']} title={t('Pigs & table')} />
+        <LooksRow categories={['throw']} title={t('Pigs@figures')} onClick={() => setLooks(true)} />
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['throw']} title={t('Pigs@figures')} />
         {editing && (
           <RulesEditor
             initial={editing}
@@ -253,6 +254,10 @@ function landing(th: Throw, from: { x: number; y: number }, v: { x: number; y: n
 }
 
 /** The "throw again" arrow: most of a circle, its head at the top right, turning clockwise. */
+/** After a turn: the result slip lands, then the bar on Next fills (styles: .bd-auto-next) and the next player is on. */
+const AUTO_NEXT_DELAY_MS = 650;
+const AUTO_NEXT_MS = 2200;
+
 const AGAIN_ARC = 'M69.3 29.8A28 28 0 1 0 78 50';
 const AGAIN_HEAD = 'M76.5 36.8 62.3 34.2 73.5 22.6Z';
 
@@ -545,9 +550,23 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flight]);
 
+  // Once the turn is over the bar on Next fills and the next player is on by themselves, as in Bus
+  // Driver (a tap skips the wait); not while Shot-o-Clock holds the game.
+  const held = useHeld();
+  const onward = () => setG(nextPlayer(g));
+  useEffect(() => {
+    if (!g.ended || g.winner != null || held) return;
+    const id = window.setTimeout(onward, AUTO_NEXT_DELAY_MS + AUTO_NEXT_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g, held]);
+
+  // Points just put in the pen: the snout on that player's score sniffs them up.
+  const [sniff, setSniff] = useState<{ who: number; at: number } | null>(null);
   const doBank = () => {
     sfx.tada();
     buzz([30, 30, 60]);
+    setSniff({ who: g.turn, at: Date.now() });
     setG(bank(g));
   };
 
@@ -589,7 +608,14 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         <div className="sw-board-players" ref={board} aria-label={t('Scores')}>
           {players.map((p, i) => (
             <span key={p.id} className={`sw-score${i === g.turn ? ' on' : ''}`} style={{ '--who': p.color } as CSSProperties}>
-              <span className="sw-score-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
+              <span className="sw-score-avatar">
+                <Avatar name={p.name} color={p.color} photo={p.photo} />
+                {sniff?.who === i && (
+                  <span key={sniff.at} className="sw-sniff" aria-hidden onAnimationEnd={() => setSniff(null)}>
+                    <Glyph name="snout" />
+                  </span>
+                )}
+              </span>
               <span className="sw-score-num">{g.scores[i]}</span>
             </span>
           ))}
@@ -697,7 +723,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         {!g.ended && g.turnPts > 0 && mode === 'rest' && (
           <Tap className="fk-bank sw-bank" onClick={doBank} ariaLabel={t('Into the pen: +{n}', { n: g.turnPts })}>
             <span className="fk-bank-icon" aria-hidden>
-              <Glyph name="house" />
+              <Glyph name="snout" />
             </span>
             <span className="fk-bank-text">{t('Pen')}</span>
             <span className="fk-bank-amount">+{g.turnPts}</span>
@@ -707,7 +733,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
             lies along its foot (the pigs never land under it). */}
         {g.ended && (
           <div className="sw-next">
-            <BigButton onClick={() => setG(nextPlayer(g))}>
+            <BigButton variant="light" className="bd-auto-next" onClick={onward}>
               <NextName text={t('Next: {name} →')} name={players[(g.turn + 1) % players.length].name} />
             </BigButton>
           </div>

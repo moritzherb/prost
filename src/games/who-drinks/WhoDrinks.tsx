@@ -19,6 +19,17 @@ import Avatar from '../../components/Avatar';
 import FitText from '../../components/FitText';
 import Glyph from '../../components/Glyph';
 
+/**
+ * The wheel's run: it goes round the circle a few times, slowing down, and stops on the winner. A big
+ * crew goes round fewer times and a little faster, so a spin takes about as long with 20 as with 4.
+ */
+export function spinPlan(n: number, winner: number, extraLap: boolean) {
+  const laps = n > 12 ? 1 : n > 6 ? 2 : 3;
+  const steps = n * laps + winner + (extraLap && n <= 12 ? n : 0);
+  const pace = Math.min(1, 24 / steps);
+  return { steps, delay: (step: number) => Math.max(30, (45 + (step / steps) ** 3 * 380) * pace) };
+}
+
 export default function WhoDrinks({ players }: GameProps) {
   const [highlight, setHighlight] = useState<number | null>(null);
   const [result, setResult] = useState<{ index: number; fate: string } | null>(null);
@@ -45,8 +56,7 @@ export default function WhoDrinks({ players }: GameProps) {
     setSpinning(true);
     setResult(null);
     const winner = randomInt(0, players.length - 1);
-    // Cycle around the circle a few times, slowing down, and stop on the winner.
-    const steps = players.length * 3 + winner + randomInt(0, 1) * players.length;
+    const { steps, delay } = spinPlan(players.length, winner, randomInt(0, 1) === 1);
     let step = 0;
     const tick = () => {
       setHighlight(step % players.length);
@@ -65,8 +75,7 @@ export default function WhoDrinks({ players }: GameProps) {
         return;
       }
       step++;
-      const progress = step / steps;
-      timer.current = window.setTimeout(tick, (45 + progress ** 3 * 380) * look.slow);
+      timer.current = window.setTimeout(tick, delay(step) * look.slow);
     };
     tick();
   };
@@ -74,7 +83,8 @@ export default function WhoDrinks({ players }: GameProps) {
   const winner = result ? players[result.index] : null;
 
   return (
-    <div className="who-drinks">
+    // More than 12: smaller chips, four a row, so a crew of 20 fits under the board without scrolling.
+    <div className={`who-drinks${players.length > 12 ? ' crowd' : ''}`}>
       {/* Spins go on and on: the game counts from its first spin on. */}
       {spun && <Finished game="who-drinks" />}
       {winner && result ? (

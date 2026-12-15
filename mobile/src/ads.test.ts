@@ -19,4 +19,13 @@ describe('ads in the store app', () => {
     expect(read('App.tsx')).toMatch(/case 'break':\s*if \(!noAdsRef\.current\) adBreak\(\);/);
     expect(sources.filter((f) => read(f).includes('adBreak('))).toEqual(['App.tsx', 'src/ads.ts']);
   });
+  it('keeps the frequency cap and the grace period after opening the app', () => {
+    const config = read('src/config.ts');
+    expect(config).toMatch(/minGapMs: 4 \* 60_000,/);
+    expect(config).toMatch(/graceMs: 3 \* 60_000,/);
+    expect(read('src/ads.ts')).toMatch(/if \(now - openedAt < ADS\.graceMs \|\| now - lastShown < ADS\.minGapMs\) return false;/);
+  });
+  it('counts both Premium and No Ads as ad-free', () => {
+    expect(read('src/purchases.ts')).toMatch(/adFree = \(active: readonly string\[\]\) => active\.includes\('premium'\) \|\| active\.includes\('no_ads'\);/);
+  });
 });

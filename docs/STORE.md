@@ -118,6 +118,19 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
    [Googles Liste](https://developers.google.com/admob/ios/3p-skadnetworks) in `skAdNetworkItems` in
    `app.config.ts`. Für reines AdMob reicht die eingetragene ID von Google.
 
+### „prost bewerten“
+
+Der Knopf in den Einstellungen öffnet direkt das Schreiben einer Bewertung im Store. Für iOS braucht die App dafür
+ihre App-Store-ID (die Zahl in der App-Store-Adresse, App Store Connect → App → *Allgemein → App-Informationen →
+Apple-ID*). Als Variable in Expo eintragen (Umgebung *production*, „Plain text“):
+
+| Variable | Wert |
+| --- | --- |
+| `EXPO_PUBLIC_APP_STORE_ID` | z. B. `1234567890` |
+
+Ohne sie zeigt iOS stattdessen Apples eigenes Bewertungsfenster, das Apple nur wenige Male im Jahr erlaubt (danach
+passiert beim Tippen nichts). Android öffnet immer die Seite der App im Play Store.
+
 ## 5. Ad Verification: app-ads.txt (Du)
 
 AdMob prüft, ob die App wirklich dir gehört. Dafür liest es eine Datei `app-ads.txt` im **Hauptverzeichnis der

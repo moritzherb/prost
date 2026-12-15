@@ -21,6 +21,8 @@ export type FromPage =
   | { type: 'exit' }
   | { type: 'reload' }
   | { type: 'ready' }
+  /** The page's start-up screen (the turning die) is on screen. */
+  | { type: 'boot-shown' }
   | { type: 'bars'; dark: boolean; ground: string | null }
   | { type: 'store'; key: string; value: string | null }
   | { type: 'store-all'; items: Record<string, string> }

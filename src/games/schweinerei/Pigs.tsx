@@ -60,7 +60,7 @@ function Profile({ dot, p, s }: { dot: boolean; p: Paint; s: string }) {
   return (
     <>
       {/* Tail */}
-      {k === 'pig' && <path d="M21 39c-7-2-8-10-2-11 5-1 5 6 0 7" fill="none" stroke="#d9738f" strokeWidth="2.8" strokeLinecap="round" />}
+      {k === 'pig' && <path d="M26 40c-7-2-8-10-2-11 5-1 5 6 0 7" fill="none" stroke="#d9738f" strokeWidth="2.8" strokeLinecap="round" />}
       {k === 'cow' && (
         <>
           <path d="M24 38c-9 2-12 9-10 18" fill="none" stroke="#9b958a" strokeWidth="2.6" strokeLinecap="round" />
@@ -162,7 +162,7 @@ function Profile({ dot, p, s }: { dot: boolean; p: Paint; s: string }) {
 function Back({ p, s }: { p: Paint; s: string }) {
   return (
     <>
-      {p.kind === 'pig' && <path d="M17 40c-7-3-6-11 0-10 5 1 3 7-2 6" fill="none" stroke="#d9738f" strokeWidth="2.8" strokeLinecap="round" />}
+      {p.kind === 'pig' && <path d="M24 40c-7-3-6-11 0-10 5 1 3 7-2 6" fill="none" stroke="#d9738f" strokeWidth="2.8" strokeLinecap="round" />}
       <ellipse cx="34" cy="21" rx="6" ry="4" fill={p.shade} />
       <ellipse cx="34" cy="59" rx="6" ry="4" fill={p.shade} />
       <ellipse cx="74" cy="20" rx="6" ry="4" fill={p.shade} />
@@ -170,7 +170,7 @@ function Back({ p, s }: { p: Paint; s: string }) {
       <path d="M22 40c0-13 15-21 36-21 20 0 34 7 40 15 2 3 2 9 0 12-6 8-20 15-40 15-21 0-36-8-36-21z" fill={p.body} />
       {p.kind === 'pig' && (
         <>
-          <ellipse cx="104" cy="40" rx="5" ry="8.5" fill={s} />
+          <ellipse cx="102" cy="40" rx="5" ry="8.5" fill={s} />
           <path d="M86 28c3-8 10-11 14-8-2 6-7 10-13 11z" fill={p.limb} />
           <path d="M86 52c3 8 10 11 14 8-2-6-7-10-13-11z" fill={p.limb} />
         </>
@@ -181,7 +181,7 @@ function Back({ p, s }: { p: Paint; s: string }) {
           <path d="M88 26c-2-7 2-11 6-10-1 5-2 8-4 11zM88 54c-2 7 2 11 6 10-1-5-2-8-4-11z" fill="#f4ead2" stroke="#b9ad92" strokeWidth="1" />
           <ellipse cx="84" cy="22" rx="9" ry="4.5" fill={p.limb} />
           <ellipse cx="84" cy="58" rx="9" ry="4.5" fill={p.limb} />
-          <path d="M18 40h-8" stroke="#9b958a" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M24 40h-14" stroke="#9b958a" strokeWidth="2.6" strokeLinecap="round" />
         </>
       )}
       {p.kind === 'duck' && (
@@ -231,15 +231,15 @@ function Belly({ p, s }: { p: Paint; s: string }) {
       ))}
       {p.kind === 'pig' && (
         <>
-          <ellipse cx="104" cy="40" rx="5" ry="8.5" fill={s} />
-          <path d="M17 40c-6-2-6-9 0-9 4 0 3 6-2 5" fill="none" stroke="#d9738f" strokeWidth="2.8" strokeLinecap="round" />
+          <ellipse cx="102" cy="40" rx="5" ry="8.5" fill={s} />
+          <path d="M23 40c-6-2-6-9 0-9 4 0 3 6-2 5" fill="none" stroke="#d9738f" strokeWidth="2.8" strokeLinecap="round" />
         </>
       )}
       {p.kind === 'cow' && (
         <>
           <ellipse cx="104" cy="40" rx="6.5" ry="9.5" fill={s} />
           <ellipse cx="58" cy="44" rx="9" ry="6" fill="#f2b4aa" stroke="#d98f84" strokeWidth="1" />
-          <path d="M17 40c-6 0-8 4-8 9" fill="none" stroke="#9b958a" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M23 40c-7 0-10 4-10 9" fill="none" stroke="#9b958a" strokeWidth="2.6" strokeLinecap="round" />
         </>
       )}
       {p.kind === 'duck' && (

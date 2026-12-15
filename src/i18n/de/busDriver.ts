@@ -115,7 +115,6 @@ const busDriver: Record<string, string> = {
   '{names} have {n} card left each. Tiebreaker': '{names} haben noch je {n} Karte. Stechen',
   '{names} have {n} cards left each. Tiebreaker': '{names} haben noch je {n} Karten. Stechen',
   'Most cards left: {n}.': 'Die meisten Karten: {n}.',
-  '{n} left · gave {gave}': '{n} übrig · {gave} verteilt',
   'Start the tiebreaker': 'Ab ins Stechen',
   Continue: 'Weiter',
   'Flip this card': 'Diese Karte aufdecken',

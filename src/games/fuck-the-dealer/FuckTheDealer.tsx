@@ -246,7 +246,7 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
           </Tap>
         ))}
       </div>
-      <button type="button" className="text-btn" onClick={() => setDealerId(pick(players).id)}>
+      <button type="button" className="text-btn random-btn" onClick={() => setDealerId(pick(players).id)}>
         {t('Random dealer')}
       </button>
 

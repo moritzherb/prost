@@ -77,6 +77,32 @@ describe('what the store app is told about the edges', () => {
     expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
   });
 
+  it('keeps the clock as it was while a splash passes over (no white, black, white flip)', async () => {
+    const { theme, posted } = await inApp('#262624');
+    theme.coverTop('#20211c');
+    theme.coverTop(null);
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+    const icons = theme.holdIcons();
+    const splash = theme.topLayer('#d2fa4c');
+    splash.set('#ffd23f');
+    expect(posted.every((m) => (m as { dark: boolean }).dark)).toBe(true);
+    // Let go while the light colour is still up: the clock follows the top again.
+    icons();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: false, ground: '#262624' });
+    splash.release();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+    // Two holds at once: the clock follows again only after both let go.
+    const a = theme.holdIcons();
+    const b = theme.holdIcons();
+    const lime = theme.topLayer('#d2fa4c');
+    a();
+    a();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+    b();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: false, ground: '#262624' });
+    lime.release();
+  });
+
   it('sends the ground as #rrggbb, whatever the page writes it as, and nothing it can not read', async () => {
     const { theme, posted } = await inApp('oklab(0.97 0 0)');
     theme.coverTop('#20211c');

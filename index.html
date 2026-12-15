@@ -187,6 +187,15 @@
         setTimeout(function () {
           fail('the start-up screen is still there after 10 s', true);
         }, 10000);
+        // The store app's own splash is a still picture of this die: it goes as soon as the turning
+        // one is on screen, so the die turns for as long as the app really takes to load.
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            try {
+              window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'boot-shown' }));
+            } catch (e) {}
+          });
+        });
       })();
     </script>
     <div id="root"></div>

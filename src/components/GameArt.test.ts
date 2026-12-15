@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const src = readFileSync(join(__dirname, 'GameArt.tsx'), 'utf8');
+
+describe('Party icon', () => {
+  it('draws the pawn as head, collar, body and base with the same gap between each part', () => {
+    const block = src.slice(src.indexOf('  party: () => ('), src.indexOf("  'rat-screw': () => {"));
+    const [, cy, r] = block.match(/<circle cx="\d+" cy="(\d+)" r="(\d+)"/)!.map(Number);
+    const [collar, base] = [...block.matchAll(/<rect x="\d+" y="(\d+)" width="\d+" height="(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    const bodyTop = Number(block.match(/<path d="M\d+ (\d+)H/)![1]);
+    const bodyBottom = Number(block.match(/C\d+ \d+ \d+ \d+ \d+ (\d+)H/)![1]);
+    expect([collar![0] - (cy! + r!), bodyTop - (collar![0] + collar![1]), base![0] - bodyBottom]).toEqual([8, 8, 8]);
+  });
+});

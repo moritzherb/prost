@@ -54,6 +54,9 @@ interface Props {
 }
 
 /** Before the game: which board, and everyone's pawn. */
+/** How long the + card shows its ring before the board editor opens. */
+export const MAKE_FLASH_MS = 120;
+
 export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, canPlay, mayBoards, mayShare, mayOpen, mayPawns, maySettings, settings, onSettings, onDeleteBoard, onDeleteDraft, onEdit, drafts, onDraft, onShared, onStart }: Props) {
   // The ⋯ menu of a board or draft of your own, and the delete it asks about.
   const [menu, setMenu] = useState<{ board?: Board; draft?: Draft } | null>(null);
@@ -192,10 +195,11 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 sfx.tick();
                 buzz(10);
                 setMaking(true);
+                // The ring is feedback for the tap, not a wait: the editor follows right after.
                 window.setTimeout(() => {
                   setMaking(false);
                   onEdit(board, true);
-                }, 260);
+                }, MAKE_FLASH_MS);
               }}
             >
               <span className="pt-board-plus" aria-hidden>

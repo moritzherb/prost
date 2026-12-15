@@ -155,8 +155,6 @@ export function useQuizSetup(names: { topic: (t: Topic) => string; kind: (k: Kin
         {row(t('Categories'), live.cats.map(names.topic).join(', '), 'cats')}
         {row(t('Question types'), live.kinds.map(names.kind).join(', '), 'kinds')}
       </div>
-      {/* Where the free quiz ends (the first release's boundary: docs/PREMIUM_RELEASE_NOTES.md). */}
-      {!all && <p className="fine-print">{t('Free: General knowledge, Geography, History, Sports, Film & TV and Music & stars, classic questions, Easy and Medium. The other categories, question types and the Hard and Impossible levels are Premium.')}</p>}
       {!all && pickedLocked && (
         <p className="notice">{t('Your saved pick includes Premium categories, question types or levels: the free part of it is played.')}</p>
       )}

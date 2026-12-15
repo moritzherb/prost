@@ -18,10 +18,12 @@ import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from '
 import { linkRoute } from './src/links';
 import { syncHubWidget } from './src/hubWidget';
 import { manageTarget } from './src/manage';
+import { playWeb, reviewTarget } from './src/review';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
-// The splash stays until the web app has drawn its first screen (no white flash).
+// The splash (a still picture of the page's start-up die) stays until that die is drawn and turning
+// (`boot-shown`, index.html): no white flash, and no big still die before the small turning one.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 250 });
 
@@ -195,6 +197,10 @@ function Shell({ quickAction }: { quickAction?: string }) {
       const msg = parseMessage(e.nativeEvent.data);
       if (!msg) return;
       switch (msg.type) {
+        case 'boot-shown':
+          // The page's turning die is up: it shows the loading from here (the splash is its still picture).
+          SplashScreen.hide();
+          break;
         case 'ready':
           pageReady.current = true;
           SplashScreen.hide();
@@ -254,10 +260,18 @@ function Shell({ quickAction }: { quickAction?: string }) {
           void Linking.openSettings().catch(() => {});
           break;
         case 'review':
-          // The phone's own rating sheet; where it isn't offered, the store page.
-          void StoreReview.hasAction()
-            .then((can) => (can ? StoreReview.requestReview() : Linking.openURL(StoreReview.storeUrl() ?? WEB_URL)))
-            .catch(() => {});
+          {
+            // Straight to writing a review in the store (src/review.ts); the phone's own rating sheet
+            // only where the store page isn't known.
+            const pkg = Constants.expoConfig?.android?.package;
+            const to = reviewTarget(Platform.OS, process.env.EXPO_PUBLIC_APP_STORE_ID, pkg);
+            const sheet = () =>
+              StoreReview.hasAction()
+                .then((can) => (can ? StoreReview.requestReview() : Linking.openURL(StoreReview.storeUrl() ?? WEB_URL)))
+                .catch(() => {});
+            if (!to) void sheet();
+            else void Linking.openURL(to).catch(() => (Platform.OS === 'android' && pkg ? Linking.openURL(playWeb(pkg)).catch(sheet) : sheet()));
+          }
           break;
         case 'icon':
           void setAlternateAppIcon(typeof msg.name === 'string' ? msg.name : null)
