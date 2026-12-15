@@ -57,3 +57,5 @@ export const ownHandOnly = (hands: readonly Card[][], me: number) => hands.map((
 
 /** Phones that can play with private hands: the others have an older app (their link isn't sealed). */
 export const canSeal = (m: Pick<Member, 'caps'>) => !!m.caps?.includes(SEALED_CAP);
+/** A blanked card, also after it went over the network (52-card games: no real card has value 0 or less; not for ERS, whose Joker is 0). */
+export const isBlank = (c: { value: number }) => c.value <= 0;

@@ -18,13 +18,14 @@ import { useApp } from '../../state/AppState';
 import { CLASSIC_SPEED, draw, limitOf, markReady, newGame, newSpit, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type SpeedRules, type Who } from './logic';
 import { addDuel, allowedSpeed, cleanSeries, cleanSpeed, duelSeats, isClassic, newSeries, seriesWinner, type Series } from './premium';
 import RulesPanel, { cleanSetup, modeText } from './RulesPanel';
-import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
+import { BLANK, canSeal, isBlank } from '../../net/table';
 
 /* ---------------- Messages between phones ---------------- */
 
@@ -35,8 +36,8 @@ interface Seat {
   color: string;
 }
 
-/** The whole match as the host keeps it. Every phone gets all of it: opponents' cards are never drawn face up. */
-interface Match {
+/** The whole match as the host keeps it. Each phone gets it masked (`maskMatch`): its own hand only. */
+export interface Match {
   game: Game;
   seats: [Seat, Seat];
   /** 3-2-1 while the middle cards are about to be turned over. */
@@ -86,7 +87,33 @@ const SPAM_WINDOW = 1200;
 /** …and the hand stays locked this long (ms). */
 const SPAM_LOCK = 1500;
 
-function apply(m: Match, fromId: string, act: Act): Match {
+const blanks = (cards: Card[]) => cards.map(() => BLANK);
+
+/**
+ * What phone `id` is sent of the match: its own hand; of the face-down piles and side stacks only
+ * how many cards they hold; the other player's hand only as backs (Spit's face-up cards too, which
+ * the screen shows only as backs anyway).
+ */
+export function maskMatch(m: Match | null, id: string): Match | null {
+  if (!m) return m;
+  const me = m.seats.findIndex((s) => s.id === id);
+  const g = m.game;
+  const sides = g.sides.map((side, w) => ({ pile: blanks(side.pile), hand: w === me ? side.hand : blanks(side.hand) })) as Game['sides'];
+  return { ...m, game: { ...g, sides, stacks: [blanks(g.stacks[0]), blanks(g.stacks[1])] } };
+}
+
+/**
+ * A guest's own move, shown at once before the host has it in: only what it can know. A card drawn
+ * (or Spit's refill) comes from a face-down pile it was never sent, so that waits for the host.
+ */
+function optimistic(m: Match, fromId: string, act: Act): Match {
+  if (act.t === 'draw') return m;
+  const next = apply(m, fromId, act);
+  const sides = next.game.sides.map((side) => ({ ...side, hand: side.hand.filter((c) => !isBlank(c)) })) as Game['sides'];
+  return { ...next, game: { ...next.game, sides } };
+}
+
+export function apply(m: Match, fromId: string, act: Act): Match {
   const who = m.seats.findIndex((s) => s.id === fromId);
   if (who < 0) return m;
   const w = who as Who;
@@ -142,7 +169,7 @@ function useSpeed() {
       }
       const n = ++moves.current.n;
       moves.current.at = Date.now();
-      setGuestMatch((m) => (m ? apply(m, myId, a) : m));
+      setGuestMatch((m) => (m ? optimistic(m, myId, a) : m));
       queued({ g: 'sp', type: 'act', act: a, n } satisfies Msg);
     },
     [isHost, myId, queued],
@@ -166,7 +193,7 @@ function useSpeed() {
   // Host: everyone gets the new state.
   useEffect(() => {
     if (!isHost) return;
-    for (const m of members) if (m.id !== myId && m.online) sendTo(m.id, { g: 'sp', type: 'state', match: hostMatch } satisfies Msg);
+    for (const m of members) if (m.id !== myId && m.online) sendTo(m.id, { g: 'sp', type: 'state', match: maskMatch(hostMatch, m.id) } satisfies Msg);
   }, [isHost, hostMatch, members, myId, sendTo]);
 
   // Host: the 3-2-1.
@@ -213,7 +240,7 @@ function useSpeed() {
   useEffect(() => {
     if (!isHost) return;
     return onGame((data, fromId) => {
-      if (isMsg(data) && data.type === 'sync' && fromId) sendTo(fromId, { g: 'sp', type: 'state', match: hostMatch } satisfies Msg);
+      if (isMsg(data) && data.type === 'sync' && fromId) sendTo(fromId, { g: 'sp', type: 'state', match: maskMatch(hostMatch, fromId) } satisfies Msg);
     });
   }, [isHost, onGame, sendTo, hostMatch]);
 
@@ -281,7 +308,9 @@ export default function Speed() {
     // Team Relay: everyone picked plays, in two teams (picked 1st, 3rd… and 2nd, 4th…).
     const rules = allowedSpeed(setup.rules, may);
     const relay = !setup.spit && rules.mode === 'relay' && !outdated(people, CAP).length;
-    const chosen = (picked.length ? picked : people.slice(0, relay ? people.length : 2).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    // Only phones whose hand can reach them sealed (an older app watches).
+    const able = people.filter(canSeal);
+    const chosen = (picked.length ? picked : able.slice(0, relay ? able.length : 2).map((m) => m.id)).filter((id) => able.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : relay ? [...chosen, id] : [...chosen, id].slice(-2));
     const seats = chosen.map((id) => people.find((m) => m.id === id)!).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
     const teams: [Seat[], Seat[]] = [seats.filter((_, i) => i % 2 === 0), seats.filter((_, i) => i % 2 === 1)];
@@ -304,9 +333,9 @@ export default function Speed() {
           {people.map((m) => (
             <Tap
               key={m.id}
-              className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`}
+              className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online && canSeal(m) ? '' : ' offline'}`}
               style={{ '--chip': m.color } as CSSProperties}
-              onClick={() => toggle(m.id)}
+              onClick={() => canSeal(m) && toggle(m.id)}
             >
               <span className="pick-chip-avatar"><Avatar name={m.name} color={m.color} photo={m.photo} /></span>
               <span className="pick-chip-name">{m.name}</span>
@@ -330,6 +359,7 @@ export default function Speed() {
           </div>
           {setup.spit && <p className="nf-opt-note on">{t('Spit: a whole deck each and four cards face up that refill by themselves. When nobody can play, you both turn over a card: Spit! One game.')}</p>}
         </section>
+        <OldApps members={people} />
         {setup.spit ? <OldPhones members={people} cap={SPIT_CAP} custom /> : <RulesPanel setup={setup} onChange={setSetup} />}
         {!setup.spit && <OldPhones members={people} cap={CAP} custom={!isClassic(rules)} />}
         <div className="sticky-action">
