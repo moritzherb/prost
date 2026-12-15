@@ -47,6 +47,26 @@ export function lightIconsOn(color: string): boolean {
 }
 
 let told = '';
+/** The clock's colour held as it was (a splash on its way through), null when it follows the top. */
+let heldIcons: boolean | null = null;
+
+/**
+ * Keep the clock and battery the colour they are now until the returned function is called. A
+ * splash passes over in about a second: following its colour, the clock flipped white, black and
+ * white again on the way through (and the phone fades each flip, which reads as a smudge).
+ */
+let holds = 0;
+export function holdIcons(): () => void {
+  if (!holds++) heldIcons = told ? (JSON.parse(told) as { dark: boolean }).dark : lightIconsOn(topColor());
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--holds) return;
+    heldIcons = null;
+    paint();
+  };
+}
 /**
  * The store app draws the page edge to edge (under the clock and the home indicator), so the page
  * is all there is to colour them. It only needs to hear two things: whether the clock reads light
@@ -56,7 +76,7 @@ let told = '';
 function tellApp(top: string | undefined) {
   const base = ground();
   const g = parseColor(base);
-  const msg = { type: 'bars' as const, dark: lightIconsOn(top ?? base), ground: g ? hexOf(g) : null };
+  const msg = { type: 'bars' as const, dark: heldIcons ?? lightIconsOn(top ?? base), ground: g ? hexOf(g) : null };
   const key = JSON.stringify(msg);
   if (key === told) return;
   told = key;

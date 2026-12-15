@@ -11,7 +11,7 @@
 import { sfx } from './fx';
 import { playIntro } from './intro';
 import { holdScreen } from './router';
-import { coverTop, mix, STRIP_LAG, topColor, topLayer, tone } from './themeColor';
+import { coverTop, holdIcons, mix, STRIP_LAG, topColor, topLayer, tone } from './themeColor';
 
 /** The emoji's glide to the middle (the colour is there at once), staying as the splash, fading out (ms). */
 const GROW = 420;
@@ -101,6 +101,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   const color = tone(base, 0.87, 1.03);
   fill.style.background = `linear-gradient(180deg, ${color} 0%, ${tone(base, 0.76)} 55%, ${tone(base, 0.68, 0.95)} 100%)`;
   const from = topColor();
+  const icons = holdIcons();
   const layer = (strip = topLayer(from));
   const start = performance.now();
   // The glide runs on the phone's compositor (set from a script each frame, the grown emoji and its
@@ -139,6 +140,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     gone = true;
     veil.remove();
     layer.release();
+    icons();
     if (strip === layer) strip = null;
   };
   // The colour is there at once, and comes in the way the strip does (the phone blends the strip to
