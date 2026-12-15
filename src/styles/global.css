@@ -13521,6 +13521,17 @@ html:not([data-table]) .play-screen:has(.kl) {
   font-weight: 600;
 }
 
+.pt-effect-icon {
+  display: inline-flex;
+  flex: none;
+  font-size: 15px;
+}
+
+.pt-effect-icon .glyph {
+  width: 16px;
+  height: 16px;
+}
+
 .pt-effect-text {
   overflow: hidden;
   white-space: nowrap;
