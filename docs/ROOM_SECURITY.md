@@ -67,7 +67,9 @@ Apps from before `sealed-1` still join, the old way:
 | Host | Everything in every game (it deals). |
 | Guest | Its own hand, the open table, how many cards the others hold, results. In Bus Driver not the deck, not the unturned pyramid cards, and on the ride not the face-down cards unless it is the driver. |
 | Table phone (Fuck the Dealer's deck phone, Palace and Pants Down with a table phone) | The cards that lie open on the table for everyone; in Fuck the Dealer the deck phone and the table phone see the top card, nobody else does. |
-| Quiz games (Pub Quiz, Quiz Board, Geo Bee) | See batch 3.8c in `docs/PHASE3_BATCH_3_8.md`. |
+| Pub Quiz buzzer | Sides, scores, who buzzed, the verdicts. No question and no answer at any time (only the quizmaster's phone, the host, reads them out). |
+| Quiz Board player | The board's categories and values, scores, the open clue only as far as it has been read out, its answer only once the quizmaster shows it. Clues not open: nothing. |
+| Geography Bee player | The question of the round being played. While pins go in: its own pin, and only that the others have pinned. The place itself, everyone's pins and the points at the reveal. Rounds still to come: nothing. |
 | Someone on the rooms server | Nothing of a sealed game; the metadata listed above. |
 
 ## When the host goes away
@@ -84,5 +86,6 @@ Apps from before `sealed-1` still join, the old way:
 - Metadata is visible to the rooms server.
 - Denial of service is possible for anyone on the rooms server: ending connections, making messages get lost, or flooding the claim so that typed-code guests refuse to join. Fixing that needs authenticated channels on the server side.
 - Older apps play in the clear and their seats are unauthenticated.
+- Quiz content ships inside the app. Pub Quiz's question list, Quiz Board's clues and Geography Bee's places are part of every install, so someone who reads the app's code knows every possible question and answer. What the room keeps back is which question is asked now and what comes next (Pub Quiz, Quiz Board), and the other players' pins (Geography Bee). A Geography Bee question names its place, and the app's map data has that place, so a player who looks it up outside the game can find it: the room can't stop that.
 - The safety code shows 60 bits of the fingerprint, the link carries 80. Faking a key with the same fingerprint means a second preimage on SHA-256 for that many bits, which is not practical.
 - All of this is tested in browsers and unit tests only. It still needs a run on real phones.

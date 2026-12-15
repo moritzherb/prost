@@ -188,3 +188,27 @@ export function cleanBoard(raw: unknown): Board | null {
   const open = o && Number.isInteger(o.i) && o.i >= 0 && o.i < b.clues.length ? { i: o.i, shown: Math.min(FULL, Math.max(0, Number(o.shown) || 0)), buzz: typeof o.buzz === 'string' ? o.buzz : null, out: Array.isArray(o.out) ? o.out : [], answer: !!o.answer } : null;
   return { ...b, open, last: b.last ?? null, turn: b.turn ?? null, over: !!b.over };
 }
+
+/** What a player's phone is sent of the clues: nothing it can't see yet. */
+const MASKED: Text = { en: '·', de: '·' };
+/** The part of a clue read out so far; the rest only as stand-ins of the same length (the card keeps its size). */
+const readOut = (s: string, shown: number) => {
+  const n = shown >= FULL ? s.length : Math.floor((s.length * shown) / FULL);
+  return s.slice(0, n) + s.slice(n).replace(/\S/g, 'n');
+};
+
+/**
+ * Rooms: the board as a player's phone gets it. Clues not open are masked; the open clue only as far
+ * as it has been read out, its answer only once it is shown. The quizmaster's phone keeps it all.
+ */
+export function boardForPlayer(b: Board): Board {
+  const o = b.open;
+  return {
+    ...b,
+    clues: b.clues.map((c, i) =>
+      o?.i === i
+        ? { ...c, q: { en: readOut(c.q.en, o.shown), de: readOut(c.q.de, o.shown) }, a: o.answer ? c.a : MASKED }
+        : { ...c, q: MASKED, a: MASKED },
+    ),
+  };
+}

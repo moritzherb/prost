@@ -146,3 +146,12 @@ const isType = (t: Topic): t is (typeof TYPES)[number] => (TYPES as readonly Top
 
 /** Whether a question is one of the picked kinds: a classic one only in a picked category. */
 export const picked = (cats: Topic[], kinds: Kind[]) => (q: Question) => (isType(q.topic) ? kinds.includes(q.topic) : kinds.includes('classic') && cats.includes(q.topic));
+
+/**
+ * Rooms: the quiz as a buzzer phone gets it. Buzzers never show a question or an answer (the
+ * quizmaster reads them out), so the deck comes as stand-ins of the same length and the group's
+ * own questions as nothing. Only the quizmaster's phone knows what is asked.
+ */
+export function quizForBuzzer(q: Quiz): Quiz {
+  return { ...q, deck: q.deck.map(() => -1), ...(q.extra ? { extra: q.extra.map(() => null) as unknown as Question[] } : {}) };
+}

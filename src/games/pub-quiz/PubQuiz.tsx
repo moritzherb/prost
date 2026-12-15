@@ -13,7 +13,7 @@ import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import { canSeal } from '../../net/table';
 import { useApp } from '../../state/AppState';
-import { buzz, canBuzz, judge, questionAt, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
+import { buzz, canBuzz, judge, questionAt, quizForBuzzer, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
 import { type Level, type Question, type Topic } from './questions';
 import { cleanQuiz } from './premium';
 import { typedQ, useQuizSetup } from './QuizSetup';
@@ -151,9 +151,12 @@ export const SETUP_NAMES = {
   level: (l: Level) => t(LEVELS[l - 1].label),
 };
 
+/** What a buzzer phone is sent: no question and no answer. */
+const forBuzzer = (s: Shared): Shared => (s.quiz ? { quiz: quizForBuzzer(s.quiz) } : s);
+
 /** Pub Quiz: this phone (the host's) asks; every other phone is a buzzer. */
 export default function PubQuiz() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP);
+  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP, undefined, undefined, forBuzzer);
   useCrewButton(!state.quiz && isHost ? 'room' : null);
   if (!state.quiz) return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : <Waiting host={room.members.find((m) => m.host)?.name} />;
   const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(checked(s.quiz)) } : s));

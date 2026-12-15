@@ -77,3 +77,43 @@ Every run: no page errors.
 ### What this does not cover
 
 Real phones; the Supabase Realtime path (all runs use MQTT); slow or lossy networks; Trash to the end of a whole game.
+
+## Batch 3.8c: the shared-answer games
+
+### Findings
+
+The three games share one state with every phone (`useShared`), and before this batch every phone got all of it:
+
+| Game | What every phone got before | Exposed early |
+| --- | --- | --- |
+| Pub Quiz | `deck`, the numbers of the questions in the app's question list in the order they come, and `extra`, the group's own questions with their answers | Every question and answer of the quiz, before it was asked. No buzzer screen shows them, but they were in every buzzer's messages. |
+| Quiz Board | All 25 clues with their answers | Every answer, and the whole text of the open clue while it was still being read out. On the player's screen the unread rest of the clue was in the page, invisible (it keeps the card's size), so a player could read ahead with the browser's tools. |
+| Geography Bee | Every player's pin as soon as it was locked in, the coordinates of the city asked about, and the rounds still to come | Another player's pin before the reveal: a phone could copy the best pin. |
+
+### Changes
+
+Each game now gives `useShared` a per-phone view (`hide`), the same mechanism as Bus Driver. A guest's move is made on its view, and the host puts the hidden parts back from the real state (`restoreHidden`), so the game's own move checks run on the real state as before.
+
+- Pub Quiz (`quizForBuzzer`): buzzers get the deck only as stand-ins of the same length and the group's own questions as nothing. The quizmaster's phone (the host) is the only one that knows the questions, as it was meant to be.
+- Quiz Board (`boardForPlayer`): clues that are not open come masked; the open clue comes as far as it has been read out, the rest as stand-in letters of the same length, so the card keeps its size and the read-out works as before; its answer comes once the quizmaster shows it or the clue is over.
+- Geography Bee (`geoFor`): while pins go in, a phone gets its own pin and only that the others have pinned (the count on screen stays right); the city asked about without its coordinates; rounds still to come as placeholders. At the reveal everything of the round shows, as on the screen.
+
+Nothing a player sees on screen changed, and no rule changed.
+
+### Tests
+
+- `src/games/pub-quiz/private.test.ts`, `src/games/quiz-board/private.test.ts`, `src/games/geo-bee/private.test.ts`: what each phone gets (no question, answer, unread clue text, other pin or coming round in it), that the stored-state checks (`cleanBoard`, `cleanGeo`) still accept the views, and that a buzz or pin made on a view comes back on the host as the same move on the real state and passes the game's move check.
+- Gate: web and mobile type checks, 187 test files with 1,360 tests, mobile 21 tests, both builds. Main bundle 679.45 kB (unchanged), store build 4,005.76 kB.
+- Browser (`quiz38.cjs` in the session scratchpad, three phones, each game in its own room, 17 of 17 checks):
+
+| Game | Played | Checked in what the guests opened |
+| --- | --- | --- |
+| Pub Quiz | 3 questions: Ben right on the first; on the second Cy wrong, then Ben right; Ben right on the third. Score 3 on Ben's phone | 26 quiz states: no deck number, none of the three questions or answers the host showed |
+| Quiz Board | A clue opened while being read out; Ben buzzed, the quizmaster said Right, Ben's score 200; a second clue nobody knew, the quizmaster showed the answer | Ben's screen held only the read-out part of the clue; neither the whole clue nor its answer before the buzz; other clues masked; the second answer withheld until shown, then on Cy's screen |
+| Geography Bee | One world round, three pins, reveal | Before Cy pinned: who had pinned, no place of their pins; later rounds unknown; at the reveal all three pins and points on Cy's phone and screen |
+
+Not checked in the browser: a Geography Bee city round (the default is the world map); the hidden city coordinates are covered by the unit tests.
+
+### Status
+
+P3-PRIV for these three games: Implemented, awaiting simulator/device verification. The limit that remains is in `docs/ROOM_SECURITY.md`: the question lists ship with the app.

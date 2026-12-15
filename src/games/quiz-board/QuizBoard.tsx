@@ -13,7 +13,7 @@ import { canSeal } from '../../net/table';
 import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import type { Text } from './clues';
-import { addPlayers, again, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
+import { addPlayers, again, boardForPlayer, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
 
 type Act = (fn: (b: Board) => Board) => void;
 const tr = (x: Text) => x[getLang()] ?? x.en;
@@ -51,8 +51,11 @@ const rebase = (cur: Shared, base: Shared, next: Shared, from: string): Shared |
   return b ? { ...cur, b } : null;
 };
 
+/** What a player's phone is sent: no clue before it is read out, no answer before it is shown. */
+const forPlayer = (s: Shared): Shared => (s.b ? { b: boardForPlayer(s.b) } : s);
+
 export function QuizBoardOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove, rebase);
+  const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove, rebase, forPlayer);
   useCrewButton(!state.b && isHost ? 'room' : null);
   // The host is the quizmaster; everyone else plays.
   // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.

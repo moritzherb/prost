@@ -13,7 +13,7 @@ import { canSeal } from '../../net/table';
 import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
-import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
+import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, geoFor, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
 import { useApp } from '../../state/AppState';
 
 type Act = (fn: (g: Geo) => Geo) => void;
@@ -125,9 +125,12 @@ const rebase = (cur: Shared, base: Shared, nx: Shared, from: string): Shared | n
   return g ? { ...cur, g } : null;
 };
 
+/** What phone `id` is sent: nobody else's pin and no place before the reveal. */
+const forPhone = (s: Shared, id: string): Shared => (s.g ? { g: geoFor(s.g, id) } : s);
+
 export function GeoBeeOnline() {
   const data = useData();
-  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove, rebase);
+  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove, rebase, forPhone);
   const [setup, setSetup] = usePersistentState<Setup>('geo-bee:setup', cleanSetup(null), cleanSetup);
   useCrewButton(!state.g && isHost ? 'room' : null);
   // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
