@@ -411,6 +411,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     // Sealed to the host once its key is known (seal.ts); `heard`: the host has sent something sealed.
     let link: Link | null = null;
     let heard = false;
+    /** The host answered without a key: an old app (or no encryption there), so everything in the clear. */
+    let plainHost = false;
     let mine: Awaited<ReturnType<typeof myKeyPair>> = null;
     const run = inOrder();
     const send = (msg: ToHost) => {
@@ -423,8 +425,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         });
         return true;
       }
-      // A host with a key gets nothing in the clear but the hello; an old one gets everything so.
-      if (keys.current.host) return false;
+      // In the clear only to a host known to have no key (and only the hello before that is known).
+      if (!plainHost || keys.current.host) return false;
       conn.send(msg);
       return true;
     };
@@ -474,6 +476,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (msg.t === 'lobby') {
+        if (!link) plainHost = true;
         if (msg.members.some((m) => m.id === profile.clientId)) {
           answered = true;
           window.clearInterval(helloAgain);
