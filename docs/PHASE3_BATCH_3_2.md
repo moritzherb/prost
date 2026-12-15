@@ -99,6 +99,21 @@ on conflict (id) do nothing;
 | Ready Steady Go | Auf die Plätze |
 | Luck of the Irish | Irisches Glück |
 
+## Checks run
+
+- Gate: `npx tsc -b`, `mobile` typecheck, Vitest 160 files / 1,182 tests, mobile tests 7 files / 21 tests, `npm run build`, `npm run build:app`: all pass.
+- New unit tests: `pushLuck.test.ts`, `schweinerei/dice.test.ts`, and a `logic.test.ts` for each new game (dice results, turn resets, banking, the target, player rotation, invalid input, restarting).
+- Browser (Chromium, 390 × 780, reduced motion): each game played from its detail page to its end screen and back to the games, in English and German, as a Free and as a Premium tester (4 runs, 0 page or console errors). Pigs dice mode with two dice to 50; Sevens Out to 500; Double Trouble to 36 rules (empty rule refused, Keep playing keeps the board); Ready Steady Go 2 rounds; Luck of the Irish 3 rounds with both all-or-nothing choices and calls made only while the coin is up.
+
+## Bundle
+
+| | 3.1 (36922b8) | 3.2 | Change |
+| --- | --- | --- | --- |
+| Web start-up script | 622.83 kB (gzip 193.72) | 632.07 kB (gzip 196.82) | +9.2 kB (German text and the four registry entries) |
+| Store single file (`mobile/web/index.html`) | 3,796.55 kB | 3,839.98 kB | +43.4 kB |
+
+Each new screen is its own chunk (1.4 to 6.2 kB) with its own CSS file; the Pigs chunk grew to 25.6 kB.
+
 ## Known limitations
 
 - Like every game in the app, setups and running boards are forgotten when the game is left or the app opens again (`forgetSetups`): a half-filled Double Trouble board does not survive closing the app, and Pigs starts with the pigs again next time.
