@@ -204,8 +204,8 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P3-R | Kemp's (room game) | Not implemented, rules approved (Q17); unresolved cases to be documented | |
 | P3-S | Double Trouble | Not implemented, rules approved | |
 | P3-T | Six Stack / Sechserstapel (was James Bond; room game) | Not implemented, rules approved (Q18) | |
-| P3-U | Audit and finish existing game Premium features (Bus Driver roads and lengths, Kings Cup, Rulebreaker deck, Party boards, Number Flip, Pigs, Hose Runter) | Partially implemented | Gates exist and are frozen in `catalog.test.ts`; audit is batch 3.1 |
-| P3-U-HR | Hose Runter long-term stats as Premium (new gate, stored on the phone) | Not implemented, approved (Q19) | |
+| P3-U | Audit and finish existing game Premium features (Bus Driver roads and lengths, Kings Cup, Rulebreaker deck, Party boards, Number Flip, Pigs, Hose Runter) | Implemented and tested | Batch 3.1 audit: every gate matches the approved requirements, none changed or removed (`docs/PREMIUM_AUDIT_PHASE3.md`) |
+| P3-U-HR | Hose Runter long-term stats as Premium (new gate, stored on the phone) | Implemented, awaiting simulator/device verification | `hose-runter.stats`; unit tests and a two-phone browser room run pass; cloud sync is Phase 4 (`docs/PREMIUM_AUDIT_PHASE3.md`) |
 
 ## Phase 4: accounts, Hub, social
 

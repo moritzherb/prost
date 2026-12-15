@@ -38,6 +38,8 @@ import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
 import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
+import HoseStats from './Stats';
+import { recordGame } from './stats';
 import { useStored } from '../../premium/RulesBits';
 
 /* ---------------- Messages between phones ---------------- */
@@ -192,6 +194,7 @@ export default function HoseRunter() {
             <h2 className="bd-title">{t('Pants Down')}</h2>
             <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
           </div>
+          <HoseStats myId={myId} />
         </div>
       );
     }
@@ -269,6 +272,7 @@ export default function HoseRunter() {
             </span>
           </Tap>
         </div>
+        <HoseStats myId={myId} />
         <div className="sticky-action">
           <BigButton
             size="xl"
@@ -711,6 +715,12 @@ function LastMove({ log, seats, myId }: { log: LogEntry[]; seats: Seat[]; myId: 
 
 function Reveal({ view, myId, isHost, onNext, onNewGame }: { view: PlayerView; myId: string; isHost: boolean; onNext: () => void; onNewGame: () => void }) {
   const r = view.result;
+  // Counted once per game: the last round's cards tell this game from the next one in the same room.
+  const code = useRoom().code;
+  const gameKey = view.phase === 'over' && r ? `${code}:${JSON.stringify(r.hands)}` : null;
+  useEffect(() => {
+    if (gameKey) recordGame(view.seats, view.winnerId, myId, gameKey);
+  }, [gameKey]);
   if (!r) return null;
   const order = Object.keys(r.scores).sort((a, b) => r.scores[b].points - r.scores[a].points);
   const name = (id: string | null) => (id === myId ? t('You') : view.seats.find((s) => s.id === id)?.name ?? '');

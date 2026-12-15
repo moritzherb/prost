@@ -1,6 +1,6 @@
 # Phase 3 plan: game expansion and game-specific Premium
 
-Status: 3.0 (code splitting) and 3.1 (Premium audit) approved on 2026-12-15, with the rule decisions Q1 to Q20 in section 8. 3.0 is done, see `docs/CODE_SPLITTING.md`. The game batches start only after 3.0 and 3.1 are reported. Crepet and Summit stay blocked.
+Status: 3.0 (code splitting) and 3.1 (Premium audit) approved on 2026-12-15, with the rule decisions Q1 to Q20 in section 8. 3.0 is done, see `docs/CODE_SPLITTING.md`. 3.1 is done, see `docs/PREMIUM_AUDIT_PHASE3.md`. The game batches start only after 3.0 and 3.1 are reported. Crepet and Summit stay blocked.
 Branch: `claude/phase3-games`, based on the Phase 2 head `claude/phase2-game-fixes` @ 81f8e55.
 Measured on 2026-12-15 from that commit.
 
@@ -68,7 +68,7 @@ So yes, every game is in the main bundle, and games are about half of it.
 | Dice | `components/AppDie.tsx`, the Mäxchen and Number Flip dice |
 | Randomness | `lib/random.ts`: `shuffle`, `pick`, `randomInt`, `fairIndex` |
 | Saved setup | `usePersistentState`, `useStored`; `forgetSetups` on quit |
-| Premium | `premium/catalog.ts` (93 gates, frozen by `catalog.test.ts`), `useMay`, `mayNow`, `Locked`, `LockBadge`, paywall |
+| Premium | `premium/catalog.ts` (93 gates at the assessment, 94 after 3.1; frozen by `catalog.test.ts`), `useMay`, `mayNow`, `Locked`, `LockBadge`, paywall |
 | Room games | `src/net` (host runs the game, `stateFor` per member), as used by President, Arschloch, Palace and Speed |
 | Table sizing | `lib/boxes.ts` |
 | "We know the games" | `explains: true` plus `useApp().knows(id)` |
@@ -174,7 +174,7 @@ Each batch is one or more commits on `claude/phase3-games`, with tests, the full
 | Party: custom boards Premium, free users can't load friends' boards, deletion free, 20 classic pawn colours free | `party.boards`, `party.share`, `party.pawns`; `premium.test.ts` checks the 20 free colours; delete is in Setup | Verify "deletion free" and the friends' board block in the audit |
 | Number Flip: keep modes and gates, no Custom Scoring | Six gates | None |
 | Pigs: keep mode gates | `schweinerei.risk`, `schweinerei.challenges` | None |
-| Hose Runter: lives 1 to 10 free, default 5, no presets, long-term stats Premium | Lives 1 to 10, default 5, free, no presets | Long-term stats do not exist (Q19) |
+| Hose Runter: lives 1 to 10 free, default 5, no presets, long-term stats Premium | Lives 1 to 10, default 5, free, no presets | Long-term stats added in 3.1 (`hose-runter.stats`) |
 
 ## 7. Phase 10-style game: proposal for review
 

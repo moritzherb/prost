@@ -25,7 +25,7 @@ describe('feature catalog', () => {
     'cosmetics.quiz', 'cosmetics.race', 'cosmetics.reveal', 'cosmetics.table', 'cosmetics.talk-card',
     'cosmetics.throw', 'cosmetics.ttt', 'cosmetics.wheel', 'five-thousand.rules', 'five-thousand.teams',
     'friends.boards', 'fuck-the-dealer.modes', 'fuck-the-dealer.rules', 'game-nights.planner', 'horse-race.betting',
-    'horse-race.modes', 'horse-race.settings', 'kings-cup.deck', 'kings-cup.rules', 'klatschen.deck',
+    'horse-race.modes', 'horse-race.settings', 'hose-runter.stats', 'kings-cup.deck', 'kings-cup.rules', 'klatschen.deck',
     'maexchen.house-rules', 'maexchen.scoring', 'mega-ttt.board', 'mega-ttt.challenges', 'mega-ttt.modes',
     'number-flip.advanced', 'number-flip.challenges', 'number-flip.daily', 'number-flip.survival',
     'number-flip.teams', 'number-flip.time-attack', 'palace.modes', 'palace.rules', 'party.board-packs',

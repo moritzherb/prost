@@ -105,6 +105,11 @@ export const FEATURES = {
   'party.pawns': local('party', tx('Pawn collection'), tx('Gold, Disco and all the figures, from the Unicorn to the Alien, as pawns.')),
   'party.settings': local('party', tx('Game settings'), tx('A short game, two dice or a small die, winning by reaching the finish, a 6 rolls again.')),
   'party.share': { ...local('party', tx('Share boards'), tx('Share your boards with a code, and play the boards your friends share.')), cloud: true, offline: false },
+  'hose-runter.stats': local(
+    'hose-runter',
+    tx('Long-term stats'),
+    tx('Every game you finish on this phone: games, wins and losses, win rate, lives lost in all and per game, your best win, and everyone you played with.'),
+  ),
   'number-flip.challenges': local('number-flip', tx('Challenges'), tx('Make your own row of dice, save it, and share it: everyone plays the same rolls.')),
   'number-flip.advanced': local('number-flip', tx('Advanced match settings'), tx('Set the time limit of Time attack, from 15 seconds to 2 minutes.')),
   'number-flip.teams': local('number-flip', tx('2 v 2 teams'), tx('Four players in two teams: both boxes of a team add up, the lower team total wins.')),
