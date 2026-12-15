@@ -10,7 +10,8 @@ import { PACKS } from './packs';
 import { allowedTen, cardsOf, cleanTen, type TenSetup } from './premium';
 
 const ICON: Record<string, GlyphName> = { he: 'guys', she: 'girls' };
-const DECK_FEATURES = { packs: 'ten-but.packs', filters: 'ten-but.filters', presets: 'ten-but.presets' } as const;
+// No saved or shared decks here: nobody can write their own cards, so a deck is only packs and filters.
+const DECK_FEATURES = { packs: 'ten-but.packs', filters: 'ten-but.filters' } as const;
 
 /** The statement, big: nothing to vote, just to talk about. */
 function Card({ round }: { round: Round }) {

@@ -30,10 +30,10 @@ describe('feature catalog', () => {
     'number-flip.advanced', 'number-flip.challenges', 'number-flip.daily', 'number-flip.survival',
     'number-flip.teams', 'number-flip.time-attack', 'palace.modes', 'palace.rules', 'party.board-packs',
     'party.boards', 'party.pawns', 'party.settings', 'party.share', 'president.modes', 'president.rules',
-    'princess-treatment.filters', 'princess-treatment.packs', 'princess-treatment.presets', 'profile.long-term-stats',
+    'princess-treatment.filters', 'princess-treatment.packs', 'profile.long-term-stats',
     'pub-quiz.all', 'pub-quiz.modes', 'pub-quiz.packs', 'pub-quiz.settings', 'rat-screw.modes', 'rat-screw.rules',
     'schweinerei.challenges', 'schweinerei.risk', 'season.premium-track', 'speed.modes', 'speed.rules',
-    'spellbound.match', 'spellbound.teams', 'ten-but.filters', 'ten-but.packs', 'ten-but.presets', 'trash.modes',
+    'spellbound.match', 'spellbound.teams', 'ten-but.filters', 'ten-but.packs', 'trash.modes',
     'trash.rules', 'trash.setup', 'vierer.flow', 'vierer.scoring', 'vierer.sets', 'vierer.teams',
     'who-drinks.filters', 'who-drinks.packs', 'who-drinks.presets', 'who-drinks.scoring',
     ]);

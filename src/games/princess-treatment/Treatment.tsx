@@ -11,7 +11,8 @@ import { allowedPrincess, cardsOf, cleanPrincess, type PrincessSetup } from './p
 /** The card's treatment: a Princess one (something done for her) or a King one (for him). */
 const royal = (round: Round): Royal => (round.who === 'king' ? 'king' : 'princess');
 const label = (v: Verdict) => (v === 'bare' ? t('Bare Minimum') : v === 'king' ? t('King Treatment') : t('Princess Treatment'));
-const DECK_FEATURES = { packs: 'princess-treatment.packs', filters: 'princess-treatment.filters', presets: 'princess-treatment.presets' } as const;
+// No saved or shared decks here: nobody can write their own cards, so a deck is only packs and filters.
+const DECK_FEATURES = { packs: 'princess-treatment.packs', filters: 'princess-treatment.filters' } as const;
 
 function Card({ round }: { round: Round }) {
   return (
