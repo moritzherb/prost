@@ -95,7 +95,7 @@ The three games share one state with every phone (`useShared`), and before this 
 Each game now gives `useShared` a per-phone view (`hide`), the same mechanism as Bus Driver. A guest's move is made on its view, and the host puts the hidden parts back from the real state (`restoreHidden`), so the game's own move checks run on the real state as before.
 
 - Pub Quiz (`quizForBuzzer`): buzzers get the deck only as stand-ins of the same length and the group's own questions as nothing. The quizmaster's phone (the host) is the only one that knows the questions, as it was meant to be.
-- Quiz Board (`boardForPlayer`): clues that are not open come masked; the open clue comes as far as it has been read out, the rest as stand-in letters of the same length, so the card keeps its size and the read-out works as before; its answer comes once the quizmaster shows it or the clue is over.
+- Quiz Board (`boardForPlayer`): clues that are not open come masked; the open clue comes as far as it has been read out, the rest as stand-in letters of the same length, so the card keeps its size and the read-out works as before; its answer only while the quizmaster shows it (the player's screen shows it then and at no other time).
 - Geography Bee (`geoFor`): while pins go in, a phone gets its own pin and only that the others have pinned (the count on screen stays right); the city asked about without its coordinates; rounds still to come as placeholders. At the reveal everything of the round shows, as on the screen.
 
 Nothing a player sees on screen changed, and no rule changed.
