@@ -123,3 +123,52 @@ export async function handleSync(req: Request, deps: SyncDeps): Promise<Response
     return reply('sync failed', 500);
   }
 }
+
+/** A delete-account body is one short field; anything larger is refused. */
+export const MAX_DELETE_BODY_BYTES = 1024;
+
+export interface DeleteDb {
+  auth: {
+    getUser(jwt: string): PromiseLike<{ data: { user: { id: string; is_anonymous?: boolean } | null } | null; error: unknown }>;
+    admin: { deleteUser(id: string): PromiseLike<{ error: unknown }> };
+  };
+  rpc(fn: 'account_delete', args: { p_user: string; p_confirm: string }): PromiseLike<{ data: unknown; error: unknown }>;
+}
+
+export interface DeleteDeps {
+  db: () => DeleteDb;
+}
+
+/**
+ * "Delete my account": only for the signed-in caller (the user comes from the verified token, never
+ * from the request), and only when they typed their username (or, without one, their email):
+ * public.account_delete checks that and removes every row, then the auth user is deleted. A guest
+ * has nothing to type and uses delete_my_data instead. Subscriptions are not cancelled here (the
+ * stores manage them); the app says so before asking. If deleting the auth user fails after the data
+ * is gone, the answer is 500 and the same request can be sent again.
+ */
+export async function handleDeleteAccount(req: Request, deps: DeleteDeps): Promise<Response> {
+  if (req.method === 'OPTIONS') return reply(null, 204);
+  if (req.method !== 'POST') return reply('method not allowed', 405);
+  const jwt = bearer(req.headers.get('Authorization'));
+  if (!jwt) return reply('unauthorized', 401);
+  const text = await boundedText(req, MAX_DELETE_BODY_BYTES);
+  if (text == null) return reply('too large', 413);
+  let confirm: unknown;
+  try {
+    confirm = (JSON.parse(text) as { confirm?: unknown } | null)?.confirm;
+  } catch {
+    return reply('bad request', 400);
+  }
+  if (typeof confirm !== 'string' || !confirm.trim()) return reply('bad request', 400);
+  const db = deps.db();
+  const { data, error } = await db.auth.getUser(jwt);
+  const user = data?.user;
+  if (error || !user) return reply('unauthorized', 401);
+  if (user.is_anonymous) return reply('not an account', 403);
+  const done = await db.rpc('account_delete', { p_user: user.id, p_confirm: confirm });
+  if (done.error) return reply('delete failed', 500);
+  if (done.data !== true) return reply('confirmation does not match', 403);
+  const gone = await db.auth.admin.deleteUser(user.id);
+  return gone.error ? reply('delete failed', 500) : reply('deleted');
+}

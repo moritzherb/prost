@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearer, handleSync, handleWebhook, MAX_BODY_BYTES, MAX_USERS_PER_EVENT, type SyncDb } from './handlers';
+import { bearer, handleDeleteAccount, handleSync, handleWebhook, MAX_BODY_BYTES, MAX_DELETE_BODY_BYTES, MAX_USERS_PER_EVENT, type DeleteDb, type SyncDb } from './handlers';
 import { syncUser, type Db } from './revenuecat';
 
 const ALICE = '11111111-1111-4111-8111-111111111111';
@@ -131,6 +131,66 @@ describe('sync-entitlements', () => {
     expect((await run(new Request('http://x', { method: 'OPTIONS' }), d, recorder().sync)).status).toBe(204);
     expect((await run(new Request('http://x', { method: 'GET' }), d, recorder().sync)).status).toBe(405);
     expect((await run(post({}, { Authorization: `Bearer ${JWT}` }), d, recorder([ALICE]).sync)).status).toBe(500);
+  });
+});
+
+describe('delete-account', () => {
+  /** A fake service client: who the token belongs to, what account_delete answers, whether deleteUser works. */
+  const db = (user: { id: string; is_anonymous?: boolean } | null, answer: { data?: unknown; error?: unknown } = { data: true }, deleteFails = false) => {
+    const calls: { fn: string; args: Record<string, unknown> }[] = [];
+    const deleted: string[] = [];
+    const client: DeleteDb = {
+      auth: {
+        getUser: async () => (user ? { data: { user }, error: null } : { data: { user: null }, error: new Error('bad jwt') }),
+        admin: { deleteUser: async (id) => (deleteFails ? { error: new Error('x') } : (deleted.push(id), { error: null })) },
+      },
+      rpc: async (fn, args) => (calls.push({ fn, args }), { data: answer.data, error: answer.error ?? null }),
+    };
+    return { client, calls, deleted };
+  };
+  const run = (req: Request, d: ReturnType<typeof db>) => handleDeleteAccount(req, { db: () => d.client });
+  const signed = (body: unknown) => post(body, { Authorization: `Bearer ${JWT}` });
+
+  it('deletes the token’s user only, after the database confirms the typed name', async () => {
+    const d = db({ id: ALICE });
+    const res = await run(signed({ confirm: 'alice_1', user: BOB, p_user: BOB }), d);
+    expect(res.status).toBe(200);
+    expect(d.calls).toEqual([{ fn: 'account_delete', args: { p_user: ALICE, p_confirm: 'alice_1' } }]);
+    expect(d.deleted).toEqual([ALICE]);
+  });
+
+  it('a wrong confirmation: 403 and the auth user stays', async () => {
+    const d = db({ id: ALICE }, { data: false });
+    expect((await run(signed({ confirm: 'nope' }), d)).status).toBe(403);
+    expect(d.deleted).toEqual([]);
+  });
+
+  it('no token, a bad token, a guest, no confirmation or an oversized body: refused before anything is deleted', async () => {
+    expect((await run(post({ confirm: 'x' }), db({ id: ALICE }))).status).toBe(401);
+    const bad = db(null);
+    expect((await run(signed({ confirm: 'x' }), bad)).status).toBe(401);
+    const guest = db({ id: ALICE, is_anonymous: true });
+    expect((await run(signed({ confirm: 'x' }), guest)).status).toBe(403);
+    expect(guest.calls).toEqual([]);
+    const d = db({ id: ALICE });
+    expect((await run(signed({}), d)).status).toBe(400);
+    expect((await run(signed({ confirm: '   ' }), d)).status).toBe(400);
+    expect((await run(signed('{nope'), d)).status).toBe(400);
+    expect((await run(signed({ confirm: 'x'.repeat(MAX_DELETE_BODY_BYTES) }), d)).status).toBe(413);
+    expect(d.calls).toEqual([]);
+    expect(d.deleted).toEqual([]);
+  });
+
+  it('a failed database call or auth delete answers 500, so the app can send the same request again', async () => {
+    const down = db({ id: ALICE }, { error: new Error('down') });
+    expect((await run(signed({ confirm: 'a' }), down)).status).toBe(500);
+    expect(down.deleted).toEqual([]);
+    expect((await run(signed({ confirm: 'a' }), db({ id: ALICE }, { data: true }, true))).status).toBe(500);
+  });
+
+  it('CORS preflight and other methods', async () => {
+    expect((await run(new Request('http://x', { method: 'OPTIONS' }), db({ id: ALICE }))).status).toBe(204);
+    expect((await run(new Request('http://x', { method: 'GET' }), db({ id: ALICE }))).status).toBe(405);
   });
 });
 

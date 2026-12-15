@@ -30,7 +30,7 @@ The user id stays the same, so every row the server keys by it (purchases throug
 
 If the e-mail or the Apple or Google account already belongs to a prost account (made on another phone), the anonymous user can't be upgraded. The phone signs in to the existing account instead, and the anonymous user's server data is moved into it:
 
-1. While still signed in anonymously, the phone asks for a merge ticket (`account_merge_ticket()`): a random 32-byte secret, stored hashed with the anonymous user id, valid 15 minutes, only for an anonymous user.
+1. While still signed in anonymously, the phone asks for a merge ticket (`account_merge_ticket()`): a random secret (244 bits from two version-4 UUIDs), stored hashed with the anonymous user id, valid 15 minutes, only for an anonymous user.
 2. The phone signs in to the existing account (code, password, or the native ID token).
 3. The phone redeems the ticket (`account_merge(ticket)`). The server checks the ticket, that its user is still anonymous and is not the caller, and moves the rows inside one transaction.
 
@@ -46,7 +46,7 @@ How each kind of row moves, so that nothing is counted twice:
 | Backups and shares | Boards and shared content change owner. A guest backup is kept only if the account has none. | `backups.owner` is unique |
 | Purchases | Not moved by the database. The phone tells the store app the new user id (`identity`), and Restore moves the store receipt to it (RevenueCat's default "transfer" behaviour, no setting changed). Entitlement rows are then re-read from RevenueCat. | RevenueCat owns them |
 
-After a merge the guest user has no rows left. Its empty sign-in stays in `auth.users` until the owner's routine cleanup of old anonymous users (Supabase documents a SQL statement for it); it holds nothing. Local data on the phone stays as it is; cloud sync (below) then merges it with the account's other phones.
+After a merge the guest user has no rows left, except a backup it kept because the account had its own (so the guest's backup code still restores). Its sign-in stays in `auth.users` until the owner's routine cleanup of old anonymous users (Supabase documents a SQL statement for it); Local data on the phone stays as it is; cloud sync (below) then merges it with the account's other phones.
 
 ### Accounts (P4-A)
 
@@ -116,3 +116,32 @@ These are project settings, and production settings are out of bounds here:
 | D1 | May guests (no account) still send friend requests? | No: existing guest profiles keep working, new requests need an account | Yes, one check in `friend_add` |
 | D2 | Photo stories at launch? | Implemented, behind a flag | Yes |
 | D3 | Offer Google sign-in at all? It makes Sign in with Apple mandatory on iOS. | Both implemented | Yes |
+
+## 4.1 Accounts on the server
+
+Status: Implemented and tested (PGlite and unit tests). Not applied to any database, not deployed.
+
+### What was added
+
+- `supabase/migrations/20261218000000_accounts.sql`, with `supabase/rollbacks/20261218000000_accounts_down.sql`.
+  - `private.is_permanent(user)`: an account is a user whose `auth.users.is_anonymous` is false.
+  - `public.account_profiles` (closed; functions only) with a unique index on `lower(username)`.
+  - `account_username_available(name)`: format, reserved list and uniqueness; counted by the existing lookup limiter (100 a day), so nobody can list accounts by trying names.
+  - `account_set_username(name)`: accounts only. Errors: `P0003` guest, `22023` bad format, `23505` taken or reserved, `55000` changed in the last 30 days. A change of case only is always allowed and does not restart the 30 days.
+  - `account_me()`: `{permanent, username, changeable_at}`.
+  - `account_merge_ticket()` and `account_merge(ticket)`, with the per-table rules above. Both sides' XP locks are taken in a fixed order. The ticket is deleted as it is redeemed, so it works once. Rate-limit counters (lookups, friend requests) move with the data, so a merge never resets them.
+  - `private.delete_data(user)`: the old `delete_my_data` body for any user id, plus usernames, tickets and lookup counters. `delete_my_data()` now calls it.
+  - `account_delete(user, confirm)`: service role only. Returns false unless `confirm` equals the username (or the e-mail if no username was set), ignoring case and outer spaces.
+- `supabase/functions/delete-account/index.ts`, handled by `handleDeleteAccount` in `supabase/functions/_shared/handlers.ts`: the user comes from the verified token only; a guest token is refused (403); body at most 1 KB; a wrong confirmation is 403; a failure after the data is gone is 500 and the same request can be repeated.
+
+### Tests
+
+- `supabase/tests/accounts.test.ts` (16 tests): tables and `account_delete` closed to phones; username rules (format, reserved list, case-insensitive uniqueness, case-only change, 30-day wait, lookup limit); tickets (guest only, stored hashed, single use, expiry, replaced by a newer ticket, refused for a guest caller and for a guest who has since become an account); merge (shared session counted once for plays, seats and XP; wins and hosted sessions move; achievements and claims kept once at the earlier time; boards and presets move; backup moves only when the account has none; profile and friend code taken over when the account has none; friends, requests and group membership each once when it has one; a block wins over a friendship the guest brought); deletion (usernames and tickets cleared; typed confirmation required).
+- `supabase/functions/_shared/handlers.test.ts`: 5 new delete-account tests (token user only, wrong confirmation, refusals before anything is deleted, 500 on failure, CORS).
+- Deno is not installed here, so `index.ts` was not type-checked by Deno; it is three lines around the tested handler.
+
+### Limits found while building it
+
+- The merge secret travels through the page's memory during sign-in. Anyone who obtained it within its 15 minutes could pull that guest's server data into their own account. It never leaves the phone otherwise and is stored only as a hash.
+- `private.linked()` (verification tiers for achievements) still counts Apple and Google identities only. An e-mail account does not count as "linked" for those tiers. Changing that would change who qualifies for achievement XP, so it is left as it is and recorded for the owner.
+- The merged guest's empty `auth.users` row is not removed by this migration (that needs the service role); the owner's anonymous-user cleanup removes it.
