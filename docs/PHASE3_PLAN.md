@@ -178,6 +178,8 @@ Each batch is one or more commits on `claude/phase3-games`, with tests, the full
 
 ## 7. Phase 10-style game: proposal for review
 
+Superseded: you asked for a more original design (2026-12-15). The new one is in `docs/SUMMIT_PROPOSAL.md`. The version below stays for the record and will not be built. Crepet's starting layout is drawn in `docs/CREPET_LAYOUT.md`.
+
 Name: "Summit" in English, "Gipfelsturm" in German.
 
 - Two standard 52-card decks plus 4 jokers (108 cards). Jokers are wild. There are no skip cards.
