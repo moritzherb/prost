@@ -1,0 +1,75 @@
+/* 20 Words or Less: the answer the hinter sees, the hint count and the hint box. */
+.tw {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+}
+.tw-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 1.4em;
+  font-weight: 700;
+}
+.tw-input {
+  width: 100%;
+  font-size: 16px;
+}
+.tw-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.tw-left {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tw-left.low {
+  color: var(--bad);
+}
+.tw-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.tw-meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-out);
+}
+.tw-card {
+  text-align: center;
+}
+.tw-answer {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 8vw, 2.4rem);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.tw-problem {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.tw-problem.on {
+  color: var(--bad);
+  font-weight: 700;
+}
+.tw-said {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.tw-judge {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}

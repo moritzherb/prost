@@ -1,0 +1,163 @@
+/* Reverse Charades: two teams, the words going in, and the word on screen while the clock runs. */
+.rc {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+}
+.rc-teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.rc-team {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 4px 0 var(--team);
+}
+.rc-team-name {
+  margin: 2px 0 4px;
+  font-size: 1rem;
+}
+.rc-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  touch-action: manipulation;
+}
+.rc-member-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-add {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.rc-input {
+  width: 100%;
+  font-size: 16px;
+}
+.rc-count {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.rc-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rc-board-team {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 4px 0 var(--team);
+  transition: box-shadow 0.2s var(--ease-out);
+}
+.rc-board-team.on {
+  box-shadow: inset 0 4px 0 var(--team), inset 0 0 0 2px var(--team);
+}
+.rc-board-name {
+  font-weight: 800;
+}
+.rc-board-score {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rc-board-who {
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-call {
+  box-shadow: inset 0 4px 0 var(--team);
+}
+.rc-clock-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rc-clock {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--team);
+  color: #17181a;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rc-clock.low {
+  background: var(--bad);
+  color: #fff;
+}
+.rc-scored {
+  font-weight: 800;
+}
+.rc-word-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  text-align: center;
+  box-shadow: inset 0 4px 0 var(--team);
+}
+.rc-word {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 11vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  animation: rc-in 0.25s var(--ease-out);
+}
+.rc-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.rc-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@keyframes rc-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-word {
+    animation: none;
+  }
+}

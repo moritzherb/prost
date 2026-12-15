@@ -73,6 +73,7 @@ describe('the registry', () => {
       // Phase 3.2: appended, so every older game keeps its place.
       'sevens-out', 'double-trouble', 'ready-steady-go', 'luck-of-the-irish',
       'war', 'pairs',
+      'twenty-words', 'reverse-charades', 'pizza-box',
     ]);
   });
 

@@ -1,6 +1,6 @@
 # Phase 3 plan: game expansion and game-specific Premium
 
-Status: 3.0 (code splitting) and 3.1 (Premium audit) approved on 2026-12-15, with the rule decisions Q1 to Q20 in section 8. 3.0 is done, see `docs/CODE_SPLITTING.md`. 3.1 is done, see `docs/PREMIUM_AUDIT_PHASE3.md`. 3.2 (Pigs dice mode, Double Trouble, Sevens Out, Ready Steady Go, Luck of the Irish) is done, see `docs/PHASE3_BATCH_3_2.md`; its server catalog migration is written and unapplied. 3.3 (War, Pairs) is done, see `docs/PHASE3_BATCH_3_3.md`. The game batches start only after 3.0 and 3.1 are reported. Crepet and Summit stay blocked.
+Status: 3.0 (code splitting) and 3.1 (Premium audit) approved on 2026-12-15, with the rule decisions Q1 to Q20 in section 8. 3.0 is done, see `docs/CODE_SPLITTING.md`. 3.1 is done, see `docs/PREMIUM_AUDIT_PHASE3.md`. 3.2 (Pigs dice mode, Double Trouble, Sevens Out, Ready Steady Go, Luck of the Irish) is done, see `docs/PHASE3_BATCH_3_2.md`; its server catalog migration is written and unapplied. 3.3 (War, Pairs) is done, see `docs/PHASE3_BATCH_3_3.md`. 3.4 (20 Words or Less, Reverse Charades, Pizza Box) is done, see `docs/PHASE3_BATCH_3_4.md`. The game batches start only after 3.0 and 3.1 are reported. Crepet and Summit stay blocked.
 Branch: `claude/phase3-games`, based on the Phase 2 head `claude/phase2-game-fixes` @ 81f8e55.
 Measured on 2026-12-15 from that commit.
 

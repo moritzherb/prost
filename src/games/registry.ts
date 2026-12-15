@@ -40,9 +40,12 @@ import readySteadyGo from './ready-steady-go';
 import luckOfTheIrish from './luck-of-the-irish';
 import war from './war';
 import pairs from './pairs';
+import twentyWords from './twenty-words';
+import reverseCharades from './reverse-charades';
+import pizzaBox from './pizza-box';
 
 /** Every game in the app. New games get imported and added here. */
-export const GAMES: GameDefinition[] = [busDriver, hoseRunter, kingsCup, klatschen, fuckTheDealer, fiveThousand, maexchen, schweinerei, speed, palace, president, arschloch, horseRace, trash, whoDrinks, princessTreatment, tenBut, party, ratScrew, colorClash, spellbound, numberFlip, megaTicTacToe, beatTheDeck, accordion, vierer, pubQuiz, spinBottle, quizBoard, geoBee, diceRoulette, titanic, crossOut, sevensOut, doubleTrouble, readySteadyGo, luckOfTheIrish, war, pairs].map(
+export const GAMES: GameDefinition[] = [busDriver, hoseRunter, kingsCup, klatschen, fuckTheDealer, fiveThousand, maexchen, schweinerei, speed, palace, president, arschloch, horseRace, trash, whoDrinks, princessTreatment, tenBut, party, ratScrew, colorClash, spellbound, numberFlip, megaTicTacToe, beatTheDeck, accordion, vierer, pubQuiz, spinBottle, quizBoard, geoBee, diceRoulette, titanic, crossOut, sevensOut, doubleTrouble, readySteadyGo, luckOfTheIrish, war, pairs, twentyWords, reverseCharades, pizzaBox].map(
   // The store app: no swearing or pants in the icons (names: i18n/store.ts).
   (g) => (storeSafe && STORE_EMOJI[g.emoji] ? { ...g, emoji: STORE_EMOJI[g.emoji] } : g),
 );

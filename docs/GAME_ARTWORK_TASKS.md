@@ -12,6 +12,9 @@ Every game's icon is drawn in `src/components/GameArt.tsx` in one flat style: a 
 | Ready Steady Go | a die showing 6 |
 | Double Trouble | the 6 × 6 board with three squares written on |
 | Luck of the Irish | a coin with a three-leaf clover |
+| 20 Words or Less | a speech bubble with three lines of words |
+| Reverse Charades | a figure acting it out, arms up |
+| Pizza Box | the lid with two rule circles and the coin |
 
 These were checked by rendering them on their tile colours in Chromium. They have not been reviewed by a designer.
 
@@ -19,6 +22,6 @@ These were checked by rendering them on their tile colours in Chromium. They hav
 
 None: every game in the registry has a drawing (checked against `ART` in `GameArt.tsx`).
 
-Games still to come in Phase 3 (20 Words or Less, Reverse Charades, Pizza Box, King's Corner, Elevens, 21, Gin, Spoons, Kemp's, Six Stack) get their drawing in the batch that builds them, or are listed here as an open task.
+Games still to come in Phase 3 (King's Corner, Elevens, 21, Gin, Spoons, Kemp's, Six Stack) get their drawing in the batch that builds them, or are listed here as an open task.
 
 Rules for a new drawing: one shape on a 64 × 64 sheet, parts cut out rather than a second colour, no text, no trademarked symbols or other games' artwork, readable at 40 px.

@@ -680,6 +680,9 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | double-trouble | medium | 5 min | 12 min | – | all 36 squares have a rule |
 | war | medium | 4 min | 10 min | – | one player holds every card, or can’t lay down a war |
 | pairs | medium | 3 min | 8 min | – | the board is cleared |
+| twenty-words | medium | 3 min | 8 min | – | both rounds were played |
+| reverse-charades | medium | 5 min | 12 min | – | a team reached 11 points, or the words ran out |
+| pizza-box | medium | 5 min | 12 min | – | no new circle fits on the box |
 | rat-screw | medium | 4 min | 10 min | room win | one player holds every card |
 | mega-ttt | medium | 3 min | 8 min | – | a board is won or drawn |
 | geo-bee | medium (est.) | 3 min | 8 min | – | the last round was revealed, or the game was ended |
