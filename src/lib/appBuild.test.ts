@@ -71,6 +71,7 @@ describe('start-up guard (index.html)', () => {
     const posted: string[] = [];
     const handlers: Record<string, (e: unknown) => void> = {};
     let timer: () => void = () => {};
+    const frames: (() => void)[] = [];
     const win = {
       ReactNativeWebView: { postMessage: (m: string) => posted.push(m) },
       addEventListener: (t: string, f: (e: unknown) => void) => (handlers[t] = f),
@@ -81,10 +82,12 @@ describe('start-up guard (index.html)', () => {
       navigator: { language: 'en-US' },
       console: { error: () => {} },
       setTimeout: (f: () => void) => (timer = f),
+      requestAnimationFrame: (f: () => void) => frames.push(f),
       document: { getElementById: (id: string) => (id === 'boot' ? boot : { firstChild: rootHasChildren ? {} : null }), createElement: el },
     };
     runInNewContext(script, { ...ctx, window: Object.assign(win, ctx) });
-    return { classes, kids, posted, handlers, timer: () => timer(), win };
+    const frame = () => frames.splice(0).forEach((f) => f());
+    return { classes, kids, posted, handlers, timer: () => timer(), frame, win };
   }
 
   it('shows the error and a retry instead of the spinner when the script fails early', () => {
@@ -109,6 +112,15 @@ describe('start-up guard (index.html)', () => {
     b.timer();
     expect(b.classes.has('failed')).toBe(true);
     expect(JSON.stringify(b.kids)).toContain('after 10 s');
+  });
+
+  it('tells the store app once the turning die is drawn, so its still splash goes then', () => {
+    const p = page();
+    expect(p.posted).toEqual([]);
+    p.frame();
+    expect(p.posted).toEqual([]);
+    p.frame();
+    expect(p.posted.map((m) => JSON.parse(m))).toEqual([{ type: 'boot-shown' }]);
   });
 
   it('leaves an error after the first screen is drawn to the app itself', () => {

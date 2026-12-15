@@ -101,7 +101,9 @@ const config: ExpoConfig = {
       'expo-splash-screen',
       {
         image: './assets/splash-icon.png',
-        imageWidth: 160,
+        // The die as big as the page's turning one (index.html #boot, 64 px across its 312-wide view: 57 px;
+        // the die is 758 of this picture's 1024): the still splash hands over to it in place.
+        imageWidth: 78,
         resizeMode: 'contain',
         // The page's start-up screen is dark in every look (index.html #boot): the splash is too, in light mode as well.
         backgroundColor: DARK,

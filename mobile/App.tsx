@@ -21,7 +21,8 @@ import { manageTarget } from './src/manage';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
-// The splash stays until the web app has drawn its first screen (no white flash).
+// The splash (a still picture of the page's start-up die) stays until that die is drawn and turning
+// (`boot-shown`, index.html): no white flash, and no big still die before the small turning one.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 250 });
 
@@ -195,6 +196,10 @@ function Shell({ quickAction }: { quickAction?: string }) {
       const msg = parseMessage(e.nativeEvent.data);
       if (!msg) return;
       switch (msg.type) {
+        case 'boot-shown':
+          // The page's turning die is up: it shows the loading from here (the splash is its still picture).
+          SplashScreen.hide();
+          break;
         case 'ready':
           pageReady.current = true;
           SplashScreen.hide();
