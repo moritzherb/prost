@@ -242,7 +242,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
         <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
         <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
       </div>
-      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')} tall>
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')}>
         <div className="gb-countries" role="radiogroup" aria-label={t('Country')}>
           {list.map((c) => (
             <button

@@ -348,8 +348,12 @@
   font-size: 0.85rem;
 }
 /* The list of countries in its sheet: the sheet scrolls, so the rows keep their size. */
+/* Only as tall as the countries need, at most about seven rows: the rest scrolls inside. */
 .gb-countries {
   flex-shrink: 0;
+  max-height: min(340px, 46dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .gb-countries button {
   display: flex;
@@ -422,6 +426,14 @@
 /* The results: the map shrinks to leave room for the table (it is the table people read). */
 .bd.gb.gb-reveal .gb-map {
   flex: 0 0 clamp(140px, 28dvh, 300px);
+}
+/* A round's results stand in the middle of the room over the buttons (the guess screen keeps its
+   question at the top); a long table still shrinks and scrolls. */
+.play-screen > .bd.gb.gb-reveal > .gb-prompt.center {
+  margin-top: auto;
+}
+.bd.gb.gb-reveal > .gb-round {
+  flex: 0 1 auto;
 }
 /* Only the table scrolls, never the screen around it (an end screen's own scroller is switched off). */
 .screen.play-screen.ended > .bd.gb-end {
