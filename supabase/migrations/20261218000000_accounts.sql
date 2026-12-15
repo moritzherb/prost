@@ -252,9 +252,10 @@ begin
     if not mine_profile then
       -- The account takes over the guest's profile (and its friend code once the guest's is gone).
       select handle into guest_handle from public.social_profiles where user_id = g;
-      insert into public.social_profiles (user_id, handle, name, color, show_activity, show_stats, played, updated_at)
-        select me, public.random_code(8), name, color, show_activity, show_stats, played, updated_at
-        from public.social_profiles where user_id = g;
+      -- Every column, so settings added by later migrations (the online switch) come along too.
+      insert into public.social_profiles
+        select (jsonb_populate_record(null::public.social_profiles, to_jsonb(p) || jsonb_build_object('user_id', me, 'handle', public.random_code(8)))).*
+        from public.social_profiles p where p.user_id = g;
     end if;
 
     delete from public.friendships f where (f.a = g and f.b = me) or (f.a = me and f.b = g);

@@ -148,6 +148,16 @@ describe('active now', () => {
     expect((await friends(max.id))[0].online).toBe(true);
   });
 
+  it('a guest who hid it stays hidden after its profile moves to an account in a merge', async () => {
+    const guest = await person('Pat');
+    await as(guest.id, 'select public.social_online(false)');
+    const account = randomUUID();
+    await admin(`insert into auth.users (id, is_anonymous, email) values ($1, false, 'pat@example.com')`, [account]);
+    const ticket = await one<string>(guest.id, 'select public.account_merge_ticket()');
+    await as(account, 'select public.account_merge($1)', [ticket]);
+    expect(await as(account, 'select handle, name, show_online from public.social_me()')).toEqual([{ handle: guest.handle, name: 'Pat', show_online: false }]);
+  });
+
   it('social_me returns the username of an account and null for a guest', async () => {
     const ned = await person('Ned', 'ned_n');
     const oli = await person('Oli');
