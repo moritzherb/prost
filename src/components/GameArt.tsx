@@ -671,6 +671,88 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  // Phase 3 games.
+  war: () => {
+    // Two swords crossed; the one in front is cut off from the one behind by a thin gap.
+    const sword = (a: number, gap = false) => (
+      <g transform={`rotate(${a} 32 32)`} {...(gap ? { fill: '#000', stroke: '#000', strokeWidth: 3.6, strokeLinejoin: 'round' as const } : {})}>
+        <path d="M29 40V10l3-6 3 6v30z" />
+        <rect x="22" y="40" width="20" height="4.5" rx="2" />
+        <rect x="29.6" y="44" width="4.8" height="10" rx="1.6" />
+        <circle cx="32" cy="57" r="3.2" />
+      </g>
+    );
+    return <Flat id="war" box={[6.5, 6.5, 57.5, 57.5]} shape={<>{sword(-45)}{sword(45, true)}{sword(45)}</>} cut={null} />;
+  },
+  pairs: () => {
+    const heart = (x: number) => <path transform={`translate(${x} 22) scale(0.62)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />;
+    return (
+      <Flat id="pairs" box={[4, 8, 60, 56]}
+        shape={
+          <>
+            <rect x="5" y="10" width="25" height="36" rx="5" transform="rotate(-7 17.5 28)" />
+            <rect x="34" y="18" width="25" height="36" rx="5" transform="rotate(7 46.5 36)" />
+          </>
+        }
+        cut={
+          <>
+            <g transform="rotate(-7 17.5 28)">{heart(10)}</g>
+            <g transform="rotate(7 46.5 36) translate(29 8)">{heart(10)}</g>
+          </>
+        }
+      />
+    );
+  },
+  'sevens-out': () => (
+    // Two dice, 3 and 4: a seven.
+    <Flat id="sev" box={[3, 11, 61, 53]}
+      shape={
+        <>
+          <rect x="5" y="13" width="28" height="28" rx="6" transform="rotate(-10 19 27)" />
+          <rect x="29" y="22" width="32" height="32" rx="7.5" transform="rotate(10 45 38)" fill="#000" />
+          <rect x="31" y="24" width="28" height="28" rx="6" transform="rotate(10 45 38)" />
+        </>
+      }
+      cut={
+        <>
+          <g transform="rotate(-10 19 27)">{[[12, 20], [19, 27], [26, 34]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" />)}</g>
+          <g transform="rotate(10 45 38)">{[[38, 31], [52, 31], [38, 45], [52, 45]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" />)}</g>
+        </>
+      }
+    />
+  ),
+  'ready-steady-go': () => (
+    // The die that matters: a 6.
+    <Flat id="rsg" box={[6, 6, 58, 58]} shape={<rect x="9" y="9" width="46" height="46" rx="11" transform="rotate(-8 32 32)" />}
+      cut={<g transform="rotate(-8 32 32)">{[[21, 20], [21, 32], [21, 44], [43, 20], [43, 32], [43, 44]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="4.4" />)}</g>}
+    />
+  ),
+  'double-trouble': () => (
+    // The 6 x 6 board, a few squares already written on.
+    <Flat id="dbl" box={[4, 4, 60, 60]} shape={<rect x="4" y="4" width="56" height="56" rx="9" />}
+      cut={
+        <>
+          {Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6)])
+            .filter(([c, r]) => !((c === 1 && r === 1) || (c === 4 && r === 2) || (c === 2 && r === 4)))
+            .map(([c, r]) => <rect key={`${c}${r}`} x={8.5 + c * 8} y={8.5 + r * 8} width="6" height="6" rx="1.4" />)}
+        </>
+      }
+    />
+  ),
+  'luck-of-the-irish': () => (
+    // A coin with a three-leaf clover.
+    <Flat id="loti" box={[5, 5, 59, 59]} shape={<circle cx="32" cy="32" r="27" />}
+      cut={
+        <>
+          <circle cx="32" cy="32" r="22" fill="none" stroke="#000" strokeWidth="2.6" />
+          {[0, 120, 240].map((a) => (
+            <path key={a} transform={`translate(32 30) rotate(${a}) scale(0.62) translate(-12 -22.6)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />
+          ))}
+          <path d="M31 31h2.2c.6 5 2 8.6 4.6 12h-3c-2.3-3-3.5-6.6-3.8-12z" />
+        </>
+      }
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */

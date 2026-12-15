@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { GAMES } from '../games/registry';
+import { hasArt } from './GameArt';
 
 const src = readFileSync(join(__dirname, 'GameArt.tsx'), 'utf8');
 
@@ -12,5 +14,11 @@ describe('Party icon', () => {
     const bodyTop = Number(block.match(/<path d="M\d+ (\d+)H/)![1]);
     const bodyBottom = Number(block.match(/C\d+ \d+ \d+ \d+ \d+ (\d+)H/)![1]);
     expect([collar![0] - (cy! + r!), bodyTop - (collar![0] + collar![1]), base![0] - bodyBottom]).toEqual([8, 8, 8]);
+  });
+});
+
+describe('GameArt', () => {
+  it('has a drawing for every game (an emoji is only a placeholder)', () => {
+    expect(GAMES.filter((g) => !hasArt(g.id)).map((g) => g.id)).toEqual([]);
   });
 });

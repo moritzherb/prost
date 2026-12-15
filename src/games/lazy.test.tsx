@@ -72,6 +72,7 @@ describe('the registry', () => {
       'mega-ttt', 'beat-the-deck', 'accordion', 'vierer', 'pub-quiz', 'spin-bottle', 'quiz-board', 'geo-bee', 'dice-roulette', 'titanic', 'cross-out',
       // Phase 3.2: appended, so every older game keeps its place.
       'sevens-out', 'double-trouble', 'ready-steady-go', 'luck-of-the-irish',
+      'war', 'pairs',
     ]);
   });
 

@@ -188,14 +188,14 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P3-B | Ready Steady Go (3+ players, roles reset after the third 6) | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): logic and unit tests, English and German, browser play-through to the end screen; no verified XP until the catalog migration is approved |
 | P3-C | Pizza Box | Not implemented, rules approved (Q3) | |
 | P3-D | 20 Words or Less | Not implemented, rules approved (Q4) | |
-| P3-E | Pairs / Paare (was Memory) | Not implemented, rules approved (Q5) | |
+| P3-E | Pairs / Paare (was Memory) | Implemented, awaiting simulator/device verification | Batch 3.3 (`docs/PHASE3_BATCH_3_3.md`): `src/games/pairs/logic.ts` and tests, Solo best result, one or two decks, four of a kind, English and German, browser play-through in four variants; catalog migration written, unapplied |
 | P3-F | Gin (room game) | Not implemented, rules approved (Q6, Q10) | |
 | P3-G | Reverse Charades | Not implemented, rules approved (Q7) | |
 | P3-H | Summit / Gipfelsturm (working title, Phase 10-style) | Blocked pending approval: a more original design is requested | |
 | P3-I | Crepet | Blocked pending approval: starting-card placement to be confirmed visually (Q8) | |
 | P3-J | Luck of the Irish | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): logic and unit tests, English and German, browser play-through to the end screen; no verified XP until the catalog migration is approved |
 | P3-K | Spoons (room game) | Not implemented, rules approved (Q10, Q11) | |
-| P3-L | War (with Flip for Both) | Not implemented, rules approved (Q12) | |
+| P3-L | War (with Flip for Both) | Implemented, awaiting simulator/device verification | Batch 3.3 (`docs/PHASE3_BATCH_3_3.md`): `src/games/war/logic.ts` and tests (wars, running out during a war, recycling, 52-card invariant), English and German, browser play-through to the end; catalog migration written, unapplied |
 | P3-M | King's Corner (room game) | Not implemented, rules approved (Q10) | |
 | P3-N | Sevens Out | Implemented, awaiting simulator/device verification | Batch 3.2 (`docs/PHASE3_BATCH_3_2.md`): logic and unit tests, English and German, browser play-through to the end screen; no verified XP until the catalog migration is approved |
 | P3-O | Elevens (room game) | Not implemented, rules approved (Q10, Q14) | |

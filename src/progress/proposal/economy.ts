@@ -46,6 +46,8 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'luck-of-the-irish', length: 'short', floor: 2, full: 5, win: 'none', end: 'flipped a while (no winner: the group ends it)', estimated: true },
   { id: 'sevens-out', length: 'medium', floor: 4, full: 10, win: 'none', end: 'a player banked 500 points' },
   { id: 'double-trouble', length: 'medium', floor: 5, full: 12, win: 'none', end: 'all 36 squares have a rule' },
+  { id: 'war', length: 'medium', floor: 4, full: 10, win: 'none', end: 'one player holds every card, or can’t lay down a war' },
+  { id: 'pairs', length: 'medium', floor: 3, full: 8, win: 'none', end: 'the board is cleared' },
   { id: 'rat-screw', length: 'medium', floor: 4, full: 10, win: 'room', end: 'one player holds every card' },
   { id: 'mega-ttt', length: 'medium', floor: 3, full: 8, win: 'none', end: 'a board is won or drawn' },
   { id: 'geo-bee', length: 'medium', floor: 3, full: 8, win: 'none', end: 'the last round was revealed, or the game was ended', estimated: true },
