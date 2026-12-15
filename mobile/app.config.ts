@@ -11,6 +11,8 @@ import { AREAS } from './plugins/withHubLinks';
 const TEST_APP_ID = { ios: 'ca-app-pub-3940256099942544~1458002511', android: 'ca-app-pub-3940256099942544~3347511713' };
 
 const DARK = '#20211c';
+/** The splash icon slot on Android 12+ (an icon without its own background), in dp. */
+export const ANDROID_SPLASH_DP = 288;
 
 // One id drives the app, the widget extension and their shared App Group, so they cannot drift apart.
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.moritzherb.prost';
@@ -108,6 +110,13 @@ const config: ExpoConfig = {
         // The page's start-up screen is dark in every look (index.html #boot): the splash is too, in light mode as well.
         backgroundColor: DARK,
         dark: { image: './assets/splash-icon.png', backgroundColor: DARK },
+        // Android 12+ zooms the launcher icon into the splash: its icon slot is 288 dp to the adaptive icon's
+        // 108, so the same foreground at the full 288 keeps the die the size it had on the home screen.
+        android: {
+          image: './assets/android-icon-foreground.png',
+          imageWidth: ANDROID_SPLASH_DP,
+          dark: { image: './assets/android-icon-foreground.png', backgroundColor: DARK },
+        },
       },
     ],
     'expo-build-properties',
