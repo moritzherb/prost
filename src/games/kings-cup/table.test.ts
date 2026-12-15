@@ -25,8 +25,8 @@ describe('Kings Cup: the crew changing mid-game', () => {
 });
 
 describe('Kings Cup: pills only change once the drawn card has turned', () => {
-  const before = { rule: 'No first names' };
-  const after = { rule: null };
+  const before: { rule: string | null } = { rule: 'No first names' };
+  const after: { rule: string | null } = { rule: null };
   it('keeps the old rule while a Jack is still flying, drops it once it has landed', () => {
     expect(shownEffects(after, before, true, false)).toBe(before);
     expect(shownEffects(after, before, true, true)).toBe(after);
