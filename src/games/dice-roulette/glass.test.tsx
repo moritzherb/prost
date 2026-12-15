@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AppProvider } from '../../state/AppState';
+import { loadGame } from '../lazy';
 import { GAMES } from '../registry';
 import { Glass } from './DiceRoulette';
 import { GLASS_KINDS } from './logic';
@@ -8,8 +9,10 @@ import { GLASS_KINDS } from './logic';
 const players = ['Lena', 'Tom'].map((name, i) => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }));
 
 describe('Dice Roulette table', () => {
-  it('shows one grey die before the first roll, not two', () => {
-    const C = GAMES.find((g) => g.id === 'dice-roulette')!.component!;
+  it('shows one grey die before the first roll, not two', async () => {
+    const game = GAMES.find((g) => g.id === 'dice-roulette')!;
+    await loadGame(game);
+    const C = game.component!;
     const out = renderToStaticMarkup(
       <AppProvider>
         <C players={players as never} exit={() => {}} />

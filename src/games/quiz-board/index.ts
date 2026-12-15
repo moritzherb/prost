@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import QuizBoard, { QuizBoardOnline } from './QuizBoard';
 
 const quizBoard: GameDefinition = {
   id: 'quiz-board',
@@ -20,8 +20,8 @@ const quizBoard: GameDefinition = {
     tx('If nobody knows, the quizmaster shows the answer.'),
     tx('When the board is empty, the most points win.'),
   ],
-  component: QuizBoard,
-  online: QuizBoardOnline,
+  component: lazyGame(() => import('./QuizBoard')),
+  online: lazyGame(() => import('./QuizBoard').then((m) => ({ default: m.QuizBoardOnline }))),
   phones: tx('One phone to ask, a buzzer for every player'),
 };
 

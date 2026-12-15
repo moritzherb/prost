@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Speed from './Speed';
 
 const speed: GameDefinition = {
   id: 'speed',
@@ -24,7 +24,7 @@ const speed: GameDefinition = {
     tx('The first to get rid of all their cards wins.'),
     tx('Premium: a hand limit of 3 to 7, 10 to 20 cards each, Best of 3 or 5, Sudden Death (one game, 10 cards each) and Team Relay (two teams take turns, a duel each). Every phone needs the newest prost; otherwise the classic duel is played.'),
   ],
-  online: Speed,
+  online: lazyGame(() => import('./Speed')),
 };
 
 export default speed;

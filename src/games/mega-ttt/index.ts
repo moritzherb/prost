@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import MegaTicTacToe from './MegaTicTacToe';
 
 const megaTicTacToe: GameDefinition = {
   id: 'mega-ttt',
@@ -21,7 +21,7 @@ const megaTicTacToe: GameDefinition = {
     tx('Sent to a board that’s won or full: play in any open board.'),
     tx('Three small boards in a row win the game. The loser starts the next one.'),
   ],
-  component: MegaTicTacToe,
+  component: lazyGame(() => import('./MegaTicTacToe')),
 };
 
 export default megaTicTacToe;

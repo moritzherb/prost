@@ -21423,6 +21423,18 @@ html.kb-open .sheet-body {
 /* The Hub's Friends (hub/Social.tsx): people with their actions, the leaderboard, head-to-head. */
 /* Skeletons (components/Skeleton.tsx): placeholders while a request is in flight. They appear only
    after 180ms, so a fast answer never flashes them, and they take no taps. */
+/* A game's file that didn't load (games/lazy.tsx): laid out as a screen of its own, buttons at the foot. */
+.game-load-failed {
+  display: contents;
+}
+
+/* A game's screen on its way (games/lazy.tsx): placeholders in the setup's place. */
+.game-loading {
+  display: grid;
+  gap: 14px;
+  padding: 16px 0;
+}
+
 .skel-group {
   display: grid;
   gap: 12px;

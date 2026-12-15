@@ -1,7 +1,7 @@
 import { t, tx } from '../../i18n';
 import { rankLabel } from '../../lib/cards';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import KingsCup from './KingsCup';
 import { CARD_RULES } from './rules';
 
 const RANK_ORDER = [14, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -27,7 +27,7 @@ const kingsCup: GameDefinition = {
       tx('Whoever draws the 4th King drinks the King’s Cup. The game ends when all cards are drawn.'),
     ];
   },
-  component: KingsCup,
+  component: lazyGame(() => import('./KingsCup')),
 };
 
 export default kingsCup;

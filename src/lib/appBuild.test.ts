@@ -25,6 +25,24 @@ describe('store app page', () => {
 });
 
 /*
+ * The web build loads each game from its own file (src/games/lazy.tsx). The page lists every script
+ * and style (vite.config.ts, offlineFiles) so the service worker can put them all on the phone:
+ * a file missing from the list would be a game that doesn't open offline.
+ */
+describe('web page', () => {
+  it('lists every script and style of the build for offline use', async () => {
+    const out = await build({ logLevel: 'silent', build: { write: false } });
+    const files = (Array.isArray(out) ? out : [out]).flatMap((o) => ('output' in o ? o.output : []));
+    const html = String((files.find((f) => f.fileName === 'index.html') as { source: string }).source);
+    const listed = new Set([...html.match(/<template id="offline-files">([\s\S]*?)<\/template>/)![1].matchAll(/href="\.\/([^"]+)"/g)].map((m) => m[1]));
+    const built = files.map((f) => f.fileName).filter((f) => /^assets\/[^/]+\.(js|css)$/.test(f));
+    // Games are files of their own: far more than the start-up script and its styles.
+    expect(built.length).toBeGreaterThan(30);
+    expect(built.filter((f) => !listed.has(f))).toEqual([]);
+  }, 60_000);
+});
+
+/*
  * The store app lays the page edge to edge: under the clock and the home indicator too (mobile/App.tsx
  * puts no padding of its own around the WebView on iPhones). What keeps the page's content clear of
  * them is the page's own env(safe-area-inset-*) padding, and an iPhone gives the page those only

@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import BeatTheDeck from './BeatTheDeck';
 
 const beatTheDeck: GameDefinition = {
   id: 'beat-the-deck',
@@ -20,7 +20,7 @@ const beatTheDeck: GameDefinition = {
     tx('Right: the new card goes on top of it. Wrong, or the same rank: that place is turned over and out.'),
     tx('Get through the whole pile with at least one place left and you beat the deck. Aces are high.'),
   ],
-  component: BeatTheDeck,
+  component: lazyGame(() => import('./BeatTheDeck')),
 };
 
 export default beatTheDeck;

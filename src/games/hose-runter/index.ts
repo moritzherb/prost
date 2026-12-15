@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import HoseRunter from './HoseRunter';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const hoseRunter: GameDefinition = {
@@ -30,7 +30,7 @@ const hoseRunter: GameDefinition = {
     tx('The first to hit zero gets one extra life (everyone who hits zero in that same round does). After that, zero means you’re out.'),
     tx('If the last players would all go out at once, nobody does: they play a decider round. Last one standing wins.'),
   ],
-  online: HoseRunter,
+  online: lazyGame(() => import('./HoseRunter')),
 };
 
 export default hoseRunter;

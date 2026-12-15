@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Party from './Party';
 
 const party: GameDefinition = {
   id: 'party',
@@ -23,7 +23,7 @@ const party: GameDefinition = {
     tx('First into the finish wins.'),
     tx('Make your own board: draw the path, put the fields you like where you like, and save it.'),
   ],
-  component: Party,
+  component: lazyGame(() => import('./Party')),
 };
 
 export default party;

@@ -23,6 +23,57 @@ function preloadFonts(): Plugin {
 }
 
 /**
+ * Lists every script and style of the build in the page, inside an inert <template> (nothing loads
+ * from it). Games load on demand (src/games/lazy.tsx), so their files aren't named anywhere else; the
+ * service worker (public/sw.js) reads this list to fetch them all onto the phone for offline use and
+ * to keep them when it clears out old builds, and the update check (src/lib/update.ts) fetches them
+ * ahead of a reload.
+ */
+function offlineFiles(): Plugin {
+  return {
+    name: 'offline-files',
+    apply: 'build',
+    transformIndexHtml(_html, ctx) {
+      const files = Object.keys(ctx.bundle ?? {}).filter((f) => /^assets\/[^/]+\.(js|css)$/.test(f)).sort();
+      return [
+        {
+          tag: 'template',
+          attrs: { id: 'offline-files' },
+          children: files.map((f) => ({ tag: 'link', attrs: { href: `./${f}` } })),
+          injectTo: 'body' as const,
+        },
+      ];
+    },
+  };
+}
+
+/**
+ * The store app's copy has every file inside its one page, so loading games on demand saves
+ * nothing there, and the bundler would wrap each inlined game in a lazy loader (about 260 kB more
+ * script). For that build each game's `lazyGame(() => import('./X'))` (src/games/lazy.tsx) turns back
+ * into a plain import, as it was before games loaded on demand.
+ */
+export function eagerGames(): Plugin {
+  return {
+    name: 'eager-games',
+    apply: 'build',
+    // The game files as written (before TypeScript is stripped and quotes may change).
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/[\\/]src[\\/]games[\\/][^\\/]+[\\/]index\.ts$/.test(id)) return null;
+      const imports: string[] = [];
+      const out = code.replace(/lazyGame\(\(\) => import\('(\.\/[\w-]+)'\)(?:\.then\(\(m\) => \(\{ default: m\.(\w+) \}\)\))?\)/g, (_m, file: string, named?: string) => {
+        const local = `__game${imports.length}`;
+        imports.push(named ? `import { ${named} as ${local} } from '${file}';` : `import ${local} from '${file}';`);
+        return local;
+      });
+      if (out.includes('import(')) throw new Error(`eager-games: a game import left lazy in ${id}`);
+      return imports.length ? { code: `${imports.join('\n')}\n${out}`, map: null } : null;
+    },
+  };
+}
+
+/**
  * The store app's copy (`npm run build:app`): the whole app in one HTML file, script, styles,
  * fonts and pictures inside, so the app shows it offline from its own bundle. Also written as a
  * module (html.js) the React Native side imports. No home-screen icons, start-up images, manifest or
@@ -73,7 +124,7 @@ export default defineConfig(({ mode }) =>
     ? {
         base: './',
         publicDir: false,
-        plugins: [react(), singleFile()],
+        plugins: [react(), eagerGames(), singleFile()],
         build: {
           outDir: 'mobile/web',
           emptyOutDir: true,
@@ -88,7 +139,7 @@ export default defineConfig(({ mode }) =>
       }
     : {
         base: './',
-        plugins: [react(), preloadFonts()],
+        plugins: [react(), preloadFonts(), offlineFiles()],
         server: { host: true },
         // `npm test`: the web app and the Supabase functions, which install from this folder.
         // The store app (mobile/) has its own packages and tsconfig (it extends expo/tsconfig.base,

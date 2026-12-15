@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import President from './President';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const president: GameDefinition = {
@@ -27,7 +27,7 @@ const president: GameDefinition = {
     tx('End of the round: everyone keeps their rank into the next one.'),
     tx('Next round: the Fool gives their 2 best cards to the President, the Vice Fool their best one to the Vice President. They give any cards of their choice back.'),
   ],
-  online: President,
+  online: lazyGame(() => import('./President')),
 };
 
 export default president;

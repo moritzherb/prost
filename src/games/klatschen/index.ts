@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Klatschen from './Klatschen';
 
 const klatschen: GameDefinition = {
   id: 'klatschen',
@@ -19,7 +19,7 @@ const klatschen: GameDefinition = {
     tx('There are 4 kip glass cards. Each one: pour a splash from your glass into the one in the middle.'),
     tx('Whoever draws the 4th kip glass kips the whole glass in the middle, and the game is over.'),
   ],
-  component: Klatschen,
+  component: lazyGame(() => import('./Klatschen')),
 };
 
 export default klatschen;

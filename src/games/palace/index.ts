@@ -1,7 +1,7 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
-import Palace from './Palace';
 
 const palace: GameDefinition = {
   id: 'palace',
@@ -34,7 +34,7 @@ const palace: GameDefinition = {
     tx('Going round in circles: if taking the pile would bring back exactly the same cards for everyone for the third time, the pile is cleared away instead.'),
     tx('The first player with no cards left wins.'),
   ],
-  online: Palace,
+  online: lazyGame(() => import('./Palace')),
 };
 
 export default palace;

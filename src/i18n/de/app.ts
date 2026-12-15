@@ -260,6 +260,9 @@ const app: Record<string, string> = {
   'This screen crashed. Your players and settings are safe.': 'Dieser Bildschirm ist abgestürzt. Deine Spieler und Einstellungen sind sicher.',
   'Try again': 'Nochmal versuchen',
   'Back to the start': 'Zurück zum Start',
+  // A game's own file didn't load (games/lazy.tsx)
+  'The game didn’t load.': 'Das Spiel hat nicht geladen.',
+  'Check the connection and try again.': 'Prüf die Verbindung und versuch es nochmal.',
   'Each on their own phone': 'Jeder auf seinem Handy',
   'Couldn’t reach the host’s phone. Make sure the app is open on it, then try again.':
     'Keine Verbindung zum Handy des Hosts. Schau, dass die App dort offen ist, und versuch es nochmal.',

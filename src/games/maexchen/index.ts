@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Maexchen from './Maexchen';
 
 const maexchen: GameDefinition = {
   id: 'maexchen',
@@ -23,7 +23,7 @@ const maexchen: GameDefinition = {
     tx('A Max can’t be beaten, so the next player has to lift the cup.'),
     tx('Whoever drank starts the next round.'),
   ],
-  component: Maexchen,
+  component: lazyGame(() => import('./Maexchen')),
 };
 
 export default maexchen;

@@ -4,14 +4,14 @@ import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
-import { t, tx } from '../../i18n';
+import { t } from '../../i18n';
 import { cardName, rankLabel, type Card } from '../../lib/cards';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { recordRank } from '../../lib/stats';
 import { useShared } from '../../net/shared';
 import { useApp } from '../../state/AppState';
 import { HandSpread } from '../palace/Palace';
-import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, type Entry, type Game, type Rank } from './logic';
+import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, type Entry, type Game } from './logic';
 import { allowedPresident, cleanPresident, isClassic } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
 import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
@@ -21,7 +21,7 @@ import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import Finished from '../../components/Finished';
 import Glyph from '../../components/Glyph';
-import type { GlyphName } from '../../lib/glyphs';
+import { RANK_ICON, RANK_NAME } from './ranks';
 
 export interface Seat {
   id: string;
@@ -37,21 +37,6 @@ interface Shared {
 }
 
 /** English; render with t(). */
-export const RANK_NAME: Record<Rank, string> = {
-  president: tx('President'),
-  vice: tx('Vice President'),
-  citizen: tx('Citizen'),
-  'vice-arschloch': tx('Vice Fool'),
-  arschloch: tx('Fool@rank'),
-};
-export const RANK_ICON: Record<Rank, GlyphName> = {
-  president: 'crown',
-  vice: 'medal',
-  citizen: 'person',
-  'vice-arschloch': 'down',
-  arschloch: 'floor',
-};
-
 const group = (cards: Card[]) => (cards.length > 1 ? `${cards.length}× ${rankLabel(cards[0].value)}` : cardName(cards[0]));
 
 /** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */

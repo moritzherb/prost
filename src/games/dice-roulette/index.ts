@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import DiceRoulette from './DiceRoulette';
 
 const diceRoulette: GameDefinition = {
   id: 'dice-roulette',
@@ -20,7 +20,7 @@ const diceRoulette: GameDefinition = {
     tx('Play as many rounds as you like.'),
     tx('Or play “clean table”: all six cups start full, empty ones are skipped, and whoever empties the last cup ends the game.'),
   ],
-  component: DiceRoulette,
+  component: lazyGame(() => import('./DiceRoulette')),
 };
 
 export default diceRoulette;

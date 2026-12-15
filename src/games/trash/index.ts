@@ -1,7 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Trash from './Trash';
-import TrashOnline from './TrashOnline';
 
 const trash: GameDefinition = {
   id: 'trash',
@@ -27,8 +26,8 @@ const trash: GameDefinition = {
     tx('Turn all your slots over first to win the round. Next round the winner gets one card fewer and deals, so the loser starts.'),
     tx('Win a round with just one card and you win the game.'),
   ],
-  component: Trash,
-  online: TrashOnline,
+  component: lazyGame(() => import('./Trash')),
+  online: lazyGame(() => import('./TrashOnline')),
   phones: tx('Also on 2 phones'),
 };
 

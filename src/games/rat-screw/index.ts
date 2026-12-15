@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import RatScrew from './RatScrew';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const ratScrew: GameDefinition = {
@@ -27,7 +27,7 @@ const ratScrew: GameDefinition = {
     tx('Out of cards: slap in to get back into the game. A wrong slap without cards and you’re out.'),
     tx('Whoever ends up with every card wins.'),
   ],
-  online: RatScrew,
+  online: lazyGame(() => import('./RatScrew')),
 };
 
 export default ratScrew;

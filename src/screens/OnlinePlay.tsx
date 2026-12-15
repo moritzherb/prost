@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import CrewSheet, { RoomCrewSheet } from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
@@ -7,6 +7,7 @@ import GameBar, { hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
 import TopBar from '../components/TopBar';
+import { GameLoadBoundary, GameLoading } from '../games/lazy';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
@@ -80,7 +81,11 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
         <TurnContext.Provider value={setTurn}>
           <PlayingContext.Provider value={setPlaying}>
             <CrewButtonContext.Provider value={setCrewButton}>
-              <Game />
+              <GameLoadBoundary onBack={() => navigate(paths.home)}>
+                <Suspense fallback={<GameLoading />}>
+                  <Game />
+                </Suspense>
+              </GameLoadBoundary>
             </CrewButtonContext.Provider>
           </PlayingContext.Provider>
         </TurnContext.Provider>

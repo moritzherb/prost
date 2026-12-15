@@ -1,7 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import BusDriver from './BusDriver';
-import BusDriverOnline from './BusDriverOnline';
 
 const busDriver: GameDefinition = {
   id: 'bus-driver',
@@ -31,8 +30,8 @@ const busDriver: GameDefinition = {
     tx('1-2-1-2-1: single cards red or black, pairs higher or lower (pick one).'),
     tx('Wrong answer: drink the question or row number in sips (same value: double), turned cards get covered, start over at the bottom. The ride ends when every question is right in one go.'),
   ],
-  component: BusDriver,
-  online: BusDriverOnline,
+  component: lazyGame(() => import('./BusDriver')),
+  online: lazyGame(() => import('./BusDriverOnline')),
   phones: tx('Also on every phone'),
 };
 

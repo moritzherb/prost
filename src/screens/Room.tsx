@@ -6,6 +6,7 @@ import { CloseIcon, RowIcon } from '../components/Icons';
 import QrCode from '../components/QrCode';
 import Tap from '../components/Tap';
 import TopBar from '../components/TopBar';
+import { loadGame } from '../games/lazy';
 import { findGame, onlineGames } from '../games/registry';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
@@ -172,6 +173,12 @@ function Lobby() {
     const timeout = setTimeout(() => setArmLeave(false), 3000);
     return () => clearTimeout(timeout);
   }, [armLeave]);
+
+  // The game the room is on: its screen loads now, so joining it shows no loading state.
+  useEffect(() => {
+    const game = room.game ? findGame(room.game) : undefined;
+    if (game) void loadGame(game);
+  }, [room.game]);
 
   if (room.status === 'connecting') {
     return (

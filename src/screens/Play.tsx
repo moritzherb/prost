@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import BackToNight from '../components/BackToNight';
 import CrewSheet from '../components/CrewSheet';
@@ -7,6 +7,7 @@ import { useTableDark } from '../lib/useTableDark';
 import GameBar, { hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
+import { GameLoadBoundary, GameLoading } from '../games/lazy';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
@@ -75,7 +76,11 @@ export default function Play({ game }: { game: GameDefinition }) {
               <BarContext.Provider value={setBar}>
               <ResetContext.Provider value={setResetFn}>
                 <CrewButtonContext.Provider value={setCrewButton}>
-                  <Game players={players} exit={exit} />
+                  <GameLoadBoundary onBack={() => navigate(paths.home)}>
+                    <Suspense fallback={<GameLoading />}>
+                      <Game players={players} exit={exit} />
+                    </Suspense>
+                  </GameLoadBoundary>
                 </CrewButtonContext.Provider>
               </ResetContext.Provider>
               </BarContext.Provider>

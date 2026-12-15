@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Schweinerei from './Schweinerei';
 
 const schweinerei: GameDefinition = {
   id: 'schweinerei',
@@ -22,7 +22,7 @@ const schweinerei: GameDefinition = {
     tx('How often a pig lands each way: on its side 65 %, on its back 22 %, standing 9 %, on its snout 3 %, on snout and ear 0.6 %.'),
     tx('First to 100 wins.'),
   ],
-  component: Schweinerei,
+  component: lazyGame(() => import('./Schweinerei')),
 };
 
 export default schweinerei;

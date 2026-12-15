@@ -1,7 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import FiveThousand from './FiveThousand';
-import FiveThousandOnline from './FiveThousandOnline';
 
 const fiveThousand: GameDefinition = {
   id: 'five-thousand',
@@ -25,8 +24,8 @@ const fiveThousand: GameDefinition = {
     tx('First to exactly 5000 wins. If a roll brings more than you still need, the turn is over and its points are gone: you can’t take just part of it.'),
     tx('If a roll brings exactly what you need, you’ve won, without picking anything.'),
   ],
-  component: FiveThousand,
-  online: FiveThousandOnline,
+  component: lazyGame(() => import('./FiveThousand')),
+  online: lazyGame(() => import('./FiveThousandOnline')),
   phones: tx('Also on every phone'),
 };
 

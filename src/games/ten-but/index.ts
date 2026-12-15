@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import TenBut from './TenBut';
 
 const tenBut: GameDefinition = {
   id: 'ten-but',
@@ -20,7 +20,7 @@ const tenBut: GameDefinition = {
     tx('Then talk about it: still a 10, or not any more? Nothing to vote, nothing to count.'),
     tx('Next card, next reader, until the cards run out.'),
   ],
-  component: TenBut,
+  component: lazyGame(() => import('./TenBut')),
 };
 
 export default tenBut;

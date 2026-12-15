@@ -1,9 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { AppProvider } from '../state/AppState';
+import { loadGame } from './lazy';
 import { GAMES } from './registry';
+
+// Game screens load on demand (lazy.tsx): fetch them all first, as the info page does.
+beforeAll(() => Promise.all(GAMES.map(loadGame)));
 
 const players = ['Lena', 'Tom', 'Mia', 'Ben'].map((name, i) => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }));
 

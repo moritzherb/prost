@@ -5,7 +5,7 @@ import PhotoCrop from '../components/PhotoCrop';
 import { CloseIcon } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { findGame } from '../games/registry';
-import { RANK_ICON, RANK_NAME } from '../games/president/President';
+import { RANK_ICON, RANK_NAME } from '../games/president/ranks';
 import type { Rank } from '../games/president/logic';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';

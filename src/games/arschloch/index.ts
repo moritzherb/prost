@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Arschloch from './Arschloch';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const arschloch: GameDefinition = {
@@ -26,7 +26,7 @@ const arschloch: GameDefinition = {
     tx('Four of a value in your hand go out of the game, face down beside it.'),
     tx('Whoever ends up with all four Jacks is the Fool. The game is over.'),
   ],
-  online: Arschloch,
+  online: lazyGame(() => import('./Arschloch')),
 };
 
 export default arschloch;
