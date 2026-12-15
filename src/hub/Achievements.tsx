@@ -45,7 +45,7 @@ function Badge({ a }: { a: AchievementState }) {
       <span className="badge-text">
         <span className="badge-name">{t(a.name)}</span>
         <span className="badge-desc">{t(a.desc)}</span>
-        {a.needsLink && !a.done && <span className="badge-desc">{t('Needs an account linked to Apple or Google, which is not available yet.')}</span>}
+        {a.needsLink && !a.done && <span className="badge-desc">{t('Needs an account linked to Apple or Google (Settings, Account).')}</span>}
         {!a.done && (
           <span className="badge-bar" role="progressbar" aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={a.now} aria-label={t('{n} of {all}', { n: a.now, all: a.target })}>
             <span style={{ '--p': `${(a.now / a.target) * 100}%` } as CSSProperties} />

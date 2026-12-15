@@ -143,7 +143,7 @@ Status: Implemented and tested (PGlite and unit tests). Not applied to any datab
 ### Limits found while building it
 
 - The merge secret travels through the page's memory during sign-in. Anyone who obtained it within its 15 minutes could pull that guest's server data into their own account. It never leaves the phone otherwise and is stored only as a hash.
-- `private.linked()` (verification tiers for achievements) still counts Apple and Google identities only. An e-mail account does not count as "linked" for those tiers. Changing that would change who qualifies for achievement XP, so it is left as it is and recorded for the owner.
+- `private.linked()` (verification tiers for achievements) counts Apple and Google identities only. An e-mail-only account does not count as "linked" for those tiers. Changing that would change who qualifies for achievement XP, so it is left as it is and recorded for the owner.
 - The merged guest's empty `auth.users` row is not removed by this migration (that needs the service role); the owner's anonymous-user cleanup removes it.
 
 ## 4.2 Accounts in the app
@@ -173,3 +173,34 @@ Status: Implemented and tested with unit tests against a fake backend. Not run a
 - The e-mail templates must contain `{{ .Token }}` (owner setting 1). With link-only templates, users would get a link the store app cannot use.
 - Signing out while offline: `signOut({ scope: 'local' })` clears the session on the phone even without a connection, but the new guest can only be created online; until then the phone has no user and the account section shows the guest row.
 - Size: the main bundle grew from 679.45 kB to 695.00 kB (gzip 211.45 to 215.67 kB), because Settings is part of the startup bundle. Loading the account section lazily would save most of that but needs an offline fallback for the chunk; left for the bundle pass in 4.7.
+
+## 4.3 Apple and Google
+
+Status: Implemented, awaiting simulator/device verification. The native modules are new, so they only exist after a new native build, which is not made here (no EAS builds). The page side and the pure native helpers are unit tested.
+
+### What was added
+
+- Store app (`mobile/`):
+  - Dependencies `expo-apple-authentication` (~58.0.3) and `@react-native-google-signin/google-signin` (^17.0.0).
+  - `app.config.ts`: `ios.usesAppleSignIn`, the `expo-apple-authentication` plugin, and the Google plugin only when `GOOGLE_IOS_URL_SCHEME` is set; `extra.googleWebClientId` and `extra.googleIosClientId` from the environment. `npx expo config` resolves with and without the Google variables.
+  - `src/signIn.ts` (testable): which providers this build offers (Apple on iPhones where the system has it; Google only with real client ids, and on iOS its own id too), and checks of what the page asks for.
+  - `src/nativeSignIn.ts`: the native calls. Apple with the page's hashed nonce; Google with the web client id as audience. Cancelling answers `cancelled`; nothing else leaves the phone but the ID token.
+  - `App.tsx`: sends `sign-in-options` when the page is ready; answers `sign-in` with the token or why there is none.
+- Page:
+  - `src/lib/native.ts`: the two messages each way.
+  - `src/net/account.ts` `providerSignIn(provider)`: a fresh 32-byte nonce per attempt (Apple gets its SHA-256, Supabase the raw value); `linkIdentity` first, so a guest becomes the account with the same id and an account gains a way to sign in; if the identity already has an account, a guest signs in to it with `signInWithIdToken` and its data is merged (same ticket flow as e-mail); an account is told the identity is taken.
+  - `AccountSection.tsx`: "Continue with Apple / Google" on the sign-in sheet (store app only, in each provider's button style), "Connect Apple / Google" rows for an account that lacks them.
+  - The achievements hint no longer says Apple or Google linking is unavailable.
+- `docs/STORE.md`: the Apple capability, the Google OAuth clients, the three variables and "Manual linking".
+
+### Tests
+
+- `mobile/src/signIn.test.ts` (3): provider availability rules and message checks.
+- `src/net/account.test.ts` (4 more): options heard from the store app; a guest links (hashed nonce to Apple, raw to Supabase, no nonce for Google); an identity with an account switches with a merge; an account can't take another account's identity; cancel and unavailable.
+
+### Limits
+
+- Nothing here ran on a phone or simulator. The Apple and Google sheets, the token audience and the Supabase provider settings can only be checked on a device build with the owner's credentials.
+- The Google SDK in this version takes no nonce, so the Google token is accepted without one (as Supabase's own React Native guide does).
+- When linking fails because the identity has an account, the same token is used for the sign-in that follows. If Supabase ever refuses a token twice, the user would have to tap again.
+- An e-mail account linked to Apple or Google now counts as "linked" for the achievement tiers (`private.linked()` reads `auth.identities`), as it did before for any user with such an identity. An e-mail-only account still does not.

@@ -8,6 +8,8 @@ import {
   finishRecovery,
   looksLikeEmail,
   PASSWORD_MIN,
+  providerSignIn,
+  providersOffered,
   refreshAccount,
   resumeMerge,
   sendCode,
@@ -20,6 +22,7 @@ import {
   useAccount,
   verifyCode,
   type Pending,
+  type Provider,
 } from '../net/account';
 import BigButton from './BigButton';
 import Sheet from './Sheet';
@@ -54,6 +57,10 @@ export function accountMessage(e: unknown) {
       return t('You changed your username recently. You can change it again later.');
     case 'mismatch':
       return t('That doesn’t match. Type it exactly as shown.');
+    case 'cancelled':
+      return '';
+    case 'identity-taken':
+      return t('That account is already used by another prost account.');
     default:
       return t('That didn’t work. Try again in a moment.');
   }
@@ -78,6 +85,11 @@ export default function AccountSection() {
           <p className="fine-print">{t('Signed in as {who}.', { who: account.username ? `@${account.username}` : (account.email ?? '') })}</p>
           <div className="settings-list">
             <Row icon="pass" label={account.username ? `@${account.username}` : t('Pick a username')} hint={changeable ? t('Can change again on {date}', { date: changeable }) : t('How friends find you')} onClick={() => setOpen('username')} />
+            {(['apple', 'google'] as const)
+              .filter((p) => providersOffered()[p] && !account.providers.includes(p))
+              .map((p) => (
+                <ConnectRow key={p} provider={p} />
+              ))}
             <Row icon="lock" label={t('Password')} hint={account.email ? t('For {email}. Optional: a code always works too.', { email: account.email }) : t('Optional: a code always works too')} onClick={() => setOpen('password')} />
             <Row icon="restore" label={t('Sign out')} hint={t('On this phone only')} onClick={() => setOpen('sign-out')} />
             <Row icon="trash" label={t('Delete account')} hint={t('Your account and everything in it on the server')} onClick={() => setOpen('delete')} />
@@ -111,6 +123,85 @@ function Row({ icon, label, hint, onClick }: { icon: RowGlyph; label: string; hi
         <span className="setting-hint">{hint}</span>
       </span>
     </button>
+  );
+}
+
+const PROVIDER_LABEL: Record<Provider, string> = { apple: 'Apple', google: 'Google' };
+
+/** An account adds Apple or Google as another way to sign in. */
+function ConnectRow({ provider }: { provider: Provider }) {
+  const [note, setNote] = useState('');
+  return (
+    <button
+      type="button"
+      className="setting-row"
+      onClick={() => {
+        setNote('…');
+        providerSignIn(provider).then(
+          () => setNote(''),
+          (e) => setNote(accountMessage(e)),
+        );
+      }}
+    >
+      <span className="setting-emoji" aria-hidden="true">
+        <RowIcon name="pass" />
+      </span>
+      <span className="setting-text">
+        <span className="setting-label">{t('Connect {provider}', { provider: PROVIDER_LABEL[provider] })}</span>
+        <span className="setting-hint" aria-live="polite">
+          {note || t('Another way to sign in')}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+// Google's "G", as its sign-in branding asks for.
+const GoogleG = () => (
+  <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
+
+/** "Continue with Apple / Google" (store app only), in each provider's own button style. */
+function ProviderButtons({ onError, onLinked }: { onError: (text: string) => void; onLinked: () => void }) {
+  const offered = providersOffered();
+  const [busy, setBusy] = useState<Provider | null>(null);
+  const list = (['apple', 'google'] as const).filter((p) => offered[p]);
+  if (!list.length) return null;
+  return (
+    <div className="friends-add">
+      {list.map((p) => (
+        <button
+          key={p}
+          type="button"
+          className={`provider-btn provider-${p}`}
+          disabled={busy != null}
+          aria-busy={busy === p}
+          onClick={() => {
+            setBusy(p);
+            onError('');
+            providerSignIn(p).then(
+              (r) => {
+                setBusy(null);
+                if (r === 'linked') onLinked();
+              },
+              (e) => {
+                onError(accountMessage(e));
+                setBusy(null);
+              },
+            );
+          }}
+        >
+          {/* U+F8FF is the Apple logo in Apple's system font; Apple sign-in is only offered on iPhones. */}
+          {p === 'apple' ? <span aria-hidden="true">{'\uF8FF'}</span> : <GoogleG />}
+          {t('Continue with {provider}', { provider: PROVIDER_LABEL[p] })}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -163,6 +254,7 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
   const [code, setCode] = useState('');
+  const [providerError, setProviderError] = useState('');
   const reset = () => {
     setStep({ at: 'email' });
     setPw('');
@@ -181,6 +273,18 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
     <Sheet open={open} onClose={closeAll} title={t('Account')} closeLabel={t('Cancel')}>
       {step.at === 'email' && (
         <>
+          <ProviderButtons
+            onError={setProviderError}
+            onLinked={() => {
+              reset();
+              onUpgraded();
+            }}
+          />
+          {providerError && (
+            <p className="fine-print cloud-error" role="alert">
+              {providerError}
+            </p>
+          )}
           <p className="lead">{t('We send a 6-digit code to your e-mail. New here? That makes your account. Have one already? That signs you in, and what this phone earned joins it.')}</p>
           <Step button={t('Send code')} ready={looksLikeEmail(email)} run={() => sendCode(email).then(toCode)}>
             <EmailInput value={email} onChange={setEmail} />

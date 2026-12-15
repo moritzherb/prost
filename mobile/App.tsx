@@ -18,6 +18,8 @@ import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from '
 import { linkRoute } from './src/links';
 import { syncHubWidget } from './src/hubWidget';
 import { manageTarget } from './src/manage';
+import { availableSignIn, nativeSignIn } from './src/nativeSignIn';
+import { isNonce, isProvider } from './src/signIn';
 import { playWeb, reviewTarget } from './src/review';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
@@ -210,6 +212,12 @@ function Shell({ quickAction }: { quickAction?: string }) {
           if (pendingRoute.current) send({ type: 'route', path: pendingRoute.current });
           pendingRoute.current = null;
           void refreshOwned();
+          void availableSignIn().then((o) => send({ type: 'sign-in-options', ...o }), () => {});
+          break;
+        case 'sign-in':
+          if (!isProvider(msg.provider)) break;
+          // Only the token goes back; the page checks it with Supabase (never trusted here).
+          void nativeSignIn(msg.provider, isNonce(msg.nonce) ? msg.nonce : undefined).then(send);
           break;
         case 'products':
           void purchases.products().then((items) => send({ type: 'products', items }), () => send({ type: 'products', items: null }));

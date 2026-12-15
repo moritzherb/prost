@@ -259,7 +259,7 @@ const hub: Record<string, string> = {
   "Hall of famer": "Legende der Halle",
   "Social butterfly": "Netzwerker",
   "Play room games with 25 different people.": "Spiel Raumspiele mit 25 verschiedenen Leuten.",
-  "Needs an account linked to Apple or Google, which is not available yet.": "Braucht ein mit Apple oder Google verknüpftes Konto. Das gibt es noch nicht.",
+  "Needs an account linked to Apple or Google (Settings, Account).": "Braucht ein mit Apple oder Google verknüpftes Konto (Einstellungen, Konto).",
   "Achievements are checked online, from games finished while connected.": "Erfolge werden online geprüft, mit Spielen, die du mit Verbindung beendet hast.",
   "XP comes from games you finish while connected, and from achievements.": "XP gibt es für Spiele, die du mit Verbindung beendest, und für Erfolge.",
   "That group is full (30 people).": "Die Gruppe ist voll (30 Leute).",

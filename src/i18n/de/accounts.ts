@@ -55,6 +55,10 @@ const accounts: Record<string, string> = {
   'Your account, verified stats, XP, friends, shared boards and backups are deleted from the server. This can’t be undone. What’s on this phone stays.': 'Dein Konto, bestätigte Statistiken, XP, Freunde, geteilte Boards und Backups werden vom Server gelöscht. Das lässt sich nicht rückgängig machen. Was auf diesem Handy ist, bleibt.',
   'Deleting doesn’t cancel a subscription. Cancel it in your App Store or Google Play account.': 'Löschen kündigt kein Abo. Kündige es in deinem App-Store- oder Google-Play-Konto.',
   'Type {name} to confirm.': 'Gib {name} ein, um zu bestätigen.',
+  'That account is already used by another prost account.': 'Dieses Konto wird schon von einem anderen prost-Konto benutzt.',
+  'Connect {provider}': 'Mit {provider} verbinden',
+  'Another way to sign in': 'Noch eine Art, dich anzumelden',
+  'Continue with {provider}': 'Weiter mit {provider}',
 };
 
 export default accounts;

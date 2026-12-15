@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { toNative } from '../lib/native';
+import { onNative, toNative, type FromNative } from '../lib/native';
 import { load, save } from '../lib/storage';
 import { getEntitlements } from '../premium/store';
 import { forgetProgress } from '../progress/season';
@@ -30,6 +30,8 @@ export type AccountErrorKind =
   | 'bad-name'
   | 'too-soon'
   | 'mismatch'
+  | 'cancelled'
+  | 'identity-taken'
   | 'failed';
 
 export class AccountError extends Error {
@@ -69,9 +71,11 @@ export interface Account {
   username: string | null;
   /** When the username may change again (ISO time), null when it may now or there is none. */
   changeableAt: string | null;
+  /** Ways to sign in this account has: 'email', 'apple', 'google'. */
+  providers: string[];
 }
 
-const GUEST: Account = { signedIn: false, permanent: false, email: null, pendingEmail: null, username: null, changeableAt: null };
+const GUEST: Account = { signedIn: false, permanent: false, email: null, pendingEmail: null, username: null, changeableAt: null, providers: [] };
 let state: Account = GUEST;
 const listeners = new Set<() => void>();
 const set = (next: Account) => {
@@ -96,7 +100,8 @@ export async function refreshAccount(sb?: SupabaseClient | null): Promise<Accoun
     username = me.username ?? null;
     changeableAt = me.changeable_at && Date.parse(me.changeable_at) > Date.now() ? me.changeable_at : null;
   }
-  const next = { signedIn: true, permanent, email: user.email || null, pendingEmail: user.new_email || null, username, changeableAt };
+  const providers = [...new Set((user.identities ?? []).map((i) => i.provider).filter((p) => p !== 'anonymous'))];
+  const next = { signedIn: true, permanent, email: user.email || null, pendingEmail: user.new_email || null, username, changeableAt, providers };
   set(next);
   return next;
 }
@@ -194,6 +199,63 @@ export async function setPassword(password: string) {
   const sb = await signedIn();
   const { error } = await sb.auth.updateUser({ password });
   if (error) accountFail(error);
+}
+
+/* ---------- Apple and Google (store app only) ---------- */
+
+export type Provider = 'apple' | 'google';
+
+/** What the store app offers on this phone (nothing in a browser). */
+let offered = { apple: false, google: false };
+export const providersOffered = () => offered;
+let waiting: { provider: Provider; done: (msg: Extract<FromNative, { type: 'sign-in' }>) => void } | null = null;
+onNative((msg) => {
+  if (msg.type === 'sign-in-options') offered = { apple: msg.apple === true, google: msg.google === true };
+  if (msg.type === 'sign-in' && waiting?.provider === msg.provider) waiting.done(msg);
+});
+
+const hex = (bytes: ArrayBuffer | Uint8Array) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Ask the store app for the provider's ID token. Apple gets the hash of a fresh nonce; Supabase gets the raw value. */
+async function providerToken(provider: Provider) {
+  const raw = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const hashed = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)));
+  const reply = await new Promise<Extract<FromNative, { type: 'sign-in' }>>((resolve) => {
+    const timer = setTimeout(() => resolve({ type: 'sign-in', provider, result: 'error' }), 180_000);
+    waiting = {
+      provider,
+      done: (msg) => {
+        clearTimeout(timer);
+        waiting = null;
+        resolve(msg);
+      },
+    };
+    toNative({ type: 'sign-in', provider, ...(provider === 'apple' ? { nonce: hashed } : {}) });
+  });
+  if (reply.result === 'cancelled') throw new AccountError('cancelled');
+  if (reply.result !== 'ok' || typeof reply.token !== 'string') throw new AccountError('failed');
+  return { provider, token: reply.token, ...(provider === 'apple' ? { nonce: raw } : {}) };
+}
+
+/**
+ * Continue with Apple or Google. The identity is linked to this phone's user first (a guest becomes
+ * the account, same id; an account gains a way to sign in). If that Apple or Google account already
+ * belongs to another prost account, a guest signs in to it and its data moves over; an account is
+ * told the identity is taken.
+ */
+export async function providerSignIn(provider: Provider): Promise<'linked' | 'switched'> {
+  const credentials = await providerToken(provider);
+  const sb = await signedIn();
+  const user = (await sb.auth.getUser()).data.user;
+  const { error } = await sb.auth.linkIdentity(credentials);
+  if (!error) {
+    await refreshAccount(sb);
+    return 'linked';
+  }
+  if (error.code !== 'identity_already_exists') accountFail(error);
+  if (!user?.is_anonymous) throw new AccountError('identity-taken');
+  await (await switchAccount(sb, () => sb.auth.signInWithIdToken(credentials)))();
+  return 'switched';
 }
 
 /* ---------- Usernames ---------- */

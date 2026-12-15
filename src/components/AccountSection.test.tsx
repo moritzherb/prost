@@ -12,7 +12,7 @@ describe('Settings → Account', () => {
   });
 
   it('says each failure in words, never a raw code', () => {
-    const kinds = ['offline', 'bad-email', 'bad-code', 'no-account', 'wrong-password', 'weak-password', 'same-password', 'reauth', 'too-many', 'taken', 'bad-name', 'too-soon', 'mismatch', 'failed'] as const;
+    const kinds = ['offline', 'bad-email', 'bad-code', 'no-account', 'wrong-password', 'weak-password', 'same-password', 'reauth', 'too-many', 'taken', 'bad-name', 'too-soon', 'mismatch', 'identity-taken', 'failed'] as const;
     const texts = kinds.map((k) => accountMessage(new AccountError(k)));
     expect(new Set(texts).size).toBe(kinds.length);
     for (const [i, text] of texts.entries()) expect(text).not.toBe(kinds[i]);

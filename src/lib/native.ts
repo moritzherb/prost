@@ -52,7 +52,9 @@ export type ToNative =
   /** Open the store's subscription management. */
   | { type: 'manage' }
   /** Who buys: this phone's backend user id, so purchases reach the server under it. */
-  | { type: 'identity'; userId: string };
+  | { type: 'identity'; userId: string }
+  /** Sign in with Apple or Google (answered with `sign-in`). Apple's `nonce` is the SHA-256 (hex) of the page's own random value. */
+  | { type: 'sign-in'; provider: 'apple' | 'google'; nonce?: string };
 
 /** A product as the store describes it: its price and period are the store's, never ours. */
 export interface StoreProduct {
@@ -89,7 +91,11 @@ export type FromNative =
   /** Whether "Manage subscription" has somewhere to go (a store page for this user's subscription). */
   | { type: 'manage'; available: boolean }
   /** A prost:// link opened the app (widget, launcher shortcut): its page route. */
-  | { type: 'route'; path: string };
+  | { type: 'route'; path: string }
+  /** Which sign-in providers the store app offers on this phone. */
+  | { type: 'sign-in-options'; apple: boolean; google: boolean }
+  /** The provider's ID token (only with result 'ok'), for the page to give Supabase. */
+  | { type: 'sign-in'; provider: 'apple' | 'google'; result: 'ok' | 'cancelled' | 'error' | 'unavailable'; token?: string };
 
 declare global {
   interface Window {

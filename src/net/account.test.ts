@@ -24,6 +24,9 @@ const fake = vi.hoisted(() => {
     rpcData: {} as Record<string, unknown>,
     next: { id: 'acct', is_anonymous: false, email: 'a@example.com' } as Record<string, unknown>,
     fnError: null as unknown,
+    listener: null as null | ((m: unknown) => void),
+    reply: null as null | Record<string, unknown>,
+    asked: [] as Record<string, unknown>[],
   };
   const answer = (name: string) => ({ data: {}, error: s.errors[name] ?? null });
   const client = {
@@ -46,6 +49,18 @@ const fake = vi.hoisted(() => {
       },
       signOut: async (a: object) => (s.log.push(`signOut ${JSON.stringify(a)}`), (s.user = null), { error: null }),
       signInAnonymously: async () => ((s.user = { id: 'fresh', is_anonymous: true }), { error: null }),
+      linkIdentity: async (a: { provider: string; nonce?: string }) => {
+        s.log.push(`linkIdentity ${a.provider}${a.nonce ? ' nonce' : ''}`);
+        const r = answer('linkIdentity');
+        if (!r.error) s.user = { ...s.user, is_anonymous: false };
+        return r;
+      },
+      signInWithIdToken: async (a: { provider: string }) => {
+        s.log.push(`signInWithIdToken ${a.provider}`);
+        const r = answer('signInWithIdToken');
+        if (!r.error) s.user = s.next;
+        return r;
+      },
     },
     rpc: async (fn: string, args?: object) => (s.log.push(`rpc ${fn}${args ? ' ' + JSON.stringify(args) : ''}`), { data: s.rpcData[fn] ?? null, error: s.errors[fn] ?? null }),
     functions: { invoke: async (fn: string, o: { body: unknown }) => (s.log.push(`fn ${fn} ${JSON.stringify(o.body)}`), { data: null, error: s.fnError }) },
@@ -62,14 +77,21 @@ vi.mock('./cloud', () => ({
   alreadySignedIn: async () => (fake.s.user ? fake.client : null),
   restart: () => fake.s.log.push('restart'),
 }));
-vi.mock('../lib/native', () => ({ toNative: (m: unknown) => fake.s.log.push(`native ${JSON.stringify(m)}`) }));
+vi.mock('../lib/native', () => ({
+  toNative: (m: Record<string, unknown>) => {
+    if (m.type !== 'sign-in') return fake.s.log.push(`native ${JSON.stringify(m)}`);
+    fake.s.asked.push(m);
+    if (fake.s.reply) queueMicrotask(() => fake.s.listener?.({ type: 'sign-in', provider: m.provider, ...fake.s.reply }));
+  },
+  onNative: (fn: (m: unknown) => void) => ((fake.s.listener = fn), () => {}),
+}));
 vi.mock('./social', () => ({ forgetJoined: () => fake.s.log.push('forgetJoined') }));
 vi.mock('../progress/season', () => ({ forgetProgress: () => fake.s.log.push('forgetProgress') }));
 vi.mock('./backupSync', () => ({ setSyncOn: (on: boolean) => fake.s.log.push(`sync ${on}`) }));
 const owned = vi.hoisted(() => ({ set: new Set<string>() }));
 vi.mock('../premium/store', () => ({ getEntitlements: () => owned.set }));
 
-import { AccountError, accountFail, deleteAccount, finishRecovery, refreshAccount, resumeMerge, sendCode, sendRecovery, setPassword, setUsername, signInWithPassword, signOut, verifyCode } from './account';
+import { AccountError, accountFail, deleteAccount, finishRecovery, providerSignIn, providersOffered, refreshAccount, resumeMerge, sendCode, sendRecovery, setPassword, setUsername, signInWithPassword, signOut, verifyCode } from './account';
 
 const kind = (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanceof AccountError ? e.kind : String(e)));
 const s = fake.s;
@@ -82,6 +104,8 @@ beforeEach(() => {
   s.rpcData = { account_merge_ticket: 'secret', account_me: { username: 'ben', changeable_at: null } };
   s.fnError = null;
   owned.set = new Set();
+  s.reply = { result: 'ok', token: 'id-token' };
+  s.asked = [];
   localStorage.clear();
 });
 
@@ -211,6 +235,43 @@ describe('an account', () => {
     await deleteAccount(' ben ');
     expect(s.log[0]).toBe('fn delete-account {"confirm":"ben"}');
     expect(s.log).toContain('native {"type":"identity","userId":"fresh"}');
+  });
+});
+
+describe('Apple and Google', () => {
+  it('hears which providers the store app offers', () => {
+    s.listener?.({ type: 'sign-in-options', apple: true, google: false });
+    expect(providersOffered()).toEqual({ apple: true, google: false });
+  });
+
+  it('a guest links the identity: same user, no merge; Apple gets a hashed nonce, Supabase the raw one', async () => {
+    expect(await providerSignIn('apple')).toBe('linked');
+    expect(s.user?.id).toBe('guest');
+    expect(s.asked[0].nonce).toMatch(/^[0-9a-f]{64}$/);
+    expect(s.log).toEqual(['linkIdentity apple nonce', 'rpc account_me']);
+    s.log = [];
+    s.asked = [];
+    await providerSignIn('google');
+    expect(s.asked[0]).toEqual({ type: 'sign-in', provider: 'google' });
+    expect(s.log[0]).toBe('linkIdentity google');
+  });
+
+  it('an identity that has an account already: the guest signs in to it and its data moves over', async () => {
+    s.errors.linkIdentity = { code: 'identity_already_exists' };
+    expect(await providerSignIn('google')).toBe('switched');
+    expect(s.log.slice(0, 4)).toEqual(['linkIdentity google', 'rpc account_merge_ticket', 'signInWithIdToken google', 'rpc account_merge {"p_ticket":"secret"}']);
+    expect(s.log.at(-1)).toBe('restart');
+  });
+
+  it('an account cannot take an identity another account has; cancelling says nothing', async () => {
+    s.user = { id: 'acct', is_anonymous: false, email: 'a@example.com' };
+    s.errors.linkIdentity = { code: 'identity_already_exists' };
+    expect(await kind(providerSignIn('apple'))).toBe('identity-taken');
+    s.reply = { result: 'cancelled' };
+    expect(await kind(providerSignIn('apple'))).toBe('cancelled');
+    s.reply = { result: 'unavailable' };
+    expect(await kind(providerSignIn('apple'))).toBe('failed');
+    expect(s.user?.id).toBe('acct');
   });
 });
 

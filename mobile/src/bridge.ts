@@ -1,4 +1,5 @@
 import type { PurchaseResult, StoreProduct } from './purchases';
+import type { Provider, SignInReply } from './signIn';
 
 /*
  * The two sides talk in small JSON messages (the page's half is src/lib/native.ts in the web app).
@@ -33,7 +34,9 @@ export type FromPage =
   | { type: 'buy'; product: string }
   | { type: 'restore' }
   | { type: 'manage' }
-  | { type: 'identity'; userId: string };
+  | { type: 'identity'; userId: string }
+  /** Sign in with Apple or Google: the provider's ID token comes back as `sign-in`. */
+  | { type: 'sign-in'; provider: Provider; nonce?: string };
 
 export type ToPage =
   | { type: 'back' }
@@ -48,7 +51,10 @@ export type ToPage =
   /** Whether "Manage subscription" has somewhere to go (see manage.ts). */
   | { type: 'manage'; available: boolean }
   /** Open a page route from a prost:// link (links.ts). */
-  | { type: 'route'; path: string };
+  | { type: 'route'; path: string }
+  /** Which sign-in providers this build and phone offer (sent once the page is ready). */
+  | { type: 'sign-in-options'; apple: boolean; google: boolean }
+  | SignInReply;
 
 /** A message from the page, checked: anything else is ignored. */
 export function parseMessage(data: string): FromPage | null {

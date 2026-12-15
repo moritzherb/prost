@@ -118,6 +118,28 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
    [Googles Liste](https://developers.google.com/admob/ios/3p-skadnetworks) in `skAdNetworkItems` in
    `app.config.ts`. Für reines AdMob reicht die eingetragene ID von Google.
 
+### Anmelden mit Apple und Google (Konten, Phase 4)
+
+Die Store-App holt nur das ID-Token von Apple oder Google; die Seite gibt es Supabase. Beides braucht einen neuen
+nativen Build (die Module sind neu) und diese Einstellungen:
+
+1. **Apple**: Im Apple-Developer-Konto beim App-ID die Fähigkeit *Sign in with Apple* einschalten (`usesAppleSignIn`
+   steht in `app.config.ts`). In Supabase den Apple-Anbieter einschalten und die Bundle-ID als Client-ID eintragen.
+2. **Google**: In der Google Cloud Console OAuth-Clients anlegen: einen „Web“-Client (dessen ID prüft Supabase), einen
+   iOS-Client mit der Bundle-ID und einen Android-Client mit Paketname und SHA-1 des Signaturschlüssels (EAS →
+   Credentials). In Supabase den Google-Anbieter mit der Web-Client-ID einschalten und „Skip nonce check“ aus lassen.
+3. Variablen in Expo (Umgebung *production*, „Plain text“; es sind öffentliche Werte):
+
+   | Variable | Wert |
+   | --- | --- |
+   | `GOOGLE_WEB_CLIENT_ID` | Web-Client-ID (`….apps.googleusercontent.com`) |
+   | `GOOGLE_IOS_CLIENT_ID` | iOS-Client-ID |
+   | `GOOGLE_IOS_URL_SCHEME` | die umgedrehte iOS-Client-ID (`com.googleusercontent.apps.…`) |
+
+   Ohne diese Variablen bietet die App Google nicht an; Apple bleibt auf dem iPhone.
+4. In Supabase unter *Authentication* „Manual linking“ einschalten: Damit wird ein Gast zum Konto, ohne seine ID zu
+   wechseln.
+
 ### „prost bewerten“
 
 Der Knopf in den Einstellungen öffnet direkt das Schreiben einer Bewertung im Store. Für iOS braucht die App dafür

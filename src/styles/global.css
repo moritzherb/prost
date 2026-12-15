@@ -20985,6 +20985,41 @@ html.table-phone .game-bar .top-bar-side.right {
   font: 600 1rem var(--font-body);
 }
 
+/* "Continue with Apple / Google": each provider's own colours (Apple: black on light, white on dark). */
+.provider-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font: 600 1rem -apple-system, system-ui, var(--font-body);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.provider-btn:disabled {
+  opacity: 0.6;
+}
+
+.provider-apple {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.provider-apple span {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.provider-google {
+  background: #fff;
+  color: #1f1f1f;
+  border-color: #747775;
+}
+
 .friends-list {
   display: grid;
   gap: 8px;

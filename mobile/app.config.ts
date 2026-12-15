@@ -32,6 +32,8 @@ const config: ExpoConfig = {
     // iPhone only: the games are made for a phone passed around the table.
     supportsTablet: false,
     config: { usesNonExemptEncryption: false },
+    // Sign in with Apple (required by App Review once Google sign-in is offered). Needs the capability on the App ID.
+    usesAppleSignIn: true,
     infoPlist: {
       // The profile photo: the page's file picker offers "Take Photo" too.
       NSCameraUsageDescription: 'Take a photo for your profile.',
@@ -120,6 +122,9 @@ const config: ExpoConfig = {
       },
     ],
     'expo-build-properties',
+    'expo-apple-authentication',
+    // Google sign-in: only with the iOS URL scheme (the reversed iOS client id) set; without it Google isn't offered.
+    ...(process.env.GOOGLE_IOS_URL_SCHEME ? [['@react-native-google-signin/google-signin', { iosUrlScheme: process.env.GOOGLE_IOS_URL_SCHEME }] as [string, object]] : []),
     [
       // The other app icons to pick in Settings: the same die in other colours (assets/icons).
       'expo-alternate-app-icons',
@@ -134,6 +139,9 @@ const config: ExpoConfig = {
   ],
 
 extra: {
+  // Google sign-in client ids (public values; absent: Google is not offered). See docs/PHASE4_ACCOUNTS.md.
+  googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
+  googleIosClientId: process.env.GOOGLE_IOS_URL_SCHEME ? process.env.GOOGLE_IOS_CLIENT_ID : undefined,
   eas: {
     projectId: '9665591d-8f9e-4d9f-a8b6-36174522187e',
   },
