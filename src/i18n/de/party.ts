@@ -422,7 +422,6 @@ const party: Record<string, string> = {
   'Share board': 'Brett teilen',
   'Load board': 'Brett laden',
   'Pick one of your boards to share it.': 'Wähl eins deiner Bretter, um es zu teilen.',
-  'This game ends and isn’t saved. You go back to the board and pawn menu. Your boards stay.': 'Dieses Spiel endet und wird nicht gespeichert. Du kommst zurück zur Auswahl von Brett und Figuren. Deine Bretter bleiben.',
 };
 
 export default party;

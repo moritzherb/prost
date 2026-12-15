@@ -392,12 +392,13 @@ const ART: Record<string, Art> = {
     />
   ),
   party: () => (
-    <Flat id="pawn" box={[17.5, 9.9, 46.5, 52.5]} shape={
+    // Head, collar, body and base apart, with the same gap (8) between each.
+    <Flat id="pawn" box={[18.1, 9.6, 45.0, 54.1]} shape={
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
-          <circle cx="350" cy="110" r="64" />
-          <rect x="275" y="182" width="150" height="36" rx="18" />
-          <path d="M316 214C316 270 290 320 262 370C250 392 232 410 232 430H468C468 410 450 392 438 370C410 320 384 270 384 214Z" />
-          <rect x="205" y="426" width="290" height="46" rx="22" />
+          <circle cx="350" cy="108" r="62" />
+          <rect x="285" y="178" width="130" height="42" rx="21" />
+          <path d="M312 228H388C388 320 410 380 458 410H242C290 380 312 320 312 228Z" />
+          <rect x="215" y="418" width="270" height="72" rx="24" />
         </g>
       }
       cut={null}
