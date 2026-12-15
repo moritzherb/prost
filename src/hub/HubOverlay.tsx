@@ -42,10 +42,13 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
     const o = centreOf(from.getBoundingClientRect());
     const all: Animation[] = [];
     const cfg = out ? OUT : IN;
-    tiles().forEach((tile, i) => {
+    // Every place is read before the first trail goes in: reads between writes lay the page out
+    // again for each tile, which on a slower phone held the first frame of the close.
+    const placed = tiles().map((tile) => {
       const icon = tile.querySelector<HTMLElement>('.app-icon')!;
-      const label = tile.querySelector<HTMLElement>('.app-label');
-      const c = centreOf(tile.getBoundingClientRect());
+      return { tile, icon, label: tile.querySelector<HTMLElement>('.app-label'), c: centreOf(tile.getBoundingClientRect()), ir: icon.getBoundingClientRect() };
+    });
+    placed.forEach(({ tile, label, c, ir }, i) => {
       const dx = o.x - c.x;
       const dy = o.y - c.y;
       const side = (c.x - o.x) * 0.25;
@@ -66,7 +69,6 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
       // Out: first tile first. In: last tile first.
       const delay = (out ? 40 * K + i * cfg.step : (HUB_AREAS.length - 1 - i) * cfg.step);
       const opts: KeyframeAnimationOptions = { duration: cfg.duration, delay, easing: cfg.ease, fill: 'both' };
-      const ir = icon.getBoundingClientRect();
       const colour = HUB_AREAS[i].color;
       for (let k = 1; k <= TRAIL; k++) {
         const g = document.createElement('i');
