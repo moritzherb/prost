@@ -73,9 +73,22 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
   );
 
   const callText = (c: NonNullable<View['last']>) => {
-    const cards = c.cards ? rankLabel(c.cards[0].value) : '';
-    if (c.kind === 'kemps') return c.right ? t('{name} called Kemp’s on {on}: four {v}!', { name: name(c.by), on: name(c.on), v: cards }) : t('{name} called Kemp’s on {on}, but no.', { name: name(c.by), on: name(c.on) });
-    return c.right ? t('{name} stole from {on}: four {v}!', { name: name(c.by), on: name(c.on), v: cards }) : t('{name} tried to steal from {on}, but no.', { name: name(c.by), on: name(c.on) });
+    const p = { name: v.seats[c.by]?.name ?? '', on: v.seats[c.on]?.name ?? '', v: c.cards ? rankLabel(c.cards[0].value) : '' };
+    // "You" can't just stand in for a name (German changes the word), so those cases have their own lines.
+    const who = c.by === v.me ? 'you' : c.on === v.me ? 'onYou' : 'them';
+    const lines = {
+      kemps: {
+        you: [t('You called Kemp’s on {on}: four {v}!', p), t('You called Kemp’s on {on}, but no.', p)],
+        onYou: [t('{name} called Kemp’s on you: four {v}!', p), t('{name} called Kemp’s on you, but no.', p)],
+        them: [t('{name} called Kemp’s on {on}: four {v}!', p), t('{name} called Kemp’s on {on}, but no.', p)],
+      },
+      steal: {
+        you: [t('You stole from {on}: four {v}!', p), t('You tried to steal from {on}, but no.', p)],
+        onYou: [t('{name} stole from you: four {v}!', p), t('{name} tried to steal from you, but no.', p)],
+        them: [t('{name} stole from {on}: four {v}!', p), t('{name} tried to steal from {on}, but no.', p)],
+      },
+    };
+    return lines[c.kind][who][c.right ? 0 : 1];
   };
 
   if (v.phase === 'over' || v.phase === 'point') {
@@ -142,7 +155,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
           </div>
           <div className="sticky-action kemps-actions">
             <BigButton variant="glass" disabled={waiting || v.passed[v.me]} onClick={() => act({ k: 'pass' })}>
-              {v.passed[v.me] ? t('Passed') : t('Pass')}
+              {v.passed[v.me] ? t('Passed') : t('Nothing to swap')}
             </BigButton>
             <BigButton size="xl" disabled={waiting} onClick={() => act({ k: 'kemps' })}>
               {t('Kemp’s!')}

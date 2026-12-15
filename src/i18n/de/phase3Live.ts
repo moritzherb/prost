@@ -90,10 +90,19 @@ const phase3Live: Record<string, string> = {
   '{a} & {b}': '{a} & {b}',
   Score: 'Punkte',
   '{n} of {max}': '{n} von {max}',
-  '{name} called Kemp’s on {on}: four {v}!': '{name} rief Kemp’s für {on}: vier {v}!',
-  '{name} called Kemp’s on {on}, but no.': '{name} rief Kemp’s für {on}, aber nein.',
+  '{name} called Kemp’s on {on}: four {v}!': '{name} hat Kemp’s für {on} gerufen: vier {v}!',
+  '{name} called Kemp’s on {on}, but no.': '{name} hat Kemp’s für {on} gerufen, aber nein.',
   '{name} stole from {on}: four {v}!': '{name} hat {on} beklaut: vier {v}!',
   '{name} tried to steal from {on}, but no.': '{name} wollte {on} beklauen, aber nein.',
+  'You called Kemp’s on {on}: four {v}!': 'Du hast Kemp’s für {on} gerufen: vier {v}!',
+  'You called Kemp’s on {on}, but no.': 'Du hast Kemp’s für {on} gerufen, aber nein.',
+  '{name} called Kemp’s on you: four {v}!': '{name} hat Kemp’s für dich gerufen: vier {v}!',
+  '{name} called Kemp’s on you, but no.': '{name} hat Kemp’s für dich gerufen, aber nein.',
+  'You stole from {on}: four {v}!': 'Du hast {on} beklaut: vier {v}!',
+  'You tried to steal from {on}, but no.': 'Du wolltest {on} beklauen, aber nein.',
+  '{name} stole from you: four {v}!': '{name} hat dich beklaut: vier {v}!',
+  '{name} tried to steal from you, but no.': '{name} wollte dich beklauen, aber nein.',
+  'Nothing to swap': 'Nichts zu tauschen',
   'Point!': 'Punkt!',
   'Your team wins': 'Dein Team gewinnt',
   '{team} win': '{team} gewinnen',
@@ -109,8 +118,8 @@ const phase3Live: Record<string, string> = {
     'Vier Spieler in zwei Teams, jeder auf dem eigenen Handy im selben Raum. Partner sitzen sich gegenüber.',
   'Before you start, each team agrees on a secret signal, like a wink or a tap on the nose.':
     'Vor dem Start macht jedes Team ein geheimes Zeichen aus, etwa ein Zwinkern oder ein Tippen an die Nase.',
-  'All at once, swap cards from your hand with the middle, one for one. When nobody wants to swap, everyone taps Pass and four new cards come in.':
-    'Alle gleichzeitig tauschen Karten aus der Hand mit der Mitte, eine gegen eine. Will keiner mehr tauschen, tippen alle auf Passen und vier neue Karten kommen.',
+  'All at once, swap cards from your hand with the middle, one for one. When nobody wants to swap, everyone taps Nothing to swap and four new cards come in.':
+    'Alle gleichzeitig tauschen Karten aus der Hand mit der Mitte, eine gegen eine. Will keiner mehr tauschen, tippen alle auf Nichts zu tauschen und vier neue Karten kommen.',
   'Got four of a kind? Give your partner the signal without being seen. Your partner taps Kemp’s and your team scores.':
     'Vierling auf der Hand? Gib deinem Partner unbemerkt das Zeichen. Dein Partner tippt auf Kemp’s und dein Team punktet.',
   'Spot the other team’s signal? Tap Steal on the player you think has four of a kind. If you’re right, your team scores instead.':

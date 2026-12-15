@@ -55,6 +55,15 @@ describe('Kemp’s', () => {
     expect(right.last!.cards).toEqual(four(7));
   });
 
+  it('the same call tapped twice with nothing changed counts once; after a swap it can be made again', () => {
+    const g = newGame(seats, newDeck());
+    const once = act(g, 'b', { k: 'kemps' })!;
+    expect(act(once, 'b', { k: 'kemps' })).toBeNull();
+    expect(act(once, 'b', { k: 'steal', on: 0 })).not.toBeNull();
+    const swapped = act(once, 'a', { k: 'swap', mine: g.hands[0][0], theirs: g.middle[0] })!;
+    expect(act(swapped, 'b', { k: 'kemps' })).not.toBeNull();
+  });
+
   it('Steal on an opponent with four of a kind scores for the stealing team; not on your own team', () => {
     const g = withHand(newGame(seats, newDeck()), 2, four(7));
     expect(act(g, 'a', { k: 'steal', on: 2 })).toBeNull();

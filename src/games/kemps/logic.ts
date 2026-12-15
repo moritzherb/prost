@@ -88,6 +88,8 @@ function pass(g: Game, s: number): Game | null {
 function call(g: Game, by: number, kind: Call['kind'], on: number): Game | null {
   const ok = kind === 'kemps' ? on === partnerOf(by) : teamOf(on) !== teamOf(by);
   if (!ok || on < 0 || on >= PLAYERS) return null;
+  // A second tap of the same call, with nothing changed since, is the same call: ignored (not a rule).
+  if (g.last && g.last.by === by && g.last.kind === kind && g.last.on === on) return null;
   const right = isFour(g.hands[on]);
   const last: Call = { by, kind, on, right, cards: right ? g.hands[on] : null };
   if (!right) return { ...g, last };

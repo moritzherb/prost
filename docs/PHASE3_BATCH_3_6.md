@@ -105,16 +105,42 @@ Browser room runs: Chromium 390 × 844 with touch, one browser context per phone
 
 | Game | Phones | English | German |
 | --- | --- | --- | --- |
-| Spit | 2 | Variant opened, Spit chosen, dealt; 430 card taps; ended on the winner screen | Run after this commit (see the follow-up) |
-| Six Stack | 2 | Ready on both, 115 swaps and 258 pile switches; no one finished (see below) | Run after this commit (see the follow-up) |
-| Spoons | 5 | Elimination: 213 passes, 10 spoon grabs, 3 "next round"; ended with a winner | Run after this commit (see the follow-up) |
-| Kemp's | 4 | 40 swaps, 157 passes, one deliberately wrong Steal, 6 Kemp's calls; ended at 4 points | Run after this commit (see the follow-up) |
+| Spit | 2 | Variant opened, Spit chosen, dealt; 430 card taps; ended on the winner screen | 438 card taps in 220 rounds without a winner yet (random play; stuck flips ran) |
+| Six Stack | 2 | Ready on both, 115 swaps and 258 pile switches; no one finished (see below) | 81 swaps and 117 pile switches; ended on the winner screen ("Du gewinnst", "Ana gewinnt") |
+| Spoons | 5 | Elimination: 213 passes, 10 spoon grabs, 3 "next round"; ended with a winner | Letters (L-Ö-F-F-E-L): 1,004 passes, 40 grabs, 10 rounds; nobody had six letters yet when the run stopped |
+| Kemp's | 4 | 40 swaps, 157 passes, one deliberately wrong Steal, 6 Kemp's calls; ended at 4 points | First run stalled (see below); after the fix 28 swaps, 157 passes, one wrong Steal, 6 Kemp's calls; ended at 4 points |
 
 No message from a host to a phone carried a `hands`, `deck`, `queues`, `piles` or `discard` array in any of the Six Stack, Spoons or Kemp's runs (between 598 and 5,078 view messages per run). No page errors.
 
 Six Stack did not reach its end screen in the browser: the scripted players swap toward the most common rank and switch piles at random, and with no memory of what is in each pile that doesn't converge. Winning is covered by the logic tests. A person playing remembers their piles; this needs a real two-player test.
 
 The first scripted runs found nothing wrong in the games but two faults in the test script itself (it read suit symbols as part of the rank, and it always passed the incoming card in Spoons); both were fixed in the script and the runs repeated.
+
+The German run found two problems in Kemp's, fixed in the follow-up commit:
+
+- The button for "nobody wants to swap" used the shared key `Pass`, which is "Schieben" in German (Hose Runter's word). It now has its own text, "Nothing to swap" / "Nichts zu tauschen", which also fixes the stalled scripted run (the script looked for "Passen").
+- The call line put "Du" where a name goes ("Ben wollte Du beklauen"). Calls by you or on you now have their own sentences ("Du wolltest Ana beklauen", "Ben wollte dich beklauen").
+
+Kemp's also got the duplicate-tap protection you approved: tapping the same Kemp's or Steal call again, with nothing changed since, is ignored. It is not a penalty or a cooldown; any swap or a new middle makes the call possible again.
+
+### Finding: German words that collide between games
+
+All German text is one dictionary, so an English word used by two games gets one German word. These keys have two different translations in different files, and the later file wins:
+
+| English | German (file) |
+| --- | --- |
+| Pass | Schieben (pantsDown), Passen (president): President shows "Schieben" |
+| Glasses | Gläser (newgames), Brille (party) |
+| Clean table | Aufgeräumter Tisch (app), Tisch leeren (newgames) |
+| Lime | Lime (app), Limette (party) |
+| Start over | Nochmal von vorn (busDriver), Neu anfangen (megaTtt) |
+| Nothing | Nichts dabei (fiveThousand), Nichts (palace, vierer) |
+| Staring contest | Anstarren (klatschen), Starr-Duell (party) |
+| Clear | Leeren (numberFlip), Abräumen (palace) |
+| Watching | Schaust zu (ratScrew), Zuschauen (spellbound) |
+| Sing the chorus of a song the group picks. | two wordings (newgames, whoDrinks) |
+
+These are older than this batch. Fixing them means giving each game its own English key where the meaning differs, and choosing the right German for each. That touches several games' screens and is left for a separate i18n pass; it is listed here so it isn't lost.
 
 No simulator or device testing was done. The runs used the MQTT relay; the Supabase Realtime transport was not used.
 
