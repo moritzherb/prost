@@ -145,3 +145,31 @@ Status: Implemented and tested (PGlite and unit tests). Not applied to any datab
 - The merge secret travels through the page's memory during sign-in. Anyone who obtained it within its 15 minutes could pull that guest's server data into their own account. It never leaves the phone otherwise and is stored only as a hash.
 - `private.linked()` (verification tiers for achievements) still counts Apple and Google identities only. An e-mail account does not count as "linked" for those tiers. Changing that would change who qualifies for achievement XP, so it is left as it is and recorded for the owner.
 - The merged guest's empty `auth.users` row is not removed by this migration (that needs the service role); the owner's anonymous-user cleanup removes it.
+
+## 4.2 Accounts in the app
+
+Status: Implemented and tested with unit tests against a fake backend. Not run against a real Supabase project (none may be used); needs the owner's settings above and the 4.1 migration before it can work end to end.
+
+### What was added
+
+- `src/net/account.ts`
+  - `sendCode(email)`: a guest's e-mail is attached to the guest itself (`updateUser({ email })`), so the code turns the guest into the account with the same id. If Supabase answers that the e-mail already has an account (`email_exists`), a sign-in code is sent instead (`signInWithOtp`, never creating a user).
+  - `verifyCode(pending, code)`: `email_change` for the upgrade (no restart, the account state is re-read); `email` or `recovery` for an existing account. Both of those go through the merge.
+  - `signInWithPassword`, `sendRecovery`, `finishRecovery(password | null)`, `setPassword` (at least 8 characters on the phone; the server's own rules still apply), `setUsername`, `usernameAvailable`.
+  - The merge: the ticket is made while the phone is still the guest. If that fails (offline), the sign-in does not happen, so a guest's data is never stranded. After the sign-in the ticket is redeemed; if that call fails, the ticket is kept in `prost:merge-pending` (phone-only, never backed up) and retried on the next start while it is valid.
+  - After moving to another user (sign-in to an existing account, sign-out, deletion): the joined friend profile, season cache and unsent sessions are forgotten, the backup switch goes off, the store app is told the new user id, and the app restarts. A merge from a guest that owned something also asks the store app to restore, so the receipt follows the data to the account (RevenueCat's transfer on restore; no RevenueCat setting changed).
+  - `signOut(clear)`: signs out on this phone only (`scope: 'local'`), continues as a new guest; with `clear`, every `prost:` key is removed.
+  - `deleteAccount(confirm)`: calls `delete-account`; a 403 is shown as "doesn't match".
+- `src/components/AccountSection.tsx` in Settings, above "New phone?", only when the backend is configured. A guest sees one row; an account sees username, password, sign out and delete. Every error kind has its own sentence (English and German, `src/i18n/de/accounts.ts`).
+
+### Tests
+
+- `src/net/account.test.ts` (12): upgrade in place; existing e-mail leads to a sign-in code and a merge in the right order (ticket before sign-in, merge after, identity and restore, restart); no ticket means no sign-in; a failed merge is kept and resumed; wrong code, bad e-mail and rate limit; password sign-in and recovery both merge, recovery restarts only after the new password; wrong password leaves the guest as it was; account state; password and username errors; sign-out keeps or clears local data; deletion needs the confirmation; error mapping.
+- `src/components/AccountSection.test.tsx` (2): a guest sees only the way in; every error kind has its own message.
+
+### Limits
+
+- Not verified against a real Supabase Auth server. Error codes come from `@supabase/auth-js` 2.118; if the project's Auth version answers an existing e-mail differently than `email_exists` or `user_already_exists`, the upgrade would show "That didn't work" instead of switching to sign-in.
+- The e-mail templates must contain `{{ .Token }}` (owner setting 1). With link-only templates, users would get a link the store app cannot use.
+- Signing out while offline: `signOut({ scope: 'local' })` clears the session on the phone even without a connection, but the new guest can only be created online; until then the phone has no user and the account section shows the guest row.
+- Size: the main bundle grew from 679.45 kB to 695.00 kB (gzip 211.45 to 215.67 kB), because Settings is part of the startup bundle. Loading the account section lazily would save most of that but needs an offline fallback for the chunk; left for the bundle pass in 4.7.

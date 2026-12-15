@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Alert from '../components/Alert';
+import AccountSection from '../components/AccountSection';
 import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
@@ -428,6 +429,7 @@ export default function Settings() {
         </div>
       </section>
 
+      {cloudOn && <AccountSection />}
       {cloudOn && <CloudBackup />}
 
       <section className="section">

@@ -163,10 +163,11 @@ export async function reportContent(code: string, reason: string) {
 
 /**
  * Tied to this phone's sign-in, never part of a backup (and kept when one is brought in): the
- * sign-in, Cloud Sync's switch, the joined friend code, the joined season and its unsent games.
+ * sign-in, Cloud Sync's switch, the joined friend code, the joined season and its unsent games,
+ * and an account merge still to finish.
  * Another phone is another user on the server; these would point it at the old one's data.
  */
-const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending']);
+const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:merge-pending']);
 
 /** Everything the app keeps on this phone, except what belongs to its sign-in. */
 export function collectBackup(storage: Storage = localStorage): Record<string, string> {

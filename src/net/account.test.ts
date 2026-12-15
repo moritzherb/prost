@@ -1,0 +1,234 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// localStorage, in memory (the tests run in Node).
+vi.hoisted(() => {
+  const map = new Map<string, string>();
+  (globalThis as { localStorage?: Storage }).localStorage = {
+    get length() {
+      return map.size;
+    },
+    key: (i: number) => [...map.keys()][i] ?? null,
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, String(v)),
+    removeItem: (k: string) => void map.delete(k),
+    clear: () => map.clear(),
+  };
+});
+
+/** A fake Supabase client: the current user, what each auth call answers, and the order of everything asked. */
+const fake = vi.hoisted(() => {
+  const s = {
+    user: { id: 'guest', is_anonymous: true, email: '' as string, new_email: '' as string } as Record<string, unknown> | null,
+    log: [] as string[],
+    errors: {} as Record<string, { code?: string; message?: string; status?: number } | null>,
+    rpcData: {} as Record<string, unknown>,
+    next: { id: 'acct', is_anonymous: false, email: 'a@example.com' } as Record<string, unknown>,
+    fnError: null as unknown,
+  };
+  const answer = (name: string) => ({ data: {}, error: s.errors[name] ?? null });
+  const client = {
+    auth: {
+      getUser: async () => ({ data: { user: s.user } }),
+      updateUser: async (a: object) => (s.log.push(`updateUser ${JSON.stringify(a)}`), answer('updateUser')),
+      signInWithOtp: async (a: { email: string }) => (s.log.push(`signInWithOtp ${a.email}`), answer('signInWithOtp')),
+      resetPasswordForEmail: async (e: string) => (s.log.push(`reset ${e}`), answer('reset')),
+      verifyOtp: async (a: { type: string }) => {
+        s.log.push(`verifyOtp ${a.type}`);
+        const r = answer('verifyOtp');
+        if (!r.error) s.user = a.type === 'email_change' ? { ...s.user, is_anonymous: false } : s.next;
+        return r;
+      },
+      signInWithPassword: async () => {
+        s.log.push('signInWithPassword');
+        const r = answer('signInWithPassword');
+        if (!r.error) s.user = s.next;
+        return r;
+      },
+      signOut: async (a: object) => (s.log.push(`signOut ${JSON.stringify(a)}`), (s.user = null), { error: null }),
+      signInAnonymously: async () => ((s.user = { id: 'fresh', is_anonymous: true }), { error: null }),
+    },
+    rpc: async (fn: string, args?: object) => (s.log.push(`rpc ${fn}${args ? ' ' + JSON.stringify(args) : ''}`), { data: s.rpcData[fn] ?? null, error: s.errors[fn] ?? null }),
+    functions: { invoke: async (fn: string, o: { body: unknown }) => (s.log.push(`fn ${fn} ${JSON.stringify(o.body)}`), { data: null, error: s.fnError }) },
+  };
+  return { s, client };
+});
+
+vi.mock('./cloud', () => ({
+  cloudOn: true,
+  signedIn: async () => {
+    if (!fake.s.user) fake.s.user = { id: 'fresh', is_anonymous: true };
+    return fake.client;
+  },
+  alreadySignedIn: async () => (fake.s.user ? fake.client : null),
+  restart: () => fake.s.log.push('restart'),
+}));
+vi.mock('../lib/native', () => ({ toNative: (m: unknown) => fake.s.log.push(`native ${JSON.stringify(m)}`) }));
+vi.mock('./social', () => ({ forgetJoined: () => fake.s.log.push('forgetJoined') }));
+vi.mock('../progress/season', () => ({ forgetProgress: () => fake.s.log.push('forgetProgress') }));
+vi.mock('./backupSync', () => ({ setSyncOn: (on: boolean) => fake.s.log.push(`sync ${on}`) }));
+const owned = vi.hoisted(() => ({ set: new Set<string>() }));
+vi.mock('../premium/store', () => ({ getEntitlements: () => owned.set }));
+
+import { AccountError, accountFail, deleteAccount, finishRecovery, refreshAccount, resumeMerge, sendCode, sendRecovery, setPassword, setUsername, signInWithPassword, signOut, verifyCode } from './account';
+
+const kind = (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanceof AccountError ? e.kind : String(e)));
+const s = fake.s;
+
+beforeEach(() => {
+  s.user = { id: 'guest', is_anonymous: true, email: '', new_email: '' };
+  s.next = { id: 'acct', is_anonymous: false, email: 'a@example.com' };
+  s.log = [];
+  s.errors = {};
+  s.rpcData = { account_merge_ticket: 'secret', account_me: { username: 'ben', changeable_at: null } };
+  s.fnError = null;
+  owned.set = new Set();
+  localStorage.clear();
+});
+
+describe('a guest adds an e-mail', () => {
+  it('becomes the account in place: same user, no merge, no restart', async () => {
+    const p = await sendCode('  Ben@Example.COM ');
+    expect(p).toEqual({ email: 'ben@example.com', flow: 'upgrade' });
+    expect(await verifyCode(p, '123 456')).toBe('upgraded');
+    expect(s.user?.id).toBe('guest');
+    expect(s.log).toEqual(['updateUser {"email":"ben@example.com"}', 'verifyOtp email_change', 'rpc account_me']);
+  });
+
+  it('an e-mail that has an account gets a sign-in code; the guest\'s data moves when it comes back', async () => {
+    s.errors.updateUser = { code: 'email_exists' };
+    const p = await sendCode('a@example.com');
+    expect(p.flow).toBe('sign-in');
+    owned.set = new Set(['premium']);
+    expect(await verifyCode(p, '123456')).toBe('switched');
+    // The ticket is made as the guest, before the sign-in; redeemed as the account after it.
+    expect(s.log).toEqual([
+      'updateUser {"email":"a@example.com"}',
+      'signInWithOtp a@example.com',
+      'rpc account_merge_ticket',
+      'verifyOtp email',
+      'rpc account_merge {"p_ticket":"secret"}',
+      'forgetJoined',
+      'forgetProgress',
+      'sync false',
+      'native {"type":"identity","userId":"acct"}',
+      'native {"type":"restore"}',
+      'restart',
+    ]);
+    expect(localStorage.getItem('prost:merge-pending')).toBeNull();
+  });
+
+  it('no ticket, no sign-in: a guest is never left behind with its data', async () => {
+    s.errors.account_merge_ticket = { message: 'Failed to fetch' };
+    expect(await kind(verifyCode({ email: 'a@example.com', flow: 'sign-in' }, '123456'))).toBe('offline');
+    expect(s.log).toEqual(['rpc account_merge_ticket']);
+    expect(s.user?.id).toBe('guest');
+  });
+
+  it('a merge that fails after the sign-in is kept and tried again on the next start', async () => {
+    s.errors.account_merge = { message: 'Failed to fetch' };
+    await verifyCode({ email: 'a@example.com', flow: 'sign-in' }, '123456');
+    expect(JSON.parse(localStorage.getItem('prost:merge-pending')!).ticket).toBe('secret');
+    s.errors.account_merge = null;
+    s.log = [];
+    await resumeMerge();
+    expect(s.log).toEqual(['rpc account_merge {"p_ticket":"secret"}']);
+    expect(localStorage.getItem('prost:merge-pending')).toBeNull();
+  });
+
+  it('a wrong code or a bad e-mail is said as such', async () => {
+    expect(await kind(sendCode('not-an-email'))).toBe('bad-email');
+    s.errors.verifyOtp = { code: 'otp_expired' };
+    expect(await kind(verifyCode({ email: 'a@example.com', flow: 'upgrade' }, '111111'))).toBe('bad-code');
+    expect(await kind(verifyCode({ email: 'a@example.com', flow: 'upgrade' }, '12'))).toBe('bad-code');
+    s.errors.updateUser = { code: 'over_email_send_rate_limit' };
+    expect(await kind(sendCode('a@example.com'))).toBe('too-many');
+  });
+
+  it('password sign-in and recovery merge too; recovery starts again only after the new password', async () => {
+    await signInWithPassword('a@example.com', 'hunter22');
+    expect(s.log.slice(0, 3)).toEqual(['rpc account_merge_ticket', 'signInWithPassword', 'rpc account_merge {"p_ticket":"secret"}']);
+    expect(s.log).not.toContain('native {"type":"restore"}');
+
+    s.user = { id: 'guest', is_anonymous: true };
+    s.log = [];
+    const p = await sendRecovery('a@example.com');
+    expect(await verifyCode(p, '654321')).toBe('recovered');
+    expect(s.log).toEqual(['reset a@example.com', 'rpc account_merge_ticket', 'verifyOtp recovery', 'rpc account_merge {"p_ticket":"secret"}']);
+    expect(await kind(finishRecovery('short'))).toBe('weak-password');
+    expect(s.log).not.toContain('restart');
+    await finishRecovery('a new password');
+    expect(s.log.slice(-2)).toEqual(['native {"type":"identity","userId":"acct"}', 'restart']);
+    expect(s.log).toContain('updateUser {"password":"a new password"}');
+  });
+
+  it('a wrong password', async () => {
+    s.errors.signInWithPassword = { code: 'invalid_credentials' };
+    expect(await kind(signInWithPassword('a@example.com', 'nope1234'))).toBe('wrong-password');
+    // The guest stays itself; the unused ticket simply expires.
+    expect(s.user?.id).toBe('guest');
+  });
+});
+
+describe('an account', () => {
+  beforeEach(() => {
+    s.user = { id: 'acct', is_anonymous: false, email: 'a@example.com' };
+  });
+
+  it('reads its state', async () => {
+    s.rpcData.account_me = { username: 'Ben', changeable_at: new Date(Date.now() + 86_400_000).toISOString() };
+    const a = await refreshAccount();
+    expect(a).toMatchObject({ signedIn: true, permanent: true, email: 'a@example.com', username: 'Ben' });
+    expect(a.changeableAt).not.toBeNull();
+  });
+
+  it('sets a password of at least 8 characters, and a username', async () => {
+    expect(await kind(setPassword('short'))).toBe('weak-password');
+    await setPassword('long enough');
+    s.errors.account_set_username = { code: '55000' };
+    expect(await kind(setUsername('Benjamin'))).toBe('too-soon');
+    expect(await kind(setUsername('no spaces'))).toBe('bad-name');
+    s.errors.account_set_username = { code: '23505' };
+    expect(await kind(setUsername('taken_one'))).toBe('taken');
+  });
+
+  it('signs out on this phone only and goes on as a new guest; data stays unless asked', async () => {
+    localStorage.setItem('prost:players', '[1]');
+    await signOut(false);
+    expect(s.log).toEqual(['signOut {"scope":"local"}', 'forgetJoined', 'forgetProgress', 'sync false', 'native {"type":"identity","userId":"fresh"}', 'restart']);
+    expect(localStorage.getItem('prost:players')).toBe('[1]');
+
+    s.user = { id: 'acct', is_anonymous: false };
+    await signOut(true);
+    expect(localStorage.getItem('prost:players')).toBeNull();
+  });
+
+  it('deletes only with the right confirmation', async () => {
+    s.fnError = { message: 'x', context: { status: 403 } };
+    expect(await kind(deleteAccount('wrong'))).toBe('mismatch');
+    expect(s.user?.id).toBe('acct');
+    s.fnError = null;
+    s.log = [];
+    await deleteAccount(' ben ');
+    expect(s.log[0]).toBe('fn delete-account {"confirm":"ben"}');
+    expect(s.log).toContain('native {"type":"identity","userId":"fresh"}');
+  });
+});
+
+describe('errors', () => {
+  it('maps auth and database codes', () => {
+    const k = (e: object) => {
+      try {
+        accountFail(e);
+      } catch (x) {
+        return (x as AccountError).kind;
+      }
+    };
+    expect(k({ code: 'weak_password' })).toBe('weak-password');
+    expect(k({ code: 'reauthentication_needed' })).toBe('reauth');
+    expect(k({ code: 'otp_disabled' })).toBe('no-account');
+    expect(k({ code: '22023' })).toBe('bad-name');
+    expect(k({ status: 429 })).toBe('too-many');
+    expect(k({ message: 'NetworkError when attempting to fetch resource.' })).toBe('offline');
+    expect(k({})).toBe('failed');
+  });
+});
