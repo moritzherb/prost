@@ -11,13 +11,13 @@ import { buzz, sfx } from '../../lib/fx';
 import { sortByColour, useSortedHand } from '../../lib/handSort';
 import { mix, parseColor, tintTop } from '../../lib/themeColor';
 import { flyCopy, flyIn, reducedMotion, seatArc } from '../../lib/cardFly';
-import { useShared } from '../../net/shared';
+import { canSeal, useTable, type TableGame } from '../../net/table';
 import { useApp } from '../../state/AppState';
 import { bid, chooseTrump, FACTIONS, forbiddenBid, handSize, legal, MAX_PLAYERS, maxRounds, MIN_PLAYERS, newGame, nextRound, playCard, QUICK_ROUNDS, sizeFor, takeTrick, type Card, type Faction, type Game } from './logic';
 import { allowedSpell, cleanSpell, isClassic, type SpellRules } from './premium';
 import Stepper from '../../components/Stepper';
 import { Locked } from '../../premium/PremiumLock';
-import { LooksButton, OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { LooksButton, OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
@@ -31,8 +31,6 @@ const cleanSetup = (raw: unknown): SpellSetup => {
   // Kept for up to 6 players: checked again for the table at the start.
   return { rules: { ...cleanSpell(r.rules, 3), teams: (r.rules as SpellRules | undefined)?.teams === true, rounds: typeof r.rules?.rounds === 'number' && Number.isInteger(r.rules.rounds) ? Math.min(20, Math.max(0, r.rules.rounds)) : 0 } };
 };
-/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
-const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanSpell(g.rules, g.players) } : g);
 
@@ -56,6 +54,38 @@ interface Shared {
   seats: Seat[];
 }
 
+/** What a phone may do at the table, for its own seat (the host makes it, or drops it). */
+export type Move = { k: 'trump'; f: Faction } | { k: 'bid'; n: number } | { k: 'play'; id: number } | { k: 'take' };
+
+/** A card another phone holds: only that it's there (no real card has a negative id). */
+const hidden = (cards: Card[]): Card[] => cards.map((_, j) => ({ id: -1 - j, kind: 'fool' }));
+
+/** The game on the host; each phone sees its own hand, nobody else's. */
+export const TABLE: TableGame<Shared, Move> = {
+  initial: { g: null, seats: [] },
+  move: (s, m, from) => {
+    const me = s.seats.findIndex((x) => x.id === from);
+    if (!s.g || me < 0) return null;
+    const g = checked(s.g);
+    const next =
+      m.k === 'trump' && FACTIONS.includes(m.f)
+        ? chooseTrump(g, me, m.f)
+        : m.k === 'bid'
+          ? bid(g, me, m.n)
+          : m.k === 'play'
+            ? playCard(g, me, m.id)
+            : m.k === 'take' && g.taking === me
+              ? takeTrick(g)
+              : g;
+    return next === g ? null : { ...s, g: next };
+  },
+  mask: (s, id) => {
+    if (!s.g) return s;
+    const me = s.seats.findIndex((x) => x.id === id);
+    return { ...s, g: { ...s.g, hands: s.g.hands.map((h, i) => (i === me ? h : hidden(h))) } };
+  },
+};
+
 /** English; render with t(). */
 const FACTION_NAME: Record<Faction, string> = { fire: tx('Fire'), water: tx('Water'), nature: tx('Nature'), astral: tx('Astral') };
 /** The factions' colours, as on the back of the cards. */
@@ -63,7 +93,7 @@ const FACTION_COLOR: Record<Faction, string> = { fire: '#b8473a', water: '#4a7a9
 
 /** Spellbound: say how many tricks you'll take, then take exactly that many. Every player on their own phone. */
 export default function Fantasy() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('spell', { g: null, seats: [] }, rulesInPlay, CAP);
+  const { state, set, move, room, isHost, myId } = useTable('spell', TABLE);
   const [setup, setSetup] = useStored('spellbound:setup', cleanSetup);
   const may = useMay();
   const known = useApp().knows('spellbound');
@@ -88,7 +118,9 @@ export default function Fantasy() {
         </div>
       );
     }
-    const chosen = (picked ?? people.slice(0, MAX_PLAYERS).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    // Only phones whose hand can reach them sealed (an older app watches).
+    const able = people.filter(canSeal);
+    const chosen = (picked ?? able.slice(0, MAX_PLAYERS).map((m) => m.id)).filter((id) => able.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-MAX_PLAYERS));
     const seats: Seat[] = people.filter((m) => chosen.includes(m.id)).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
     const full = seats.length >= MIN_PLAYERS ? maxRounds(seats.length) : 0;
@@ -102,7 +134,7 @@ export default function Fantasy() {
         <h3 className="section-title">{t('Who plays?')}</h3>
         <div className="pick-grid">
           {people.map((m) => (
-            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => toggle(m.id)}>
+            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online && canSeal(m) ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => canSeal(m) && toggle(m.id)}>
               <span className="pick-chip-avatar">
                 <Avatar name={m.name} color={m.color} photo={m.photo} />
               </span>
@@ -175,6 +207,7 @@ export default function Fantasy() {
         <section className="section">
           <LooksButton categories={['fantasy', 'table']} />
         </section>
+        <OldApps members={people} />
         <OldPhones members={room.members} cap={CAP} custom={may('spellbound.match') || (may('spellbound.teams') && setup.rules.teams)} />
         <div className="sticky-action">
           <BigButton
@@ -200,7 +233,8 @@ export default function Fantasy() {
       me={me}
       photoOf={photoOf}
       isHost={isHost}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
+      move={move}
+      host={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
     />
   );
@@ -212,7 +246,8 @@ function Table({
   me,
   photoOf,
   isHost,
-  act,
+  move,
+  host,
   onNewGame,
 }: {
   g: Game;
@@ -220,7 +255,8 @@ function Table({
   me: number;
   photoOf: (id: string) => string | undefined;
   isHost: boolean;
-  act: (next: (g: Game) => Game) => void;
+  move: (m: Move) => void;
+  host: (next: (g: Game) => Game) => void;
   onNewGame: () => void;
 }) {
   // Team mode: partners every second seat.
@@ -382,7 +418,7 @@ function Table({
         ) : (
           isHost && (
             <div className="sticky-action">
-              <BigButton size="xl" onClick={() => act((x) => nextRound(x))}>
+              <BigButton size="xl" onClick={() => host((x) => nextRound(x))}>
                 {t('Next round: {n} cards', { n: g.rules ? sizeFor(g.rules, g.round + 1, g.rounds) : g.round + 1 })}
               </BigButton>
             </div>
@@ -524,14 +560,15 @@ function Table({
           <BigButton
             onClick={() => {
               buzz([10, 30, 10]);
-              act((x) => takeTrick(x));
+              if (g.taking === me) move({ k: 'take' });
+              else host((x) => takeTrick(x));
             }}
           >
             {g.taking === me ? t('Take the trick') : t('Take it for {name}', { name: name(g.taking) })}
           </BigButton>
         ) : !dealing && g.phase === 'trump' && mine ? (
           FACTIONS.map((f) => (
-            <button key={f} type="button" className={`fz-pick ${f}`} onClick={() => act((x) => chooseTrump(x, me, f))}>
+            <button key={f} type="button" className={`fz-pick ${f}`} onClick={() => move({ k: 'trump', f })}>
               <Sigil faction={f} on /> {t(FACTION_NAME[f])}
             </button>
           ))
@@ -547,7 +584,7 @@ function Table({
                 onClick={() => {
                   sfx.pop();
                   buzz(10);
-                  act((x) => bid(x, me, n));
+                  move({ k: 'bid', n });
                 }}
               >
                 {n}
@@ -582,7 +619,7 @@ function Table({
                 onClick={(e) => {
                   launch.current = e.currentTarget.getBoundingClientRect();
                   buzz(10);
-                  act((x) => playCard(x, me, c.id));
+                  move({ k: 'play', id: c.id });
                 }}
               >
                 <CardFace card={c} />
