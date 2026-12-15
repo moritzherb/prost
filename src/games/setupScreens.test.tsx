@@ -101,3 +101,15 @@ describe('Tic Tac Toe', () => {
     expect(src).not.toContain('className="text-btn nf-looks"');
   });
 });
+
+describe('Beat the Deck modes sheet', () => {
+  it('has the Played cards switch above the 5, 9 or 12 places', () => {
+    // The sheet only renders once opened from the bar, so the order is read from the screen's source.
+    const src = readFileSync(join(__dirname, 'beat-the-deck/BeatTheDeck.tsx'), 'utf8');
+    const played = src.indexOf("t('Played cards button')");
+    const places = src.indexOf("t('Difficulty')");
+    expect(played).toBeGreaterThan(0);
+    expect(places).toBeGreaterThan(0);
+    expect(played).toBeLessThan(places);
+  });
+});

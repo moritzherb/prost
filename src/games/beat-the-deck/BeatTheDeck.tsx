@@ -221,6 +221,19 @@ export default function BeatTheDeck({ exit }: GameProps) {
           />
         </section>
         <section className="section">
+          <div className="settings-list">
+            <button type="button" role="switch" aria-checked={historyDraft} className={`setting-row${historyDraft ? ' on' : ''}`} onClick={() => setHistoryDraft(!historyDraft)}>
+              <span className="setting-text">
+                <span className="setting-label">{t('Played cards button')}</span>
+                <span className="setting-hint">{t('Every card played, in order')}</span>
+              </span>
+              <span className="switch">
+                <span className="switch-knob" />
+              </span>
+            </button>
+          </div>
+        </section>
+        <section className="section">
           <h3 className="section-title">{t('Difficulty')}</h3>
           {mayNow('beat-the-deck.difficulty') ? (
             <div className="panel nf-opts">
@@ -246,19 +259,6 @@ export default function BeatTheDeck({ exit }: GameProps) {
               <span className="preset-locked-title">{t('5, 9 or 12 places, easy or hard')}</span>
             </Locked>
           )}
-        </section>
-        <section className="section">
-          <div className="settings-list">
-            <button type="button" role="switch" aria-checked={historyDraft} className={`setting-row${historyDraft ? ' on' : ''}`} onClick={() => setHistoryDraft(!historyDraft)}>
-              <span className="setting-text">
-                <span className="setting-label">{t('Played cards button')}</span>
-                <span className="setting-hint">{t('Every card played, in order')}</span>
-              </span>
-              <span className="switch">
-                <span className="switch-knob" />
-              </span>
-            </button>
-          </div>
         </section>
       </SoloSheet>
       <div ref={felt} className={`sol-felt btd-grid${g.places.length > 9 ? ' many' : ''}`}>
