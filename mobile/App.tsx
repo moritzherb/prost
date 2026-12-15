@@ -18,6 +18,7 @@ import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from '
 import { linkRoute } from './src/links';
 import { syncHubWidget } from './src/hubWidget';
 import { manageTarget } from './src/manage';
+import { playWeb, reviewTarget } from './src/review';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
@@ -259,10 +260,18 @@ function Shell({ quickAction }: { quickAction?: string }) {
           void Linking.openSettings().catch(() => {});
           break;
         case 'review':
-          // The phone's own rating sheet; where it isn't offered, the store page.
-          void StoreReview.hasAction()
-            .then((can) => (can ? StoreReview.requestReview() : Linking.openURL(StoreReview.storeUrl() ?? WEB_URL)))
-            .catch(() => {});
+          {
+            // Straight to writing a review in the store (src/review.ts); the phone's own rating sheet
+            // only where the store page isn't known.
+            const pkg = Constants.expoConfig?.android?.package;
+            const to = reviewTarget(Platform.OS, process.env.EXPO_PUBLIC_APP_STORE_ID, pkg);
+            const sheet = () =>
+              StoreReview.hasAction()
+                .then((can) => (can ? StoreReview.requestReview() : Linking.openURL(StoreReview.storeUrl() ?? WEB_URL)))
+                .catch(() => {});
+            if (!to) void sheet();
+            else void Linking.openURL(to).catch(() => (Platform.OS === 'android' && pkg ? Linking.openURL(playWeb(pkg)).catch(sheet) : sheet()));
+          }
           break;
         case 'icon':
           void setAlternateAppIcon(typeof msg.name === 'string' ? msg.name : null)
