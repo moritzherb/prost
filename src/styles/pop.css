@@ -1502,6 +1502,9 @@ html[data-look='pop'] .os-home.has-wall {
 .os-home.ios .sb-library {
   touch-action: pan-y;
   overscroll-behavior: contain;
+  /* Pulled down at its top it opens its search (Springboard.tsx): the list stays put, never bouncing
+     down with the finger. */
+  overscroll-behavior-y: none;
 }
 
 /* The search field, coming down from the top with the finger. */
