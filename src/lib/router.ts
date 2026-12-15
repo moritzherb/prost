@@ -655,7 +655,11 @@ export const paths = {
   join: (code: string) => `/join/${code}`,
 };
 
-/** Link that opens the app straight on the join screen for this room. */
-export function joinLink(code: string) {
-  return `${window.location.origin}${window.location.pathname}#${paths.join(code)}`;
+/**
+ * Link that opens the app straight on the join screen for this room. `fp`: the host's key
+ * fingerprint, after a dot (net/seal.ts): the joining phone then only accepts that host. An app
+ * from before reads the code alone (it keeps the first four letters and digits).
+ */
+export function joinLink(code: string, fp?: string | null) {
+  return `${window.location.origin}${window.location.pathname}#${paths.join(fp ? `${code}.${fp}` : code)}`;
 }

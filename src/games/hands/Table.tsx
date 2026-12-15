@@ -9,6 +9,8 @@ import { t } from '../../i18n';
 import { cardName, type Card } from '../../lib/cards';
 import { useCrewButton } from '../../lib/turn';
 import { useRoom } from '../../net/RoomProvider';
+import { canSeal } from '../../net/table';
+import { OldApps } from '../../premium/RulesBits';
 import { sameCard, toSeats, type Seat } from './seats';
 import './Table.css';
 
@@ -17,10 +19,11 @@ export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }
   const room = useRoom();
   const isHost = room.role === 'host';
   useCrewButton(isHost ? 'room' : null);
-  const people = room.members;
+  // Hands go only to phones with sealed messages: an old app's gets none, so it isn't dealt in.
+  const people = room.members.filter(canSeal);
   const [picked, setPicked] = useState<string[] | null>(null);
   if (!isHost) {
-    const host = people.find((m) => m.host);
+    const host = room.members.find((m) => m.host);
     return (
       <div className="bd">
         <div className="connecting">
@@ -42,6 +45,7 @@ export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }
         {lead && <p className="lead">{lead}</p>}
       </div>
       <h3 className="section-title no-fold">{t('Who plays?')}</h3>
+      <OldApps members={room.members} />
       <div className="pick-grid">
         {people.map((m) => (
           <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => toggle(m.id)}>

@@ -11,12 +11,13 @@ import { getLang, t, tx } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
 import { useApp } from '../../state/AppState';
 import { buzz, canBuzz, judge, questionAt, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
 import { type Level, type Question, type Topic } from './questions';
 import { cleanQuiz } from './premium';
 import { typedQ, useQuizSetup } from './QuizSetup';
-import { OldPhones } from '../../premium/RulesBits';
+import { OldApps, OldPhones } from '../../premium/RulesBits';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 
 const CAP = ROOM_CAPS['pub-quiz'];
@@ -173,7 +174,8 @@ function Waiting({ host }: { host?: string }) {
 
 function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['room']; onStart: (q: Quiz) => void }) {
   const known = useApp().knows('pub-quiz');
-  const players = room.members.filter((m) => !m.host);
+  // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
+  const players = room.members.filter((m) => !m.host && canSeal(m));
   const quiz = useQuizSetup(SETUP_NAMES);
   const [teams, setTeams] = useState(false);
   // In teams: which team each player is in (by turns, changed with a tap).
@@ -257,6 +259,7 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
       )}
       {quiz.premiumView}
       <OldPhones members={room.members} cap={CAP} custom={quiz.custom} />
+      <OldApps members={room.members} />
       <div className="sticky-action">
         <BigButton
           size="xl"

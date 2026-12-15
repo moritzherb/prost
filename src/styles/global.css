@@ -9531,6 +9531,31 @@ html:not([data-table]) .play-screen:has(.kl) {
   text-align: center;
 }
 
+.room-safety {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  align-self: stretch;
+}
+
+.room-lock {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.room-safety-code {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
 .room-code {
   font-family: var(--font-display);
   font-weight: 800;

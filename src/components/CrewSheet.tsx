@@ -117,7 +117,7 @@ export function RoomCrewSheet({ open, onClose }: { open: boolean; onClose: () =>
             <span className="room-code" aria-label={t('Room code {code}', { code: code.split('').join(' ') })}>
               {code}
             </span>
-            <QrCode text={joinLink(code)} label={t('QR code to join room {code}', { code })} />
+            <QrCode text={joinLink(code, room.verified ? room.fingerprint : null)} label={t('QR code to join room {code}', { code })} />
             <span className="fine-print">{t('Scan with the camera to join')}</span>
           </section>
         )}

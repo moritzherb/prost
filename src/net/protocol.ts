@@ -46,6 +46,8 @@ export interface Member extends Omit<Profile, 'clientId'> {
 export type ToHost =
   /** `key`: this phone's public key (seal.ts); missing from an old app. */
   | { t: 'hello'; profile: Profile; key?: string }
+  /** A phone that seals: its key only, nothing about who it is until that's sealed (seal.ts). */
+  | { t: 'hi'; key: string }
   /** Any of these, sealed for the host (seal.ts). */
   | { t: 'sealed'; x: unknown }
   | { t: 'cheers' }
@@ -63,10 +65,59 @@ export type ToGuest =
   | { t: 'lobby'; code: string; members: Member[]; game: string | null; key?: string }
   /** Any of these, sealed for this guest (seal.ts). */
   | { t: 'sealed'; x: unknown }
+  /** The answer to 'hi': the host's public key, nothing else. */
+  | { t: 'key'; key: string }
   | { t: 'cheers'; from: string }
   /** Anything a game wants to tell one or all guests (state, a private hand). */
   | { t: 'game'; data: unknown }
-  | { t: 'bye'; reason: 'closed' | 'removed' };
+  | { t: 'bye'; reason: 'closed' | 'removed' | 'locked' };
+
+/**
+ * Room games where a phone may not see everything (hands, a deck, answers): their messages only go
+ * over sealed links. An old app's link gets none of them and none of its game messages are taken.
+ * The two games left out show every phone the same, open state.
+ */
+export const OPEN_GAMES: readonly string[] = ['five-thousand', 'cross-out'];
+export const sealedOnly = (game: string | null) => !!game && !OPEN_GAMES.includes(game);
+
+const text = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : null);
+/** A profile from another phone, as the host keeps it: known fields of sane size only, else null. */
+export function cleanProfile(raw: unknown): Profile | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Record<string, unknown>;
+  const clientId = text(p.clientId, 64);
+  const name = text(p.name, 40);
+  const avatar = text(p.avatar, 32);
+  const color = text(p.color, 32);
+  if (!clientId || !/^[\w-]+$/.test(clientId) || name == null || avatar == null || color == null) return null;
+  const photo = typeof p.photo === 'string' && p.photo.startsWith('data:image/') && p.photo.length < 16_000 ? p.photo : undefined;
+  return { clientId, name, avatar, color, ...(photo ? { photo } : {}), ...(p.caps !== undefined ? { caps: cleanCaps(p.caps) } : {}) };
+}
+
+/** A guest's message, if it has the shape of one; anything else is dropped before it's looked at. */
+export function cleanToHost(raw: unknown): ToHost | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const m = raw as Record<string, unknown>;
+  switch (m.t) {
+    case 'hello': {
+      const profile = cleanProfile(m.profile);
+      if (!profile || (m.key !== undefined && typeof m.key !== 'string')) return null;
+      return { t: 'hello', profile, ...(m.key !== undefined ? { key: m.key as string } : {}) };
+    }
+    case 'hi':
+      return typeof m.key === 'string' ? { t: 'hi', key: m.key } : null;
+    case 'sealed':
+      return 'x' in m ? { t: 'sealed', x: m.x } : null;
+    case 'cheers':
+    case 'leave':
+    case 'sync':
+      return { t: m.t };
+    case 'game':
+      return 'data' in m ? { t: 'game', data: m.data } : null;
+    default:
+      return null;
+  }
+}
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
 

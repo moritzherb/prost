@@ -12,6 +12,7 @@ import { flyCopy } from '../../lib/cardFly';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { load, save } from '../../lib/storage';
 import { useRoom } from '../../net/RoomProvider';
+import { canSeal } from '../../net/table';
 import { useChanged, useFreshMoves, useMoveNumbers, useResync } from '../../net/sync';
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
@@ -40,7 +41,7 @@ import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
 import HoseStats from './Stats';
 import { recordGame } from './stats';
-import { useStored } from '../../premium/RulesBits';
+import { OldApps, useStored } from '../../premium/RulesBits';
 
 /* ---------------- Messages between phones ---------------- */
 
@@ -201,7 +202,8 @@ export default function HoseRunter() {
     // With a table phone the host's phone lies in the middle and everyone else plays.
     // Without one the host plays too, and every phone shows the middle cards.
     // Everyone in the room: a phone that's locked for a moment still plays.
-    const people = room.members.filter((m) => tableless || !m.host);
+    // Hands go only to phones with sealed messages (an old app's gets none, so it isn't dealt in).
+    const people = room.members.filter((m) => (tableless || !m.host) && canSeal(m));
     const ready = people.slice(0, MAX_PLAYERS);
     // Everyone's row stays put when the switch below is flipped (the host's says whether it's the
     // table), so nothing on the screen jumps.
@@ -241,6 +243,7 @@ export default function HoseRunter() {
             );
           })}
         </ul>
+        <OldApps members={room.members} />
         {people.length > MAX_PLAYERS && <p className="notice">{t('Max {max} players. The first {max} play.', { max: MAX_PLAYERS })}</p>}
         {!known && <p className="fine-print">{t('Turn order is the order above. A random player deals first.')}</p>}
         <div className="panel nf-opts">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
@@ -9,6 +9,8 @@ import { useHeld } from '../../lib/hold';
 import { usePersistentState } from '../../lib/storage';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
+import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import type { Text } from './clues';
 import { addPlayers, again, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
@@ -53,7 +55,8 @@ export function QuizBoardOnline() {
   const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove, rebase);
   useCrewButton(!state.b && isHost ? 'room' : null);
   // The host is the quizmaster; everyone else plays.
-  const crew: Contestant[] = room.members.filter((m) => !m.host).map((m) => ({ id: m.id, name: m.name, color: m.color }));
+  // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
+  const crew: Contestant[] = room.members.filter((m) => !m.host && canSeal(m)).map((m) => ({ id: m.id, name: m.name, color: m.color }));
   const key = crew.map((p) => p.id).join();
   const b = state.b ? cleanBoard(state.b) : null;
   useEffect(() => {
@@ -63,7 +66,7 @@ export function QuizBoardOnline() {
   const act: Act = (fn) => set((s) => (s.b ? { b: fn(s.b) } : s));
 
   if (!b) {
-    if (isHost) return <Start onStart={() => set({ b: newBoard(crew) })} need={crew.length ? undefined : t('Waiting for players to join the room…')} />;
+    if (isHost) return <Start onStart={() => set({ b: newBoard(crew) })} need={crew.length ? undefined : t('Waiting for players to join the room…')} notice={<OldApps members={room.members} />} />;
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
@@ -80,13 +83,14 @@ export function QuizBoardOnline() {
 
 /* ---------------- Screens ---------------- */
 
-function Start({ onStart, need }: { onStart: () => void; need?: string }) {
+function Start({ onStart, need, notice }: { onStart: () => void; need?: string; notice?: ReactNode }) {
   return (
     <div className="bd">
       <div className="bd-head center">
         <h2 className="bd-title">{t('Quiz Board')}</h2>
         <p className="lead">{t('Five categories, 25 clues. Pick one, read it, and the fastest buzz answers.')}</p>
       </div>
+      {notice}
       <div className="sticky-action">
         {need ? (
           <p className="lead center">{need}</p>

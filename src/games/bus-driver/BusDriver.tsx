@@ -76,6 +76,8 @@ export interface BusOnline {
   hostName: string;
   pyramid: (seats: Seat[], deck: Card[], onDone: (losers: Player[]) => void) => ReactNode;
   ride: (driver: Player, restart: () => void) => ReactNode;
+  /** Shown above the dealer pick: who in the room can't be dealt in (an old app). */
+  notice?: ReactNode;
 }
 
 export default function BusDriver({ players, exit, online }: GameProps & { online?: BusOnline }) {
@@ -214,6 +216,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
           <h2 className="bd-title">{t('Who’s dealing?')}</h2>
           {!known && <p className="lead">{t('Play starts left of the dealer. The dealer plays too and goes last.')}</p>}
         </div>
+        {online?.notice}
 
         <div className="pick-grid">
           {players.map((p) => (

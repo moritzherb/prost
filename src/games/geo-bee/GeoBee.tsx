@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
@@ -9,6 +9,8 @@ import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
+import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
 import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
@@ -128,7 +130,8 @@ export function GeoBeeOnline() {
   const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove, rebase);
   const [setup, setSetup] = usePersistentState<Setup>('geo-bee:setup', cleanSetup(null), cleanSetup);
   useCrewButton(!state.g && isHost ? 'room' : null);
-  const crew: Contestant[] = room.members.map((m) => ({ id: m.id, name: m.name, color: m.color }));
+  // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
+  const crew: Contestant[] = room.members.filter(canSeal).map((m) => ({ id: m.id, name: m.name, color: m.color }));
   const key = crew.map((p) => p.id).join();
   const g = state.g ? cleanGeo(state.g) : null;
   const act: Act = (fn) => set((s) => (s.g ? { g: fn(s.g) } : s));
@@ -148,7 +151,7 @@ export function GeoBeeOnline() {
 
   if (!data) return <Loading />;
   if (!g) {
-    if (isHost) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => set({ g: newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places) })} />;
+    if (isHost) return <SetupScreen data={data} setup={setup} onChange={setSetup} notice={<OldApps members={room.members} />} onStart={() => set({ g: newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places) })} />;
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
@@ -194,7 +197,7 @@ const KIND_INFO: Record<Kind, { icon: string; name: () => string }> = {
   country: { icon: '📍', name: () => t('Cities of a country') },
 };
 
-function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void }) {
+function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void; notice?: ReactNode }) {
   const known = useApp().knows('geo-bee');
   const [listOpen, setListOpen] = useState(false);
   const list = Object.entries(data.countries.c)
@@ -264,6 +267,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
           ))}
         </div>
       </Sheet>
+      {notice}
       <div className="sticky-action">
         <BigButton size="xl" onClick={onStart}>
           {t('Start')}

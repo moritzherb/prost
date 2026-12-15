@@ -129,6 +129,17 @@ const phase3Live: Record<string, string> = {
   'First team to four points wins.': 'Das erste Team mit vier Punkten gewinnt.',
   // 3.7: games with private hands only for phones with sealed messages
   '{names} need the newest prost to play this game. Until they update, they can’t be dealt in.': '{names} brauchen das neueste prost für dieses Spiel. Bis sie aktualisieren, bekommen sie keine Karten.',
+  // 3.8: room key checks
+  'Two phones answered as the host of room {code}, so this phone stayed out. Join with the QR code or link from the host’s screen to be sure you reach the right phone.': 'Zwei Handys haben sich als Gastgeber von Raum {code} gemeldet, deshalb bleibt dieses Handy draußen. Tritt mit dem QR-Code oder Link vom Bildschirm des Gastgebers bei, dann landest du sicher beim richtigen Handy.',
+  'The host locked the room, so no new phones can join.': 'Der Gastgeber hat den Raum abgeschlossen. Neue Handys können nicht beitreten.',
+  'Safety code': 'Sicherheitscode',
+  'The QR code and link carry it. Anyone who typed the room code can compare it with their screen.': 'QR-Code und Link enthalten ihn. Wer den Raumcode eingetippt hat, kann ihn mit dem eigenen Bildschirm vergleichen.',
+  'Checked: you joined with the host’s QR code or link.': 'Geprüft: Du bist mit dem QR-Code oder Link des Gastgebers beigetreten.',
+  'Compare it with the host’s screen. If it is different, leave the room.': 'Vergleiche ihn mit dem Bildschirm des Gastgebers. Wenn er anders ist, verlass den Raum.',
+  'Another phone tried to take {name}’s seat. It was kept out.': 'Ein anderes Handy wollte den Platz von {name} übernehmen. Es wurde nicht reingelassen.',
+  'Another phone claims this room on the rooms server. Phones that join with your QR code or link still reach only you; anyone who typed the code should check the safety code.': 'Ein anderes Handy beansprucht diesen Raum auf dem Raumserver. Wer mit deinem QR-Code oder Link beitritt, landet trotzdem nur bei dir. Wer den Code eingetippt hat, sollte den Sicherheitscode prüfen.',
+  'Lock the room': 'Raum abschließen',
+  'No new phones can join. Everyone in the room can still come back.': 'Neue Handys können nicht beitreten. Alle, die schon im Raum sind, kommen weiterhin zurück.',
 };
 
 export default phase3Live;

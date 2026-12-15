@@ -53,6 +53,14 @@ interface Claim {
   owner: string;
   inst: string;
   at: number;
+  /** The host's public key (seal.ts): a guest takes only the key the room's claim names. */
+  key?: string;
+  /**
+   * Realtime only (it can hold several claims at once, realtime.ts): every owner and key among them,
+   * '' for a claim without a key (an older app).
+   */
+  owners?: string[];
+  keys?: string[];
 }
 
 export interface PeerError {
@@ -205,7 +213,7 @@ interface Line {
   retry?: number;
 }
 
-export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]; disconnected: []; error: [PeerError] }> {
+export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]; disconnected: []; error: [PeerError]; contested: [] }> {
   readonly id: string;
   open = false;
   destroyed = false;
@@ -222,6 +230,10 @@ export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]
   private everOpen = false;
   private failed = false;
   private timers: number[] = [];
+  /** The host: its public key, put into its claim. */
+  private claimKey?: string;
+  /** Every key seen in the claims of the ids this phone connects to ('' for a claim without one). */
+  private claimKeys = new Map<string, Set<string>>();
 
   constructor(opts: PeerOptions = {}) {
     super();
@@ -262,6 +274,17 @@ export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]
     conn.knocking = window.setInterval(knock, KNOCK_MS);
     window.setTimeout(() => this.checkTarget(target), 0);
     return conn;
+  }
+
+  /** The host: name this public key in its claim from now on. */
+  setClaimKey(key: string) {
+    this.claimKey = key;
+    this.lines.forEach((l) => l.claimed && this.claim(l));
+  }
+
+  /** The keys the claims of this id have named so far on any server ('' for a claim without one). */
+  keysClaimed(target: string): string[] {
+    return [...(this.claimKeys.get(target) ?? [])];
   }
 
   /** Try the servers again right away. */
@@ -386,7 +409,20 @@ export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]
         /* not ours */
       }
       line.claims.set(id, claim);
-      // Our own claim got cleared (an old connection of ours said goodbye late): take it back.
+      if (claim && typeof claim === 'object') {
+        const keys = Array.isArray(claim.keys) ? claim.keys : [typeof claim.key === 'string' ? claim.key : ''];
+        const owners = Array.isArray(claim.owners) ? claim.owners : [claim.owner];
+        if (id !== this.id) {
+          const seen = this.claimKeys.get(id) ?? new Set<string>();
+          keys.forEach((k) => typeof k === 'string' && seen.add(k));
+          this.claimKeys.set(id, seen);
+        } else if (owners.some((o) => o !== this.owner) || (this.claimKey && keys.some((k) => k !== this.claimKey))) {
+          // Someone else puts up a claim on this room's id (or one with another key): say so.
+          this.emit('contested');
+        }
+      }
+      // Our own claim got cleared or replaced (an old connection of ours said goodbye late, or
+      // someone else claimed it): take it back.
       if (id === this.id && line.claimed && claim?.inst !== this.inst) this.claim(line);
     };
     mq.onClose = () => {
@@ -418,7 +454,7 @@ export class Peer extends Emitter<{ open: [string]; connection: [DataConnection]
 
   private claim(line: Line) {
     line.claimed = true;
-    const claim: Claim = { owner: this.owner, inst: this.inst, at: Date.now() };
+    const claim: Claim = { owner: this.owner, inst: this.inst, at: Date.now(), ...(this.claimKey ? { key: this.claimKey } : {}) };
     line.mq?.publish(claimTopic(this.id), JSON.stringify(claim), true);
   }
 
