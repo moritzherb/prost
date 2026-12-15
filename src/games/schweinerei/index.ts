@@ -21,6 +21,9 @@ const schweinerei: GameDefinition = {
     tx('Every turn has a bonus throw, e.g. 3 × on the back: get that many pigs that way within your turn and its bonus points are added.'),
     tx('How often a pig lands each way: on its side 65 %, on its back 22 %, standing 9 %, on its snout 3 %, on snout and ear 0.6 %.'),
     tx('First to 100 wins.'),
+    tx('Dice mode: play with one or two dice instead of the pigs. Roll as often as you like to add up your turn, or bank it.'),
+    tx('A 1 (with two dice: a 1 on either die) loses the points of this turn and ends it; banked points are never lost. Any other roll adds the dice’s sum.'),
+    tx('In dice mode, first to 50 banked points wins.'),
   ],
   component: lazyGame(() => import('./Schweinerei')),
 };

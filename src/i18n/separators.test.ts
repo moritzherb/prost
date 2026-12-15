@@ -12,6 +12,8 @@ const STAT_ROWS = new Set([
   'Team {a}: {x} · Team {b}: {y}',
   'drank {drank} · gave {gave}',
   'Attempt {n} · {sips} sips',
+  'This turn: {n} · Banked: {total}',
+  'Chose {a} · Bought {b} · Drank {c}',
 ]);
 
 describe('middle dots', () => {

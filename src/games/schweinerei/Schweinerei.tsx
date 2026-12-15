@@ -29,6 +29,28 @@ import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import WhoStarts from '../../components/WhoStarts';
 import Glyph from '../../components/Glyph';
+import { BankFinish, BankTable } from '../../components/BankDice';
+import { nextTurn } from '../../lib/pushLuck';
+import { bankDice, cleanDiceCount, DICE_TARGET, newDiceGame, rollDice, type DiceCount, type DiceGame } from './dice';
+
+/** Pigs is played with the pigs, or with one or two dice (forgotten when the game is quit, like every setup). */
+type Mode = 'pigs' | 'dice';
+interface Setup {
+  mode: Mode;
+  dice: DiceCount;
+}
+const cleanSetup = (raw: unknown): Setup => {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Setup>;
+  return { mode: r.mode === 'dice' ? 'dice' : 'pigs', dice: cleanDiceCount(r.dice) };
+};
+
+/** What the last roll, or the end of the turn, did in dice mode. */
+function diceSaid(g: DiceGame) {
+  if (g.end?.kind === 'one') return g.end.points ? t('A 1! The {n} points of this turn are gone.', { n: g.end.points }) : t('A 1! The turn is over.');
+  if (g.end) return t('{n} points banked.', { n: g.end.points });
+  if (!g.last) return g.dice === 2 ? t('Roll as long as you like. A 1 on either die loses this turn’s points.') : t('Roll as long as you like. A 1 loses this turn’s points.');
+  return t('+{n}', { n: g.last.reduce((s, v) => s + v, 0) });
+}
 
 const POSE_NAME: Record<Pose, string> = {
   side: tx('Side'),
@@ -66,8 +88,14 @@ export default function Schweinerei({ players, exit }: GameProps) {
   const known = useApp().knows('schweinerei');
   const [starterId, setStarterId] = useState(() => pick(players).id);
   const [g, setG] = useState<Game | null>(null);
-  usePlaying(!!g);
-  useCrewButton(g ? null : 'crew');
+  const [dg, setDg] = useState<DiceGame | null>(null);
+  const [setup, setSetupState] = useState<Setup>(() => cleanSetup(load<unknown>('schweinerei:setup', null)));
+  const setSetup = (s: Setup) => {
+    setSetupState(s);
+    save('schweinerei:setup', s);
+  };
+  usePlaying(!!g || !!dg);
+  useCrewButton(g || dg ? null : 'crew');
   // Premium: risk mode, your own challenges, (kept for next time; checked again at the start).
   const [rules, setRules] = useState<Rules>(() => cleanRules(load<unknown>('schweinerei-rules', {})));
   const [challenge, setChallengeId] = useState<string | undefined>(() => load<string | undefined>('schweinerei-challenge', undefined));
@@ -88,16 +116,56 @@ export default function Schweinerei({ players, exit }: GameProps) {
   };
   const starterIndex = Math.max(0, players.findIndex((p) => p.id === starterId));
   const begin = () => {
+    if (setup.mode === 'dice') return setDg(newDiceGame(players.length, starterIndex, setup.dice));
     // Premium rules only with Premium (checked again here, not only in the buttons).
     const r = allowedRules(active, may);
     setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined));
   };
 
+  if (dg) {
+    if (dg.winner != null) return <BankFinish g={dg} players={players} game="schweinerei" onAgain={() => setDg(null)} exit={exit} />;
+    return <BankTable g={dg} players={players} dice={dg.dice} said={diceSaid(dg)} onRolled={(v) => setDg(rollDice(dg, v))} onBank={() => setDg(bankDice(dg))} onNext={() => setDg(nextTurn(dg))} />;
+  }
+
   if (!g) {
+    const dice = setup.mode === 'dice';
     return (
       <div className="bd">
-        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} lead={!known && t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET })} />
+        <WhoStarts
+          players={players}
+          starterId={starterId}
+          onPick={setStarterId}
+          lead={
+            !known &&
+            (dice
+              ? t('Then the dice go round to the left. First to {n} wins.', { n: DICE_TARGET })
+              : t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET }))
+          }
+        />
 
+        <section className="section">
+          <h3 className="section-title">{t('Play with')}</h3>
+          <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Play with')}>
+            {(['pigs', 'dice'] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={setup.mode === m} className={`nf-pill${setup.mode === m ? ' on' : ''}`} onClick={() => setSetup({ ...setup, mode: m })}>
+                {m === 'pigs' ? t('Pigs@figures') : t('Dice')}
+              </button>
+            ))}
+          </div>
+          {dice && (
+            <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Dice')}>
+              {([1, 2] as const).map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={setup.dice === n} className={`nf-pill${setup.dice === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, dice: n })}>
+                  {n === 1 ? t('One die') : t('Two dice')}
+                </button>
+              ))}
+            </div>
+          )}
+          {dice && <p className="nf-opt-note">{t('Roll on or bank your turn’s points. A 1 loses the points of this turn, never the banked ones. First to {n} banked points wins.', { n: DICE_TARGET })}</p>}
+        </section>
+
+        {!dice && (
+          <>
         <section className="section">
           <h3 className="section-title">{t('Risk mode')}</h3>
           {may('schweinerei.risk') ? (
@@ -134,6 +202,8 @@ export default function Schweinerei({ players, exit }: GameProps) {
 
         <LooksRow categories={['throw']} title={t('Pigs@figures')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['throw']} title={t('Pigs@figures')} />
+          </>
+        )}
         {editing && (
           <RulesEditor
             initial={editing}

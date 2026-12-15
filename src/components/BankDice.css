@@ -1,0 +1,26 @@
+/* Bank-or-roll dice table (Sevens Out, Pigs with dice). Loaded with the games that use it. */
+.bank-dice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+.bank-dice .fk-board,
+.bank-dice .kc-status,
+.bank-dice .tt-foot,
+.bank-dice .sticky-action {
+  align-self: stretch;
+}
+.bank-says {
+  min-height: 3em;
+  margin: 6px 16px 4px;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.bank-felt {
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
