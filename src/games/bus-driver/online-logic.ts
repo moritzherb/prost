@@ -256,3 +256,25 @@ export function guestMove<M extends MainLike>(cur: BusShared<M>, next: BusShared
   }
   return false;
 }
+
+/** A card a phone may not see: only that it's there (no real card has value 0). */
+const HIDDEN: Card = Object.freeze({ value: 0, suit: 'spades' });
+const hidden = (cards: readonly Card[]) => cards.map(() => HIDDEN);
+
+/**
+ * What phone `id` is sent of the room's state: part 1's deck, the pyramid's unturned cards and the
+ * ride's cards still face down are blanked. The driver gets their own ride as it is (their phone
+ * deals it); everyone else only what has been turned.
+ */
+export function hideBus<M extends MainLike>(s: BusShared<M>, id: string): BusShared<M> {
+  const main = s.main && 'deck' in s.main && Array.isArray((s.main as { deck?: unknown }).deck) ? { ...s.main, deck: hidden((s.main as unknown as { deck: Card[] }).deck) } : s.main;
+  const pyr = s.pyr && { ...s.pyr, cards: s.pyr.cards.map((c, i) => (i < s.pyr!.flips ? c : HIDDEN)) };
+  const run = s.ride?.run;
+  const driving = s.main?.driver?.id === id;
+  const hideRun = (r: RideRun): RideRun =>
+    r.kind === 'classic'
+      ? { ...r, s: { ...r.s, deck: hidden(r.s.deck) } }
+      : { ...r, s: { ...r.s, deck: hidden(r.s.deck), cards: r.s.cards.map((row, i) => row.map((c, j) => (r.s.up[i]?.[j] ? c : HIDDEN))) } };
+  const ride = s.ride && run && !driving ? { ...s.ride, run: hideRun(run) } : s.ride;
+  return { main, pyr, ride };
+}

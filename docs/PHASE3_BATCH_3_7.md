@@ -17,7 +17,7 @@ Branch `claude/phase3-games`, on top of batch 3.6 (3a1425b). Requirement P3-PRIV
 | Fuck the Dealer | the whole deck order to every phone (found in this batch) | only the deck phone and the table phone get the card in play; the rest of the deck is a count for everyone | 6f65bf9 |
 | All room messages | plain JSON on the relay (public MQTT brokers or Supabase Realtime) | sealed per phone with AES-GCM; seats bound to a device key | c3d8c08, 05f823e |
 
-Status of P3-PRIV after this batch: Partially implemented. The ten games above are done and tested. Bus Driver still sends hidden cards (see "Not done"), so the requirement as a whole is not complete.
+Status of P3-PRIV after this batch: Implemented, awaiting simulator/device verification. The ten games above and Bus Driver (3.7b, below) are done and tested in a browser and by unit tests.
 
 No game rules, Premium gates, XP values or monetization changed. No database migration was written or applied. Nothing was deployed, built with EAS or submitted.
 
@@ -123,8 +123,21 @@ All ran on the final commit of this batch and passed:
 - Old apps in the room still get plain messages. They are never dealt a hand in these games, so no hand goes to them, but lobby messages and forged `leave` messages on their links remain possible (denial of service only).
 - A player can always photograph or read out their own hand. This is about what the app sends, not about the people at the table.
 
-## Not done (blocking for P3-PRIV as a whole)
+## Batch 3.7b: Bus Driver
 
-- Bus Driver (`src/games/bus-driver/BusDriverOnline.tsx`, `useShared 'bd'`) still sends the part 1 deck order, the unturned pyramid cards and the bus ride's deck to every phone. The driver's phone works out each step of the ride from the deck itself, and the host checks it by replaying every possible answer (`rideMove`), so the deck has to be on the driver's phone in the current design. Fixing it means moving the ride to answers sent to the host, and the pyramid to moves on a masked state. Planned as batch 3.7b, next.
+Bus Driver (`src/games/bus-driver/BusDriverOnline.tsx`) keeps its shared-state design (`useShared 'bd'`), because part 1 and the pyramid's card turning run on the host and the ride runs on the driver's phone. What changed is what each phone is sent:
+
+- `useShared` (`src/net/shared.ts`) takes an optional `hide(state, phoneId)`. The host sends each phone its hidden view. A guest's new state is made on that view, so before the host checks it, `restoreHidden` puts the hidden parts back from the real state the guest started from, but only the parts the guest sent back exactly as it was sent them. A guest that changes a hidden card keeps its change, and the game's own check (`guestMove`) then refuses the move. Games that pass no `hide` work as before.
+- `hideBus` (`online-logic.ts`) blanks part 1's deck, every pyramid card not turned yet, and, for everyone but the driver, the ride's deck and the board cards still face down.
+- The driver's phone still deals the driver's own ride and is sent it in full, as before (the host checks every answer against those cards, `rideMove`). That is the same trust as a player shuffling the deck for their own ride on one phone.
+
+Tests: `src/games/bus-driver/private.test.ts` (6): nothing hidden in what a guest is sent; a card laid on the hidden view is taken on the real state with the hidden cards intact; a guest that rewrites a hidden pyramid card or part 1's deck gets nothing; the ride's deck goes only to the driver; a board ride shows watchers only the turned cards; `restoreHidden` puts back only what came back unchanged.
+
+Browser run (3 browser contexts, production build, in-memory broker): the host played part 1 and turned all 15 pyramid cards; the two guests laid 3 cards each from their own phones (the host's saved state shows them); a guest became the driver in one run and the host in another, and the driver's answers reached the host's saved ride. 265 frames, 244 sealed, 0 game messages in the clear, no page errors.
+
+Gate after 3.7b (all ran and passed): `npx tsc -b` and the mobile typecheck clean; `npx vitest run` 184 files, 1,334 tests; `npm run test:mobile` 21 tests; `npm run build` main chunk 674.18 kB; `npm run build:app` 3,996.20 kB.
+
+## Other room games
+
 - Palace and Hose Runter were checked: they already send per-phone views (`viewFor`), now sealed. Palace sends face-down cards as booleans only; Hose Runter sends only the viewer's hand and the open middle.
 - Pub Quiz, Quiz Board and Geo Bee keep their answers in the shared state. That is not hidden card information, so it is outside P3-PRIV, but a guest could read the answers from the network. Noted for the product owner; not changed.

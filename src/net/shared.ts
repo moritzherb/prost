@@ -74,6 +74,25 @@ export function hostTakes<S>(
 }
 
 /**
+ * Host: a guest's new state, made on the hidden view it was sent (`sent`), with the hidden parts put
+ * back from the real state it was made from (`real`). Only what the guest left exactly as it was sent
+ * comes back; anything it changed stays as it sent it (and the game's check then sees that).
+ */
+export function restoreHidden(real: unknown, sent: unknown, next: unknown): unknown {
+  if (JSON.stringify(next) === JSON.stringify(sent)) return real;
+  if (Array.isArray(next) && Array.isArray(sent) && Array.isArray(real) && next.length === sent.length && sent.length === real.length) {
+    return next.map((x, i) => restoreHidden(real[i], sent[i], x));
+  }
+  const isObj = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object' && !Array.isArray(o);
+  if (isObj(next) && isObj(sent) && isObj(real)) {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(next)) out[k] = k in sent && k in real ? restoreHidden(real[k], sent[k], next[k]) : next[k];
+    return out;
+  }
+  return next;
+}
+
+/**
  * May the host take this state from a guest? With `rulesOf` (a game with Premium rules), a guest
  * may never change or drop the rules, and while a game has custom rules only a phone that can play
  * them may move (an older app would run the classic logic on it). Without `rulesOf`, always.
@@ -97,6 +116,8 @@ export function useShared<S>(
   cap?: string,
   guestMove?: (cur: S, next: S, fromId: string) => boolean,
   rebase?: Rebase<S>,
+  /** What phone `id` may see of the state (hidden cards blanked); without it, the whole state. */
+  hide?: (s: S, id: string) => S,
 ) {
   const room = useRoom();
   const isHost = room.role === 'host';
@@ -135,8 +156,8 @@ export function useShared<S>(
   }, [isHost, code, storeKey, box]);
 
   const stateFor = useCallback(
-    (id: string): Msg<S> => ({ g: key, type: 'state', s: boxRef.current.s, v: boxRef.current.v, ack: acks.current.get(id) ?? 0, e: epoch }),
-    [key, epoch],
+    (id: string): Msg<S> => ({ g: key, type: 'state', s: hide ? hide(boxRef.current.s, id) : boxRef.current.s, v: boxRef.current.v, ack: acks.current.get(id) ?? 0, e: epoch }),
+    [key, epoch, hide],
   );
 
   // Everyone gets every new state (and whoever just came online, the current one).
@@ -157,14 +178,18 @@ export function useShared<S>(
       // A state the host can't take (rules changed, or an older app in a custom game), or a move this
       // guest may not make: checked on what the host would end up with.
       const check = (next: S) => acceptsGuest(cur.s, next, caps, rulesOf, cap) && (!guestMove || guestMove(cur.s, next, fromId));
-      const next = hostTakes(cur, data, fromId, history.current, check, rebase);
+      // Made on what this phone was sent: the hidden cards come back from the state it was made from.
+      const base = data.base === cur.v ? cur.s : history.current.get(data.base);
+      if (hide && base === undefined) return void sendTo(fromId, stateFor(fromId));
+      const msg = hide ? { ...data, s: restoreHidden(base, hide(base as S, fromId), data.s) as S } : data;
+      const next = hostTakes(cur, msg, fromId, history.current, check, rebase);
       if (next != null) setBox({ s: next, v: cur.v + 1 });
       // Turned down: this phone gets the real one back.
       else sendTo(fromId, stateFor(fromId));
     });
     // isMsg only depends on key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHost, onGame, sendTo, stateFor, fresh, setBox, members, guestMove, rebase]);
+  }, [isHost, onGame, sendTo, stateFor, fresh, setBox, members, guestMove, rebase, hide]);
 
   /* ---------- Guest ---------- */
   const nextMove = useMoveNumbers();
