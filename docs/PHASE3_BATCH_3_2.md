@@ -71,26 +71,18 @@ The four new games are appended to the registry after Cross Out, so every older 
 - Ready Steady Go: every roll passes the die, a 6 included.
 - Sevens Out and Pigs dice mode: whoever reaches the target by banking wins at once; the others don't get a last turn.
 
-## Server catalog: blocked pending approval
+## Server catalog
 
-Verified XP needs each game in the server catalog (`private.games`), which takes a database migration. The approval for 3.2 rules out migrations, so none was written. Until one is approved and applied:
+Verified XP needs each game in the server catalog (`private.games`). The follow-up approval allowed the migration to be written and tested locally, not applied.
 
-- the four new games (Sevens Out, Double Trouble, Ready Steady Go, Luck of the Irish) earn no verified XP; the server answers `unknown game` for them, as it did for Cross Out before its migration;
-- Pigs dice mode is still `schweinerei`, so it counts like Pigs;
-- `GAME_PROFILES` (`src/progress/proposal/economy.ts`) marks the four with `pendingCatalog`, and `supabase/tests/verifiedSessions.test.ts` checks that exactly these four are missing from the catalog. That test fails once the migration lands, as a reminder to drop the flag.
+- Migration: `supabase/migrations/20261213000000_phase3_dice_games.sql` (the four games, windows from `GAME_PROFILES`, `win = 'none'`, `on conflict (id) do nothing`). No economy number changes.
+- Tested: `supabase/tests/verifiedSessions.test.ts` runs every migration in order in a local in-memory Postgres (PGlite) and checks that the catalog equals `GAME_PROFILES` exactly. The temporary `pendingCatalog` flag is gone.
+- Status: NOT APPLIED to any database.
+- Until it is applied, the server answers `unknown game` for the four games and they earn no verified XP. Pigs dice mode is still `schweinerei`, so it counts like Pigs either way.
 
-The migration it would take, for review (same windows as existing games of the same length, no economy number changes):
+Applying it (only after explicit approval): it needs `20261210000000_verified_sessions.sql` (creates `private.games`), `20261211000000_new_games.sql` and `20261212000000_cross_out.sql` applied first, in that order. It is idempotent, takes no locks beyond a row insert, and needs no app release: the app already sends these ids. Rollback is `delete from private.games where id in ('sevens-out','double-trouble','ready-steady-go','luck-of-the-irish')`, safe while no verified session references them.
 
-```sql
-insert into private.games (id, length, categories, floor_s, full_s, win) values
-  ('sevens-out', 'medium', '{dice,quick}', 240, 600, 'none'),
-  ('double-trouble', 'medium', '{dice,party}', 300, 720, 'none'),
-  ('ready-steady-go', 'short', '{dice,party,quick}', 120, 300, 'none'),
-  ('luck-of-the-irish', 'short', '{party,quick}', 120, 300, 'none')
-on conflict (id) do nothing;
-```
-
-## German names (please confirm)
+## German names (approved)
 
 | English | German used |
 | --- | --- |

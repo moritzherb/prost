@@ -206,7 +206,7 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P3-T | Six Stack / Sechserstapel (was James Bond; room game) | Not implemented, rules approved (Q18) | |
 | P3-U | Audit and finish existing game Premium features (Bus Driver roads and lengths, Kings Cup, Rulebreaker deck, Party boards, Number Flip, Pigs, Hose Runter) | Implemented and tested | Batch 3.1 audit: every gate matches the approved requirements, none changed or removed (`docs/PREMIUM_AUDIT_PHASE3.md`) |
 | P3-U-HR | Hose Runter long-term stats as Premium (new gate, stored on the phone) | Implemented, awaiting simulator/device verification | `hose-runter.stats`; unit tests and a two-phone browser room run pass; cloud sync is Phase 4 (`docs/PREMIUM_AUDIT_PHASE3.md`) |
-| P3-CAT | The four new 3.2 games in the server catalog (`private.games`) for verified XP | Blocked pending approval | Needs a database migration, which the 3.2 approval rules out; proposed SQL in `docs/PHASE3_BATCH_3_2.md` |
+| P3-CAT | The four new 3.2 games in the server catalog (`private.games`) for verified XP | Implemented and tested (migration unapplied) | `supabase/migrations/20261213000000_phase3_dice_games.sql`, checked in PGlite by `supabase/tests/verifiedSessions.test.ts`; applying it needs approval |
 
 ## Phase 4: accounts, Hub, social
 

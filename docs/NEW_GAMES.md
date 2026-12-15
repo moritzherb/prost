@@ -99,6 +99,7 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 
 - New migration `supabase/migrations/20261211000000_new_games.sql` adds the five games to the server's game catalogue (`private.games`) with the same durations, tags and XP limits as existing games of the same length. It is **not applied**. Until it is applied to production, finished games of the new types earn no verified XP; everything else works.
 - New migration `supabase/migrations/20261212000000_cross_out.sql` adds Cross Out the same way (medium length, room win). It is also **not applied**.
+- New migration `supabase/migrations/20261213000000_phase3_dice_games.sql` adds Sevens Out, Double Trouble, Ready Steady Go and Luck of the Irish (no winner, `win = 'none'`). It is also **not applied**; see `docs/PHASE3_BATCH_3_2.md` for the order and rollback.
 - `src/progress/proposal/economy.ts` lists the five games (and Cross Out) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 

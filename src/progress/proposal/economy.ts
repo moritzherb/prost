@@ -29,11 +29,6 @@ export interface GameProfile {
   end: string;
   /** The registry has no `minutes` for it: the length is our estimate. */
   estimated?: boolean;
-  /**
-   * Not in the server's catalog (private.games) yet: adding it needs a database migration, which
-   * waits for approval (docs/PHASE3_PLAN.md, batch 3.2). Until then the server gives it no XP.
-   */
-  pendingCatalog?: true;
 }
 
 /** Every game in the registry (a test checks the list is complete). */
@@ -47,10 +42,10 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'spin-bottle', length: 'short', floor: 2, full: 5, win: 'none', end: 'spun a while (it never ends by itself)', estimated: true },
   { id: 'dice-roulette', length: 'short', floor: 2, full: 5, win: 'none', end: 'rolled a while (it never ends by itself)', estimated: true },
   { id: 'titanic', length: 'short', floor: 2, full: 5, win: 'none', end: 'the shot glass sank', estimated: true },
-  { id: 'ready-steady-go', length: 'short', floor: 2, full: 5, win: 'none', end: 'rolled a while (no winner: the group ends it)', estimated: true, pendingCatalog: true },
-  { id: 'luck-of-the-irish', length: 'short', floor: 2, full: 5, win: 'none', end: 'flipped a while (no winner: the group ends it)', estimated: true, pendingCatalog: true },
-  { id: 'sevens-out', length: 'medium', floor: 4, full: 10, win: 'none', end: 'a player banked 500 points', pendingCatalog: true },
-  { id: 'double-trouble', length: 'medium', floor: 5, full: 12, win: 'none', end: 'all 36 squares have a rule', pendingCatalog: true },
+  { id: 'ready-steady-go', length: 'short', floor: 2, full: 5, win: 'none', end: 'rolled a while (no winner: the group ends it)', estimated: true },
+  { id: 'luck-of-the-irish', length: 'short', floor: 2, full: 5, win: 'none', end: 'flipped a while (no winner: the group ends it)', estimated: true },
+  { id: 'sevens-out', length: 'medium', floor: 4, full: 10, win: 'none', end: 'a player banked 500 points' },
+  { id: 'double-trouble', length: 'medium', floor: 5, full: 12, win: 'none', end: 'all 36 squares have a rule' },
   { id: 'rat-screw', length: 'medium', floor: 4, full: 10, win: 'room', end: 'one player holds every card' },
   { id: 'mega-ttt', length: 'medium', floor: 3, full: 8, win: 'none', end: 'a board is won or drawn' },
   { id: 'geo-bee', length: 'medium', floor: 3, full: 8, win: 'none', end: 'the last round was revealed, or the game was ended', estimated: true },
