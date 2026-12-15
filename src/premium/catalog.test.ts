@@ -33,7 +33,7 @@ describe('feature catalog', () => {
     'princess-treatment.filters', 'princess-treatment.packs', 'profile.long-term-stats',
     'pub-quiz.all', 'pub-quiz.modes', 'pub-quiz.packs', 'pub-quiz.settings', 'rat-screw.modes', 'rat-screw.rules',
     'schweinerei.challenges', 'schweinerei.risk', 'season.premium-track', 'speed.modes', 'speed.rules',
-    'spellbound.match', 'spellbound.teams', 'ten-but.filters', 'ten-but.packs', 'trash.modes',
+    'spellbound.match', 'spellbound.teams', 'spin-bottle.prompts', 'ten-but.filters', 'ten-but.packs', 'trash.modes',
     'trash.rules', 'trash.setup', 'vierer.flow', 'vierer.scoring', 'vierer.sets', 'vierer.teams',
     'who-drinks.filters', 'who-drinks.packs', 'who-drinks.presets', 'who-drinks.scoring',
     ]);

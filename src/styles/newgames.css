@@ -27,6 +27,53 @@
 .sb .sticky-action {
   align-self: stretch;
 }
+.sb > .seg {
+  align-self: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 4px;
+}
+.sb > .seg .seg-btn {
+  min-height: 44px;
+}
+/* The card's room, there from the start (the card coming in moves nothing). */
+.sb-prompt-room {
+  align-self: stretch;
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sb-prompt {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  box-shadow: var(--pop-raise, 0 6px 18px rgba(0, 0, 0, 0.12));
+  text-align: center;
+  animation: pq-pop 0.45s var(--spring) both;
+}
+.sb-prompt-kind {
+  display: block;
+  margin-bottom: 6px;
+  font: 800 0.8rem/1 var(--font-display);
+  color: var(--c-mint);
+}
+.sb-prompt-dare .sb-prompt-kind {
+  color: var(--bad, #e5484d);
+}
+.sb-prompt-task .sb-prompt-kind {
+  color: var(--accent-ink, #6d28d9);
+}
+.sb-prompt-text {
+  margin: 0;
+  font: 700 1.1rem/1.3 var(--font-display);
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-prompt {
+    animation: none;
+  }
+}
 
 /* ---------- Quiz Board ---------- */
 .qb-scores {

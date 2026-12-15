@@ -70,6 +70,7 @@ export const FEATURES = {
   'princess-treatment.filters': local('princess-treatment', tx('Category filters'), tx('Turn categories on and off: only the cards you want.')),
   'ten-but.packs': local('ten-but', tx('Card packs'), tx('More cards to play, pack by pack. Turn each one on or off.')),
   'ten-but.filters': local('ten-but', tx('Category filters'), tx('Turn categories on and off: only the cards you want.')),
+  'spin-bottle.prompts': local('spin-bottle', tx('Things to do'), tx('When the bottle stops, it gives the one it points at a question, a dare or a task.')),
   'who-drinks.scoring': local('who-drinks', tx('Without alcohol'), tx('Play for points, or with harmless tasks only: no drinking fates on the wheel.')),
   'beat-the-deck.difficulty': local('beat-the-deck', tx('Difficulty'), tx('5, 9 or 12 places, and easy (the same rank counts as right), normal or hard (never the same place twice in a row).')),
   'beat-the-deck.modes': local('beat-the-deck', tx('Survival, Time attack, Perfect run'), tx('3 lives before a place is lost; the whole deck in 3 minutes; or not one wrong guess.')),
