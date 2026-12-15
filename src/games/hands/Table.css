@@ -1,0 +1,47 @@
+/* The private-hand room games: this phone's hand as a row of cards that overlap when there are many. */
+.hh-hand {
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 14px 0 4px;
+  width: 100%;
+}
+.hh-card {
+  flex: 0 1 auto;
+  min-width: 0;
+  transition: translate 0.15s var(--ease-out), opacity 0.15s var(--ease-out);
+}
+.hh-card .pcard {
+  /* Up to seven or eight cards side by side on a phone; more just get narrower. */
+  --cw: min(60px, calc((100cqw - 4px * var(--n)) / max(5, var(--n))));
+}
+.hh-card.picked {
+  translate: 0 -12px;
+}
+.hh-card.dim {
+  opacity: 0.45;
+}
+/* The middle of the table: piles and cards everyone sees. */
+.hh-table {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+.hh-note {
+  margin: 4px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  min-height: 1.3em;
+}
+.hh-actions {
+  display: flex;
+  gap: 8px;
+}
+.hh-actions > * {
+  flex: 1;
+}

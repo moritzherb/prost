@@ -31,7 +31,8 @@ import newGames from './newgames';
 import phase3 from './phase3';
 import phase3Cards from './phase3Cards';
 import phase3Party from './phase3Party';
+import phase3Hands from './phase3Hands';
 
-const de: Record<string, string> = { ...app, ...arschloch, ...president, ...busDriver, ...horseRace, ...kingsCup, ...klatschen, ...maexchen, ...fuckTheDealer, ...fiveThousand, ...pantsDown, ...palace, ...schweinerei, ...speed, ...trash, ...whoDrinks, ...voteGames, ...party, ...ratScrew, ...colorClash, ...spellbound, ...numberFlip, ...megaTtt, ...solitaire, ...vierer, ...pubQuiz, ...hub, ...shot, ...newGames, ...phase3, ...phase3Cards, ...phase3Party };
+const de: Record<string, string> = { ...app, ...arschloch, ...president, ...busDriver, ...horseRace, ...kingsCup, ...klatschen, ...maexchen, ...fuckTheDealer, ...fiveThousand, ...pantsDown, ...palace, ...schweinerei, ...speed, ...trash, ...whoDrinks, ...voteGames, ...party, ...ratScrew, ...colorClash, ...spellbound, ...numberFlip, ...megaTtt, ...solitaire, ...vierer, ...pubQuiz, ...hub, ...shot, ...newGames, ...phase3, ...phase3Cards, ...phase3Party, ...phase3Hands };
 
 export default de;

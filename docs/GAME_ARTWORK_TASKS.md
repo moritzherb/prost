@@ -15,6 +15,10 @@ Every game's icon is drawn in `src/components/GameArt.tsx` in one flat style: a 
 | 20 Words or Less | a speech bubble with three lines of words |
 | Reverse Charades | a figure acting it out, arms up |
 | Pizza Box | the lid with two rule circles and the coin |
+| King's Corner | a crown with a gem in its band |
+| Elevens | a card with an 11 |
+| 21 | two fanned cards, a diamond on the front one |
+| Gin | a cocktail glass with an olive |
 
 These were checked by rendering them on their tile colours in Chromium. They have not been reviewed by a designer.
 
@@ -22,6 +26,6 @@ These were checked by rendering them on their tile colours in Chromium. They hav
 
 None: every game in the registry has a drawing (checked against `ART` in `GameArt.tsx`).
 
-Games still to come in Phase 3 (King's Corner, Elevens, 21, Gin, Spoons, Kemp's, Six Stack) get their drawing in the batch that builds them, or are listed here as an open task.
+Games still to come in Phase 3 (Spoons, Kemp's, Six Stack) get their drawing in the batch that builds them, or are listed here as an open task.
 
 Rules for a new drawing: one shape on a 64 × 64 sheet, parts cut out rather than a second colour, no text, no trademarked symbols or other games' artwork, readable at 40 px.

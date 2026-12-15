@@ -74,6 +74,7 @@ describe('the registry', () => {
       'sevens-out', 'double-trouble', 'ready-steady-go', 'luck-of-the-irish',
       'war', 'pairs',
       'twenty-words', 'reverse-charades', 'pizza-box',
+      'kings-corner', 'elevens', 'twenty-one', 'gin',
     ]);
   });
 

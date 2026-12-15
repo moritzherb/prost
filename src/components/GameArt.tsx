@@ -798,6 +798,53 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'kings-corner': () => (
+    // A crown: three points over a band, a cut gem in the band.
+    <Flat id="kc" box={[8, 12, 56, 54]}
+      shape={
+        <>
+          <path d="M10 44L8 16L22 28L32 12L42 28L56 16L54 44Z" strokeLinejoin="round" />
+          <rect x="10" y="47" width="44" height="7" rx="2" />
+        </>
+      }
+      cut={<circle cx="32" cy="34" r="4.5" />}
+    />
+  ),
+  elevens: () => (
+    // A card with an 11 cut out of it.
+    <Flat id="el" box={[14, 6, 50, 58]} shape={<rect x="14" y="6" width="36" height="52" rx="6" />}
+      cut={
+        <>
+          <path d="M22 22L28 16H31V48H26V24Z" />
+          <path d="M34 22L40 16H43V48H38V24Z" />
+        </>
+      }
+    />
+  ),
+  'twenty-one': () => {
+    // Two cards fanned out; the front one is set off from the back one by a thin gap.
+    const card = (a: number, gap = false) => (
+      <rect x="20" y="10" width="28" height="42" rx="5" transform={`rotate(${a} 34 56)`}
+        {...(gap ? { fill: '#000', stroke: '#000', strokeWidth: 3.6 } : {})} />
+    );
+    return (
+      <Flat id="tw1" box={[6, 4, 58, 58]} shape={<>{card(-22)}{card(10, true)}{card(10)}</>}
+        cut={<path transform="rotate(10 34 56)" d="M34 21L41 31L34 41L27 31Z" />}
+      />
+    );
+  },
+  gin: () => (
+    // A cocktail glass with an olive.
+    <Flat id="gin" box={[10, 10, 54, 56]}
+      shape={<path d="M10 12H54L35 34V50H43V56H21V50H29V34Z" strokeLinejoin="round" />}
+      cut={
+        <>
+          <circle cx="36" cy="19" r="4.5" />
+          <rect x="20" y="15" width="16" height="2" rx="1" transform="rotate(-20 36 16)" />
+        </>
+      }
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */
