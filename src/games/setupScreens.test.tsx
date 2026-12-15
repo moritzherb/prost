@@ -90,3 +90,14 @@ describe('Trash', () => {
     expect(css).toMatch(/\.tr-status-text\.toss \{\s*color: var\(--bad-ink\);/);
   });
 });
+
+describe('Tic Tac Toe', () => {
+  it('shows Swap X and O as a grey box button', () => {
+    expect(setupOf('mega-ttt')).toMatch(/class="text-btn box-btn mt-pick-swap"[^>]*>Swap X and O</);
+  });
+  it('keeps Board & rules in the bar next to the X (until the first move), not under the board', () => {
+    const src = readFileSync(join(__dirname, 'mega-ttt/MegaTicTacToe.tsx'), 'utf8');
+    expect(src).toMatch(/useBarButton\('options', !g\.winner && g\.moves <= first \? \{ label: t\('Board & rules'\)/);
+    expect(src).not.toContain('className="text-btn nf-looks"');
+  });
+});

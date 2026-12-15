@@ -2086,8 +2086,9 @@ html[data-look='pop'] .sheet-dim {
 }
 
 /* Chance picks one (who starts, the dealer, the rest's bets): the same grey box under the chips in every
-   setup, so it reads as a button and not as a link. */
-.text-btn.random-btn {
+   setup, so it reads as a button and not as a link. Other small setup actions (Swap X and O) use the same box. */
+.text-btn.random-btn,
+.text-btn.box-btn {
   margin-top: 2px;
   padding: 0 18px;
   border-radius: var(--radius-sm);

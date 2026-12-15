@@ -23,7 +23,7 @@ const cleanSetup = (raw: unknown): TttSetup => {
   // The mode (blitz, best of, …) is picked per match and never kept for the next one.
   return { rules: cleanTtt(null), position: p && typeof r.position?.id === 'string' ? { id: r.position.id, p } : null };
 };
-import { useCrewButton, useResetButton } from '../../lib/turn';
+import { useBarButton, useCrewButton, useResetButton } from '../../lib/turn';
 
 /** Where each small board lies, said the way players say it. */
 const PLACES = ['top left', 'top', 'top right', 'left', 'middle', 'right', 'bottom left', 'bottom', 'bottom right'] as const;
@@ -79,7 +79,7 @@ function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, 
       {picked.length === 2 && (
         <button
           type="button"
-          className="text-btn mt-pick-swap"
+          className="text-btn box-btn mt-pick-swap"
           onClick={() => {
             sfx.tick();
             buzz(8);
@@ -180,6 +180,8 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
 
   // Start over, in the bar (only once a mark is down; a game that is won has its own Play again).
   useResetButton(g.winner ? null : () => g.moves > 0 && setAsking(true));
+  // Board and rules sit in the bar next to the X, until the first move is made.
+  useBarButton('options', !g.winner && g.moves <= first ? { label: t('Board & rules'), icon: 'options', run: () => (setBefore(setup), setSheet(true)) } : null);
 
   const restart = (swap: boolean, newMatch = true) => {
     setNote(null);
@@ -291,7 +293,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
             {matchOver ? t('Play again') : t('Next game')}
           </BigButton>
         )}
-        {/* One place for the clock and the settings button: the board never moves when one replaces the other. */}
+        {/* The clock's place: kept while there is no clock, so the board never moves. */}
         {!g.winner && (
           <div className={`mt-slot${blitz ? ' blitz' : ''}`}>
             {left != null && g.rules?.blitz ? (
@@ -303,10 +305,6 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
                 <span className="mt-clock-n">{paused ? <span className="mt-pause" aria-hidden="true" /> : Math.max(0, left)}</span>
               </button>
             ) : null}
-            {/* Kept (just not seen) once play has begun, so its room stays. */}
-            <button type="button" className="text-btn nf-looks" onClick={() => (setBefore(setup), setSheet(true))} style={g.moves > first ? { visibility: 'hidden' } : undefined} tabIndex={g.moves > first ? -1 : undefined} aria-hidden={g.moves > first || undefined}>
-              {t('Board & rules')}
-            </button>
           </div>
         )}
       </div>
