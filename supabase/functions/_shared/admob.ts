@@ -36,7 +36,7 @@ const fromBase64 = (s: string) => {
 };
 
 /** A DER ECDSA signature (SEQUENCE of two INTEGERs) as the 64-byte r||s WebCrypto verifies. */
-export function derToRaw(der: Uint8Array): Uint8Array | null {
+export function derToRaw(der: Uint8Array): Uint8Array<ArrayBuffer> | null {
   if (der.length < 8 || der[0] !== 0x30 || der[1] !== der.length - 2) return null;
   const out = new Uint8Array(64);
   let i = 2;
