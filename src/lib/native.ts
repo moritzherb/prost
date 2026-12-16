@@ -68,12 +68,23 @@ export interface StoreProduct {
   price: string;
   /** ISO 8601 for subscriptions ("P1M"), absent for one-time purchases. */
   period?: string;
+  /** A Dice Coin package: sold on the Dice Coins page, never in the Premium sheet. */
+  coins?: true;
 }
 
 const isProduct = (x: unknown): x is StoreProduct => {
   const p = x as StoreProduct | null;
-  return !!p && typeof p === 'object' && [p.id, p.title, p.price].every((v) => typeof v === 'string') && (p.period === undefined || typeof p.period === 'string');
+  return (
+    !!p &&
+    typeof p === 'object' &&
+    [p.id, p.title, p.price].every((v) => typeof v === 'string') &&
+    (p.period === undefined || typeof p.period === 'string') &&
+    (p.coins === undefined || p.coins === true)
+  );
 };
+
+/** Whether a store product id is a Dice Coin package, as far as the store app said so. */
+export const isCoinPack = (id: string | null) => !!id && !!storeProducts?.some((p) => p.id === id && p.coins);
 
 /** The `products` message's items, checked: a list of well-formed products, else null (none). */
 export const productsFrom = (items: unknown): StoreProduct[] | null => (Array.isArray(items) ? items.filter(isProduct) : null);

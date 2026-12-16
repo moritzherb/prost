@@ -229,11 +229,11 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 |---|---|---|---|
 | P5-A | Keep the XP system | PARTIALLY IMPLEMENTED | Server-side XP in `20261210000000_verified_sessions.sql`; not in production |
 | P5-B | Season Pass | PARTIALLY IMPLEMENTED | Server, Season 1 seed script and pass page (`docs/PHASE5_ECONOMY.md` 5.3, 5.4); real rewards and dates open (E9); not in production |
-| P5-C | Dice Coins | PARTIALLY IMPLEMENTED | Wallet, ledger, history, merge and deletion (5.5) and spending in the shop (5.6); not in production |
+| P5-C | Dice Coins | PARTIALLY IMPLEMENTED | Wallet, ledger, history, merge and deletion (5.5), spending in the shop (5.6), rewarded ads (5.7) and coin packages through RevenueCat (5.8); product ids (E12) and refunds (E14) open; not in production |
 | P5-D | Prost Shop | PARTIALLY IMPLEMENTED | Category prices, catalogue, buying, inventory, Use, merge and deletion (`docs/PHASE5_ECONOMY.md` 5.6); no items for sale until E8 is decided; not in production |
 | P5-E | Earning Dice Coins | PARTIALLY IMPLEMENTED | Verified games and the first game of the day (5.5); session-length games, cap, challenges and ads open (E1 to E7) |
 | P5-F | Rewarded ads and multiplier wheel | PARTIALLY IMPLEMENTED | Server tickets, AdMob server-side verification, the approved wheel odds, store app rewarded ad and Dice Coins page (`docs/PHASE5_ECONOMY.md` 5.7); off until E1 to E4 are decided; not deployed, not in production |
-| P5-G | Premium and subscriptions | ALREADY IMPLEMENTED — VERIFIED | Existing; unchanged (P2-AJ) |
+| P5-G | Premium and subscriptions | ALREADY IMPLEMENTED — VERIFIED | Existing; prices, products and entitlements unchanged (P2-AJ). 5.8 keeps coin packages out of the Premium sheet and proves Premium grants no coins (`docs/PHASE5_ECONOMY.md` 5.8) |
 | P5-H | Ad policy | ALREADY IMPLEMENTED — VERIFIED | P2-AJ2 |
 | P5-I | Security and economy integrity | PARTIALLY IMPLEMENTED | Server-side validation in the migrations; not in production |
 

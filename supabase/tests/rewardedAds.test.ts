@@ -1,7 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { database, helpers, migration, rollback } from './pg';
+import { database, helpers, migration, MIGRATIONS, rollback } from './pg';
 
 /* supabase/migrations/20261226000000_rewarded_ads.sql: rewarded ads and the Wheel of Luck. */
 
@@ -258,6 +258,8 @@ describe('migration', () => {
     const me = await h.user();
     await reward((await ticket(me, 'coins')).ticket, me);
     await play(me, 'trash');
+    // A rollback undoes the newest migration: later ones go first, as in a real downgrade.
+    for (const m of MIGRATIONS.filter((m) => m > '20261226000000_rewarded_ads.sql').reverse()) await db.exec(rollback(m));
     const fns = ['private.coins_for_play', 'private.merge_economy', 'private.delete_economy'];
     const now = await h.defs(fns);
     const before = await database('20261226000000');

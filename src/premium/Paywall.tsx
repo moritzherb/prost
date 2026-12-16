@@ -6,7 +6,7 @@ import { findGame } from '../games/registry';
 import { t, tx } from '../i18n';
 import { cloudOn, cloudUserId } from '../net/cloud';
 import { openLegal } from '../lib/legal';
-import { canManage, isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
+import { canManage, isCoinPack, isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { FEATURES, type FeatureId } from './catalog';
 import { closePaywall, usePaywall } from './paywallStore';
 import { setDevEntitlements, useEntitlements } from './store';
@@ -151,10 +151,12 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
   );
 }
 
+export const premiumOnly = (items: StoreProduct[] | null) => items && items.filter((p) => !p.coins);
+
 /** The Premium sheet, mounted once (App.tsx); openPaywall() shows it. */
 export default function Paywall() {
   const { open, feature } = usePaywall();
-  const [products, setProducts] = useState<StoreProduct[] | null>(storeProducts ?? null);
+  const [products, setProducts] = useState<StoreProduct[] | null>(premiumOnly(storeProducts ?? null));
   const [state, setState] = useState<PaywallState>('idle');
   const [manage, setManage] = useState(canManage);
   // Which the store's next `purchase` answer is for (a restore's failure reads differently).
@@ -168,10 +170,11 @@ export default function Paywall() {
     if (!isNative) return;
     return onNative((msg) => {
       if (msg.type === 'products') {
-        setProducts(productsFrom(msg.items));
+        // Dice Coin packages are sold on the Dice Coins page, never as part of Premium.
+        setProducts(premiumOnly(productsFrom(msg.items)));
         setState((s) => (s === 'loading' ? 'idle' : s));
       }
-      if (msg.type === 'purchase') setState(purchaseState(msg.result, action.current, msg.owned));
+      if (msg.type === 'purchase' && !isCoinPack(msg.product)) setState(purchaseState(msg.result, action.current, msg.owned));
       if (msg.type === 'manage') setManage(msg.available === true);
     });
   }, []);

@@ -22748,3 +22748,10 @@ html.kb-open .sheet-body {
     transition: none;
   }
 }
+
+/* Dice Coin packages: the store's price at the end of the row. */
+.coins-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

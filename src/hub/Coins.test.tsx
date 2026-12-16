@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { cleanCoins } from '../economy/coins';
 import type { AdOffer } from '../economy/ads';
-import { AdOffers, Balance, coinLabel, Earn } from './Coins';
+import { AdOffers, Balance, coinLabel, Earn, Packs } from './Coins';
 
 const coins = cleanCoins({
   balance: 1250,
@@ -36,6 +36,7 @@ describe('Dice Coins page', () => {
     expect(coinLabel({ id: 5, kind: 'ad', amount: 20, at, game: null }, nameOf)).toBe('Rewarded ad');
     expect(coinLabel({ id: 6, kind: 'wheel', amount: 20, at, game: null }, nameOf)).toBe('Wheel of Luck bonus');
     expect(coinLabel({ id: 7, kind: 'refund', amount: 250, at, game: null }, nameOf)).toBe('Refund');
+    expect(coinLabel({ id: 8, kind: 'iap', amount: 500, at, game: null }, nameOf)).toBe('Dice Coins bought');
   });
 });
 
@@ -66,5 +67,24 @@ describe('rewarded ads on the Dice Coins page', () => {
     const h = html({ multiplier: { value: 3, expiresAt: 86_400_000 } });
     expect(h).toContain('x3 on your next game');
     expect(h).not.toContain('spin the Wheel of Luck');
+  });
+});
+
+describe('coin packages on the Dice Coins page', () => {
+  const packs = [
+    { product: 'prost_coins_500', coins: 500, price: '0,99 €' },
+    { product: 'prost_coins_10000', coins: 10000, price: '12,99 €' },
+  ];
+  it('shows nothing without packages (outside the store app, or none sold yet)', () => {
+    expect(renderToStaticMarkup(<Packs packs={[]} busy={null} onBuy={() => {}} />)).toBe('');
+  });
+  it('shows the server amount with the store price, and no buttons while one purchase runs', () => {
+    const idle = renderToStaticMarkup(<Packs packs={packs} busy={null} onBuy={() => {}} />);
+    expect(idle).toContain('10,000 Dice Coins');
+    expect(idle).toContain('12,99 €');
+    expect([...idle.matchAll(/<button/g)]).toHaveLength(2);
+    const busy = renderToStaticMarkup(<Packs packs={packs} busy="prost_coins_500" onBuy={() => {}} />);
+    expect(busy).toContain('Waiting for the store');
+    expect(busy).not.toContain('<button');
   });
 });

@@ -4,6 +4,7 @@ import Sheet from '../components/Sheet';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
 import { adsHere, fetchOffer, watchAd, wheelAngle, type AdOffer, type AdPurpose, type WheelOdd } from '../economy/ads';
 import { COIN_PAGE, fetchCoins, type CoinEntry, type Coins } from '../economy/coins';
+import { buyPack, fetchPacks, type Pack } from '../economy/packs';
 import { getLang, t } from '../i18n';
 import { reducedMotion } from '../lib/cardFly';
 import { CloudError, cloudOn } from '../net/cloud';
@@ -22,6 +23,7 @@ export function coinLabel(e: CoinEntry, nameOf: NameOf) {
   if (e.kind === 'ad') return t('Rewarded ad');
   if (e.kind === 'wheel') return t('Wheel of Luck bonus');
   if (e.kind === 'refund') return t('Refund');
+  if (e.kind === 'iap') return t('Dice Coins bought');
   return e.amount > 0 ? t('Coins received') : t('Coins spent');
 }
 
@@ -101,6 +103,25 @@ export function AdOffers({ offer, busy, now, onWatch }: { offer: AdOffer; busy: 
   );
 }
 
+/** Coin packages: the server's amount, the store's price. Nothing shows outside the store app. */
+export function Packs({ packs, busy, onBuy }: { packs: Pack[]; busy: string | null; onBuy: (p: Pack) => void }) {
+  if (!packs.length) return null;
+  return (
+    <HubSection title={t('Buy Dice Coins')} note={t('Payment goes through your App Store or Google Play account. Coins never turn into XP.')}>
+      {packs.map((p) => (
+        <HubRow
+          key={p.product}
+          icon="coins"
+          label={t('{n} Dice Coins', { n: p.coins.toLocaleString(getLang()) })}
+          hint={busy === p.product ? t('Waiting for the store…') : undefined}
+          onClick={busy ? undefined : () => onBuy(p)}
+          trailing={<span className="coins-price">{p.price}</span>}
+        />
+      ))}
+    </HubSection>
+  );
+}
+
 /** The wheel, turned to the server's result (it never picks one itself). */
 export function Wheel({ odds, result }: { odds: WheelOdd[]; result: number | null }) {
   const total = odds.reduce((n, o) => n + o.weight, 0) || 1;
@@ -146,6 +167,8 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   const [adBusy, setAdBusy] = useState<AdPurpose | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [spin, setSpin] = useState<{ odds: WheelOdd[]; result: number; done: boolean } | null>(null);
+  const [packs, setPacks] = useState<Pack[]>([]);
+  const [buying, setBuying] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(false);
@@ -158,7 +181,34 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
     }
     // Rewarded ads only where the store app can show them; the wallet works without.
     if (adsHere()) setOffer(await fetchOffer().catch(() => null));
+    setPacks(await fetchPacks().catch(() => []));
   }, []);
+
+  const buy = async (pack: Pack) => {
+    const before = coins?.balance ?? 0;
+    setBuying(pack.product);
+    setNotice(null);
+    const result = await buyPack(pack.product);
+    if (result === 'cancelled') setNotice({ ok: false, text: t('Purchase cancelled. Nothing was charged.') });
+    else if (result === 'pending') setNotice({ ok: false, text: t('The store still has to approve this purchase. The coins come once it does.') });
+    else if (result !== 'ok') setNotice({ ok: false, text: t('The purchase didn’t go through. Check your connection and try again.') });
+    else {
+      // The server pays once RevenueCat has the purchase (its webhook, or the sync the app asks for).
+      let arrived = false;
+      for (let i = 0; i < 15 && !arrived; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const c = await fetchCoins().catch(() => null);
+        if (c) setCoins(c);
+        arrived = !!c && c.balance > before;
+      }
+      setNotice(
+        arrived
+          ? { ok: true, text: t('{n} Dice Coins added.', { n: pack.coins.toLocaleString(getLang()) }) }
+          : { ok: true, text: t('Bought. The coins show up here as soon as the store confirms the purchase.') },
+      );
+    }
+    setBuying(null);
+  };
 
   const watch = async (purpose: AdPurpose) => {
     const odds = offer?.odds ?? [];
@@ -223,6 +273,7 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
             </p>
           )}
           {offer && <AdOffers offer={offer} busy={adBusy} now={Date.now()} onWatch={(p) => void watch(p)} />}
+          <Packs packs={packs} busy={buying} onBuy={(p) => void buy(p)} />
           <Earn coins={coins} />
           <HubSection title={t('History')} note={coins.history.length ? undefined : t('Nothing yet. Finish a game to earn your first coins.')}>
             {coins.history.map((e) => (

@@ -59,15 +59,17 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
    - Sign the Paid Apps agreement and fill in tax and banking.
    - Create a subscription group "prost Premium" with its subscription(s).
    - Create non-consumables for No Ads, each season pass and each pack.
+   - Dice Coin packages (Phase 5, `docs/PHASE5_ECONOMY.md` 5.8): four **consumables** `prost_coins_500` (EUR 0.99), `prost_coins_1500` (2.99), `prost_coins_4000` (5.99) and `prost_coins_10000` (12.99). The ids are open decision E12; if they change, change the rows in `private.coin_packages` too.
    - Enable the In-App Purchase capability, which is on by default for new App IDs.
 2. **Google Play Console:**
    - Create a merchant account.
-   - Create the subscription with its base plan(s) and the one-time products.
+   - Create the subscription with its base plan(s) and the one-time products, the four Dice Coin packages included (consumable).
    - Link a Google Cloud service account to RevenueCat, following RevenueCat's guide.
 3. **RevenueCat:**
    - Create the project and add the iOS and Android apps.
    - Create the entitlements with the identifiers in the table above, and attach the products.
    - Create a **current** offering. Its packages become the paywall's list, in that order.
+   - Create a second offering with the identifier **`coins`** holding the four coin packages, attached to no entitlement. The store app marks its products as coin packages; the Premium sheet leaves them out and the Dice Coins page sells them. Do not put coin packages in the current offering.
 4. **EAS environment variables** (public SDK keys; never the secret key):
    - `EXPO_PUBLIC_REVENUECAT_IOS_KEY`
    - `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`
@@ -82,6 +84,7 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
      ```bash
      supabase functions deploy revenuecat-webhook --no-verify-jwt
      ```
+   - Both functions also pay bought Dice Coins (`public.coin_purchases_record`, migration `20261227000000_coin_purchases.sql`, which must be applied before they are deployed with this code: they pass every one-time purchase on, No Ads and packs included, and without the function each such sync answers 500 after storing the entitlements).
    - Deploy `sync-entitlements` with JWT checks **on** (the default). It syncs only the signed-in caller, whose id comes from the verified token.
      ```bash
      supabase functions deploy sync-entitlements
@@ -104,6 +107,9 @@ These are taken from the SDK's own TypeScript types. Facts marked † are from m
 - † The webhook sends the configured Authorization header value verbatim, and retries on non-2xx responses.
 - † Event fields: `event.app_user_id`, `original_app_user_id`, `aliases`, and `transferred_from` / `transferred_to` on TRANSFER.
 - † REST v1 `GET /v1/subscribers/{app_user_id}` with `Authorization: Bearer <secret key>` returns `subscriber.entitlements.<id>.expires_date`, which is null for lifetime purchases, and `grace_period_expires_date`.
+- † REST v1 lists one-time purchases under `subscriber.non_subscriptions.<product id>[]` with `store_transaction_id`, `store`, `is_sandbox` and `purchase_date`. Coins are paid per `store_transaction_id`; a row without it is skipped.
+- `getOfferings().all.coins` (the offering by identifier) comes from the SDK's types.
+- † Google Play consumables must be consumed after the purchase so they can be bought again; check that RevenueCat does this for products in the `coins` offering (its product settings) before launch.
 - † Which characters entitlement identifiers may contain. If `:` is allowed, the `__` mapping still works and can stay.
 
 ## Development

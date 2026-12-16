@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeRows, authorized, userIdsOf } from './revenuecat';
+import { activeRows, authorized, MAX_PURCHASE_ROWS, purchaseRows, userIdsOf } from './revenuecat';
 
 const ALICE = '11111111-1111-4111-8111-111111111111';
 const BOB = '22222222-2222-4222-8222-222222222222';
@@ -48,5 +48,37 @@ describe('activeRows', () => {
   it('gives nothing for a malformed answer', () => {
     expect(activeRows({}, new Date())).toEqual([]);
     expect(activeRows({ subscriber: { entitlements: [] } }, new Date())).toEqual([]);
+  });
+});
+
+describe('purchaseRows', () => {
+  it('passes every one-time purchase with the store transaction id, and nothing else', () => {
+    const body = {
+      subscriber: {
+        entitlements: {},
+        non_subscriptions: {
+          prost_coins_500: [
+            { id: 'rc1', store_transaction_id: '2000000123', store: 'app_store', is_sandbox: false, purchase_date: '2027-01-02T03:04:05Z' },
+            { id: 'rc2', store_transaction_id: 'GPA.1234-5678', store: 'play_store', is_sandbox: true, purchase_date: 'not a date' },
+            { id: 'rc3', store: 'app_store' },
+            { id: 'rc4', store_transaction_id: "x'; drop table" },
+          ],
+          'Bad Product': [{ store_transaction_id: '1' }],
+          prost_coins_1500: 'not a list',
+        },
+      },
+    };
+    expect(purchaseRows(body)).toEqual([
+      { product: 'prost_coins_500', transaction: '2000000123', store: 'app_store', sandbox: false, purchased_at: '2027-01-02T03:04:05.000Z' },
+      { product: 'prost_coins_500', transaction: 'GPA.1234-5678', store: 'play_store', sandbox: true, purchased_at: null },
+    ]);
+  });
+
+  it('gives nothing for a missing or malformed list, and at most the server limit', () => {
+    expect(purchaseRows({ subscriber: { entitlements: {} } })).toEqual([]);
+    expect(purchaseRows({ subscriber: { non_subscriptions: [] } })).toEqual([]);
+    expect(purchaseRows(null)).toEqual([]);
+    const many = Array.from({ length: MAX_PURCHASE_ROWS + 5 }, (_, i) => ({ store_transaction_id: `t${i}` }));
+    expect(purchaseRows({ subscriber: { non_subscriptions: { prost_coins_500: many } } })).toHaveLength(MAX_PURCHASE_ROWS);
   });
 });

@@ -207,6 +207,18 @@ describe('syncUser', () => {
     expect(s.writes).toEqual([{ p_user: ALICE, p_rows: [{ id: 'premium', expires_at: '2027-02-01T00:00:00.000Z' }] }]);
   });
 
+  it('passes bought coin packages on after the entitlements, and fails when they cannot be stored', async () => {
+    const s = store();
+    const body = { subscriber: { entitlements: {}, non_subscriptions: { prost_coins_500: [{ store_transaction_id: '2000000123', store: 'app_store' }] } } };
+    await syncUser(s.db, ALICE, 'rc', new Date(), rc(200, body));
+    expect(s.writes).toEqual([
+      { p_user: ALICE, p_rows: [] },
+      { p_user: ALICE, p_rows: [{ product: 'prost_coins_500', transaction: '2000000123', store: 'app_store', sandbox: false, purchased_at: null }] },
+    ]);
+    const failing = { rpc: async (fn: string) => ({ error: fn === 'coin_purchases_record' ? { message: 'x' } : null }) };
+    await expect(syncUser(failing, ALICE, 'rc', new Date(), rc(200, body))).rejects.toThrow('sync failed');
+  });
+
   it('never wipes what a user owns on an error or a malformed answer', async () => {
     const s = store();
     await expect(syncUser(s.db, ALICE, 'rc', new Date(), rc(500, {}))).rejects.toThrow();

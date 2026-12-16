@@ -23,11 +23,22 @@ export function revenueCat(apiKey: string, onChange: () => void): Store {
   return {
     entitlements: async () => owned(await Purchases.getCustomerInfo()),
     products: async () => {
-      const current = (await Purchases.getOfferings()).current;
-      if (!current) return null;
-      offered = current.availablePackages;
+      const offerings = await Purchases.getOfferings();
+      // Premium and No Ads from the current offering; Dice Coin packages from the offering "coins"
+      // (docs/PHASE5_ECONOMY.md 5.8). The page keeps them apart by product id.
+      const coins = offerings.all.coins?.availablePackages ?? [];
+      const coinIds = new Set(coins.map((p) => p.product.identifier));
+      if (!offerings.current && !coins.length) return null;
+      const seen = new Set<string>();
+      offered = [...(offerings.current?.availablePackages ?? []), ...coins].filter((p) => !seen.has(p.product.identifier) && !!seen.add(p.product.identifier));
       return offered.map(
-        ({ product }): StoreProduct => ({ id: product.identifier, title: product.title, price: product.priceString, ...(product.subscriptionPeriod ? { period: product.subscriptionPeriod } : {}) }),
+        ({ product }): StoreProduct => ({
+          id: product.identifier,
+          title: product.title,
+          price: product.priceString,
+          ...(product.subscriptionPeriod ? { period: product.subscriptionPeriod } : {}),
+          ...(coinIds.has(product.identifier) ? { coins: true as const } : {}),
+        }),
       );
     },
     buy: async (productId): Promise<PurchaseResult> => {

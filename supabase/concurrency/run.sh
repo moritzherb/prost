@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Concurrency check for the verified sessions (supabase/migrations/20261210000000_verified_sessions.sql)
-# Dice Coins (20261224000000_dice_coins.sql), the shop (20261225000000_shop.sql) and rewarded ads
-# (20261226000000_rewarded_ads.sql)
+# Dice Coins (20261224000000_dice_coins.sql), the shop (20261225000000_shop.sql), rewarded ads
+# (20261226000000_rewarded_ads.sql) and coin purchases (20261227000000_coin_purchases.sql)
 # on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
@@ -229,6 +229,16 @@ check "x3 and 10 games at once: one wheel bonus row" 1 "$(q "select count(*) fro
 check "x3 and 10 games at once: the bonus is twice a medium game" 20 "$(q "select amount from private.coin_ledger where owner = '$u' and kind = 'wheel'")"
 check "x3 and 10 games at once: no multiplier left" 0 "$(q "select count(*) from private.coin_multipliers where owner = '$u'")"
 check "x3 and 10 games at once: no errors" 0 "$(cat "$TMP"/mult/*.err | grep -c . || true)"
+
+# 17. One store transaction passed on 20 times at once (webhook and app sync together), half for
+#     another account that restored the same purchase: paid once, to one account.
+u=$(veteran); v=$(veteran)
+row='[{"product": "prost_coins_1500", "transaction": "GPA.race-1500", "store": "play_store"}]'
+args=(); for i in $(seq 20); do args+=("select public.coin_purchases_record('$([ $((i % 2)) -eq 0 ] && echo "$u" || echo "$v")', '$row'::jsonb)"); done
+parallel "$TMP/iap" "${args[@]}"
+check "one purchase recorded 20 times at once: one purchase row" 1 "$(q "select count(*) from private.coin_purchases where transaction = 'GPA.race-1500'")"
+check "one purchase recorded 20 times at once: 1,500 coins in total" 1500 "$(q "select coalesce(sum(amount), 0) from private.coin_ledger where owner in ('$u', '$v') and kind = 'iap'")"
+check "one purchase recorded 20 times at once: no errors" 0 "$(cat "$TMP"/iap/*.err | grep -c . || true)"
 
 # Every wallet equals the sum of its ledger rows after all of the above.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"

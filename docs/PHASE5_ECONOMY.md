@@ -80,6 +80,7 @@ Each is a column in the server's configuration. While it is empty the feature th
 | E11 | Whether a verified e-mail account counts like an Apple or Google account for the three "strong" achievements (the approved policy predates e-mail accounts) | Unchanged: Apple or Google only. |
 | E12 | RevenueCat product ids for the coin packages | The server maps `prost_coins_500`, `prost_coins_1500`, `prost_coins_4000`, `prost_coins_10000`; the products must be created with these ids (or the mapping changed) before purchases work. |
 | E13 | Dice Coins for achievements (the spec lists "approved achievements" as a coin source, without amounts) | Achievements pay XP only. |
+| E14 | What happens to bought coins after a store refund (take them back, possibly into a negative balance, or keep them and review) | Found in 5.8. Nothing reacts to a refund: the coins stay. RevenueCat's dashboard lists refunds. |
 
 ### Architecture
 
@@ -126,7 +127,7 @@ Each migration comes with a rollback in `supabase/rollbacks/` and PGlite tests i
 ### Risks found
 
 - `mobile/src/config.ts` falls back to Google's test ad units whenever a production unit id is missing (`pick(unit, test)`), including in a release build. A store build without the `EXPO_PUBLIC_ADMOB_*` variables would ship test ads and earn nothing. Batch 5.7 makes a release build without a real unit show no ad instead.
-- Coin purchases are consumables: RevenueCat's REST answer lists them under `non_subscriptions`. A refund removes the transaction there but does not take coins back; refunds are logged for review rather than clawed back automatically.
+- Coin purchases are consumables: RevenueCat's REST answer lists them under `non_subscriptions`. A refund does not take coins back. The 5.0 plan said refunds would be logged for review; 5.8 does not build that, because what should happen is a product decision (E14).
 
 ## 5.1 XP and verified progression
 
@@ -258,3 +259,36 @@ Tests:
 Sizes: main web script 710.39 kB (unchanged), Dice Coins chunk 9.11 kB; store build 4,079.42 kB (4,070.65 after 5.6).
 
 Not checked: a real AdMob rewarded ad, Google's real callback and key rotation, the Edge Function under Deno, a real Supabase project, a simulator or a phone.
+
+## 5.8 Premium integration and coin packages
+
+Migration `supabase/migrations/20261227000000_coin_purchases.sql` (rollback in `supabase/rollbacks/`), not applied anywhere. The Edge Functions `revenuecat-webhook` and `sync-entitlements` gain coin payments; neither is deployed. Premium prices, products, entitlements and the subscription logic are unchanged, and nothing was changed in RevenueCat, App Store Connect or Google Play.
+
+Coin packages:
+
+- `private.coin_packages` holds the approved packages: `prost_coins_500` 500, `prost_coins_1500` 1,500, `prost_coins_4000` 4,000, `prost_coins_10000` 10,000 coins. The prices (EUR 0.99, 2.99, 5.99, 12.99) are set in the stores, and the app shows the store's localized price. The product ids are E12; changing them means changing these rows and the store products together.
+- Coins are paid only from RevenueCat's own record. `syncUser` (shared by the webhook and the app's "re-read my purchases" call) now also reads `subscriber.non_subscriptions` from RevenueCat's REST API and passes every one-time purchase with its store transaction id to `public.coin_purchases_record` (service role only). The server pays known packages and skips everything else (No Ads, packs, unknown products, malformed rows).
+- `private.coin_purchases` has one row per store transaction, keyed by the transaction id across all accounts. A transaction pays once, as ledger row `iap:<transaction>` with kind `iap`, to the first account that reports it. The webhook and the app's sync can both pass it; a restore or a RevenueCat transfer to another account pays nothing there. A package taken off sale (`active` false) still pays purchases made while it was on sale.
+- Merge moves the purchase records with the coins. "Delete my data" removes the coins and keeps the transaction without its owner, so a later sync cannot pay the same purchase again. Sandbox purchases (TestFlight, Google license testers) pay too and are marked `sandbox`.
+- Refunds: see E14.
+
+Premium and the other entitlements:
+
+- Premium grants no coins: entitlements go through `set_entitlements` and coins only through `coin_purchases_record`; losing Premium takes no bought coins. Tested.
+- No Ads and Premium owners may still choose a rewarded ad (the server does not look at entitlements for ads; the store app shows a rewarded ad only on request and keeps the interstitial off for them as before). Tested.
+- One entitlement source everywhere: the server asks `private.has_entitlement` (the Season Pass's Premium track asks for `season_pass:<season>`, which `premium` covers, 5.3) and the app reads the same entitlements from the store app; shop items (`shop_item:`) and coins are never part of Premium (5.6). Nothing in 5.8 changes those checks.
+- The store app (`mobile/src/revenuecat.ts`) now also loads the offering `coins` and marks its products as coin packages. The Premium sheet leaves marked products out and ignores purchase answers for them, so a coin purchase never reads as "Premium is on". Store app versions without this code send no coin products, so nothing changes for them.
+
+App: `src/economy/packs.ts` (server packages joined with what the store sells, buying under the signed-in user). The Dice Coins page shows "Buy Dice Coins" only in the store app and only for packages both the server pays and the store sells: the server's coin amount, the store's price, no buttons while a purchase runs, notices for cancelled, pending (store approval), failed and done. After the store reports a purchase, the app's existing purchase sync asks the server to re-read RevenueCat; the page reloads the wallet for up to 30 seconds and says the coins arrived, or that they will show up once the store confirms. The history labels bought coins.
+
+Tests:
+
+- `supabase/tests/coinPurchases.test.ts` (11, PGlite): the approved packages, paid once as `iap` rows, a repeated list pays nothing, one transaction never pays a second account, unknown products and malformed rows are skipped and a non-list is refused, an inactive package still pays, a modified phone cannot record purchases or touch the tables, Premium and No Ads grant no coins and losing Premium keeps bought coins, No Ads may still choose a rewarded ad, merge, "Delete my data" keeps the transaction, rollback and reapply. `supabase/tests/rewardedAds.test.ts` now rolls later migrations back first in its rollback test.
+- `supabase/functions/_shared/revenuecat.test.ts` (+2) and `handlers.test.ts` (+1): which one-time purchases are passed on, the row limit, coins after entitlements, and a failed coin write fails the sync so RevenueCat retries.
+- `supabase/concurrency/run.sh` on a real PostgreSQL 16 server (throwaway local cluster, socket only, every migration applied): 49 of 49. New: one store transaction passed on 20 times at once for two accounts creates one purchase row and pays 1,500 coins once, with no errors.
+- `src/economy/packs.test.ts` (2), `src/hub/Coins.test.tsx` (+2 and the history label), `src/premium/Paywall.test.tsx` (+1), `src/lib/native.test.ts` (the coin flag is checked).
+- Browser, fake backend and a stand-in for the store app's message bridge, 390 x 844 phone, English and German, web build and store build: only packages both sides have, with the store's price; a cancelled purchase says nothing was charged and changes nothing; the purchase goes out under the signed-in user with only the product id; coins appear after the app's sync reached the server; the history row; the Premium sheet lists Premium only and does not say "Premium is on" after a coin purchase; outside the store app there is no package section and no package call. 15 of 15 on each build. The 5.7 run passes again on the 5.8 build (20 of 20).
+
+Sizes: main web script 710.41 kB (710.39 after 5.7), Dice Coins chunk 11.25 kB; store build 4,082.48 kB.
+
+Not checked: RevenueCat sandbox purchases, the real `non_subscriptions` answer, Google Play consumption of coin packages, the Edge Functions under Deno, a real Supabase project, a simulator or a phone. The mobile change in `revenuecat.ts` is covered by the mobile type check only; it has no unit test.

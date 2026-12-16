@@ -78,6 +78,13 @@ const economy: Record<string, string> = {
   'Wheel of Luck': 'Glücksrad',
   'x{n}! Your next finished game pays {n} times its coins.': 'x{n}! Dein nächstes beendetes Spiel bringt {n}-mal so viele Coins.',
   'x1 this time: no bonus.': 'Diesmal x1: kein Bonus.',
+  'Dice Coins bought': 'Dice Coins gekauft',
+  'Buy Dice Coins': 'Dice Coins kaufen',
+  'Payment goes through your App Store or Google Play account. Coins never turn into XP.': 'Bezahlt wird über dein App-Store- oder Google-Play-Konto. Coins werden nie zu XP.',
+  'Waiting for the store…': 'Warte auf den Store …',
+  'The store still has to approve this purchase. The coins come once it does.': 'Der Store muss diesen Kauf noch bestätigen. Die Coins kommen, sobald er das tut.',
+  '{n} Dice Coins added.': '{n} Dice Coins gutgeschrieben.',
+  'Bought. The coins show up here as soon as the store confirms the purchase.': 'Gekauft. Die Coins erscheinen hier, sobald der Store den Kauf bestätigt.',
 };
 
 export default economy;

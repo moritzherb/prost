@@ -14,6 +14,8 @@ export interface StoreProduct {
   price: string;
   /** ISO 8601 period for subscriptions. */
   period?: string;
+  /** A Dice Coin package (from the offering "coins"), not part of Premium. */
+  coins?: true;
 }
 
 export type PurchaseResult = 'ok' | 'cancelled' | 'pending' | 'error' | 'restored';
