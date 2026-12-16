@@ -11,6 +11,7 @@ import { GameApp } from './AppIcon';
 import { searchGames } from './search-logic';
 import type { HomeProps } from './Springboard';
 import { useHomeEdit } from './useHomeEdit';
+import { usePassPanel } from './PassPanel';
 import { useRows } from './useRows';
 import { CrewCookie, LastWidget } from './Widgets';
 
@@ -40,6 +41,9 @@ export default function Launcher({
   const rows = useRows(grid, 2, 4);
   const main = useRef<HTMLElement>(null);
   const edit = useHomeEdit(main, favorites.map((g) => g.id), onOrder, { onRemove });
+  // The Season Pass, pulled in from the left by a swipe to the right, as on the iPhone look.
+  const pass = usePassPanel();
+  const pull = useRef<{ x: number; y: number; on: boolean; dx: number; trail: [number, number][] } | null>(null);
   const shownIds = favorites.slice(0, rows * 4).map((g) => g.id);
   const shownKey = shownIds.join();
   useEffect(() => {
@@ -56,6 +60,39 @@ export default function Launcher({
       onPointerDown={(e) => {
         start.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
         edit.handlers.onPointerDown(e);
+      }}
+      onTouchStart={(e) => {
+        const p = e.touches[0];
+        pull.current = e.touches.length === 1 && !drawer ? { x: p.clientX, y: p.clientY, on: false, dx: 0, trail: [[Date.now(), p.clientX]] } : null;
+      }}
+      onTouchMove={(e) => {
+        const s = pull.current;
+        if (!s || edit.editing || edit.holds()) return;
+        const x = e.touches[0].clientX;
+        const dx = x - s.x;
+        if (!s.on) {
+          if (dx > 10 && dx > Math.abs(e.touches[0].clientY - s.y)) {
+            s.on = true;
+            s.x = x;
+          } else if (Math.abs(e.touches[0].clientY - s.y) > 12 || dx < -10) return void (pull.current = null);
+          return;
+        }
+        s.dx = dx;
+        s.trail.push([Date.now(), x]);
+        if (s.trail.length > 6) s.trail.shift();
+        pass.api.follow(dx);
+      }}
+      onTouchEnd={() => {
+        const s = pull.current;
+        pull.current = null;
+        if (!s?.on) return;
+        const [t1, x1] = s.trail[0];
+        const [t2, x2] = s.trail[s.trail.length - 1];
+        pass.api.settle(pass.api.decide(s.dx, (x2 - x1) / Math.max(1, t2 - t1)));
+      }}
+      onTouchCancel={() => {
+        if (pull.current?.on) pass.api.settle(false);
+        pull.current = null;
       }}
       onPointerUp={(e) => {
         const s = start.current;
@@ -110,6 +147,7 @@ export default function Launcher({
           <SearchIcon />
         </button>
       )}
+      {pass.node}
       {drawer && (
         <Drawer
           onClose={() => setDrawer(false)}

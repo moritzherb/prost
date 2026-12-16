@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../components/BigButton';
 import { getLang, t } from '../i18n';
+import { load, save } from '../lib/storage';
 import { CloudError, cloudOn } from '../net/cloud';
 import { grants } from '../premium/entitlements';
 import { COSMETICS } from '../premium/cosmetics';
-import { LockBadge } from '../premium/PremiumLock';
+import Glyph from '../components/Glyph';
 import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
-import { claim, claimable, fetchSeason, reached, weekOf, type Level, type Reward, type Season, type Track } from '../progress/season';
+import { claim, claimable, fetchSeason, liquid, reached, weekOf, type Level, type Reward, type Season, type Track } from '../progress/season';
 import { SkeletonCard, SkeletonGroup, Skeleton, SkeletonText } from '../components/Skeleton';
-import { HubPage, HubSection } from './HubPage';
+import { HubPage } from './HubPage';
 
-/** A reward's name: the Collection look it unlocks, else its id. */
-const rewardName = (r: Reward) => {
+const RARITY = { common: 'Common reward', rare: 'Rare reward', legendary: 'Legendary reward' } as const;
+
+/** A reward's name: the Collection look it unlocks, else what kind of reward it is (placeholders), else its id. */
+export const rewardName = (r: Reward) => {
   const c = COSMETICS.find((x) => x.requires === `item:${r.item}`);
-  return c ? t(c.name) : r.item;
+  return c ? t(c.name) : r.rarity ? t(RARITY[r.rarity]) : r.item;
 };
 
 const HOW = () => (
@@ -27,7 +30,7 @@ const HOW = () => (
 );
 
 /** The pass's head card and its first levels, while the season is on its way. */
-const PassSkeleton = () => (
+export const PassSkeleton = () => (
   <SkeletonGroup>
     <SkeletonCard>
       <Skeleton width="55%" height="1.5em" />
@@ -39,20 +42,33 @@ const PassSkeleton = () => (
   </SkeletonGroup>
 );
 
-/** #/hub/pass: the running season's two tracks, or why there's none. */
-export default function SeasonPass() {
+// Where the liquid stood when the pass was last shown, per season: it rises from there, not from empty.
+let shown: { season: string; level: number } | null = null;
+// The levels reached when the pass was last seen (kept), so newly reached ones light up once.
+const SEEN = 'pass-seen';
+
+/**
+ * The running season: its head, then both tracks along two pipes (green for Free on the left, gold
+ * for Premium on the right) that fill with the player's XP from level 1 at the bottom. Used by
+ * #/hub/pass and by the page left of the first home page.
+ */
+export function PassBody() {
   const owned = useEntitlements();
   const [season, setSeason] = useState<Season | null | undefined>(undefined);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
 
   const refresh = useCallback(async () => {
     try {
-      setSeason(await fetchSeason());
+      const s = await fetchSeason();
+      setSeason(s);
       setError('');
+      return s;
     } catch (e) {
       setError(e instanceof CloudError && e.kind === 'offline' ? t('You’re offline. The Season Pass needs a connection; playing doesn’t.') : t('The Season Pass can’t be reached right now. Try again later.'));
       // Not "no season": a failed first load stays unloaded, so the screen offers a retry instead.
+      return undefined;
     }
   }, []);
   useEffect(() => {
@@ -67,9 +83,10 @@ export default function SeasonPass() {
 
   if (!cloudOn) {
     return (
-      <HubPage title={t('Season Pass')} lead={t('The Season Pass isn’t available in this version of the app.')}>
+      <>
+        <p className="lead">{t('The Season Pass isn’t available in this version of the app.')}</p>
         <HOW />
-      </HubPage>
+      </>
     );
   }
 
@@ -87,13 +104,17 @@ export default function SeasonPass() {
         failed ??= e;
       }
     }
-    await refresh();
+    const after = await refresh();
+    if (after) {
+      setFresh(new Set([...after.claims].filter((k) => !season.claims.has(k))));
+      window.setTimeout(() => setFresh(new Set()), 900);
+    }
     if (failed) setError(failed instanceof CloudError && failed.kind === 'premium' ? t('Your Premium isn’t confirmed by the server yet. Try Restore purchases.') : t('That didn’t work. Try again.'));
     setBusy(false);
   };
 
   return (
-    <HubPage title={t('Season Pass')}>
+    <>
       {error && <p className="notice bad">{error}</p>}
       {season === undefined &&
         (error ? (
@@ -111,77 +132,166 @@ export default function SeasonPass() {
       )}
       {season && (
         <>
-          <section className="hub-card pass-head">
-            <h2 className="pass-name">{season.name}</h2>
-            <p className="setting-hint">
-              {t('Week {n} of {all}', { n: weekOf(season, Date.now()).week, all: weekOf(season, Date.now()).weeks })}
-              <br />
-              {t('Ends {date}', { date: new Date(season.endsAt).toLocaleDateString(getLang(), { dateStyle: 'medium' }) })}
-            </p>
-            <p className="pass-xp">
-              <span className="stat-num">{season.xp}</span> {t('XP')} · {t('Level {n} of {all}', { n: reached(season), all: season.levels.length })}
-            </p>
-            <p className="fine-print">{t('XP comes from games you finish while connected, and from achievements.')}</p>
-            {open.length > 0 && (
-              <BigButton busy={busy} onClick={() => void take(open)}>
-                {t('Claim {n} rewards', { n: open.length })}
-              </BigButton>
-            )}
-          </section>
-          <HubSection title={t('Levels')}>
-            <ol className="pass-levels">
-              {season.levels.map((l, i) => (
-                <LevelRow key={i} level={l} index={i} season={season} premiumTrack={premiumTrack} busy={busy} onClaim={(track) => void take([{ level: i, track }])} />
-              ))}
-            </ol>
-          </HubSection>
+          <PassHead season={season} open={open.length} busy={busy} onClaimAll={() => void take(open)} />
+          <PassTrack season={season} premiumTrack={premiumTrack} busy={busy} fresh={fresh} onClaim={(level, track) => void take([{ level, track }])} />
           <HOW />
         </>
       )}
-    </HubPage>
+    </>
   );
 }
 
-export function LevelRow({ level, index, season, premiumTrack, busy, onClaim }: { level: Level; index: number; season: Season; premiumTrack: boolean; busy: boolean; onClaim: (track: Track) => void }) {
+function PassHead({ season, open, busy, onClaimAll }: { season: Season; open: number; busy: boolean; onClaimAll: () => void }) {
+  const level = reached(season);
+  const next = season.levels[level];
+  const { week, weeks } = weekOf(season, Date.now());
+  const total = season.levels.at(-1)!.xp;
+  return (
+    <section className="hub-card pass-head">
+      <h2 className="pass-name">{season.name}</h2>
+      <p className="setting-hint">
+        {t('Week {n} of {all}', { n: week, all: weeks })}
+        <br />
+        {t('Ends {date}', { date: new Date(season.endsAt).toLocaleDateString(getLang(), { dateStyle: 'medium' }) })}
+      </p>
+      <p className="pass-xp" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(season.xp, total)} aria-label={t('Season XP')}>
+        <span className="stat-num">{season.xp}</span> {t('XP')}
+        <span className="pass-xp-level">{t('Level {n} of {all}', { n: level, all: season.levels.length })}</span>
+      </p>
+      <p className="fine-print">{next ? t('{n} XP to level {level}.', { n: next.xp - season.xp, level: level + 1 }) : t('Every level reached.')} {t('XP comes from games you finish while connected, and from achievements.')}</p>
+      {open > 0 && (
+        <BigButton busy={busy} onClick={onClaimAll}>
+          {t('Claim {n} rewards', { n: open })}
+        </BigButton>
+      )}
+    </section>
+  );
+}
+
+/** Both tracks: the levels from 1 at the bottom, two pipes filling with the season's XP. */
+export function PassTrack({ season, premiumTrack, busy, fresh, onClaim }: { season: Season; premiumTrack: boolean; busy: boolean; fresh: ReadonlySet<string>; onClaim: (level: number, track: Track) => void }) {
+  const target = liquid(season);
+  const [level, setLevel] = useState(() => (shown?.season === season.id ? shown.level : 0));
+  const list = useRef<HTMLOListElement>(null);
+  const now = reached(season);
+  const [seen] = useState(() => {
+    const s = load<{ season?: unknown; n?: unknown } | null>(SEEN, null);
+    return s?.season === season.id && typeof s.n === 'number' ? s.n : now;
+  });
+  // The liquid rises to the XP once the pipes are drawn (CSS animates the height).
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setLevel(target));
+    shown = { season: season.id, level: target };
+    return () => cancelAnimationFrame(id);
+  }, [season.id, target]);
+  useEffect(() => save(SEEN, { season: season.id, n: now }), [season.id, now]);
+  // The level being worked on in view, once.
+  useLayoutEffect(() => {
+    const rows = list.current;
+    (rows?.querySelector<HTMLElement>('.pass-row.next') ?? rows?.lastElementChild)?.scrollIntoView?.({ block: 'center' });
+  }, [season.id]);
+
+  return (
+    <section className="pass-track-wrap" aria-label={t('Levels')}>
+      <div className="pass-columns">
+        <span className="pass-col-name free">{t('Free')}</span>
+        {premiumTrack ? (
+          <span className="pass-col-name premium">{t('Premium')}</span>
+        ) : (
+          <button type="button" className="pass-col-name premium locked" onClick={() => openPaywall('season.premium-track')} aria-label={`${t('Premium')}. ${t('Premium feature, locked. Tap to learn more.')}`}>
+            {t('Premium')} <Glyph name="lock" />
+          </button>
+        )}
+      </div>
+      <div className="pass-board" style={{ '--rows': season.levels.length, '--lq': level } as CSSProperties}>
+        <span className="pass-pipe free" aria-hidden="true">
+          <span className="pass-liquid" />
+        </span>
+        <span className={`pass-pipe premium${premiumTrack ? '' : ' locked'}`} aria-hidden="true">
+          <span className="pass-liquid" />
+        </span>
+        <ol className="pass-rows" ref={list}>
+          {season.levels.map((l, i) => (
+            <LevelRow key={i} level={l} index={i} season={season} premiumTrack={premiumTrack} busy={busy} fresh={fresh} lit={i >= seen && i < now} onClaim={(track) => onClaim(i, track)} />
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+export function LevelRow({
+  level,
+  index,
+  season,
+  premiumTrack,
+  busy,
+  fresh = new Set(),
+  lit = false,
+  onClaim,
+}: {
+  level: Level;
+  index: number;
+  season: Season;
+  premiumTrack: boolean;
+  busy: boolean;
+  fresh?: ReadonlySet<string>;
+  /** Reached since the pass was last seen: the node lights up once. */
+  lit?: boolean;
+  onClaim: (track: Track) => void;
+}) {
   const done = season.xp >= level.xp;
-  const prev = index ? season.levels[index - 1].xp : 0;
-  const fill = done ? 1 : Math.max(0, (season.xp - prev) / Math.max(1, level.xp - prev));
+  const next = !done && (index === 0 || season.xp >= season.levels[index - 1].xp);
   const cell = (track: Track) => {
     const r = level[track];
-    if (!r) return <span className="pass-cell empty">–</span>;
-    const claimed = season.claims.has(`${index}:${track}`);
-    const locked = track === 'premium' && !premiumTrack;
-    if (locked)
+    if (!r) return <span className={`pass-cell ${track} empty`} />;
+    const name = rewardName(r);
+    const rarity = r.rarity ? ` ${r.rarity}` : '';
+    const key = `${index}:${track}`;
+    if (track === 'premium' && !premiumTrack)
       return (
-        <button type="button" className="pass-cell premium-locked" onClick={() => openPaywall('season.premium-track')} aria-label={`${rewardName(r)}. ${t('Premium feature, locked. Tap to learn more.')}`}>
-          <span className="hub-muted">{rewardName(r)}</span>
-          <LockBadge />
+        <button type="button" className={`pass-cell premium premium-locked${rarity}`} onClick={() => openPaywall('season.premium-track')} aria-label={`${name}. ${t('Premium feature, locked. Tap to learn more.')}`}>
+          <span className="pass-cell-name">{name}</span>
+          <span className="pass-cell-state">
+            <Glyph name="lock" /> {t('Premium')}
+          </span>
         </button>
       );
-    if (claimed) return <span className="pass-cell claimed">{rewardName(r)} ✓</span>;
+    if (season.claims.has(key))
+      return (
+        <span className={`pass-cell ${track} claimed${rarity}${fresh.has(key) ? ' just' : ''}`}>
+          <span className="pass-cell-name">{name}</span>
+          <span className="pass-cell-state">{t('Claimed')} ✓</span>
+        </span>
+      );
     return done ? (
-      <button type="button" className="pass-cell ready" disabled={busy} onClick={() => onClaim(track)}>
-        {t('Claim {name}', { name: rewardName(r) })}
+      <button type="button" className={`pass-cell ${track} ready${rarity}`} disabled={busy} onClick={() => onClaim(track)}>
+        <span className="pass-cell-name">{name}</span>
+        <span className="pass-cell-state">{t('Claim')}</span>
       </button>
     ) : (
-      <span className="pass-cell">{rewardName(r)}</span>
+      <span className={`pass-cell ${track}${rarity}`}>
+        <span className="pass-cell-name">{name}</span>
+        <span className="pass-cell-state">{t('{n} XP', { n: level.xp })}</span>
+      </span>
     );
   };
   return (
-    <li className={`pass-level${done ? ' done' : ''}`}>
-      <span className="pass-level-n">{t('Level {n}', { n: index + 1 })}</span>
-      <span className="pass-level-xp">{t('{n} XP', { n: level.xp })}</span>
-      <span className="pass-bar" aria-hidden="true">
-        <span style={{ '--p': `${fill * 100}%` } as CSSProperties} />
+    <li className={`pass-row${done ? ' done' : ''}${next ? ' next' : ''}`} aria-label={`${t('Level {n}', { n: index + 1 })}, ${t('{n} XP', { n: level.xp })}`}>
+      {cell('free')}
+      <span className={`pass-node${lit ? ' lit' : ''}`} aria-hidden="true">
+        {index + 1}
       </span>
-      <span className="pass-track">
-        <span className="pass-track-name">{t('Free')}</span>
-        {cell('free')}
-      </span>
-      <span className="pass-track">
-        <span className="pass-track-name">{t('Premium')}</span>
-        {cell('premium')}
-      </span>
+      {cell('premium')}
     </li>
+  );
+}
+
+/** #/hub/pass: the Season Pass as a Hub page (the same as the page left of home). */
+export default function SeasonPass() {
+  return (
+    <HubPage title={t('Season Pass')}>
+      <PassBody />
+    </HubPage>
   );
 }

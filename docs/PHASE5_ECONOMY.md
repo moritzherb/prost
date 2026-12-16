@@ -104,13 +104,13 @@ shop_buy ──▶ coin_ledger "buy:<item>" (negative) + inventory row, in one t
 | Batch | Scope | Migration |
 | --- | --- | --- |
 | 5.1 | XP and verified progression: audit, attack tests (modified client, replay, two phones, merge), stale comments | none planned |
-| 5.2 | Achievements: progress display from server counters, staged milestones as approved, claim-once tests | none planned |
+| 5.2 | Achievements: progress display from server counters, staged milestones as approved, claim-once tests | `20261223000000_achievement_progress.sql` (added in the batch) |
 | 5.3 | Season backend: Season 1 seed generator from the approved level table, placeholders for rewards, claim and boundary tests | seed script, not a migration |
 | 5.4 | Season Pass UI: page left of the first Home page, Free left and Premium right, green and gold liquid pipes, claim feedback | none |
-| 5.5 | Dice Coins: wallet, ledger, game coins, history, merge and deletion | `20261223000000_dice_coins.sql` |
-| 5.6 | Prost Shop: category prices, catalogue, buy, inventory, equip | `20261224000000_shop.sql` |
-| 5.7 | Rewarded ads and wheel: tickets, AdMob verification function, server-rolled multiplier | `20261225000000_rewarded_ads.sql`, `supabase/functions/admob-ssv` |
-| 5.8 | Premium integration: coin packages through RevenueCat, entitlement checks across pass and shop, No Ads with rewarded ads | `20261226000000_coin_purchases.sql` |
+| 5.5 | Dice Coins: wallet, ledger, game coins, history, merge and deletion | `20261224000000_dice_coins.sql` |
+| 5.6 | Prost Shop: category prices, catalogue, buy, inventory, equip | `20261225000000_shop.sql` |
+| 5.7 | Rewarded ads and wheel: tickets, AdMob verification function, server-rolled multiplier | `20261226000000_rewarded_ads.sql`, `supabase/functions/admob-ssv` |
+| 5.8 | Premium integration: coin packages through RevenueCat, entitlement checks across pass and shop, No Ads with rewarded ads | `20261227000000_coin_purchases.sql` |
 | 5.9 | Integration, regression, security review, report | none |
 
 Each migration comes with a rollback in `supabase/rollbacks/` and PGlite tests in `supabase/tests/`, including a rollback test.
@@ -163,3 +163,17 @@ The server side was already complete: `season_current` (season, levels, the play
 What was missing is a season. `src/progress/proposal/seasonSeed.ts` writes the SQL for one from model A: 40 levels with the approved curve (120 XP, +6 a level, 9,480 in total), 10 Free rewards (rare at 16 and 24, legendary at 40) and 24 Premium rewards (8 rare, 5 legendary) as placeholders (`{ "item": "free-16", "rarity": "rare" }`), 56 days from one start time, and the `private.season_rules` row with model A's defaults. `supabase/seeds/season-1.sql` is its output with an example start (2027-01-07 10:00 UTC). It is not a migration and is not applied anywhere: running it needs the owner's dates and approval (E9).
 
 Tests: `supabase/tests/seasonSeed.test.ts` (3: the file equals the generator, the level table and reward counts, and the seed run in PGlite gives a 56-day season with caps 1,000 / 1,800 / 600 that pays a Free claim at a reached level and refuses a Premium claim without the entitlement and an unreached level).
+
+## 5.4 Season Pass UI
+
+- The pass is a page left of the first home page. On the iPhone look a swipe right on the first page pulls it in under the finger (`src/home/PassPanel.tsx`, wired into `Springboard.tsx`); on the Android look the same swipe on the single home page (`Launcher.tsx`). It opens when let go past a quarter of the width or with a fast flick, and closes with a swipe left, Escape, the Home button in its bar or the phone's back button (`setBackHandler` in `src/lib/native.ts`). A trackpad swipe opens it too. `#/hub/pass` shows the same pass without a gesture.
+- Free on the left, Premium on the right, level nodes between them, level 1 at the bottom. Each track is a glass pipe; the liquid (green for Free, gold for Premium) rises to the player's level and sits between two nodes while a level is part done (`liquid()` in `src/progress/season.ts`). It rises from where it stood the last time the pass was shown, and nodes reached since then light up once.
+- Cells show four states: reached and ready (a Claim button), claimed (with a short animation the first time), not reached (the XP needed) and, without Premium, locked (greyed, lock and "Premium"; a tap opens the paywall). The Premium pipe stays visible and its liquid shows how far the player is, so locked rewards that are already reached are claimable the moment Premium starts. Claim all and single claims go through `season_claim`; the server decides.
+- Placeholder rewards read "Common reward", "Rare reward" or "Legendary reward" until real items exist (E9). Names wrap to two lines, which German needs.
+- The page scrolls to the next level when it opens. Reduced motion turns off the rise, the bubbles and the claim animations.
+- Bundle: the pass loads on demand (`src/hub/loadPass.ts`, shared by Hub and the panel); nothing is fetched or loaded before the first swipe. Main web script 708.19 kB (708.66 kB before Phase 5), pass chunk 7.65 kB. In the store build one file holds everything, and an on-demand import there wraps the app in lazy loaders (about 260 kB, as for games), so `vite.config.ts` turns `loadPass` back into a plain import for that build: 4,055.96 kB, 13.6 kB more than batch 5.3.
+
+Tests: `src/progress/season.test.ts` (+2, liquid level), `src/hub/SeasonPass.test.tsx` (5: cell states, rarity names, pipes). Browser runs with a fake backend on a 390 x 844 touch phone, iPhone and Android looks, English and German, on the web build and on the store build: 13 checks each (no request before the swipe, a short slow drag stays shut, swipe opens, 40 levels, liquid level, pipe heights, Premium locked with 24 locked cells, claimed and ready cells, a claim is sent and shown, a locked cell opens the paywall, Escape and swipe left close, no console errors): 52 of 52 on each build. `#/hub/pass` in both languages: 40 levels and the title.
+
+Not checked: a real iPhone or Android phone (gesture feel, WebView back button, frame rate of the liquid).
+

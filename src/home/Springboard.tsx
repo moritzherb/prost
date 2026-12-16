@@ -23,6 +23,7 @@ import { useRows } from './useRows';
 import { GAMES } from '../games/registry';
 import LibrarySearch from './LibrarySearch';
 import { useLibraryDrag } from './useLibraryDrag';
+import { usePassPanel } from './PassPanel';
 import { CrewWidget, LastWidget } from './Widgets';
 
 export interface HomeProps {
@@ -125,6 +126,8 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   // Held in the App Library, an app is lifted out and dragged back onto a home page.
   const libDrag = useLibraryDrag(main, pager, onAdd);
   const [folder, setFolder] = useState<{ category: Category; from: DOMRect } | null>(null);
+  // Left of the first page: the Season Pass, pulled in by a swipe to the right there.
+  const pass = usePassPanel();
 
   useLayoutEffect(() => {
     const el = grid.current;
@@ -209,7 +212,12 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     const w = viewport.current?.clientWidth ?? 1;
     if (!el) return;
     const at = pageRef.current;
-    // Past the first or the last page it gives only a little, as on the phone.
+    // Right from the first page: the Season Pass comes in with the finger; the pages stay.
+    if (at === 0 && !edit.editing) {
+      pass.api.follow(dx);
+      if (dx > 0) return void (el.style.transform = 'translate3d(0, 0, 0)');
+    }
+    // Past the last page it gives only a little, as on the phone.
     const edge = (at === 0 && dx > 0) || (at === countRef.current - 1 && dx < 0);
     el.style.transform = `translate3d(${-at * w + (edge ? dx * 0.3 : dx)}px, 0, 0)`;
   };
@@ -279,6 +287,8 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       const [t1, x1] = s.trail[0];
       const [t2, x2] = s.trail[s.trail.length - 1];
       const v = (x2 - x1) / Math.max(1, t2 - t1);
+      if (pageRef.current === 0 && !edit.editing && s.dx > 0) return pass.api.settle(pass.api.decide(s.dx, v));
+      pass.api.settle(false);
       const dir = Math.abs(v) > FAST ? -Math.sign(v) : Math.abs(s.dx) > w * PAST ? -Math.sign(s.dx) : 0;
       go(pageRef.current + dir);
     } else if (s?.mode === 'pull') endPull(Math.max(0, s.dy - 12) * GIVE);
@@ -286,8 +296,10 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const onTouchCancel = () => {
     const s = swipe.current;
     swipe.current = null;
-    if (s?.mode === 'page') go(pageRef.current);
-    else if (s?.mode === 'pull') endPull(0);
+    if (s?.mode === 'page') {
+      pass.api.settle(false);
+      go(pageRef.current);
+    } else if (s?.mode === 'pull') endPull(0);
   };
 
   // Without a finger: a sideways wheel or trackpad swipe turns a page, one at a time.
@@ -297,6 +309,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     const now = Date.now();
     if (now - wheel.current < 500) return;
     wheel.current = now;
+    if (pageRef.current === 0 && e.deltaX < 0 && !edit.editing) return pass.api.settle(true);
     go(pageRef.current + Math.sign(e.deltaX));
   };
 
@@ -380,6 +393,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       <nav className="sb-dock" aria-label={t('Dock')}>
         {dock}
       </nav>
+      {pass.node}
       {folder && <LibraryFolder category={folder.category} from={folder.from} onClose={() => setFolder(null)} />}
       {libSearch && <LibrarySearch onClose={() => setLibSearch(false)} />}
     </main>

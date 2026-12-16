@@ -162,6 +162,12 @@ export let appIcon: { supported: boolean; current: string | null } = { supported
 /** "Manage subscription" has somewhere to go (as last heard from the store app). */
 export let canManage = false;
 
+let backHandler: (() => boolean) | null = null;
+/** While set, the phone's back button asks it first (true: it closed something, nothing more happens). */
+export function setBackHandler(fn: (() => boolean) | null) {
+  backHandler = fn;
+}
+
 if (isNative) {
   window.__prostNative = (msg) => {
     if (msg.type === 'ads') privacyOptions = msg.privacyOptions;
@@ -170,7 +176,7 @@ if (isNative) {
     if (msg.type === 'products') storeProducts = productsFrom(msg.items);
     if (msg.type === 'manage') canManage = msg.available === true;
     if (msg.type === 'route' && isLinkRoute(msg.path)) window.location.hash = msg.path;
-    if (msg.type === 'back') {
+    if (msg.type === 'back' && !backHandler?.()) {
       const hash = window.location.hash.replace(/^#/, '');
       goBack(hash === '' || hash === '/');
     }

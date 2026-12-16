@@ -228,7 +228,7 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
 | P5-A | Keep the XP system | PARTIALLY IMPLEMENTED | Server-side XP in `20261210000000_verified_sessions.sql`; not in production |
-| P5-B | Season Pass | PARTIALLY IMPLEMENTED | Code and `docs/SEASON_PASS_PROPOSAL.md`; not in production |
+| P5-B | Season Pass | PARTIALLY IMPLEMENTED | Server, Season 1 seed script and pass page (`docs/PHASE5_ECONOMY.md` 5.3, 5.4); real rewards and dates open (E9); not in production |
 | P5-C | Dice Coins | NOT STARTED | |
 | P5-D | Prost Shop | NOT STARTED | |
 | P5-E | Earning Dice Coins | NOT STARTED | |
@@ -243,7 +243,7 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 |---|---|---|---|
 | P6-A | Widget Menu to customise the home screen | NOT STARTED | |
 | P6-B | Story widget (rings, green when unseen) | NOT STARTED | |
-| P6-C | Season Pass page left of the first home page, iOS and Android | NOT STARTED | |
+| P6-C | Season Pass page left of the first home page, iOS and Android | IMPLEMENTED — NOT VERIFIED | `src/home/PassPanel.tsx`, browser runs in `docs/PHASE5_ECONOMY.md` 5.4; awaiting simulator and phone checks |
 | P6-D | Native widgets and integrations | PARTIALLY IMPLEMENTED | iOS Hub widget and Quick Actions exist; no Android widget |
 | P6-E | Home Indicator | NOT STARTED | |
 | P6-F | Native animation and performance | PARTIALLY IMPLEMENTED | Android splash and Hub close in P2-AI |

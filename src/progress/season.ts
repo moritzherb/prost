@@ -10,9 +10,11 @@ import { flushFinishes, forgetSessions } from './sessions';
  * app invents and counts none. No season running, or no server: the pass says so.
  */
 
+export type Rarity = 'common' | 'rare' | 'legendary';
 export interface Reward {
   /** The season look's id; owned as season_item:<season>:<item> once claimed (never an item:). */
   item: string;
+  rarity?: Rarity;
 }
 export interface Level {
   xp: number;
@@ -34,9 +36,11 @@ export interface Season {
   premium: boolean;
 }
 
+const RARITIES: readonly unknown[] = ['common', 'rare', 'legendary'];
 const reward = (r: unknown): Reward | null => {
-  const item = (r as { item?: unknown } | null)?.item;
-  return typeof item === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(item) ? { item } : null;
+  const { item, rarity } = (r ?? {}) as { item?: unknown; rarity?: unknown };
+  if (typeof item !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(item)) return null;
+  return RARITIES.includes(rarity) ? { item, rarity: rarity as Rarity } : { item };
 };
 const int = (x: unknown) => (typeof x === 'number' && Number.isInteger(x) && x >= 0 ? x : null);
 
@@ -60,6 +64,18 @@ export function cleanSeason(raw: unknown): Season | null {
 
 /** How many levels the player has reached. */
 export const reached = (s: Season) => s.levels.filter((l) => s.xp >= l.xp).length;
+
+/**
+ * How high the liquid stands in the pass's pipes, in rows from the bottom: level k's node sits at
+ * k - 0.5, and between two nodes it rises with the XP. Full once the last level is reached.
+ */
+export function liquid(s: Season): number {
+  const xs = s.levels.map((l) => l.xp);
+  if (s.xp <= 0 || !xs.length) return 0;
+  if (s.xp < xs[0]) return (0.5 * s.xp) / Math.max(1, xs[0]);
+  for (let k = 1; k < xs.length; k++) if (s.xp < xs[k]) return k - 0.5 + (s.xp - xs[k - 1]) / Math.max(1, xs[k] - xs[k - 1]);
+  return xs.length;
+}
 
 /**
  * The rewards waiting to be claimed: every reached level's reward not yet claimed, the premium ones

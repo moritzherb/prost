@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+import { t } from '../i18n';
 import { navigate, paths } from '../lib/router';
 import Profile from '../screens/Profile';
 import AchievementsPage from './Achievements';
@@ -7,8 +9,11 @@ import Discover from './Discover';
 import FriendsArea from './FriendsArea';
 import GameNights from './GameNightsView';
 import HubOverlay from './HubOverlay';
-import SeasonPass from './SeasonPass';
+import { HubPage } from './HubPage';
+import { loadPass } from './loadPass';
 import Store from './Store';
+
+const SeasonPass = lazy(loadPass);
 
 /**
  * The prost Hub (spec §7): five areas, each an app of its own with its icon, as on the home screen. Its start
@@ -31,7 +36,17 @@ export default function Hub({ area, still }: { area?: string; still?: boolean })
       case 'achievements':
         return <AchievementsPage />;
       case 'pass':
-        return <SeasonPass />;
+        return (
+          <Suspense
+            fallback={
+              <HubPage title={t('Season Pass')}>
+                <div className="pass-panel-loading" aria-busy="true" />
+              </HubPage>
+            }
+          >
+            <SeasonPass />
+          </Suspense>
+        );
       case 'store':
         return <Store />;
     }
