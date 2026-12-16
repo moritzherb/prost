@@ -292,3 +292,59 @@ Tests:
 Sizes: main web script 710.41 kB (710.39 after 5.7), Dice Coins chunk 11.25 kB; store build 4,082.48 kB.
 
 Not checked: RevenueCat sandbox purchases, the real `non_subscriptions` answer, Google Play consumption of coin packages, the Edge Functions under Deno, a real Supabase project, a simulator or a phone. The mobile change in `revenuecat.ts` is covered by the mobile type check only; it has no unit test.
+
+## 5.9 Integration, security review and release verification
+
+### Migration order
+
+No migration is applied anywhere. The production audit found only the `boards` and `backups` tables and no migration history, so every migration from `20261103000000_init.sql` on is still to be applied, in file-name order (26 files). Phase 5 adds the last five; each needs the ones before it:
+
+| Migration | Needs | Rollback |
+| --- | --- | --- |
+| `20261223000000_achievement_progress.sql` | `20261210000000_verified_sessions.sql` (plays, achievements) | `_down.sql` restores the old progress function |
+| `20261224000000_dice_coins.sql` | verified sessions; `20261218000000_accounts.sql` and `20261221000000_account_sync.sql` (it redefines `account_merge` and `private.delete_data` to call the economy hooks) | removes wallets and ledger, restores both functions |
+| `20261225000000_shop.sql` | Dice Coins | removes the shop tables and the shop and refund rows of the ledger, so spent coins come back; wallets summed again |
+| `20261226000000_rewarded_ads.sql` | Dice Coins, shop (redefines the economy hooks and `coins_for_play`) | removes ad and wheel rows, wallets summed again |
+| `20261227000000_coin_purchases.sql` | rewarded ads (redefines the economy hooks again) | removes bought coins: only before packages are on sale |
+
+A rollback undoes the newest migration only; to go further back, roll back in reverse order. The PGlite rollback tests do exactly that. `supabase/seeds/season-1.sql` is run after the migrations, once the season's start (E9) is set.
+
+### Edge Functions and their order
+
+None is deployed. `admob-ssv` (new, `--no-verify-jwt`) needs `20261226000000_rewarded_ads.sql`. `revenuecat-webhook` and `sync-entitlements` now pay coin packages and need `20261227000000_coin_purchases.sql` before they are deployed with this code (see `docs/PREMIUM_BILLING_SETUP.md`). `delete-account` is unchanged.
+
+### Security review
+
+- New `supabase/tests/grants.test.ts` checks the database after all 26 migrations: a signed-out caller can run only `get_content` and `load_backup` (the two loaders by code that existed before Phase 5); the `private` schema, its tables and functions are out of reach for phones; every public table has row level security; every function pins `search_path`; `ad_reward`, `coin_purchases_record`, `set_entitlements` and `claim_entitlement_sync` are service role only. A temporary bad grant and a table without row level security made it fail, as intended.
+- Attack tests per system (PGlite): XP from a modified phone, replayed sessions and two phones (5.1); claims twice, Premium claims without the entitlement, season boundaries (5.2, 5.3); coins set by the phone, double spending, prices sent by the phone, inventory written directly (5.5, 5.6); replayed and forged ad callbacks, another account's ticket, rerolls and stacked multipliers (5.7); replayed purchases, one receipt on two accounts, a purchase paid again after "Delete my data" (5.8).
+- Races on a real PostgreSQL 16 server (`supabase/concurrency/run.sh`, throwaway local cluster): 49 of 49, including the same report, claim, buy, ad callback and purchase sent 20 times at once.
+- Edge Function handlers (Vitest in Node): RevenueCat webhook authorization, bounded bodies, sync rate limit, AdMob signatures against a generated key. The Deno runtime itself was not run.
+- Found and fixed in Phase 5: a release build without ad unit ids showed Google's test ads (5.7); the Premium sheet would have listed coin packages and read a coin purchase as "Premium is on" (5.8). Found and left open as decisions: refunds of coin packages (E14), sandbox purchases pay coins (TestFlight and license testers only).
+
+### Free and Premium
+
+| | Free | Premium |
+| --- | --- | --- |
+| XP and Season Pass levels | yes, same caps | same caps; no XP bonus |
+| Season Pass Free track | yes | yes |
+| Season Pass Premium track | visible, locked | claimable (`season_pass:` is covered by `premium`) |
+| Dice Coins from games | yes | yes, no extra coins |
+| Prost Shop | buy with coins | same prices, nothing included |
+| Rewarded ads | optional | optional; no interstitials, as before |
+| Coin packages | yes | yes; Premium grants no coins |
+| No Ads | separate purchase | included |
+
+### Release verification still open (Phase 5)
+
+Nothing below has been done; each needs a real service, a simulator or a phone.
+
+- Supabase: apply all 26 migrations to a staging project in order, run the season seed, check the security advisors, and repeat the attack tests there; check that `delete_my_data` and account deletion leave no economy rows except the owner-less purchase records.
+- Edge Functions: `deno check` and a deploy to staging of `admob-ssv`, `revenuecat-webhook` and `sync-entitlements`.
+- RevenueCat: sandbox purchases of each coin package on iOS and Android, the real `non_subscriptions` answer, a restore on a second account, Google Play consumption, a refund (E14).
+- AdMob: rewarded units with server-side verification against staging, Google's real callback and key rotation, no fill, an ad closed early, Premium and No Ads users watching by choice, and a release build without unit ids showing no ads.
+- Store app: simulator and device runs of the Season Pass swipe, the shop, the wheel and coin purchases, English and German.
+- From Phase 4, still open: Apple and Google sign-in on real devices, the Deno checks, staging migration and security checks, sync conflicts and deletions on two phones, account linking and recovery against the real Auth server.
+
+### Open decisions
+
+E1 to E14 above. While they are open: no rewarded ads and no wheel (E1 to E4), no coins for the three session-length games (E5), no challenges (E6), no daily coin cap (E7), nothing for sale in the shop (E8), no season (E9), the 500 and 1,000 game stages blocked (E10), the strong-achievement rule unchanged (E11), coin packages need their store products (E12), no coins for achievements (E13), refunds leave the coins (E14). Crepet's layout and the Summit proposal stay blocked as before.

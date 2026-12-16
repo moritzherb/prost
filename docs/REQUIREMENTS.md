@@ -235,7 +235,7 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P5-F | Rewarded ads and multiplier wheel | PARTIALLY IMPLEMENTED | Server tickets, AdMob server-side verification, the approved wheel odds, store app rewarded ad and Dice Coins page (`docs/PHASE5_ECONOMY.md` 5.7); off until E1 to E4 are decided; not deployed, not in production |
 | P5-G | Premium and subscriptions | ALREADY IMPLEMENTED — VERIFIED | Existing; prices, products and entitlements unchanged (P2-AJ). 5.8 keeps coin packages out of the Premium sheet and proves Premium grants no coins (`docs/PHASE5_ECONOMY.md` 5.8) |
 | P5-H | Ad policy | ALREADY IMPLEMENTED — VERIFIED | P2-AJ2 |
-| P5-I | Security and economy integrity | PARTIALLY IMPLEMENTED | Server-side validation in the migrations; not in production |
+| P5-I | Security and economy integrity | PARTIALLY IMPLEMENTED | Server-side validation in the migrations, attack tests per batch, races on a real PostgreSQL (49 of 49), database-wide grants audit (`supabase/tests/grants.test.ts`, `docs/PHASE5_ECONOMY.md` 5.9); not on a staging or production project |
 
 ## Phase 6: native features, widgets, polish
 
