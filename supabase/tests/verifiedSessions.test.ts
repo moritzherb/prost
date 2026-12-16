@@ -112,8 +112,8 @@ beforeAll(async () => {
     await db.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
   }
   await db.exec(`
-    insert into public.seasons (id, name, starts_at, ends_at, levels)
-    values ('s1', 'Test season', now() - interval '30 days', now() + interval '26 days', '${LEVELS}');
+    insert into public.seasons (id, name, starts_at, ends_at, levels, published)
+    values ('s1', 'Test season', now() - interval '30 days', now() + interval '26 days', '${LEVELS}', true);
     insert into private.season_rules (season) values ('s1');
   `);
 }, 60_000);
@@ -233,7 +233,7 @@ describe('verified one-phone games', () => {
   });
 
   it('earns season XP only in a season with rules', async () => {
-    await admin(`insert into public.seasons (id, name, starts_at, ends_at, levels) values ('draft', 'Draft', now() - interval '1 day', now() + interval '50 days', '${LEVELS}')`);
+    await admin(`insert into public.seasons (id, name, starts_at, ends_at, levels, published) values ('draft', 'Draft', now() - interval '1 day', now() + interval '50 days', '${LEVELS}', true)`);
     expect((await admin(`select private.current_season() as s`))[0]).toEqual({ s: 's1' });
     await admin(`delete from public.seasons where id = 'draft'`);
   });
@@ -308,7 +308,7 @@ describe('pacing: daily cap, weekly limit, achievement bank', () => {
   it('carries the bank into the next season in full, released once, under the same limits', async () => {
     const me = await account();
     await db.exec(`
-      insert into public.seasons (id, name, starts_at, ends_at, levels) values ('s0', 'Last season', now() - interval '100 days', now() - interval '44 days', '${LEVELS}')
+      insert into public.seasons (id, name, starts_at, ends_at, levels, published) values ('s0', 'Last season', now() - interval '100 days', now() - interval '44 days', '${LEVELS}', true)
       on conflict do nothing;
       insert into private.season_rules (season) values ('s0') on conflict do nothing;`);
     await row(me, 'achievement', 2000, 90);
