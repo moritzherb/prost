@@ -155,3 +155,11 @@ Not changed: whether verified e-mail accounts count for the three strong achieve
 - Known limit: room counters (`crew`, `friends`, `people`) are only worked out while their achievement is locked, for cost. Once "Big table" unlocks, the "Full house" bar reads 0 until it unlocks. Left as designed.
 
 Tests: `supabase/tests/achievementProgress.test.ts` (3: the bar follows the rule and unlocks when full, signed-out callers refused, rollback), `src/progress/achievements.test.ts` (+1).
+
+## 5.3 Season Pass backend
+
+The server side was already complete: `season_current` (season, levels, the player's capped XP, bank, claims, Premium track), `season_claim` (level reached by server XP, Premium or `season_pass:<id>` checked on the server, Premium claims only while the season runs, Free claims after it, retroactive, idempotent), `season_rewards`. Season boundaries come from `private.current_season`; the daily cap and weekly limits from `private.season_rules`.
+
+What was missing is a season. `src/progress/proposal/seasonSeed.ts` writes the SQL for one from model A: 40 levels with the approved curve (120 XP, +6 a level, 9,480 in total), 10 Free rewards (rare at 16 and 24, legendary at 40) and 24 Premium rewards (8 rare, 5 legendary) as placeholders (`{ "item": "free-16", "rarity": "rare" }`), 56 days from one start time, and the `private.season_rules` row with model A's defaults. `supabase/seeds/season-1.sql` is its output with an example start (2027-01-07 10:00 UTC). It is not a migration and is not applied anywhere: running it needs the owner's dates and approval (E9).
+
+Tests: `supabase/tests/seasonSeed.test.ts` (3: the file equals the generator, the level table and reward counts, and the seed run in PGlite gives a 56-day season with caps 1,000 / 1,800 / 600 that pays a Free claim at a reached level and refuses a Premium claim without the entitlement and an unreached level).
