@@ -264,3 +264,43 @@ Status: Implemented and tested (PGlite and unit tests). The migration is not app
 - Seen is sent without waiting; if it fails, the ring stays green on the next load.
 - Size: the main bundle grew from 700.92 kB to 707.05 kB (gzip 217.62 to 218.89 kB).
 
+## 4.6 Account sync
+
+Status: Implemented and tested (PGlite and unit tests, including two simulated phones against a fake server with the migration's rules). The migration is not applied to any database. Not run against a real Supabase project or on two real phones.
+
+What changed from the plan: conflicts on lists are merged by item id instead of keeping a renamed "other phone's copy", because that keeps both phones' items without inventing names; and changes from other phones are put in place at the next app start rather than at once (below).
+
+### What was added
+
+- `supabase/migrations/20261221000000_account_sync.sql`, with `supabase/rollbacks/20261221000000_account_sync_down.sql`.
+  - `private.account_data` (owner, key, value or null for a deletion, revision from one sequence). Closed; functions only.
+  - `sync_pull(since)`: the rows changed after a revision. Accounts only (`P0003` for a guest).
+  - `sync_push(changes)`: up to 100 changes a call, each with the revision the phone last saw. A stale change gets the server's newer row back and writes nothing, also when two phones send a new key at the same moment. Keys must look like `prost:...`; a value is at most 256 KB; an account at most 400 keys and 5 MB (`54000`, and nothing of that call is kept).
+  - `private.delete_data` also removes the synced rows, so "Delete my data" and account deletion include them.
+- `src/net/accountSync.ts`:
+  - Counters (`prost:stats`, `prost:crew-stats`, `prost:hose-runter:stats`): each phone sends only its own part as `prost:<key>@<device>`, keeps the total for the screens, and works out its own part as the total minus the other phones' parts. Numbers add up; `best` takes the lower; `last`, `v` and names stay each phone's own.
+  - `prost:history`: the union of both phones' entries in time order, newest 2,000 kept.
+  - Lists whose items all have an `id` (presets, people, boards): on a conflict, both phones' items are kept; the server's version wins for the same id.
+  - Everything else: the change sent last wins. A key this phone has never synced takes the account's value the first time.
+  - Not synced: the phone-only keys of backups, sync's own state, the device id, room keys and games in progress (`:match`, `:game`, `:session`, `:shared`, `-active`).
+  - What comes from the server is kept aside and put in place at the next start, before the first screen (`applyPending` in `main.tsx`). Writing it while the app runs would let an open screen save its old copy over it and undo the other phone's change.
+  - Offline: nothing is queued separately. Changes are found by comparing each value with a hash of what was last synced, so they go up whenever sync next runs, also after a restart.
+  - Restoring a backup code makes the phone a new device for sync. Its restored counters are replaced by the server's parts when the server has any (so the phone the backup came from is not counted twice), and kept as its own when it has none (a guest's backup).
+  - Signing in to another account keeps only this phone's own counts, not the previous account's other phones'.
+- `src/net/backupSync.ts`: for an account, the existing sync switch syncs key by key instead of the backup; for a guest nothing changed. It also runs when the app comes back to the front (when due), so changes from other phones arrive.
+- `src/components/CloudBackup.tsx`: for an account, the switch reads "Sync with my account". It stays off until the user turns it on, as the backup sync was.
+
+### Tests
+
+- `supabase/tests/accountSync.test.ts` (7): pull and push with revisions, stale changes refused with the newer row, deletions kept, rows per account only, guests and signed-out callers refused, key, size and count limits with nothing kept on failure, closed tables, deleted with the user's data, rollback restores `private.delete_data` exactly.
+- `src/net/accountSync.test.ts` (12): counter, history and id-list merging; which keys never sync; a setting arrives at the next start and not before; each phone's games counted once over many syncs and later games added once; presets and history kept from both phones; deletions; offline changes going up later; guests left to the backup code; a restored backup from a syncing phone not counted twice; a guest's restored backup kept; another account keeps only this phone's counts.
+
+### Limits
+
+- Changes from another phone show after the app is restarted, not live. On iPhone the app usually restarts when it has been in the background for a while; a phone that keeps it open sees them later.
+- "The change sent last wins" is by when a phone syncs, not by when the change was made. A phone that was offline for a day can overwrite a newer setting from another phone with its older one when it comes back. Counters, history and id lists don't have this problem.
+- Deleting an item from an id list on one phone while the other phone still has it brings it back after a conflict (there are no deletion markers per item).
+- Values over 256 KB (a party board full of photos) stay on the phone; the backup code still carries them.
+- A restored phone's old device part stays on the server and keeps counting (correctly, since it holds games that were played); it is never removed.
+- Each phone keeps the server's pending rows in localStorage until its next start, so a full first sync of a large account briefly needs space for both copies.
+

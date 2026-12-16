@@ -91,6 +91,10 @@ const accounts: Record<string, string> = {
   'What’s up tonight?': 'Was geht heute Abend?',
   'About a game (optional)': 'Zu einem Spiel (freiwillig)',
   'Post story': 'Story posten',
+  // Account sync (batch 4.6)
+  'Sync with my account': 'Mit meinem Konto synchronisieren',
+  'Last synced {when}. Your other phones get changes the next time they start.': 'Zuletzt synchronisiert {when}. Deine anderen Handys bekommen Änderungen beim nächsten Start.',
+  'Players, boards, settings and stats on every phone you sign in on': 'Spieler, Boards, Einstellungen und Statistiken auf jedem Handy, auf dem du dich anmeldest',
 };
 
 export default accounts;

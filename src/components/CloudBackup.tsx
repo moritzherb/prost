@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { RowIcon, type RowGlyph } from './Icons';
 import { getLang, t } from '../i18n';
 import { backUp, deleteMyData, groupCode, restore } from '../net/cloud';
+import { useAccount } from '../net/account';
 import { backupMade, setSyncOn, useSync } from '../net/backupSync';
 import { forgetJoined } from '../net/social';
 import { forgetProgress } from '../progress/season';
@@ -33,9 +34,19 @@ export default function CloudBackup() {
   );
 }
 
-/** Cloud Sync: the backup kept up to date under the same code. */
+/** Cloud Sync: the backup kept up to date under the same code; for an account, synced key by key (net/accountSync.ts). */
 function SyncRow() {
   const sync = useSync();
+  const account = useAccount();
+  if (account.permanent)
+    return (
+      <Switch
+        label={t('Sync with my account')}
+        hint={sync.on && sync.at ? t('Last synced {when}. Your other phones get changes the next time they start.', { when: new Date(sync.at).toLocaleString(getLang(), { dateStyle: 'medium', timeStyle: 'short' }) }) : t('Players, boards, settings and stats on every phone you sign in on')}
+        on={sync.on}
+        onToggle={() => setSyncOn(!sync.on)}
+      />
+    );
   const hint = sync.lost
     ? t('This phone has no backup on the server. Make a backup code first.')
     : sync.on && sync.at

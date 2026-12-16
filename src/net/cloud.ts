@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { isNative, toNative } from '../lib/native';
+import { syncAfterRestore } from './accountSync';
 
 /*
  * The backend (Supabase, see supabase/migrations): shared Party boards and backups to move to a
@@ -167,7 +168,7 @@ export async function reportContent(code: string, reason: string) {
  * and an account merge still to finish.
  * Another phone is another user on the server; these would point it at the old one's data.
  */
-const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:merge-pending']);
+export const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored']);
 
 /** Everything the app keeps on this phone, except what belongs to its sign-in. */
 export function collectBackup(storage: Storage = localStorage): Record<string, string> {
@@ -207,6 +208,7 @@ export async function restore(code: string) {
   if (error) cloudFail(error);
   if (data == null) throw new CloudError('not-found');
   applyBackup(data);
+  syncAfterRestore();
   restart();
 }
 

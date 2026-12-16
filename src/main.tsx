@@ -32,6 +32,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
 import { watchBackupSync } from './net/backupSync';
+import { applyPending } from './net/accountSync';
 import { watchPresence } from './net/social';
 import { loadRewards } from './progress/season';
 import { forgetSetups } from './lib/storage';
@@ -101,6 +102,12 @@ watchTyping();
 watchRipples();
 installRadioKeys();
 // Cloud Sync: the backup kept up to date on the way to the background, when turned on (net/backupSync.ts).
+// An account's changes from its other phones, put in place before anything is on screen (net/accountSync.ts).
+try {
+  applyPending();
+} catch {
+  // Storage full or blocked: the app starts with what it has; sync tries again later.
+}
 watchBackupSync();
 // "Active now" for friends, once this phone has joined (net/social.ts).
 watchPresence();
