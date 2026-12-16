@@ -12,9 +12,9 @@ const { galleryLooks } = await import('../premium/Collection');
 const set = (...e: Entitlement[]) => new Set<Entitlement>(e);
 
 describe('Prost Shop', () => {
-  it('names every approved price category once', () => {
+  it('names every approved price category once (E8: no animated looks, no deck themes)', () => {
     expect(SHOP_CATEGORIES.map((c) => c.id).sort()).toEqual(
-      ['animated', 'avatar', 'background', 'board_theme', 'card_back', 'card_collection', 'deck_theme', 'frame', 'full_theme', 'pack_large', 'pack_small', 'pack_standard', 'table_theme'],
+      ['avatar', 'background', 'board_theme', 'card_back', 'card_collection', 'frame', 'full_theme', 'pack_large', 'pack_small', 'pack_standard', 'table_theme'],
     );
   });
 

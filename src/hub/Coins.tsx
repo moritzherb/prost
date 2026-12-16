@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import BigButton from '../components/BigButton';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
+import { claimChallenge, fetchChallenges, type Challenge } from '../economy/challenges';
 import { COIN_PAGE, fetchCoins, type CoinEntry, type Coins } from '../economy/coins';
 import { buyPack, fetchPacks, type Pack } from '../economy/packs';
-import { getLang, t } from '../i18n';
+import { getLang, t, tx } from '../i18n';
 import { cloudOn } from '../net/cloud';
 import { HubPage, HubRow, HubSection } from './HubPage';
 
@@ -21,6 +22,8 @@ export function coinLabel(e: CoinEntry, nameOf: NameOf) {
   if (e.kind === 'refund') return t('Refund');
   if (e.kind === 'iap') return t('Dice Coins bought');
   if (e.kind === 'revoke') return t('Refunded purchase');
+  if (e.kind === 'achievement') return t('Achievement');
+  if (e.kind === 'challenge') return t('Challenge');
   return e.amount > 0 ? t('Coins received') : t('Coins spent');
 }
 
@@ -61,6 +64,36 @@ export function Earn({ coins }: { coins: Coins }) {
   );
 }
 
+const GOAL: Record<Challenge['metric'], string> = {
+  games: tx('Finish {n} games'),
+  tried: tx('Finish {n} different games'),
+  long: tx('Finish {n} long games at their full length'),
+  room: tx('Finish {n} room games'),
+  wins: tx('Win {n} room games'),
+};
+
+/** Today's and this week's challenges; nothing shows while there are none. */
+export function Challenges({ list, busy, onClaim }: { list: Challenge[]; busy: string | null; onClaim: (c: Challenge) => void }) {
+  if (!list.length) return null;
+  return (
+    <HubSection title={t('Challenges')} note={t('Counted from games finished while connected. Each pays once per day or week.')}>
+      {list.map((c) => {
+        const done = c.progress >= c.target;
+        return (
+          <HubRow
+            key={c.id}
+            icon={c.claimed ? 'check' : 'target'}
+            label={t(GOAL[c.metric], { n: c.target })}
+            hint={`${c.period === 'daily' ? t('Today') : t('This week')} · ${c.claimed ? t('Claimed') : t('{n} of {all}', { n: c.progress, all: c.target })}`}
+            onClick={done && !c.claimed && !busy ? () => onClaim(c) : undefined}
+            trailing={<span className={`coins-amount${c.claimed ? '' : ' up'}`}>{busy === c.id ? '…' : done && !c.claimed ? t('Claim +{n}', { n: c.coins }) : `+${c.coins}`}</span>}
+          />
+        );
+      })}
+    </HubSection>
+  );
+}
+
 /** Coin packages: the server's amount, the store's price. Nothing shows outside the store app. */
 export function Packs({ packs, busy, onBuy }: { packs: Pack[]; busy: string | null; onBuy: (p: Pack) => void }) {
   if (!packs.length) return null;
@@ -92,6 +125,8 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [buying, setBuying] = useState<string | null>(null);
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [claiming, setClaiming] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(false);
@@ -103,7 +138,22 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
       setError(true);
     }
     setPacks(await fetchPacks().catch(() => []));
+    setChallenges(await fetchChallenges().catch(() => []));
   }, []);
+
+  const claim = async (c: Challenge) => {
+    setClaiming(c.id);
+    setNotice(null);
+    try {
+      await claimChallenge(c.id);
+      setCoins(await fetchCoins());
+      setChallenges(await fetchChallenges());
+      setNotice({ ok: true, text: t('{n} Dice Coins added.', { n: c.coins.toLocaleString(getLang()) }) });
+    } catch {
+      setNotice({ ok: false, text: t('That didn’t work. Try again.') });
+    }
+    setClaiming(null);
+  };
 
   const buy = async (pack: Pack) => {
     const before = coins?.balance ?? 0;
@@ -174,6 +224,7 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
               {notice.text}
             </p>
           )}
+          <Challenges list={challenges} busy={claiming} onClaim={(c) => void claim(c)} />
           <Packs packs={packs} busy={buying} onBuy={(p) => void buy(p)} />
           <Earn coins={coins} />
           <HubSection title={t('History')} note={coins.history.length ? undefined : t('Nothing yet. Finish a game to earn your first coins.')}>

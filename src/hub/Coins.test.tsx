@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { cleanCoins } from '../economy/coins';
 import * as page from './Coins';
-import { Balance, coinLabel, Earn, Packs } from './Coins';
+import { cleanChallenges } from '../economy/challenges';
+import { Balance, Challenges, coinLabel, Earn, Packs } from './Coins';
 
 const coins = cleanCoins({
   balance: 1250,
@@ -68,5 +69,24 @@ describe('coin packages on the Dice Coins page', () => {
   it('says refunds go through Apple or Google under their policies, without promising one (E14)', () => {
     const h = renderToStaticMarkup(<Packs packs={packs} busy={null} onBuy={() => {}} />);
     expect(h).toContain('You can ask Apple or Google for a refund under their refund policies; if they grant it, the coins from that purchase that are still unspent are taken back.');
+  });
+
+  it('shows challenges only when there are some, with progress and a claim once done', () => {
+    expect(renderToStaticMarkup(<Challenges list={[]} busy={null} onClaim={() => {}} />)).toBe('');
+    const list = cleanChallenges({
+      challenges: [
+        { id: 'a', period: 'daily', metric: 'games', target: 3, progress: 1, coins: 15, claimed: false, ends_at: '2026-12-17T10:00:00Z' },
+        { id: 'b', period: 'weekly', metric: 'wins', target: 2, progress: 2, coins: 50, claimed: false, ends_at: '2026-12-21T10:00:00Z' },
+        { id: 'c', period: 'daily', metric: 'tried', target: 2, progress: 2, coins: 15, claimed: true, ends_at: '2026-12-17T10:00:00Z' },
+      ],
+    });
+    const html = renderToStaticMarkup(<Challenges list={list} busy={null} onClaim={() => {}} />);
+    expect(html).toContain('Finish 3 games');
+    expect(html).toContain('Today · 1 of 3');
+    expect(html).toContain('Win 2 room games');
+    expect(html).toContain('Claim +50');
+    expect(html).toContain('Claimed');
+    expect(coinLabel({ id: 1, kind: 'challenge', amount: 15, at: 0, game: null }, () => undefined)).toBe('Challenge');
+    expect(coinLabel({ id: 2, kind: 'achievement', amount: 100, at: 0, game: null }, () => undefined)).toBe('Achievement');
   });
 });
