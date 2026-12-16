@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import BigButton from '../components/BigButton';
 import { SkeletonList } from '../components/Skeleton';
 import { t } from '../i18n';
-import { useAccount } from '../net/account';
+import { refreshAccount, useAccount } from '../net/account';
 import { cloudOn, CloudError } from '../net/cloud';
 import { profileStats, type VerifiedStats } from '../net/social';
 
@@ -35,6 +35,10 @@ export default function MyVerifiedStats() {
   const [stats, setStats] = useState<VerifiedStats | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
+  // Who this phone is, read once here too (Settings does it as well; it never makes a user).
+  useEffect(() => {
+    if (cloudOn) void refreshAccount().catch(() => undefined);
+  }, []);
   useEffect(() => {
     if (!cloudOn || !account.signedIn) return;
     let live = true;

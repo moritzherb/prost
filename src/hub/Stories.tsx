@@ -85,7 +85,7 @@ export default function Stories() {
           </BigButton>
         </>
       ) : !rings ? (
-        <ul className="story-row" aria-busy="true" aria-label={t('Loading')}>
+        <ul className="hub-story-row" aria-busy="true" aria-label={t('Loading')}>
           {[0, 1, 2, 3].map((i) => (
             <li key={i}>
               <SkeletonAvatar size="60px" />
@@ -94,14 +94,14 @@ export default function Stories() {
         </ul>
       ) : (
         <>
-          <ul className="story-row">
+          <ul className="hub-story-row">
             <li>
-              <button type="button" className={`story-ring${mine ? (mine.unseen ? ' unseen' : ' seen') : ' add'}`} onClick={() => (mine ? openRing(rings.indexOf(mine)) : setWriting(true))} aria-label={mine ? t('Your story') : t('Add a story')}>
-                {mine ? <Avatar name={mine.name} color={mine.color} /> : <span className="story-plus" aria-hidden="true">+</span>}
+              <button type="button" className={`hub-story-ring${mine ? (mine.unseen ? ' unseen' : ' seen') : ' add'}`} onClick={() => (mine ? openRing(rings.indexOf(mine)) : setWriting(true))} aria-label={mine ? t('Your story') : t('Add a story')}>
+                {mine ? <Avatar name={mine.name} color={mine.color} /> : <span className="hub-story-plus" aria-hidden="true">+</span>}
               </button>
-              <span className="story-name">{t('You')}</span>
+              <span className="hub-story-name">{t('You')}</span>
               {mine && (
-                <button type="button" className="story-add" onClick={() => setWriting(true)} aria-label={t('Add a story')}>
+                <button type="button" className="hub-story-add" onClick={() => setWriting(true)} aria-label={t('Add a story')}>
                   +
                 </button>
               )}
@@ -109,10 +109,10 @@ export default function Stories() {
             {rings.map((r, i) =>
               r.mine ? null : (
                 <li key={r.handle}>
-                  <button type="button" className={`story-ring ${r.unseen ? 'unseen' : 'seen'}`} onClick={() => openRing(i)} aria-label={r.unseen ? t('{name}, new story', { name: r.name }) : t('{name}, story seen', { name: r.name })}>
+                  <button type="button" className={`hub-story-ring ${r.unseen ? 'unseen' : 'seen'}`} onClick={() => openRing(i)} aria-label={r.unseen ? t('{name}, new story', { name: r.name }) : t('{name}, story seen', { name: r.name })}>
                     <Avatar name={r.name} color={r.color} />
                   </button>
-                  <span className="story-name">{r.name}</span>
+                  <span className="hub-story-name">{r.name}</span>
                 </li>
               ),
             )}
@@ -151,15 +151,15 @@ function Viewer({ ring, index, onNext, onChanged }: { ring: StoryRing; index: nu
   };
 
   return (
-    <div className="hub-sheet story-view">
+    <div className="hub-sheet hub-story-view">
       {ring.stories.length > 1 && (
-        <div className="story-steps" aria-hidden="true">
+        <div className="hub-story-steps" aria-hidden="true">
           {ring.stories.map((s, i) => (
             <span key={s.id} className={i <= index ? 'on' : undefined} />
           ))}
         </div>
       )}
-      <p className="story-body">{story.body}</p>
+      <p className="hub-story-body">{story.body}</p>
       <p className="setting-hint">
         {game && (
           <span className="gn-glyph" aria-hidden="true">
@@ -208,7 +208,7 @@ function Composer({ onDone }: { onDone: () => void }) {
   const ok = body.trim().length > 0 && body.trim().length <= STORY_MAX;
   return (
     <form
-      className="hub-sheet story-compose"
+      className="hub-sheet hub-story-compose"
       onSubmit={(e) => {
         e.preventDefault();
         if (!ok || busy) return;
@@ -223,7 +223,7 @@ function Composer({ onDone }: { onDone: () => void }) {
       <label className="setting-hint" htmlFor="story-text">
         {t('Friends see it for 24 hours.')}
       </label>
-      <textarea id="story-text" className="friends-input story-input" value={body} maxLength={STORY_MAX} rows={3} onChange={(e) => setBody(e.target.value)} placeholder={t('What’s up tonight?')} enterKeyHint="send" />
+      <textarea id="story-text" className="friends-input hub-story-input" value={body} maxLength={STORY_MAX} rows={3} onChange={(e) => setBody(e.target.value)} placeholder={t('What’s up tonight?')} enterKeyHint="send" />
       <p className="fine-print" aria-live="polite">
         {t('{n} left', { n: STORY_MAX - body.length })}
       </p>

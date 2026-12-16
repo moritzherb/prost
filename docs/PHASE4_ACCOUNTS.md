@@ -304,3 +304,56 @@ What changed from the plan: conflicts on lists are merged by item id instead of 
 - A restored phone's old device part stays on the server and keeps counting (correctly, since it holds games that were played); it is never removed.
 - Each phone keeps the server's pending rows in localStorage until its next start, so a full first sync of a large account briefly needs space for both copies.
 
+
+## 4.7 Browser runs and fixes
+
+Status: Implemented and tested in Chromium against a fake backend. Not run against a real Supabase project, in a simulator or on a device.
+
+### How it was run
+
+A production build with a placeholder Supabase URL, served locally and opened in Playwright Chromium at 390 by 844 (iPhone size), once in English and once in German. Every Supabase request was answered by a fake backend in the test script that follows the migrations' rules for the functions used (social, stories, profile stats, account, sync). An account session was put in place first, as after a sign-in. 16 checks per language:
+
+- Friends: the story ring row (yours first, Lena unseen with a green ring, Jonas seen with a grey ring), the "active now" dot on Lena only, usernames in the list and your own under the code, the privacy switch, the heartbeat sent.
+- Stories: the viewer opens Lena's first story and marks it seen, Next goes to her second, Report then Block, her ring turns grey after watching, a new story is posted with a game.
+- Adding a friend by username calls `friend_add_username`.
+- The friend sheet shows the four verified totals.
+- The Profile shows the verified section when opened directly.
+- Settings shows "Sync with my account" for an account.
+
+All 32 checks passed and the console had no errors in either language. An offline run shows the offline notice on Friends.
+
+### What the runs found and what was fixed
+
+- The story viewer drew its text and buttons outside the sheet, over the page. An older placeholder, `src/components/Stories.tsx` (fixed sample stories, not shown anywhere), already used the class names `story-view`, `story-body`, `story-ring` and `story-name` for a full-screen viewer. The new Stories now use `hub-story-*` class names. The placeholder is left as it was.
+- The add-friend field showed "Friend code or" in English: the translation helper drops a trailing `@word` as a tag, so "@username" disappeared. The string now carries its own tag (`Friend code or @username@input`). German was not affected.
+- The verified section on the Profile stayed hidden when the Profile was the first screen opened, because only Settings read the account state. `MyVerifiedStats` now reads it once too (it never creates a user).
+- German said "Boards" in two account strings where the app says "Bretter" everywhere else.
+
+### Bundle size
+
+The main bundle grew from 679.45 kB before Phase 4 to 707.53 kB (gzip 219.05 kB), about 28 kB for accounts, sign-in, verified stats, Stories and sync. The account screen and the Stories sheet could be loaded on demand like the games if the start-up size matters; not done, because they are small and Settings and Friends need them on first open.
+
+## Phase 4 summary
+
+| Batch | Status |
+| --- | --- |
+| 4.1 Accounts on the server | Implemented and tested (PGlite); migration unapplied; `delete-account` not deployed |
+| 4.2 Accounts in the app | Implemented and tested (unit tests); not run against a real Auth server |
+| 4.3 Apple and Google | Implemented, awaiting simulator/device verification and the owner's provider settings |
+| 4.4 Profiles, friends by username, online status | Implemented and tested (PGlite, unit tests, Chromium with a fake backend); migration unapplied |
+| 4.5 Stories | Partially implemented: text stories done and tested; photos not implemented pending D2 |
+| 4.6 Account sync | Implemented and tested (PGlite, two simulated phones); migration unapplied; not tried on real phones |
+| 4.7 Browser runs | Implemented and tested in Chromium with a fake backend |
+
+Migrations written and committed, none applied anywhere:
+
+1. `20261218000000_accounts.sql`
+2. `20261219000000_social_accounts.sql`
+3. `20261220000000_stories.sql`
+4. `20261221000000_account_sync.sql`
+
+They depend on the earlier migrations in `supabase/migrations/`, which are unapplied too (a read-only check of production on 2026-12-15 found only the `boards` and `backups` tables and no migration history), and have to be applied in file order after them. Each has a rollback in `supabase/rollbacks/`.
+
+Security, stated plainly: the tables are closed and reached only through functions that check the caller, and the PGlite tests check those rules. That is not proof the system is secure. Nothing has been tested against a real Supabase project, its Auth settings or its rate limits; e-mail sending is Supabase's default sender until a custom SMTP sender is set up; usernames, stories and reports have no moderation beyond report and block; and the online status, stories and sync trust the server's clock and the client's honesty about what it sends (sync values are the user's own data, so a modified app can only damage its own account).
+
+Open decisions: D1 (guests sending friend requests), D2 (photo stories), D3 (Google sign-in, which makes Sign in with Apple mandatory on iOS).

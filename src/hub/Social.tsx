@@ -344,7 +344,7 @@ function AddFriend({ busy, onAdd }: { busy: boolean; onAdd: (typed: string) => P
         if (!busy && ok) void onAdd(code.trim()).then((done) => done && setCode(''));
       }}
     >
-      <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Friend code or @username')} aria-label={t('Friend code or @username')} maxLength={21} type="search" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
+      <input className="friends-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Friend code or @username@input')} aria-label={t('Friend code or @username@input')} maxLength={21} type="search" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
       <BigButton type="submit" disabled={busy || !ok}>
         {t('Add friend')}
       </BigButton>

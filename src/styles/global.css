@@ -22099,7 +22099,7 @@ html.kb-open .sheet-body {
 }
 
 /* Stories (Hub, Friends): a row of rings, green while something is unseen, grey once all is seen. */
-.story-row {
+.hub-story-row {
   display: flex;
   gap: 14px;
   margin: 0;
@@ -22111,11 +22111,11 @@ html.kb-open .sheet-body {
   touch-action: pan-x pan-y;
 }
 
-.story-row::-webkit-scrollbar {
+.hub-story-row::-webkit-scrollbar {
   display: none;
 }
 
-.story-row li {
+.hub-story-row li {
   position: relative;
   display: grid;
   justify-items: center;
@@ -22124,7 +22124,7 @@ html.kb-open .sheet-body {
   width: 66px;
 }
 
-.story-ring {
+.hub-story-ring {
   display: grid;
   place-items: center;
   width: 64px;
@@ -22137,28 +22137,28 @@ html.kb-open .sheet-body {
   touch-action: manipulation;
 }
 
-.story-ring.unseen {
+.hub-story-ring.unseen {
   --ring: var(--good);
 }
 
-.story-ring.seen,
-.story-ring.add {
+.hub-story-ring.seen,
+.hub-story-ring.add {
   --ring: var(--muted);
 }
 
-.story-ring > * {
+.hub-story-ring > * {
   width: 54px;
   height: 54px;
   border-radius: 50%;
   overflow: hidden;
 }
 
-.story-ring .avatar-initial {
+.hub-story-ring .avatar-initial {
   width: 100%;
   height: 100%;
 }
 
-.story-plus {
+.hub-story-plus {
   display: grid;
   place-items: center;
   background: var(--surface-2);
@@ -22166,7 +22166,7 @@ html.kb-open .sheet-body {
   font: 600 1.6rem var(--font-body);
 }
 
-.story-add {
+.hub-story-add {
   position: absolute;
   top: 42px;
   right: 0;
@@ -22183,7 +22183,7 @@ html.kb-open .sheet-body {
   box-shadow: 0 0 0 2px var(--bg);
 }
 
-.story-name {
+.hub-story-name {
   max-width: 100%;
   overflow: hidden;
   font-size: 0.75rem;
@@ -22191,29 +22191,29 @@ html.kb-open .sheet-body {
   white-space: nowrap;
 }
 
-.story-steps {
+.hub-story-steps {
   display: flex;
   gap: 4px;
 }
 
-.story-steps span {
+.hub-story-steps span {
   flex: 1;
   height: 3px;
   border-radius: 2px;
   background: var(--line);
 }
 
-.story-steps span.on {
+.hub-story-steps span.on {
   background: var(--good);
 }
 
-.story-body {
+.hub-story-body {
   margin: 12px 0 4px;
   font: 600 1.35rem/1.35 var(--font-body);
   overflow-wrap: anywhere;
 }
 
-.story-input {
+.hub-story-input {
   height: auto;
   padding: 12px 14px;
   resize: none;

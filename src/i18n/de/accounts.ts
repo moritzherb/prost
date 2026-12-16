@@ -52,7 +52,7 @@ const accounts: Record<string, string> = {
   'Sign out, keep this phone’s data': 'Abmelden, Daten auf dem Handy behalten',
   'Sign out and clear this phone': 'Abmelden und Handy leeren',
   'Clearing removes players, stats and settings from this phone, for a phone you share.': 'Leeren entfernt Spieler, Statistiken und Einstellungen von diesem Handy, für ein Handy, das ihr teilt.',
-  'Your account, verified stats, XP, friends, shared boards and backups are deleted from the server. This can’t be undone. What’s on this phone stays.': 'Dein Konto, bestätigte Statistiken, XP, Freunde, geteilte Boards und Backups werden vom Server gelöscht. Das lässt sich nicht rückgängig machen. Was auf diesem Handy ist, bleibt.',
+  'Your account, verified stats, XP, friends, shared boards and backups are deleted from the server. This can’t be undone. What’s on this phone stays.': 'Dein Konto, bestätigte Statistiken, XP, Freunde, geteilte Bretter und Backups werden vom Server gelöscht. Das lässt sich nicht rückgängig machen. Was auf diesem Handy ist, bleibt.',
   'Deleting doesn’t cancel a subscription. Cancel it in your App Store or Google Play account.': 'Löschen kündigt kein Abo. Kündige es in deinem App-Store- oder Google-Play-Konto.',
   'Type {name} to confirm.': 'Gib {name} ein, um zu bestätigen.',
   'That account is already used by another prost account.': 'Dieses Konto wird schon von einem anderen prost-Konto benutzt.',
@@ -65,7 +65,7 @@ const accounts: Record<string, string> = {
   'Show when I’m active': 'Zeigen, wenn ich aktiv bin',
   'Friends see “Active now” while the app is open': 'Freunde sehen „Gerade aktiv“, solange die App offen ist',
   '{who}, active now': '{who}, gerade aktiv',
-  'Friend code or @username': 'Freundescode oder @Benutzername',
+  'Friend code or @username@input': 'Freundescode oder @Benutzername',
   'Their stats didn’t load. Try again in a moment.': 'Die Statistiken wurden nicht geladen. Versuch es gleich nochmal.',
   Wins: 'Siege',
   Losses: 'Niederlagen',
@@ -94,7 +94,7 @@ const accounts: Record<string, string> = {
   // Account sync (batch 4.6)
   'Sync with my account': 'Mit meinem Konto synchronisieren',
   'Last synced {when}. Your other phones get changes the next time they start.': 'Zuletzt synchronisiert {when}. Deine anderen Handys bekommen Änderungen beim nächsten Start.',
-  'Players, boards, settings and stats on every phone you sign in on': 'Spieler, Boards, Einstellungen und Statistiken auf jedem Handy, auf dem du dich anmeldest',
+  'Players, boards, settings and stats on every phone you sign in on': 'Spieler, Bretter, Einstellungen und Statistiken auf jedem Handy, auf dem du dich anmeldest',
 };
 
 export default accounts;
