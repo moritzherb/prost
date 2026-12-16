@@ -79,6 +79,7 @@ Each is a column in the server's configuration. While it is empty the feature th
 | E10 | 500 and 1,000 game achievement stages (`docs/ACHIEVEMENTS_AUDIT.md`) | Stay blocked, as before. |
 | E11 | Whether a verified e-mail account counts like an Apple or Google account for the three "strong" achievements (the approved policy predates e-mail accounts) | Unchanged: Apple or Google only. |
 | E12 | RevenueCat product ids for the coin packages | The server maps `prost_coins_500`, `prost_coins_1500`, `prost_coins_4000`, `prost_coins_10000`; the products must be created with these ids (or the mapping changed) before purchases work. |
+| E13 | Dice Coins for achievements (the spec lists "approved achievements" as a coin source, without amounts) | Achievements pay XP only. |
 
 ### Architecture
 
@@ -145,3 +146,12 @@ Run on this branch: `verifiedSessions`, `accounts`, `accountSync` and `src/progr
 `supabase/tests/pg.ts` is a shared PGlite harness for the Phase 5 test files (database up to a migration, calls as a user, as service_role and as the owner, function source for rollback checks). The older test files keep their own copies.
 
 Not changed: whether verified e-mail accounts count for the three strong achievements (decision E11).
+
+## 5.2 Achievements
+
+- Fixed: the Completionist bar counted distinct games of any length against every game on the phone, while the server unlocks it with a full-length game of every game that has been in the app for 30 days. A player could see 33 of 33 and stay locked. Migration `20261223000000_achievement_progress.sql` makes `achievements_mine` also return `full_tried` and `full_needed`; `src/progress/achievements.ts` draws the bar from them. Rollback in `supabase/rollbacks/`.
+- Unchanged and already server-side: every unlock comes from `private.evaluate_achievements` over verified plays, each pays once (`achievement_unlocks` primary key, `ach:<id>` in the XP ledger), progress syncs because it is read from the server on every device, merges keep each unlock once at the earlier time.
+- Staged milestones are the existing tiers (1, 10, 50, 100, 250 games; 5, 15, every game; 4 and 12 weeks; 1, 10, 50 wins). The 500 and 1,000 game stages stay blocked (E10). Coins for achievements are not paid (E13).
+- Known limit: room counters (`crew`, `friends`, `people`) are only worked out while their achievement is locked, for cost. Once "Big table" unlocks, the "Full house" bar reads 0 until it unlocks. Left as designed.
+
+Tests: `supabase/tests/achievementProgress.test.ts` (3: the bar follows the rule and unlocks when full, signed-out callers refused, rollback), `src/progress/achievements.test.ts` (+1).

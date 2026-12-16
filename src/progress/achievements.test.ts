@@ -33,6 +33,13 @@ describe('achievements', () => {
     expect(strong(true)).toEqual([]);
   });
 
+  it('fills the Completionist bar with full-length games of the games old enough, not any game tried', () => {
+    const at = (stats: Record<string, number>) => achievements(cleanAchievements({ unlocked: [], stats }), 33).find((a) => a.id === 'tried-all');
+    expect(at({ tried: 30, full_tried: 12, full_needed: 31 })).toMatchObject({ now: 12, target: 31 });
+    // An older server without the two counters: nothing counted against the games on the phone.
+    expect(at({ tried: 30 })).toMatchObject({ now: 0, target: 33 });
+  });
+
   it('rejects an answer that is not one', () => {
     expect(cleanAchievements(null)).toBeNull();
     expect(cleanAchievements({ unlocked: 'all' })).toBeNull();
