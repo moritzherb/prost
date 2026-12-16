@@ -22,6 +22,7 @@ export default function Store() {
         <HubRow icon="crown" label={t('prost Premium')} hint={premium ? t('Active') : t('Not active')} />
         <HubRow icon="ban" label={t('No Ads')} hint={premium ? t('Included in Premium') : owned.has('no_ads') ? t('Active') : t('Not active')} />
         <HubRow icon="coins" label={t('Dice Coins')} hint={t('Your balance and history')} onClick={() => navigate(paths.hub('coins'), paths.hub('store'))} />
+        <HubRow icon="pack" label={t('Prost Shop')} hint={t('Looks for your Dice Coins')} onClick={() => navigate(paths.hub('shop'), paths.hub('store'))} />
         <HubRow icon="gift" label={t('Packs and rewards')} hint={looks.length ? t('{n} looks unlocked', { n: looks.length }) : items.length ? t('{n} packs', { n: items.length }) : t('None yet')} onClick={() => navigate(paths.hub('collection'), paths.hub('store'))} />
       </HubSection>
       <HubSection title={t('Shop')} note={isNative ? undefined : t('Purchases are made in the prost app from the App Store or Google Play.')}>

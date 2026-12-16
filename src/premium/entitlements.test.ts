@@ -59,3 +59,18 @@ describe('isEntitlement', () => {
     expect(grants(set('season_item:s1:gold'), 'season_item:s1:gold')).toBe(true);
   });
 });
+
+describe('shop items', () => {
+  it('accepts shop_item:<id> only', () => {
+    expect(isEntitlement('shop_item:frame-gold')).toBe(true);
+    expect(isEntitlement('shop_item:')).toBe(false);
+    expect(isEntitlement('shop_item:<b>')).toBe(false);
+  });
+
+  it('never covers a shop look with Premium or another item', () => {
+    expect(grants(set('premium'), 'shop_item:frame-gold')).toBe(false);
+    expect(grants(set('item:frame-gold'), 'shop_item:frame-gold')).toBe(false);
+    expect(grants(set('shop_item:frame-gold'), 'shop_item:frame-gold')).toBe(true);
+    expect(grants(set('shop_item:frame-gold'), 'shop_item:frame-red')).toBe(false);
+  });
+});

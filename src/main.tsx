@@ -35,6 +35,7 @@ import { watchBackupSync } from './net/backupSync';
 import { applyPending } from './net/accountSync';
 import { watchPresence } from './net/social';
 import { loadRewards } from './progress/season';
+import { loadShopItems } from './economy/shop';
 import { forgetSetups } from './lib/storage';
 
 // How far start-up got, for the failure screen in index.html (it shows this with the error).
@@ -113,6 +114,7 @@ watchBackupSync();
 watchPresence();
 // Season Pass rewards claimed earlier, owned again (progress/season.ts).
 loadRewards();
+loadShopItems();
 
 void fontsReady().then(() => {
   createRoot(document.getElementById('root')!).render(

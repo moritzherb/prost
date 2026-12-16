@@ -9322,6 +9322,10 @@ html:not([data-table]) .play-screen:has(.kl) {
   background: var(--bad);
 }
 
+.notice.good {
+  background: var(--good);
+}
+
 .me-card {
   display: flex;
   align-items: center;
@@ -22577,4 +22581,100 @@ html.kb-open .sheet-body {
 
 .coins-amount.down {
   color: var(--bad-ink);
+}
+
+/* ---------- Prost Shop (#/hub/shop) ---------- */
+
+.shop-wallet {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  color: var(--ink);
+}
+
+.shop-wallet .stat-num {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+}
+
+.shop-tile {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.shop-preview {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+}
+
+.shop-preview.big {
+  min-height: 140px;
+  transform: scale(1.4);
+  transform-origin: center;
+  margin: 16px 0;
+}
+
+.shop-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.shop-action {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.shop-action.buy {
+  background: var(--c-yellow);
+  color: var(--on-color);
+}
+
+.shop-action:disabled {
+  opacity: 0.6;
+}
+
+.shop-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.shop-confirm {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.shop-confirm .big-btn {
+  width: 100%;
 }

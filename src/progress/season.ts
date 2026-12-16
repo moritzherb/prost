@@ -1,3 +1,4 @@
+import { forgetShop } from '../economy/shop';
 import { load, save } from '../lib/storage';
 import { cloudFail, cloudOn, signedIn } from '../net/cloud';
 import { setRewards } from '../premium/store';
@@ -139,6 +140,7 @@ export function loadRewards() {
 /** The server forgot this user's XP and claims (Delete my data): so does this phone. */
 export function forgetProgress() {
   setRewards([]);
+  forgetShop();
   save(CLAIMED, false);
   forgetSessions();
 }

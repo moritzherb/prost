@@ -198,3 +198,27 @@ Tests:
 
 Sizes: main web script 708.63 kB (708.19 after 5.4), page chunk 3.91 kB; store build 4,061.58 kB.
 
+
+## 5.6 Prost Shop
+
+Migration `supabase/migrations/20261225000000_shop.sql` (rollback in `supabase/rollbacks/`), not applied anywhere.
+
+- `private.shop_prices`: the 13 approved category prices (frame 250, avatar 400, background 600, animated 1,200, card back 300, card collection 800, deck theme 1,500, table theme 700, board theme 1,000, full theme 1,800, small pack 1,000, standard pack 2,000, large pack 3,000). An item's price is its category's price; no item carries a price of its own.
+- `private.shop_items` (id, category, active): empty, because no shop item has been decided (E8). Adding a row puts an item on sale; setting `active` false takes it off without touching what people own.
+- `private.shop_owned` (owner, item, the price paid, when): one row per owner and item.
+- The ledger's `kind` now also allows `shop` and `refund`.
+- `public.shop_catalog()` lists the active items with their prices and the category prices. `public.shop_mine()` lists the caller's items. `public.shop_buy(p_item)` takes only the item id: the server looks up the price, refuses an unknown or inactive item (P0002), returns "not new" without charging when the item is owned already, and otherwise spends through `private.coin_post` with the source `shop:<item>` (P0004 when the coins are not enough). The wallet lock makes two buys of the same item at once charge once, and two buys of different items never spend the same coins twice.
+- Merge: the guest's items move to the account. An item both own is refunded to the account from the guest's purchase (`refund:<guest>:<item>`), so nobody pays twice for one look. Deletion removes owned items with the wallet and ledger.
+- Premium does not include shop items: `src/premium/entitlements.ts` has a separate `shop_item:<id>` entitlement that only the server's `shop_mine` list grants. The store app's entitlement message cannot add one (`applyNative` drops `season_item:` and `shop_item:`), and Premium's `grants` rule does not cover it.
+- App: `src/economy/shop.ts` (catalogue, buy, owned items; asks for owned items at start only once something was bought on this phone, and forgets them on "Delete my data"). `#/hub/shop` (`src/hub/Shop.tsx`, loaded on demand, opened from Store): wallet (links to the coin history), sections by category, a preview of each look, a price button that opens a confirmation sheet with the balance after or the coins still missing, a disabled buy button when short, success and failure notices (not enough coins, no longer for sale, offline, failed; each says nothing was charged), and Use / In use for owned looks. A shop look shows only if this app version has it in `COSMETICS` with `requires: 'shop_item:<id>'`; items from a newer version are left out. The Collection gallery hides a shop look until it is bought, Premium or not. With no items on sale the page says so.
+
+Tests:
+
+- `supabase/tests/shop.test.ts` (11, PGlite): catalogue and category prices, a buy charges the server price and records ownership, a retry charges nothing, not enough coins changes nothing, unknown and inactive items are refused, a modified phone cannot pass a price (no such parameter) or touch the tables, Premium owns nothing in the shop and gets no coins, merge refunds a double purchase and moves the rest, "Delete my data" removes items, rollback and reapply.
+- `supabase/concurrency/run.sh` on a real PostgreSQL 16 server (a throwaway local cluster with a socket only, every migration applied): 37 of 37. New: the same item bought 20 times at once is owned once with one charge and 20 answers, and 5 different 300-coin items bought at once from 750 coins buy 2, leave 150 and refuse 3.
+- `src/economy/shop.test.ts` (2, catalogue checks), `src/hub/Shop.test.tsx` (3: categories, only known looks with the server price, gallery hides unbought shop looks), `src/premium/entitlements.test.ts` (+2) and `src/premium/store.test.ts` (+1): Premium never covers `shop_item:`, and the store app cannot grant one.
+- Browser, fake backend, 390 x 844 phone, English and German, web build and store build. The build used for this run had two test looks added to `COSMETICS` for the run only (no real look is for sale). Checks: opened from Store, wallet with the server balance, only the looks this app knows in one section, short of coins shows the missing amount with the buy button off, the confirmation names the balance after, one buy call carrying only the item id, success notice, wallet 700, Use then In use, owned again after a reload from the server list, a server refusal (another phone spent the coins) shows in the sheet and reloads the balance with nothing owned, no console errors. 22 of 22 on each build.
+
+Sizes: main web script 710.39 kB (708.63 after 5.5; the shop client starts with the app so bought looks are owned at start), shop chunk 4.54 kB; store build 4,070.65 kB.
+
+Not checked: a real Supabase project; real shop items, since none are decided (E8).

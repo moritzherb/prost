@@ -35,7 +35,7 @@ function db() {
 }
 
 export class CloudError extends Error {
-  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'premium' | 'account' | 'failed') {
+  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'premium' | 'account' | 'coins' | 'failed') {
     super(kind);
   }
 }

@@ -13,10 +13,12 @@ import HubOverlay from './HubOverlay';
 import { HubPage } from './HubPage';
 import { loadCoins } from './loadCoins';
 import { loadPass } from './loadPass';
+import { loadShop } from './loadShop';
 import Store from './Store';
 
 const SeasonPass = lazy(loadPass);
 const CoinsPage = lazy(loadCoins);
+const ShopPage = lazy(loadShop);
 
 /**
  * The prost Hub (spec §7): five areas, each an app of its own with its icon, as on the home screen. Its start
@@ -56,6 +58,12 @@ export default function Hub({ area, still }: { area?: string; still?: boolean })
         return (
           <Suspense fallback={<HubPage title={t('Dice Coins')}>{null}</HubPage>}>
             <CoinsPage nameOf={(id) => findGame(id)?.name} />
+          </Suspense>
+        );
+      case 'shop':
+        return (
+          <Suspense fallback={<HubPage title={t('Prost Shop')}>{null}</HubPage>}>
+            <ShopPage />
           </Suspense>
         );
     }

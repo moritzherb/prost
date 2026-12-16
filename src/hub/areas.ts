@@ -18,7 +18,7 @@ export type HubAreaId = (typeof HUB_AREAS)[number]['id'];
 export const isHubArea = (id: string | undefined): id is HubAreaId => HUB_AREAS.some((a) => a.id === id);
 
 /** Pages inside the Hub that aren't tiles of their own (reached from Discover and My Profile). */
-export const HUB_PAGES = ['achievements', 'pass', 'store', 'coins'] as const;
+export const HUB_PAGES = ['achievements', 'pass', 'store', 'coins', 'shop'] as const;
 export type HubPageId = (typeof HUB_PAGES)[number];
 
 /** Whether #/hub/<id> (or prost://hub/<id>) names something the Hub shows. */

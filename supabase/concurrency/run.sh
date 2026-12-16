@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Concurrency check for the verified sessions (supabase/migrations/20261210000000_verified_sessions.sql)
-# and Dice Coins (20261224000000_dice_coins.sql)
+# Dice Coins (20261224000000_dice_coins.sql) and the shop (20261225000000_shop.sql)
 # on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
@@ -176,6 +176,23 @@ parallel "$TMP/same" "${args[@]}"
 check "the same spend 20 times at once: one ledger row" 1 "$(q "select count(*) from private.coin_ledger where owner = '$u' and source = 'day:same-spend'")"
 check "the same spend 20 times at once: 70 left" 70 "$(q "select balance from private.coin_wallets where owner = '$u'")"
 check "the same spend 20 times at once: no errors" 0 "$(cat "$TMP"/same/*.err | grep -c . || true)"
+
+# 12. The same item bought 20 times at once (taps, retries, two phones): owned once, paid once.
+u=$(veteran)
+q "insert into private.shop_items (id, category) values ('race-frame', 'frame'), ('race-a', 'card_back'), ('race-b', 'card_back'), ('race-c', 'card_back'), ('race-d', 'card_back'), ('race-e', 'card_back')" >/dev/null
+q "select private.coin_post('$u', 'day:seed-1000', 'day', 1000 - (select balance from private.coin_wallets where owner = '$u'))" >/dev/null
+args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.shop_buy('race-frame')->>'item'")"); done
+parallel "$TMP/buy" "${args[@]}"
+check "the same item bought 20 times at once: owned once" 1 "$(q "select count(*) from private.shop_owned where owner = '$u' and item = 'race-frame'")"
+check "the same item bought 20 times at once: 750 left" 750 "$(q "select balance from private.coin_wallets where owner = '$u'")"
+check "the same item bought 20 times at once: 20 answers with the item" 20 "$(cat "$TMP"/buy/*.out | grep -c '^race-frame$' || true)"
+
+# 13. Five items of 300 at once from 750 coins: two bought, three refused, nothing below zero.
+args=(); for i in a b c d e; do args+=("$(as_user "$u" "select public.shop_buy('race-$i')->>'item'")"); done
+parallel "$TMP/buy5" "${args[@]}"
+check "five items at once from 750: two bought" 2 "$(q "select count(*) from private.shop_owned where owner = '$u' and item like 'race-_'")"
+check "five items at once from 750: 150 left" 150 "$(q "select balance from private.coin_wallets where owner = '$u'")"
+check "five items at once from 750: three refused for lack of coins" 3 "$(grep -l 'not enough coins' "$TMP"/buy5/*.err | wc -l | tr -d ' ')"
 
 # Every wallet equals the sum of its ledger rows after all of the above.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"
