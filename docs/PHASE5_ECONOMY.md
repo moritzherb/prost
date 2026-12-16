@@ -126,3 +126,22 @@ Each migration comes with a rollback in `supabase/rollbacks/` and PGlite tests i
 
 - `mobile/src/config.ts` falls back to Google's test ad units whenever a production unit id is missing (`pick(unit, test)`), including in a release build. A store build without the `EXPO_PUBLIC_ADMOB_*` variables would ship test ads and earn nothing. Batch 5.7 makes a release build without a real unit show no ad instead.
 - Coin purchases are consumables: RevenueCat's REST answer lists them under `non_subscriptions`. A refund removes the transaction there but does not take coins back; refunds are logged for review rather than clawed back automatically.
+
+## 5.1 XP and verified progression
+
+Audit result: the verified XP path needs no change. Each Phase 5 requirement and the test that proves it (all run with `npx vitest run`, PGlite):
+
+| Requirement | Where it holds | Test |
+| --- | --- | --- |
+| XP only from verified sessions, never from the phone | `session_finish` takes a session id and flags, no amount; server clock and the game's minimum length | `verifiedSessions.test.ts`: "takes no XP, times or counts from the phone", "pays and counts nothing for a rushed or unfinished game" |
+| No duplicate XP on retries, reconnects or repeated end-screen taps | `xp_ledger` unique (owner, source `game:<session>`), a seat reports once | "pays the base ... once per session" |
+| Daily cap 1,000, weekly limit 1,800, release 600 | applied when reading (`season_progress`), so no write can overshoot | "caps game XP at 1,000 a game day", "caps a season week at 1,800 ...", "banks achievement XP and releases at most 600 a week ..." |
+| Two phones of one account | one open session per account; opening another abandons the first | "abandons an open session when the account opens another ..." |
+| Guest to account without losing or doubling progress | `account_merge` moves plays, wins, XP; a session both played counts once | `accounts.test.ts`: "moves plays, wins and XP without counting a shared game twice" |
+| Statistics not doubled by sync | cloud sync never touches server tables; verified stats come from `private.plays` | `accountSync.test.ts` |
+
+Run on this branch: `verifiedSessions`, `accounts`, `accountSync` and `src/progress`, 7 files, 118 tests, all passed.
+
+`supabase/tests/pg.ts` is a shared PGlite harness for the Phase 5 test files (database up to a migration, calls as a user, as service_role and as the owner, function source for rollback checks). The older test files keep their own copies.
+
+Not changed: whether verified e-mail accounts count for the three strong achievements (decision E11).
