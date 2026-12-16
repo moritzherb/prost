@@ -37,10 +37,10 @@ const one = async <T>(who: string, query: string, params: unknown[] = []) => Obj
 const fails = async (p: Promise<unknown>) => p.then(() => null, (e: { code?: string }) => e.code ?? 'error');
 const admin = <T = Record<string, unknown>>(query: string, params: unknown[] = []) => db.query<T>(query, params).then((r) => r.rows);
 
-/** A user with a friend profile; an account (with a username) unless it is a guest. */
-async function person(name: string, username?: string) {
+/** A user with a friend profile: an account (with a username when given), or a guest. */
+async function person(name: string, username?: string, guest = false) {
   const id = randomUUID();
-  await admin(`insert into auth.users (id, is_anonymous, email) values ($1, $2, $3)`, [id, !username, username ? `${username}@example.com` : null]);
+  await admin(`insert into auth.users (id, is_anonymous, email) values ($1, $2, $3)`, [id, guest, guest ? null : `${username ?? id.slice(0, 8)}@example.com`]);
   const handle = await one<string>(id, `select public.social_join($1, '#336699')`, [name]);
   if (username) await as(id, 'select public.account_set_username($1)', [username]);
   return { id, handle };
@@ -149,7 +149,7 @@ describe('active now', () => {
   });
 
   it('a guest who hid it stays hidden after its profile moves to an account in a merge', async () => {
-    const guest = await person('Pat');
+    const guest = await person('Pat', undefined, true);
     await as(guest.id, 'select public.social_online(false)');
     const account = randomUUID();
     await admin(`insert into auth.users (id, is_anonymous, email) values ($1, false, 'pat@example.com')`, [account]);

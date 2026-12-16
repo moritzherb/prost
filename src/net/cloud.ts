@@ -35,7 +35,7 @@ function db() {
 }
 
 export class CloudError extends Error {
-  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'premium' | 'failed') {
+  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'premium' | 'account' | 'failed') {
     super(kind);
   }
 }
@@ -80,6 +80,8 @@ export function cloudFail(error: { code?: string; message?: string }): never {
   if (error.code === '23514' || error.code === '54000') throw new CloudError('too-big');
   // The server's own Premium check (share_content): the phone's view of Premium doesn't count there.
   if (error.code === '42501') throw new CloudError('premium');
+  // Friends and stories are for accounts only (a guest's request).
+  if (error.code === 'P0003') throw new CloudError('account');
   throw new CloudError('failed');
 }
 

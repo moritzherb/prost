@@ -31,9 +31,10 @@ const ticket = (guest: string) => one<string>(guest, 'select public.account_merg
 const merge = (account: string, secret: string) => one<Record<string, number>>(account, 'select public.account_merge($1)', [secret]);
 const setName = (who: string, name: string) => one<{ username: string }>(who, 'select public.account_set_username($1)', [name]);
 const join = (who: string, name: string) => one<string>(who, `select public.social_join($1, '#336699')`, [name]);
-const befriend = async (a: string, ha: string, b: string, hb: string) => {
-  await as(a, 'select public.friend_add($1)', [hb]);
-  await as(b, 'select public.friend_add($1)', [ha]);
+// Guests can't befriend anyone any more (20261222000000), but a guest may still bring friendships
+// made before that rule into a merge, so the tests write them directly.
+const befriend = async (a: string, _ha: string, b: string, _hb: string) => {
+  await admin(`insert into public.friendships (a, b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing`, [a, b]);
 };
 
 async function session(host: string, game = 'trash') {
@@ -231,7 +232,7 @@ describe('merging a guest into an existing account', () => {
   it('an account without a profile takes over the guest\'s profile, friend code and friends', async () => {
     const g = await user('guest');
     const a = await user('account');
-    const f = await user('guest');
+    const f = await user('account');
     const hg = await join(g, 'Guesty');
     const hf = await join(f, 'Friend');
     await befriend(g, hg, f, hf);
@@ -259,8 +260,7 @@ describe('merging a guest into an existing account', () => {
     await befriend(a, ha, both, hb);
     await befriend(g, hg, onlyG, ho);
     await befriend(g, hg, a, ha);
-    await as(asker, 'select public.friend_add($1)', [hg]);
-    await as(asker, 'select public.friend_add($1)', [ha]);
+    await admin(`insert into public.friend_requests (from_user, to_user) values ($1, $2), ($1, $3)`, [asker, g, a]);
     const code = await one<string>(g, `select code from public.group_create('Crew')`);
     await as(a, 'select public.group_join($1)', [code]);
 

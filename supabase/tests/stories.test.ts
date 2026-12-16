@@ -35,7 +35,7 @@ const admin = <T = Record<string, unknown>>(query: string, params: unknown[] = [
 
 async function person(name: string) {
   const id = randomUUID();
-  await admin(`insert into auth.users (id, is_anonymous) values ($1, true)`, [id]);
+  await admin(`insert into auth.users (id, is_anonymous) values ($1, false)`, [id]);
   const handle = await one<string>(id, `select public.social_join($1, '#336699')`, [name]);
   return { id, handle };
 }

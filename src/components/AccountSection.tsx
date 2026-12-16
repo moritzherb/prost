@@ -247,7 +247,7 @@ const PasswordInput = ({ value, onChange, fresh }: { value: string; onChange: (v
   <input className="friends-input" type="password" name={fresh ? 'new-password' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} enterKeyHint="go" placeholder={fresh ? t('New password') : t('Password')} aria-label={fresh ? t('New password') : t('Password')} value={value} maxLength={72} onChange={(e) => onChange(e.target.value)} />
 );
 
-type SignStep = { at: 'email' } | { at: 'password' } | { at: 'forgot' } | { at: 'code'; pending: Pending } | { at: 'new-password' };
+type SignStep = { at: 'email' } | { at: 'password' } | { at: 'forgot' } | { at: 'code'; pending: Pending } | { at: 'new-password' } | { at: 'choose-password' };
 
 function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: () => void; onUpgraded: () => void }) {
   const [step, setStep] = useState<SignStep>({ at: 'email' });
@@ -262,6 +262,8 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
   };
   const closeAll = () => {
     if (step.at === 'new-password') void finishRecovery(null);
+    // Closing at the password step: the account exists already, go on to its username.
+    if (step.at === 'choose-password') return (reset(), onUpgraded());
     reset();
     onClose();
   };
@@ -325,10 +327,9 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
             ready={cleanOtp(code).length >= 6}
             run={() =>
               verifyCode(step.pending, code).then((r) => {
-                if (r === 'upgraded') {
-                  reset();
-                  onUpgraded();
-                } else if (r === 'recovered') setStep({ at: 'new-password' });
+                // A new account picks its password next; a code keeps working as well.
+                if (r === 'upgraded') setStep({ at: 'choose-password' });
+                else if (r === 'recovered') setStep({ at: 'new-password' });
               })
             }
           >
@@ -336,6 +337,33 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
           </Step>
           <button type="button" className="text-btn" onClick={reset}>
             {t('Use another e-mail')}
+          </button>
+        </>
+      )}
+      {step.at === 'choose-password' && (
+        <>
+          <p className="lead">{t('Your account is ready. Choose a password to sign in with your e-mail and password, at least {n} characters.', { n: PASSWORD_MIN })}</p>
+          <Step
+            button={t('Save password')}
+            ready={password.length >= PASSWORD_MIN}
+            run={() =>
+              setPassword(password).then(() => {
+                reset();
+                onUpgraded();
+              })
+            }
+          >
+            <PasswordInput value={password} onChange={setPw} fresh />
+          </Step>
+          <button
+            type="button"
+            className="text-btn"
+            onClick={() => {
+              reset();
+              onUpgraded();
+            }}
+          >
+            {t('Later: sign in with codes for now')}
           </button>
         </>
       )}

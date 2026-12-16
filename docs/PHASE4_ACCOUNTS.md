@@ -113,9 +113,9 @@ These are project settings, and production settings are out of bounds here:
 
 | # | Question | Default implemented | Reversible |
 | --- | --- | --- | --- |
-| D1 | May guests (no account) still send friend requests? | Unchanged pending the decision: guests can, as before | Yes, one check in `friend_add` |
-| D2 | Photo stories at launch? | Not implemented, pending the decision: stories are text and an optional game | Yes, an addition |
-| D3 | Offer Google sign-in at all? It makes Sign in with Apple mandatory on iOS. | Both implemented | Yes |
+| D1 | May guests (no account) still send friend requests? | Decided 2026-12-16: no. Guests can't send or accept requests or post stories (4.8) | Yes, the rollback of `20261222000000` |
+| D2 | Photo stories at launch? | Decided 2026-12-16: not at launch. Stories are text and an optional game; a photo can be added later as a new column and a storage bucket | Yes, an addition |
+| D3 | Offer Google sign-in at all? It makes Sign in with Apple mandatory on iOS. | Decided 2026-12-16: Google, Apple and e-mail with password, side by side | Yes |
 
 ## 4.1 Accounts on the server
 
@@ -356,4 +356,43 @@ They depend on the earlier migrations in `supabase/migrations/`, which are unapp
 
 Security, stated plainly: the tables are closed and reached only through functions that check the caller, and the PGlite tests check those rules. That is not proof the system is secure. Nothing has been tested against a real Supabase project, its Auth settings or its rate limits; e-mail sending is Supabase's default sender until a custom SMTP sender is set up; usernames, stories and reports have no moderation beyond report and block; and the online status, stories and sync trust the server's clock and the client's honesty about what it sends (sync values are the user's own data, so a modified app can only damage its own account).
 
-Open decisions: D1 (guests sending friend requests), D2 (photo stories), D3 (Google sign-in, which makes Sign in with Apple mandatory on iOS).
+Decisions D1, D2 and D3 were made on 2026-12-16; see 4.8.
+
+## 4.8 The owner's decisions on D1, D2 and D3
+
+Status: Implemented and tested (PGlite, unit tests, Chromium against a fake backend in English and German). The migration is not applied anywhere.
+
+Decided on 2026-12-16:
+
+- **D1, guests and friends.** Guests can't send or accept friend requests. Social relationships belong to accounts; the local crew stays as it is for everyone.
+- **D2, photo stories.** Not at launch. Text stories with an optional game are the launch version.
+- **D3, sign-in.** Google, Apple and e-mail with a password, side by side. E-mail works with any provider and needs no Google or Apple account.
+
+### What changed
+
+- `supabase/migrations/20261222000000_accounts_only_social.sql`, with `supabase/rollbacks/20261222000000_accounts_only_social_down.sql`. It replaces three functions with the same grants:
+  - `friend_add` (and so `friend_add_username`): a guest gets `P0003`. An account adding a guest's code gets `not-found`, so guests can't be found either.
+  - `friend_answer`: a guest can't accept (`P0003`) but can still decline a request that predates the rule.
+  - `story_post`: a guest gets `P0003`.
+  - Removing, blocking and groups are unchanged. A guest's old friendships (made before the rule) still move into an account on a merge, as before.
+- `src/net/cloud.ts`: `P0003` maps to a new error kind `account`.
+- `src/hub/Social.tsx`: Friends reads the account first. A guest sees a card saying friends and stories need an account, with a button to Settings, instead of the friend code and the add field. The Stories row is not shown, and requests can only be declined.
+- `src/components/AccountSection.tsx`: after the e-mail code makes a new account, the next step asks for a password (at least 8 characters). The user can still choose to sign in with codes for now; closing the sheet there goes on to the username as before.
+
+### Linking identities
+
+Identities are never merged on an e-mail address alone. A guest joins an existing account only through the merge ticket, after proving the account (the e-mail code, the password, or the Apple or Google token). Supabase links an Apple or Google identity to an e-mail account automatically only when that provider reports the address as verified, which is Supabase's own rule; the app adds no linking of its own by address. This needs checking on a real Supabase project (release verification below).
+
+### Tests
+
+- `supabase/tests/accountsOnlySocial.test.ts` (6): a guest can't send a request by code or username; an account finds nobody behind a guest's code; a guest can't accept an old request but can decline it; accounts still befriend each other; a guest can't post a story, an account can; the rollback restores the earlier definitions and the migration applies again.
+- Fixtures in `accounts.test.ts`, `socialAccounts.test.ts` and `stories.test.ts` that befriended guests now use accounts, or write the old friendships directly where a test is about merging them. No assertion was removed.
+- Chromium against a fake backend, English and German: a guest on Friends sees the account card, no friend code, no Stories, Decline without Accept, and no stories request; the button opens Settings; sign-up by e-mail code then asks for a password, sends it, and goes on to the username sheet. 9 of 10 checks passed in each language; the failure was the check itself (it counted the Groups name field as an add-friend field; the screenshot shows no add field).
+
+### Release verification still open (Phase 4)
+
+- Apple sign-in and Google sign-in on real devices.
+- The Deno checks of the Edge Functions (Deno is not installed here).
+- Applying the migrations to a Supabase staging project and checking the security rules there.
+- Sync conflicts and deletions on two real phones.
+- Account linking and recovery against the real Auth server, including the same e-mail reached through different providers.

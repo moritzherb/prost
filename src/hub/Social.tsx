@@ -9,6 +9,8 @@ import { t } from '../i18n';
 import { useShareNote } from '../lib/share';
 import { loadStats } from '../lib/stats';
 import { CloudError } from '../net/cloud';
+import { refreshAccount, useAccount } from '../net/account';
+import { navigate, paths } from '../lib/router';
 import { useProfile } from '../net/profile';
 import {
   addFriendTyped,
@@ -56,6 +58,8 @@ const problem = (e: unknown) =>
     ? e.message
     : e instanceof CloudError && e.kind === 'offline'
     ? t('You’re offline. Friends and groups need a connection; playing doesn’t.')
+    : e instanceof CloudError && e.kind === 'account'
+    ? t('Friends and stories need an account. Make one in Settings, it’s free.')
     : e instanceof CloudError && e.kind === 'too-big'
       ? t('That’s the limit for now. Try again tomorrow, or remove some first.')
       : t('That didn’t work. Try again in a moment.');
@@ -115,10 +119,15 @@ export default function Social() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const published = useRef(false);
+  const account = useAccount();
+  // Friends and stories are for accounts; a guest keeps the local crew and groups.
+  const guest = !account.permanent;
 
   const refresh = useCallback(async () => {
     setError(null);
     try {
+      // Who this phone is, before the lists (it never makes a user).
+      await refreshAccount().catch(() => undefined);
       let mine = await socialMe();
       // The profile's name or colour changed on this phone since: the friends see the new one.
       if (mine && (mine.name !== profile.name.trim() || mine.color !== profile.color.toLowerCase()) && profile.name.trim()) {
@@ -210,28 +219,34 @@ export default function Social() {
         </p>
       )}
       <section className="section hub-section">
-        <h2 className="section-title">{t('Your friend code')}</h2>
-        <div className="friends-code">
+        <h2 className="section-title">{guest ? t('Friends') : t('Your friend code')}</h2>
+        {!guest && <div className="friends-code">
           <strong>{handleText(me.handle)}</strong>
           <ShareChip label={t('Share my code')} text={t('Add me on prost {code}', { code: handleText(me.handle) })} />
-        </div>
+        </div>}
         {me.username && <p className="setting-hint">{t('Or your username: @{name}', { name: me.username })}</p>}
-        <AddFriend busy={busy} onAdd={(typed) => act(async () => {
-          const r = await addFriendTyped(typed);
-          if (r === 'not-found') throw new Answer(t('No one with that code or username.'));
-          setNote(r === 'friends' ? t('You’re friends now.') : t('Asked. You’re friends once they say yes.'));
-        })} />
+        {guest ? (
+          <AccountNeeded />
+        ) : (
+          <AddFriend busy={busy} onAdd={(typed) => act(async () => {
+            const r = await addFriendTyped(typed);
+            if (r === 'not-found') throw new Answer(t('No one with that code or username.'));
+            setNote(r === 'friends' ? t('You’re friends now.') : t('Asked. You’re friends once they say yes.'));
+          })} />
+        )}
       </section>
 
-      <Stories />
+      {!guest && <Stories />}
 
       {by('incoming').length > 0 && (
         <HubSection title={t('Friend requests')}>
           {by('incoming').map((f) => (
             <PersonRow key={f.handle} f={f}>
-              <button type="button" className="chip on" disabled={busy} onClick={() => void act(() => answerFriend(f.handle, true))}>
-                {t('Accept')}
-              </button>
+              {!guest && (
+                <button type="button" className="chip on" disabled={busy} onClick={() => void act(() => answerFriend(f.handle, true))}>
+                  {t('Accept')}
+                </button>
+              )}
               <button type="button" className="chip" disabled={busy} onClick={() => void act(() => answerFriend(f.handle, false))}>
                 {t('Decline')}
               </button>
@@ -329,6 +344,18 @@ function PersonRow({ f, children, onClick }: { f: { name: string; color: string;
         inner
       )}
       {children && <span className="hub-person-actions">{children}</span>}
+    </div>
+  );
+}
+
+/** For a guest, in the add-friend field's place: friends and stories need an account. */
+function AccountNeeded() {
+  return (
+    <div className="hub-card">
+      <p className="setting-hint">{t('Adding friends and posting stories needs an account. It’s free, and what this phone earned stays with you. Your crew on this phone works without one.')}</p>
+      <BigButton variant="light" onClick={() => navigate(paths.settings)}>
+        {t('Make an account')}
+      </BigButton>
     </div>
   );
 }

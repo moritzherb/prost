@@ -95,6 +95,12 @@ const accounts: Record<string, string> = {
   'Sync with my account': 'Mit meinem Konto synchronisieren',
   'Last synced {when}. Your other phones get changes the next time they start.': 'Zuletzt synchronisiert {when}. Deine anderen Handys bekommen Änderungen beim nächsten Start.',
   'Players, boards, settings and stats on every phone you sign in on': 'Spieler, Bretter, Einstellungen und Statistiken auf jedem Handy, auf dem du dich anmeldest',
+  // Friends for accounts only (decision D1)
+  'Friends and stories need an account. Make one in Settings, it’s free.': 'Freunde und Stories brauchen ein Konto. Leg eins in den Einstellungen an, es ist kostenlos.',
+  'Adding friends and posting stories needs an account. It’s free, and what this phone earned stays with you. Your crew on this phone works without one.': 'Für Freunde und Stories brauchst du ein Konto. Es ist kostenlos, und was du auf diesem Handy erreicht hast, bleibt dir. Deine Crew auf diesem Handy funktioniert auch ohne.',
+  'Make an account': 'Konto anlegen',
+  'Your account is ready. Choose a password to sign in with your e-mail and password, at least {n} characters.': 'Dein Konto ist bereit. Wähl ein Passwort, um dich mit E-Mail und Passwort anzumelden, mindestens {n} Zeichen.',
+  'Later: sign in with codes for now': 'Später, vorerst mit Codes anmelden',
 };
 
 export default accounts;
