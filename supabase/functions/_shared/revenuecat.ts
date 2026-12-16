@@ -64,7 +64,8 @@ export interface PurchaseRow {
   product: string;
   transaction: string;
   store: string | null;
-  sandbox: boolean;
+  /** RevenueCat's own environment flag; null when it is missing (the server then skips the row, E15). */
+  sandbox: boolean | null;
   purchased_at: string | null;
 }
 
@@ -87,12 +88,25 @@ export function purchaseRows(body: unknown): PurchaseRow[] {
         product,
         transaction,
         store: typeof raw.store === 'string' ? raw.store : null,
-        sandbox: raw.is_sandbox === true,
+        sandbox: typeof raw.is_sandbox === 'boolean' ? raw.is_sandbox : null,
         purchased_at: time(raw.purchase_date)?.toISOString() ?? null,
       });
     }
   }
   return rows.slice(0, MAX_PURCHASE_ROWS);
+}
+
+/**
+ * A refund or chargeback candidate (E14): RevenueCat sends a CANCELLATION event for a refunded
+ * one-time purchase and drops it from `non_subscriptions`. The event's transaction ids are only
+ * candidates; the webhook records a refund only for one RevenueCat no longer lists.
+ */
+export function refundsOf(body: unknown): { transactions: string[]; reason: string | null } {
+  const e = (body as { event?: Record<string, unknown> } | null)?.event;
+  if (!e || e.type !== 'CANCELLATION') return { transactions: [], reason: null };
+  const ids = [e.transaction_id, e.original_transaction_id].filter((t): t is string => typeof t === 'string' && TRANSACTION.test(t));
+  const reason = typeof e.cancel_reason === 'string' && /^[A-Z_]{1,40}$/.test(e.cancel_reason) ? e.cancel_reason : null;
+  return { transactions: [...new Set(ids)], reason };
 }
 
 /** Minimal shape of the supabase-js client used here (service role). */
@@ -111,7 +125,8 @@ export const REVENUECAT_TIMEOUT_MS = 10_000;
 
 /**
  * Read the user's state from RevenueCat and store it; throws on any failure (the caller answers
- * 500). A malformed answer throws too: storing it would wipe what the user owns.
+ * 500). A malformed answer throws too: storing it would wipe what the user owns. Returns the store
+ * transactions RevenueCat lists for the user's one-time purchases.
  */
 export async function syncUser(db: Db, user: string, revenueCatSecret: string, now = new Date(), fetcher: typeof fetch = fetch) {
   if (!UUID.test(user)) throw new Error('bad user');
@@ -132,4 +147,5 @@ export async function syncUser(db: Db, user: string, revenueCatSecret: string, n
     const { error: coinError } = await db.rpc('coin_purchases_record', { p_user: user, p_rows: purchases });
     if (coinError) throw new Error('sync failed');
   }
+  return new Set(purchases.map((p) => p.transaction));
 }

@@ -20,6 +20,20 @@ const PENDING_MAX = 20;
 interface Pending {
   id: string;
   solved: boolean;
+  /** The game (reports saved by older versions have none). */
+  game?: string;
+}
+
+/** A finish the server took: the end screen shows what it paid (economy/GameReward.tsx). */
+export interface Delivered {
+  game: string | null;
+  session: string;
+}
+const delivered = new Set<(d: Delivered) => void>();
+/** Calls `fn` for each finish the server takes from now on; returns the unsubscribe. */
+export function onDelivered(fn: (d: Delivered) => void) {
+  delivered.add(fn);
+  return () => void delivered.delete(fn);
 }
 
 let current: { game: string; id: string } | null = null;
@@ -55,7 +69,7 @@ export async function finishGame(game: string, solved = false, next = true) {
   const s = current;
   if (!s || s.game !== game) return;
   current = null;
-  save(PENDING, [...pending(), { id: s.id, solved }].slice(-PENDING_MAX));
+  save(PENDING, [...pending(), { id: s.id, solved, game }].slice(-PENDING_MAX));
   if (next) startGame(game);
   await flushFinishes();
 }
@@ -83,6 +97,7 @@ export function flushFinishes(): Promise<void> {
         // error keeps it for the next start.
         if (error && error.code !== 'P0002') return;
         save(PENDING, pending().filter((q) => q.id !== p.id));
+        if (!error) for (const fn of delivered) fn({ game: typeof p.game === 'string' ? p.game : null, session: p.id });
       }
     } catch {
       // Offline: kept for the next start.

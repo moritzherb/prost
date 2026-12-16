@@ -42,7 +42,7 @@ describe('grants across all migrations', () => {
   });
 
   it('keeps the functions that pay, grant or set limits to the server (service role)', async () => {
-    const serverOnly = ['public.ad_reward', 'public.claim_entitlement_sync', 'public.coin_purchases_record', 'public.set_entitlements'];
+    const serverOnly = ['public.ad_reward', 'public.claim_entitlement_sync', 'public.coin_purchases_record', 'public.coin_refund_record', 'public.set_entitlements'];
     const named = `n.nspname || '.' || p.proname = any(array['${serverOnly.join("', '")}'])`;
     expect(await fns(`${named} and has_function_privilege('authenticated', p.oid, 'execute')`)).toEqual([]);
     expect(await fns(`${named} and has_function_privilege('service_role', p.oid, 'execute')`)).toEqual(serverOnly);

@@ -1,7 +1,18 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { onDelivered } from '../progress/sessions';
 import BackToNight from './BackToNight';
 import BigButton from './BigButton';
+
+// Loaded once the server has taken a finish: nothing of it is in the start-up script.
+const GameReward = lazy(() => import('../economy/GameReward'));
+
+/** The session of the game this end screen finished, once the server has taken it. */
+function useDelivered() {
+  const [session, setSession] = useState<string | null>(null);
+  useEffect(() => onDelivered((d) => setSession(d.session)), []);
+  return session;
+}
 
 /**
  * The buttons at the bottom of a game's end screen, the same in every game: the way on first (large,
@@ -19,8 +30,14 @@ export default function EndActions({ again, againLabel, exit, children, waiting 
   /** What a room's other phones read while the host decides; "Waiting for the host…" by default. */
   waiting?: string;
 }) {
+  const session = useDelivered();
   return (
     <div className="sticky-action stack end-actions">
+      {session && (
+        <Suspense fallback={null}>
+          <GameReward key={session} session={session} />
+        </Suspense>
+      )}
       {again && (
         <BigButton size="xl" onClick={again}>
           {againLabel ?? t('Play again')}

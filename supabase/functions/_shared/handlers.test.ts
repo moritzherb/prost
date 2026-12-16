@@ -68,6 +68,43 @@ describe('revenuecat-webhook', () => {
     expect(seen).toContain(ALICE);
     expect(seen).toContain(BOB);
   });
+
+  describe('refunds (E14)', () => {
+    /** A fake sync that answers with what RevenueCat still lists, and a database that records calls. */
+    const setup = (listed: Record<string, string[]>, refundError: unknown = null) => {
+      const calls: Record<string, unknown>[] = [];
+      const db = () => ({ rpc: async (fn: string, args: Record<string, unknown>) => (calls.push({ fn, ...args }), { error: fn === 'coin_refund_record' ? refundError : null }) });
+      const sync = (async (_db: Db, user: string) => new Set(listed[user] ?? [])) as typeof syncUser;
+      return { calls, deps: { webhookAuth: AUTH, revenueCatKey: 'rc', db, sync } };
+    };
+    const cancel = (extra: Record<string, unknown> = {}) => ({ event: { type: 'CANCELLATION', app_user_id: ALICE, transaction_id: 'GPA.7', cancel_reason: 'CUSTOMER_SUPPORT', ...extra } });
+
+    it('records a refund the event names and RevenueCat no longer lists', async () => {
+      const { calls, deps } = setup({ [ALICE]: ['GPA.1'] });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), deps)).status).toBe(200);
+      expect(calls).toEqual([{ fn: 'coin_refund_record', p_transaction: 'GPA.7', p_reason: 'CUSTOMER_SUPPORT' }]);
+    });
+
+    it('records nothing while RevenueCat still lists the purchase, for this user or another one in the event', async () => {
+      const a = setup({ [ALICE]: ['GPA.7'] });
+      await handleWebhook(post(cancel(), { Authorization: AUTH }), a.deps);
+      const b = setup({ [BOB]: ['GPA.7'] });
+      await handleWebhook(post(cancel({ aliases: [BOB] }), { Authorization: AUTH }), b.deps);
+      expect([...a.calls, ...b.calls]).toEqual([]);
+    });
+
+    it('records nothing for other events, and without a valid Authorization', async () => {
+      const { calls, deps } = setup({});
+      await handleWebhook(post({ event: { type: 'NON_RENEWING_PURCHASE', app_user_id: ALICE, transaction_id: 'GPA.7' } }, { Authorization: AUTH }), deps);
+      expect((await handleWebhook(post(cancel(), { Authorization: 'Bearer nope' }), deps)).status).toBe(401);
+      expect(calls).toEqual([]);
+    });
+
+    it('answers 500 when the refund cannot be stored, so RevenueCat sends it again', async () => {
+      const { deps } = setup({}, { message: 'x' });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), deps)).status).toBe(500);
+    });
+  });
 });
 
 describe('sync-entitlements', () => {
@@ -209,11 +246,12 @@ describe('syncUser', () => {
 
   it('passes bought coin packages on after the entitlements, and fails when they cannot be stored', async () => {
     const s = store();
-    const body = { subscriber: { entitlements: {}, non_subscriptions: { prost_coins_500: [{ store_transaction_id: '2000000123', store: 'app_store' }] } } };
-    await syncUser(s.db, ALICE, 'rc', new Date(), rc(200, body));
+    const body = { subscriber: { entitlements: {}, non_subscriptions: { dice_coins_500: [{ store_transaction_id: '2000000123', store: 'app_store', is_sandbox: false }] } } };
+    // It answers with what RevenueCat lists, for the webhook's refund check.
+    expect(await syncUser(s.db, ALICE, 'rc', new Date(), rc(200, body))).toEqual(new Set(['2000000123']));
     expect(s.writes).toEqual([
       { p_user: ALICE, p_rows: [] },
-      { p_user: ALICE, p_rows: [{ product: 'prost_coins_500', transaction: '2000000123', store: 'app_store', sandbox: false, purchased_at: null }] },
+      { p_user: ALICE, p_rows: [{ product: 'dice_coins_500', transaction: '2000000123', store: 'app_store', sandbox: false, purchased_at: null }] },
     ]);
     const failing = { rpc: async (fn: string) => ({ error: fn === 'coin_purchases_record' ? { message: 'x' } : null }) };
     await expect(syncUser(failing, ALICE, 'rc', new Date(), rc(200, body))).rejects.toThrow('sync failed');

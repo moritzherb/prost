@@ -4,6 +4,9 @@ import { database, helpers, migration, rollback } from './pg';
 
 /* supabase/migrations/20261224000000_dice_coins.sql: wallets, ledger, coins for verified games. */
 
+// This file tests the migration as written; 20261228000000_economy_corrections.sql changes it (economyCorrections.test.ts).
+const CORRECTED = '20261228000000';
+
 let db: PGlite;
 let h: ReturnType<typeof helpers>;
 
@@ -33,7 +36,7 @@ const consistent = async () =>
   );
 
 beforeAll(async () => {
-  db = await database();
+  db = await database(CORRECTED);
   h = helpers(db);
 }, 60_000);
 

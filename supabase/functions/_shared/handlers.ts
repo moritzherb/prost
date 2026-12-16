@@ -3,7 +3,7 @@
  * tested (supabase/functions/_shared/handlers.test.ts, in the app's vitest). index.ts in each
  * function passes the real environment and clients.
  */
-import { authorized, syncUser, userIdsOf, type Db } from './revenuecat.ts';
+import { authorized, refundsOf, syncUser, userIdsOf, type Db } from './revenuecat.ts';
 
 /** A webhook body larger than this is refused (RevenueCat events are a few KB). */
 export const MAX_BODY_BYTES = 64 * 1024;
@@ -73,7 +73,17 @@ export async function handleWebhook(req: Request, deps: WebhookDeps): Promise<Re
   const sync = deps.sync ?? syncUser;
   // Every user gets their sync even if one fails; then the whole event is retried.
   const results = await Promise.allSettled(users.map((user) => sync(db, user, deps.revenueCatKey)));
-  return results.every((r) => r.status === 'fulfilled') ? new Response('ok') : new Response('sync failed', { status: 500 });
+  if (!results.every((r) => r.status === 'fulfilled')) return new Response('sync failed', { status: 500 });
+  // A refund (E14): the event names the transaction, and RevenueCat no longer lists it for anyone
+  // in the event. The database records each refund once, so a resent event changes nothing.
+  const listed = new Set(results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [...r.value] : [])));
+  const refunds = refundsOf(body);
+  for (const txn of refunds.transactions) {
+    if (listed.has(txn)) continue;
+    const { error } = await db.rpc('coin_refund_record', { p_transaction: txn, p_reason: refunds.reason });
+    if (error) return new Response('sync failed', { status: 500 });
+  }
+  return new Response('ok');
 }
 
 export interface SyncDb extends Db {

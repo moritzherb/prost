@@ -5,6 +5,9 @@ import { database, helpers, migration, MIGRATIONS, rollback } from './pg';
 
 /* supabase/migrations/20261227000000_coin_purchases.sql: Dice Coin packages bought through RevenueCat. */
 
+// This file tests the migration as written; 20261228000000_economy_corrections.sql changes it (economyCorrections.test.ts).
+const CORRECTED = '20261228000000';
+
 let db: PGlite;
 let h: ReturnType<typeof helpers>;
 
@@ -18,7 +21,7 @@ const consistent = () =>
   h.admin(`select owner from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)`);
 
 beforeAll(async () => {
-  db = await database();
+  db = await database(CORRECTED);
   h = helpers(db);
 }, 60_000);
 
@@ -154,7 +157,7 @@ describe('migration', () => {
     const me = await h.user();
     await record(me, [buy('prost_coins_500')]);
     // A rollback undoes the newest migration: later ones go first, as in a real downgrade.
-    for (const m of MIGRATIONS.filter((m) => m > '20261227000000_coin_purchases.sql').reverse()) await db.exec(rollback(m));
+    for (const m of MIGRATIONS.filter((m) => m > '20261227000000_coin_purchases.sql' && m < CORRECTED).reverse()) await db.exec(rollback(m));
     const fns = ['private.merge_economy', 'private.delete_economy'];
     const now = await h.defs(fns);
     const before = await database('20261227000000');

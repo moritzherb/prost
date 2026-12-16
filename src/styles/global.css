@@ -22679,7 +22679,26 @@ html.kb-open .sheet-body {
   width: 100%;
 }
 
-/* ---------- Wheel of Luck (#/hub/coins) ---------- */
+/* ---------- Post-game Dice Coins and the Wheel of Luck (end screen) ---------- */
+
+.game-reward {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+
+.game-reward-coins {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-reward .big-btn {
+  width: 100%;
+}
+
 
 .wheel-result {
   display: grid;

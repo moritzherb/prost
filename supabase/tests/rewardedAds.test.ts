@@ -5,6 +5,9 @@ import { database, helpers, migration, MIGRATIONS, rollback } from './pg';
 
 /* supabase/migrations/20261226000000_rewarded_ads.sql: rewarded ads and the Wheel of Luck. */
 
+// This file tests the migration as written; 20261228000000_economy_corrections.sql changes it (economyCorrections.test.ts).
+const CORRECTED = '20261228000000';
+
 let db: PGlite;
 let h: ReturnType<typeof helpers>;
 
@@ -37,7 +40,7 @@ async function play(who: string, game: string) {
 }
 
 beforeAll(async () => {
-  db = await database();
+  db = await database(CORRECTED);
   h = helpers(db);
 }, 60_000);
 
@@ -48,7 +51,7 @@ beforeEach(async () => {
 
 describe('off until decided', () => {
   it('starts with no ad reward, no limit, no wheel and the approved odds', async () => {
-    const fresh = await database();
+    const fresh = await database(CORRECTED);
     const fh = helpers(fresh);
     const me = await fh.user();
     expect(await fh.one(me, 'select public.ad_offer()')).toEqual({ coins: null, wheel: false, left: null, next_at: null, multiplier: null, odds: null });
@@ -259,7 +262,7 @@ describe('migration', () => {
     await reward((await ticket(me, 'coins')).ticket, me);
     await play(me, 'trash');
     // A rollback undoes the newest migration: later ones go first, as in a real downgrade.
-    for (const m of MIGRATIONS.filter((m) => m > '20261226000000_rewarded_ads.sql').reverse()) await db.exec(rollback(m));
+    for (const m of MIGRATIONS.filter((m) => m > '20261226000000_rewarded_ads.sql' && m < CORRECTED).reverse()) await db.exec(rollback(m));
     const fns = ['private.coins_for_play', 'private.merge_economy', 'private.delete_economy'];
     const now = await h.defs(fns);
     const before = await database('20261226000000');

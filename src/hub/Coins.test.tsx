@@ -1,13 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { cleanCoins } from '../economy/coins';
-import type { AdOffer } from '../economy/ads';
-import { AdOffers, Balance, coinLabel, Earn, Packs } from './Coins';
+import * as page from './Coins';
+import { Balance, coinLabel, Earn, Packs } from './Coins';
 
 const coins = cleanCoins({
   balance: 1250,
   history: [],
-  rules: { short: 5, medium: 10, long: 15, session: null, first_of_day: 5, daily_cap: null },
+  rules: { short: 5, medium: 10, long: 15, session: null, first_of_day: 5 },
 })!;
 
 describe('Dice Coins page', () => {
@@ -33,47 +33,24 @@ describe('Dice Coins page', () => {
     expect(coinLabel({ id: 2, kind: 'game', amount: 10, at, game: 'gone' }, nameOf)).toBe('A finished game');
     expect(coinLabel({ id: 3, kind: 'day', amount: 5, at, game: null }, nameOf)).toBe('First game of the day');
     expect(coinLabel({ id: 4, kind: 'shop', amount: -250, at, game: null }, nameOf)).toBe('Coins spent');
-    expect(coinLabel({ id: 5, kind: 'ad', amount: 20, at, game: null }, nameOf)).toBe('Rewarded ad');
     expect(coinLabel({ id: 6, kind: 'wheel', amount: 20, at, game: null }, nameOf)).toBe('Wheel of Luck bonus');
     expect(coinLabel({ id: 7, kind: 'refund', amount: 250, at, game: null }, nameOf)).toBe('Refund');
     expect(coinLabel({ id: 8, kind: 'iap', amount: 500, at, game: null }, nameOf)).toBe('Dice Coins bought');
+    expect(coinLabel({ id: 9, kind: 'revoke', amount: -500, at, game: null }, nameOf)).toBe('Refunded purchase');
   });
 });
 
 describe('rewarded ads on the Dice Coins page', () => {
-  const odds = [{ multiplier: 1, weight: 40 }, { multiplier: 2, weight: 30 }, { multiplier: 3, weight: 20 }, { multiplier: 5, weight: 10 }];
-  const offer: AdOffer = { coins: 20, wheel: true, left: 3, nextAt: null, multiplier: null, odds };
-  const html = (o: Partial<AdOffer>, now = 0) =>
-    renderToStaticMarkup(<AdOffers offer={{ ...offer, ...o }} busy={null} now={now} onWatch={() => {}} />);
-
-  it('shows nothing while ads are off (E1 to E4 undecided)', () => {
-    expect(html({ coins: null, wheel: false, left: null })).toBe('');
-  });
-
-  it('says the reward and the wheel odds before the ad', () => {
-    const h = html({});
-    expect(h).toContain('Watch an ad for 20 Dice Coins');
-    expect(h).toContain('x1 40 %, x2 30 %, x3 20 %, x5 10 %');
-    expect(h).toContain('Paid only when the ad has played to the end.');
-  });
-
-  it('turns the buttons off at the daily limit and in the cooldown', () => {
-    expect(html({ left: 0 })).toContain('No more ads today.');
-    expect([...html({ left: 0 }).matchAll(/<button[^>]*disabled/g)]).toHaveLength(2);
-    expect(html({ nextAt: 60_000 }, 0)).toMatch(/Next ad from/);
-  });
-
-  it('shows a waiting multiplier and offers no second wheel (they don’t stack)', () => {
-    const h = html({ multiplier: { value: 3, expiresAt: 86_400_000 } });
-    expect(h).toContain('x3 on your next game');
-    expect(h).not.toContain('spin the Wheel of Luck');
+  it('has no ad of its own: the ad belongs to a finished game (E3), and the page says so', () => {
+    expect(Object.keys(page)).not.toContain('AdOffers');
+    expect(renderToStaticMarkup(<Earn coins={coins} />)).toContain('After a game in the app you can choose to watch an ad: the Wheel of Luck then multiplies that game’s coins.');
   });
 });
 
 describe('coin packages on the Dice Coins page', () => {
   const packs = [
-    { product: 'prost_coins_500', coins: 500, price: '0,99 €' },
-    { product: 'prost_coins_10000', coins: 10000, price: '12,99 €' },
+    { product: 'dice_coins_500', coins: 500, price: '0,99 €' },
+    { product: 'dice_coins_10000', coins: 10000, price: '12,99 €' },
   ];
   it('shows nothing without packages (outside the store app, or none sold yet)', () => {
     expect(renderToStaticMarkup(<Packs packs={[]} busy={null} onBuy={() => {}} />)).toBe('');
@@ -83,8 +60,13 @@ describe('coin packages on the Dice Coins page', () => {
     expect(idle).toContain('10,000 Dice Coins');
     expect(idle).toContain('12,99 €');
     expect([...idle.matchAll(/<button/g)]).toHaveLength(2);
-    const busy = renderToStaticMarkup(<Packs packs={packs} busy="prost_coins_500" onBuy={() => {}} />);
+    const busy = renderToStaticMarkup(<Packs packs={packs} busy="dice_coins_500" onBuy={() => {}} />);
     expect(busy).toContain('Waiting for the store');
     expect(busy).not.toContain('<button');
+  });
+
+  it('says refunds go through Apple or Google under their policies, without promising one (E14)', () => {
+    const h = renderToStaticMarkup(<Packs packs={packs} busy={null} onBuy={() => {}} />);
+    expect(h).toContain('You can ask Apple or Google for a refund under their refund policies; if they grant it, the coins from that purchase that are still unspent are taken back.');
   });
 });
