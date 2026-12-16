@@ -10,7 +10,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import html from './web/html';
-import { adBreak, privacyChoices, startAds, type AdsState } from './src/ads';
+import { adBreak, privacyChoices, showRewarded, startAds, type AdsState } from './src/ads';
 import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
 import { WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
@@ -83,6 +83,7 @@ function Shell({ quickAction }: { quickAction?: string }) {
           platform: Platform.OS === 'ios' ? 'ios' : 'android',
           version: Constants.expoConfig?.version ?? '0',
           storeSafe: true,
+          rewarded: true,
         },
         loadSaved(),
       ),
@@ -299,6 +300,11 @@ function Shell({ quickAction }: { quickAction?: string }) {
               ? { message: msg.text, url: msg.url, title: msg.title }
               : { message: msg.url ? `${msg.text}\n${msg.url}` : msg.text, title: msg.title },
           ).catch(() => {});
+          break;
+        case 'rewarded':
+          // Only when the player asked for one. Premium and No Ads may watch too: it is their choice.
+          if (!isUserId(msg.ticket) || !isUserId(msg.userId)) break;
+          void showRewarded(msg.ticket, msg.userId).then((result) => send({ type: 'rewarded', ticket: msg.ticket, result }));
           break;
         case 'break':
           if (!noAdsRef.current) adBreak();

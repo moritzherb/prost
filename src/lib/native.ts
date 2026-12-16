@@ -15,6 +15,8 @@ export interface NativeInfo {
   version: string;
   /** Leave out what the app stores don't take (tobacco). */
   storeSafe: boolean;
+  /** The app can show a rewarded ad (older store apps leave it out). */
+  rewarded?: boolean;
 }
 
 export type ToNative =
@@ -53,6 +55,8 @@ export type ToNative =
   | { type: 'manage' }
   /** Who buys: this phone's backend user id, so purchases reach the server under it. */
   | { type: 'identity'; userId: string }
+  /** A rewarded ad the player asked for, for this server ticket (answered with `rewarded`). */
+  | { type: 'rewarded'; ticket: string; userId: string }
   /** Sign in with Apple or Google (answered with `sign-in`). Apple's `nonce` is the SHA-256 (hex) of the page's own random value. */
   | { type: 'sign-in'; provider: 'apple' | 'google'; nonce?: string };
 
@@ -94,6 +98,8 @@ export type FromNative =
   | { type: 'route'; path: string }
   /** Which sign-in providers the store app offers on this phone. */
   | { type: 'sign-in-options'; apple: boolean; google: boolean }
+  /** How a rewarded ad ended. Paying is the server's, after AdMob's own callback. */
+  | { type: 'rewarded'; ticket: string; result: 'earned' | 'closed' | 'unavailable' }
   /** The provider's ID token (only with result 'ok'), for the page to give Supabase. */
   | { type: 'sign-in'; provider: 'apple' | 'google'; result: 'ok' | 'cancelled' | 'error' | 'unavailable'; token?: string };
 

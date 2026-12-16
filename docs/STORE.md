@@ -97,7 +97,10 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
 1. In AdMob **zwei Apps** anlegen, je eine für iOS und Android. Zuerst gibst du an, dass sie noch nicht im Store
    sind. Notiere die **App-IDs** (`ca-app-pub-…~…`).
 2. Je App einen **Anzeigenblock** anlegen (*Interstitial*; Banner gibt es nicht). Notiere die **Block-IDs**
-   (`ca-app-pub-…/…`).
+   (`ca-app-pub-…/…`). Für die freiwilligen Werbevideos (Dice Coins, Glücksrad) je App zusätzlich einen Block
+   *Mit Prämie* (Rewarded) anlegen und darin die **serverseitige Überprüfung (SSV)** mit der Callback-URL
+   `https://<projekt>.supabase.co/functions/v1/admob-ssv` einschalten. Die Prämie in AdMob ist egal: Wie viele Coins
+   es gibt, entscheidet der Server.
 3. **Datenschutz & Mitteilungen → DSGVO**: Eine Einwilligungsmitteilung für beide Apps erstellen und
    **veröffentlichen**. Ohne sie zeigt die App in der EU kein Einwilligungsformular, und Google liefert dort kaum
    Werbung aus. Optional für iOS: unter „IDFA-Erläuterung“ eine Vorab-Erklärung zur Apple-Frage.
@@ -110,8 +113,11 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
    | `ADMOB_ANDROID_APP_ID` | Android-App-ID |
    | `EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL` | iOS Interstitial-Block |
    | `EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL` | Android Interstitial-Block |
+   | `EXPO_PUBLIC_ADMOB_IOS_REWARDED` | iOS Block mit Prämie |
+   | `EXPO_PUBLIC_ADMOB_ANDROID_REWARDED` | Android Block mit Prämie |
 
-   Ohne diese Variablen und in jedem Development-Build laufen **Googles Test-Anzeigen**. Klick nie auf echte Anzeigen
+   In jedem Development-Build laufen **Googles Test-Anzeigen**. Fehlt in einem Release-Build eine Block-ID, zeigt die
+   App an dieser Stelle gar keine Werbung (früher liefen dann Test-Anzeigen). Klick nie auf echte Anzeigen
    in deiner eigenen App: Das gilt als ungültige Zugriffe und kann das AdMob-Konto sperren. Eigene Testgeräte trägst du
    in AdMob unter *Einstellungen → Testgeräte* ein.
 5. Nutzt du später **Vermittlung (Mediation)** mit weiteren Werbenetzwerken, gehören deren SKAdNetwork-IDs aus

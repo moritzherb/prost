@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Concurrency check for the verified sessions (supabase/migrations/20261210000000_verified_sessions.sql)
-# Dice Coins (20261224000000_dice_coins.sql) and the shop (20261225000000_shop.sql)
+# Dice Coins (20261224000000_dice_coins.sql), the shop (20261225000000_shop.sql) and rewarded ads
+# (20261226000000_rewarded_ads.sql)
 # on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
@@ -193,6 +194,41 @@ parallel "$TMP/buy5" "${args[@]}"
 check "five items at once from 750: two bought" 2 "$(q "select count(*) from private.shop_owned where owner = '$u' and item like 'race-_'")"
 check "five items at once from 750: 150 left" 150 "$(q "select balance from private.coin_wallets where owner = '$u'")"
 check "five items at once from 750: three refused for lack of coins" 3 "$(grep -l 'not enough coins' "$TMP"/buy5/*.err | wc -l | tr -d ' ')"
+
+# 14. AdMob's callback for one ticket arriving 20 times at once, each with another transaction id:
+#     paid once.
+q "update private.ad_rules set ad_coins = 20, daily_limit = 5, cooldown_seconds = 0, wheel = true, multiplier_hours = 24" >/dev/null
+u=$(veteran)
+t=$(psql -X -Atq -c "$(as_user "$u" "select public.ad_ticket('coins')->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+args=(); for i in $(seq 20); do args+=("select public.ad_reward('$t', '$u', 'race-txn-$i')"); done
+parallel "$TMP/ad" "${args[@]}"
+check "one ad confirmed 20 times at once: one answer 'rewarded'" 1 "$(cat "$TMP"/ad/*.out | grep -c '^rewarded$' || true)"
+check "one ad confirmed 20 times at once: 19 duplicates" 19 "$(cat "$TMP"/ad/*.out | grep -c '^duplicate$' || true)"
+check "one ad confirmed 20 times at once: one coin row" 1 "$(q "select count(*) from private.coin_ledger where owner = '$u' and kind = 'ad'")"
+
+# 15. The day's last ad place: a coins ticket and a wheel ticket confirmed at the same moment.
+q "update private.ad_rules set daily_limit = 1; delete from private.wheel_odds; insert into private.wheel_odds values (3, 1)" >/dev/null
+u=$(veteran)
+tc=$(psql -X -Atq -c "$(as_user "$u" "select public.ad_ticket('coins')->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+tw=$(psql -X -Atq -c "$(as_user "$u" "select public.ad_ticket('wheel')->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+parallel "$TMP/adlimit" "select public.ad_reward('$tc', '$u', 'limit-c')" "select public.ad_reward('$tw', '$u', 'limit-w')"
+check "two ads for the last place at once: one paid" 1 "$(cat "$TMP"/adlimit/*.out | grep -c '^rewarded$' || true)"
+check "two ads for the last place at once: one over the limit" 1 "$(cat "$TMP"/adlimit/*.out | grep -c '^limit$' || true)"
+
+# 16. A waiting x3 multiplier and 10 games ending at once: used by exactly one game.
+q "update private.ad_rules set daily_limit = 5; delete from private.wheel_odds; insert into private.wheel_odds values (3, 1)" >/dev/null
+u=$(veteran)
+t=$(psql -X -Atq -c "$(as_user "$u" "select public.ad_ticket('wheel')->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+q "select public.ad_reward('$t', '$u', 'wheel-txn')" >/dev/null
+args=(); for _ in $(seq 10); do
+  args+=("with s as (insert into private.game_sessions (host, game, room, opened_at, started_at, finished_at) values ('$u', 'trash', false, now() - interval '1 hour', now() - interval '1 hour', now()) returning id)
+          insert into private.plays (owner, session, game, room, full_length, solved, game_day, at) select '$u', s.id, 'trash', false, true, false, private.game_day(now()), now() from s")
+done
+parallel "$TMP/mult" "${args[@]}"
+check "x3 and 10 games at once: one wheel bonus row" 1 "$(q "select count(*) from private.coin_ledger where owner = '$u' and kind = 'wheel'")"
+check "x3 and 10 games at once: the bonus is twice a medium game" 20 "$(q "select amount from private.coin_ledger where owner = '$u' and kind = 'wheel'")"
+check "x3 and 10 games at once: no multiplier left" 0 "$(q "select count(*) from private.coin_multipliers where owner = '$u'")"
+check "x3 and 10 games at once: no errors" 0 "$(cat "$TMP"/mult/*.err | grep -c . || true)"
 
 # Every wallet equals the sum of its ledger rows after all of the above.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"

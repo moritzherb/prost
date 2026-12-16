@@ -89,13 +89,13 @@ verified game ──▶ private.plays ──┬─▶ xp_ledger (season XP, achi
 rewarded ad ──▶ ad ticket ──▶ AdMob server-side verification (Edge Function) ──▶ coin_ledger "ad:<ticket>"
                                                                             └─▶ multiplier (wheel), used by the next play
 coin package ──▶ RevenueCat ──▶ webhook / sync ──▶ coin_ledger "iap:<store transaction>"
-shop_buy ──▶ coin_ledger "buy:<item>" (negative) + inventory row, in one transaction
+shop_buy ──▶ coin_ledger "shop:<item>" (negative) + inventory row, in one transaction
 ```
 
 - One wallet per account: `private.coin_wallets` holds the balance with `check (balance >= 0)`; every change is a row in the append-only `private.coin_ledger` written in the same transaction. A spend is a single `update ... set balance = balance - price where balance >= price`, so two spends at once cannot overdraw.
-- Idempotency: every ledger row has a source that is unique per account (`play:`, `day:`, `ad:`, `buy:`, `refund:`), and purchase sources are unique across all accounts, so a replayed webhook or a transferred receipt never pays twice.
+- Idempotency: every ledger row has a source that is unique per account (`play:`, `day:`, `ad:`, `wheel:`, `shop:`, `refund:`), and purchase sources are unique across all accounts, so a replayed webhook or a transferred receipt never pays twice.
 - The phone never sends an amount or a price. It sends what happened (a session id, an item id, an ad ticket); the server looks up the amount.
-- Premium is read from `private.has_entitlement` everywhere on the server. It covers `season_pass:` and `item:`, never `shop:` items or coins.
+- Premium is read from `private.has_entitlement` everywhere on the server. It covers `season_pass:` and `item:`, never `shop_item:` looks or coins.
 - Coins sit beside XP and never touch it. The multiplier only changes the base coins of one play.
 - Account merge moves wallet, ledger, inventory and multiplier with the other rows; deletion removes them.
 
@@ -222,3 +222,39 @@ Tests:
 Sizes: main web script 710.39 kB (708.63 after 5.5; the shop client starts with the app so bought looks are owned at start), shop chunk 4.54 kB; store build 4,070.65 kB.
 
 Not checked: a real Supabase project; real shop items, since none are decided (E8).
+
+## 5.7 Rewarded ads and the Wheel of Luck
+
+Migration `supabase/migrations/20261226000000_rewarded_ads.sql` (rollback in `supabase/rollbacks/`), Edge Function `supabase/functions/admob-ssv`. Neither is applied or deployed anywhere.
+
+Everything here is off until E1 to E4 are decided. `private.ad_rules` is one row with `ad_coins` (E1), `daily_limit` and `cooldown_seconds` (E2), `wheel` (E3, off) and `multiplier_hours` (E4) all empty, so `ad_offer` offers nothing and `ad_ticket` refuses. The coins offer needs E1 and E2; the wheel needs E2, E3 and E4. `ticket_minutes` (60) is how long a ticket waits for Google's confirmation; it is a technical setting, not an economy value. Of the three wheel modes in E3 only the ad-triggered one is built: the wheel is spun when a "wheel" ad is confirmed. The other two wait for the decision.
+
+How an ad pays:
+
+1. The page asks `public.ad_ticket(p_purpose)` (`coins` or `wheel`). The server checks the rules, the daily limit (counted per game day, which turns over at 10:00 UTC) and the cooldown under a lock on the wallet, and returns a ticket. For `coins` the ticket keeps the amount shown before the ad, so a later change of E1 cannot change what was promised. An open ticket is reused. A wheel ticket is refused while a multiplier is waiting.
+2. The page sends the ticket and the account id to the store app, which shows a rewarded ad with them as AdMob's server-side verification data (`customData` and `userId`). The app only reports whether the ad ended (`earned`, `closed`, `unavailable`); nothing on the phone pays.
+3. Google calls `admob-ssv`. The function checks the ECDSA signature against Google's published keys (cached for a day, fetched again at most every 10 minutes for an unknown key id), reads the ticket, user and transaction id only from the signed part, and calls `public.ad_reward` with the service role. Bad signatures get 403; a signed callback with unusable fields gets 200 so Google stops retrying.
+4. `ad_reward` (service role only) pays once: an unknown ticket, a ticket of another account, a second confirmation, a reused transaction id, an expired ticket and a ticket over the daily limit pay nothing. Coins go through `private.coin_post` with the source `ad:<ticket>` and kind `ad`. A wheel ticket is spun here, on the server, and the result is stored on the ticket, so there is no second spin.
+5. The page polls `public.ad_status(p_ticket)` (owner only) until the ticket is confirmed, then shows the coins or turns the wheel to the stored result. The wheel animation never picks a result. If Google has not confirmed after 30 seconds the page says so; a later confirmation still pays and shows in the history.
+
+The wheel: the approved odds x1 40 %, x2 30 %, x3 20 %, x5 10 % are in `private.wheel_odds`, and the page shows them before the ad. The roll uses the first 32 bits of `gen_random_uuid()`. A result above x1 becomes one waiting multiplier per account (`private.coin_multipliers`). It applies once, to the base coins of the next finished game that pays coins, as an extra ledger row `wheel:<ticket>` (kind `wheel`) of base x (multiplier - 1). The first-game-of-the-day bonus is not multiplied. A game that pays nothing leaves the multiplier waiting; an expired one pays nothing. Using it deletes the row in the same statement, so two games ending at once use it once. Multipliers do not stack.
+
+Merge moves tickets; a waiting multiplier moves only when the account has none. "Delete my data" removes tickets and multipliers with the wallet.
+
+Store app (`mobile/`): `src/ads.ts` gains `showRewarded(ticket, userId)` (20-second no-fill timeout, shares the "an ad is showing" flag with the interstitial). `App.tsx` handles the page's `rewarded` message only when the ticket and user are well-formed ids. Premium and No Ads users may still choose a rewarded ad; the interstitial rules and their frequency are unchanged, and no new interstitial placement exists. New variables `EXPO_PUBLIC_ADMOB_IOS_REWARDED` and `EXPO_PUBLIC_ADMOB_ANDROID_REWARDED` (see `docs/STORE.md`). `src/config.ts` now uses Google's test units only in development builds: a release build without a unit id shows no ad of that kind instead of test ads, which fixes the risk noted in 5.0. The `src/ads.test.ts` assertion that banned `RewardedAd` outright is replaced by stricter ones for the approved scope: `RewardedAd.createForAdRequest` appears exactly once, only in `src/ads.ts`; `showRewarded` is called only from the `rewarded` message; the request carries the ticket and user for server verification; banner, rewarded interstitial, app open and native formats stay banned; a release build never falls back to test units.
+
+App: `src/economy/ads.ts` (offer, ticket, native round trip, status polling, wheel angle). The Dice Coins page shows an "Earn more" section only in the store app and only when the server offers something: the reward or the wheel odds before the ad, disabled buttons with the reason at the daily limit or in the cooldown, a waiting multiplier with its expiry, notices for a closed ad, no ad available, not confirmed yet and refused, and a Wheel of Luck sheet that turns to the server's result (no spin with reduced motion). The history names ad, wheel and refund rows.
+
+Deploy notes for later (nothing deployed): `supabase functions deploy admob-ssv --no-verify-jwt` (Google sends no Supabase token; the signature is the check). The function needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` like the other functions, and outbound access to `www.gstatic.com`. In AdMob, each rewarded unit needs server-side verification on with the function's URL.
+
+Tests:
+
+- `supabase/tests/rewardedAds.test.ts` (16, PGlite): off by default, each kind off while one of its values is missing, paid once on confirmation with the shown amount kept, replayed and reused transaction ids, another account's ticket and unknown tickets, expiry, the daily limit with two open tickets, the cooldown, a modified phone cannot call `ad_reward` or touch the tables, odds over 20,000 spins within 1.5 points of the approved ones, one spin per ticket with no reroll and no stacking, the multiplier on the next paying game only (a game that pays nothing keeps it waiting; trash 10 + wheel 20 + day 5), x1 leaves nothing and an expired multiplier pays nothing, merge and "Delete my data", rollback and reapply. `supabase/tests/shop.test.ts` now rolls later migrations back first in its rollback test, as a real downgrade would.
+- `supabase/functions/_shared/admob.test.ts` (9, run by Vitest in Node with a generated P-256 key): a valid signature pays, a replay gets 200 and the database pays nothing, a changed ticket, user or amount or another key's signature is refused, an unknown key id triggers one fresh key fetch, unsigned calls, broken signatures and other methods are refused, a signed call without a usable ticket is ignored, a database error answers 500, DER signatures with and without leading zeros, and the key cache timing.
+- `supabase/concurrency/run.sh` on a real PostgreSQL 16 server (throwaway local cluster, socket only, every migration applied): 46 of 46. New: one ticket confirmed 20 times at once pays once with 19 duplicates; the last place of the day taken by a coins and a wheel ticket at once rewards one and refuses one; a waiting x3 with 10 games ending at once gives one wheel row of 20 and leaves no multiplier.
+- `src/economy/ads.test.ts` (3) and `src/hub/Coins.test.tsx` (+4 and new history labels). Mobile: `mobile/src/ads.test.ts` as above, 26 of 26.
+- Browser, fake backend and a stand-in for the store app's message bridge, 390 x 844 phone, English and German, web build and store build: the offer shows reward and odds, a closed ad pays nothing and polls nothing, the store app is asked with the server's ticket and the signed-in account, coins appear only after the server confirms, the history row, the wheel stops on the server's x3 and says so, the waiting multiplier hides the wheel, the daily limit turns the button off, no console errors; outside the store app there is no ad section and no ad call. 20 of 20 on each build.
+
+Sizes: main web script 710.39 kB (unchanged), Dice Coins chunk 9.11 kB; store build 4,079.42 kB (4,070.65 after 5.6).
+
+Not checked: a real AdMob rewarded ad, Google's real callback and key rotation, the Edge Function under Deno, a real Supabase project, a simulator or a phone.

@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { database, helpers, migration, rollback } from './pg';
+import { database, helpers, migration, MIGRATIONS, rollback } from './pg';
 
 /* supabase/migrations/20261225000000_shop.sql: the Prost Shop, bought with Dice Coins. */
 
@@ -137,6 +137,8 @@ describe('migration', () => {
     await give(me, 300);
     await buy(me, 'frame-gold');
     const fns = ['private.merge_economy', 'private.delete_economy'];
+    // A rollback undoes the newest migration: later ones go first, as in a real downgrade.
+    for (const m of MIGRATIONS.filter((m) => m > '20261225000000_shop.sql').reverse()) await db.exec(rollback(m));
     const now = await h.defs(fns);
     const before = await database('20261225000000');
     const old = await helpers(before).defs(fns);

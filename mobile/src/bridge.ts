@@ -1,4 +1,5 @@
 import type { PurchaseResult, StoreProduct } from './purchases';
+import type { RewardedResult } from './ads';
 import type { Provider, SignInReply } from './signIn';
 
 /*
@@ -9,6 +10,8 @@ export interface NativeInfo {
   platform: 'ios' | 'android';
   version: string;
   storeSafe: boolean;
+  /** This app can show a rewarded ad (answers `rewarded`). Older apps leave it out. */
+  rewarded?: boolean;
 }
 
 export type FromPage =
@@ -35,6 +38,8 @@ export type FromPage =
   | { type: 'restore' }
   | { type: 'manage' }
   | { type: 'identity'; userId: string }
+  /** A rewarded ad the player asked for, for this server ticket (answered with `rewarded`). */
+  | { type: 'rewarded'; ticket: string; userId: string }
   /** Sign in with Apple or Google: the provider's ID token comes back as `sign-in`. */
   | { type: 'sign-in'; provider: Provider; nonce?: string };
 
@@ -54,6 +59,8 @@ export type ToPage =
   | { type: 'route'; path: string }
   /** Which sign-in providers this build and phone offer (sent once the page is ready). */
   | { type: 'sign-in-options'; apple: boolean; google: boolean }
+  /** How the rewarded ad ended. Nothing is paid by this: the server waits for AdMob's own callback. */
+  | { type: 'rewarded'; ticket: string; result: RewardedResult }
   | SignInReply;
 
 /** A message from the page, checked: anything else is ignored. */

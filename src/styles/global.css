@@ -22678,3 +22678,73 @@ html.kb-open .sheet-body {
 .shop-confirm .big-btn {
   width: 100%;
 }
+
+/* ---------- Wheel of Luck (#/hub/coins) ---------- */
+
+.wheel-result {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.wheel {
+  position: relative;
+  width: min(72vw, 260px);
+  aspect-ratio: 1;
+}
+
+.wheel-disc {
+  width: 100%;
+  height: 100%;
+  /* Slows into the server's result: the spin only shows it. */
+  transition: transform 4.2s cubic-bezier(0.12, 0.7, 0.18, 1);
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-top: 22px solid var(--ink);
+  transform: translateX(-50%);
+}
+
+.wheel-slice {
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+
+.wheel-slice.s0 {
+  fill: var(--c-blue);
+}
+
+.wheel-slice.s1 {
+  fill: var(--c-yellow);
+}
+
+.wheel-slice.s2 {
+  fill: var(--c-orange);
+}
+
+.wheel-slice.s3 {
+  fill: var(--c-pink);
+}
+
+.wheel-label {
+  fill: var(--on-color);
+  font-size: 9px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-disc {
+    transition: none;
+  }
+}
