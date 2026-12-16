@@ -4,6 +4,9 @@ import { database, helpers, migration, rollback } from './pg';
 
 /* supabase/migrations/20261223000000_achievement_progress.sql: the Completionist bar follows its unlock rule. */
 
+// This file tests the migration as written; 20261229000000_achievement_rewards.sql changes it (achievementRewards.test.ts).
+const REWARDS = '20261229000000';
+
 let db: PGlite;
 let h: ReturnType<typeof helpers>;
 
@@ -17,7 +20,7 @@ async function play(who: string, game: string, full: boolean) {
 const stats = async (who: string) => (await h.one<{ stats: Record<string, number>; unlocked: string[] }>(who, 'select public.achievements_mine()'));
 
 beforeAll(async () => {
-  db = await database();
+  db = await database(REWARDS);
   h = helpers(db);
   // Only two games have been in the app for 30 days.
   await h.admin(`update private.games set added_at = case when id in ('trash', 'accordion') then now() - interval '60 days' else now() end`);

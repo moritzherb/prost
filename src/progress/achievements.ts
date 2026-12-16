@@ -12,10 +12,19 @@ import { cloudFail, signedIn } from '../net/cloud';
 /** The server's counters (private.evaluate_achievements). */
 export type Stats = Partial<Record<'games' | 'days' | 'best_day' | 'tried' | 'categories' | 'all_categories' | 'long' | 'weeks' | 'wins' | 'wins_counted' | 'crew' | 'friends' | 'wins_strong' | 'opponents' | 'people' | 'full_tried' | 'full_needed', number>>;
 
+/** What an achievement pays: XP, Dice Coins, both or nothing (the server's catalog). */
+export interface Reward {
+  xp: number | null;
+  coins: number | null;
+}
+
 export interface ServerAchievements {
   unlocked: ReadonlySet<string>;
   /** Linked to Sign in with Apple or Google (needed for the three strong ones). */
   linked: boolean;
+  /** Apple, Google or a confirmed email address, on a permanent account. */
+  verified: boolean;
+  rewards: ReadonlyMap<string, Reward>;
   stats: Stats;
 }
 
@@ -27,7 +36,7 @@ interface Def {
   title: string;
   glyph: GlyphName;
   /** Where the player is now (server counters), and where it unlocks. */
-  goal: (s: Stats, games: number) => { now: number; target: number };
+  goal: (s: Stats, games: number, server: ServerAchievements | null) => { now: number; target: number };
   /** Needs an account linked to Apple or Google (strong verification). */
   linked?: true;
 }
@@ -62,6 +71,10 @@ export const ACHIEVEMENTS = [
   { id: 'friends-5', name: tx('Inner circle'), desc: tx('Play room games with 5 different friends.'), title: tx('Crew boss'), glyph: 'guys', goal: (s) => n(s, 'friends', 5) },
   // Legendary
   { id: 'games-250', name: tx('Lifer'), desc: tx('Finish 250 games.'), title: tx('Lifer'), glyph: 'fire', goal: (s) => n(s, 'games', 250) },
+  { id: 'games-500', name: tx('Five hundred'), desc: tx('Finish 500 games.'), title: tx('Lifer II'), glyph: 'trophy', goal: (s) => n(s, 'games', 500) },
+  { id: 'games-1000', name: tx('Thousand'), desc: tx('Finish 1,000 games.'), title: tx('Immortal'), glyph: 'crown', goal: (s) => n(s, 'games', 1000) },
+  // Account
+  { id: 'verified-account', name: tx('Verified'), desc: tx('Sign in with Apple or Google, or confirm your email address.'), title: tx('Verified'), glyph: 'check', goal: (_s, _g, server) => ({ now: server?.verified ? 1 : 0, target: 1 }) },
   { id: 'weeks-12', name: tx('Twelve weeks'), desc: tx('Finish 3 games a week, 12 weeks in a row.'), title: tx('Unstoppable'), glyph: 'zap', goal: (s) => n(s, 'weeks', 12) },
   { id: 'wins-50', name: tx('Hall of fame'), desc: tx('Win 50 room games against at least two others.'), title: tx('Hall of famer'), glyph: 'goal', goal: (s) => n(s, 'wins_strong', 50), linked: true },
   { id: 'people-25', name: tx('Social butterfly'), desc: tx('Play room games with 25 different people.'), title: tx('Social butterfly'), glyph: 'unicorn', goal: (s) => n(s, 'people', 25), linked: true },
@@ -80,6 +93,8 @@ export interface AchievementState {
   done: boolean;
   /** Locked until the account is linked to Apple or Google. */
   needsLink: boolean;
+  /** What it pays, from the server; null until the server answered or when it pays nothing. */
+  reward: Reward | null;
 }
 
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
@@ -87,19 +102,28 @@ const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x 
 /** The server's achievements_mine(), checked; null when it's not an answer. */
 export function cleanAchievements(raw: unknown): ServerAchievements | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as { unlocked?: unknown; linked?: unknown; stats?: unknown };
+  const r = raw as { unlocked?: unknown; linked?: unknown; verified?: unknown; rewards?: unknown; stats?: unknown };
   if (!Array.isArray(r.unlocked)) return null;
+  const rewards = new Map<string, Reward>();
+  if (r.rewards && typeof r.rewards === 'object') {
+    for (const [id, v] of Object.entries(r.rewards as Record<string, unknown>)) {
+      const x = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+      const amount = (y: unknown) => (typeof y === 'number' && Number.isInteger(y) && y > 0 ? y : null);
+      rewards.set(id, { xp: amount(x.xp), coins: amount(x.coins) });
+    }
+  }
   const stats = Object.fromEntries(Object.entries(r.stats && typeof r.stats === 'object' ? r.stats : {}).map(([k, v]) => [k, count(v)])) as Stats;
-  return { unlocked: new Set(r.unlocked.filter((id): id is string => typeof id === 'string')), linked: r.linked === true, stats };
+  return { unlocked: new Set(r.unlocked.filter((id): id is string => typeof id === 'string')), linked: r.linked === true, verified: r.verified === true, rewards, stats };
 }
 
 /** Every achievement with the server's progress (capped at the target); nothing unlocked without the server. */
 export function achievements(server: ServerAchievements | null, games: number): AchievementState[] {
   return ACHIEVEMENTS.map((a) => {
     const done = server?.unlocked.has(a.id) ?? false;
-    const { now, target } = a.goal(server?.stats ?? {}, games);
+    const { now, target } = a.goal(server?.stats ?? {}, games, server);
+    const reward = server?.rewards.get(a.id) ?? null;
     const linked = 'linked' in a && a.linked;
-    return { id: a.id, name: a.name, desc: a.desc, title: a.title, glyph: a.glyph, now: done ? target : Math.min(now, target), target, done, needsLink: linked && !server?.linked };
+    return { id: a.id, name: a.name, desc: a.desc, title: a.title, glyph: a.glyph, now: done ? target : Math.min(now, target), target, done, needsLink: linked && !server?.linked, reward: reward && (reward.xp || reward.coins) ? reward : null };
   });
 }
 

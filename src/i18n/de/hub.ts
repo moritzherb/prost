@@ -265,6 +265,16 @@ const hub: Record<string, string> = {
   "That group is full (30 people).": "Die Gruppe ist voll (30 Leute).",
   "No group with that code.": "Keine Gruppe hat diesen Code.",
   "{n} packs": "{n} Pakete",
+  "+{n} XP": "+{n} XP",
+  "+{n} Dice Coins": "+{n} Dice Coins",
+  "Five hundred": "Fünfhundert",
+  "Finish 500 games.": "Beende 500 Spiele.",
+  "Lifer II": "Lebenslang II",
+  "Thousand": "Tausend",
+  "Finish 1,000 games.": "Beende 1.000 Spiele.",
+  "Immortal": "Unsterblich",
+  "Verified": "Verifiziert",
+  "Sign in with Apple or Google, or confirm your email address.": "Melde dich mit Apple oder Google an oder bestätige deine E-Mail-Adresse.",
 };
 
 export default hub;

@@ -7,10 +7,10 @@ describe('achievements', () => {
     expect(list.every((a) => !a.done && a.now === 0)).toBe(true);
   });
 
-  it('keeps the nine existing ids and shows all 26', () => {
+  it('keeps the nine existing ids and shows all 29', () => {
     const ids = ACHIEVEMENTS.map((a) => a.id);
-    expect(ids).toHaveLength(26);
-    expect(new Set(ids).size).toBe(26);
+    expect(ids).toHaveLength(29);
+    expect(new Set(ids).size).toBe(29);
     for (const id of ['first-game', 'games-10', 'games-50', 'games-100', 'tried-5', 'tried-15', 'tried-all', 'big-crew', 'nights-10']) expect(ids).toContain(id);
   });
 
@@ -50,5 +50,24 @@ describe('achievements', () => {
     expect(wornTitle('first-game', list)?.title).toBe('Rookie');
     expect(wornTitle('games-100', list)).toBeNull();
     expect(wornTitle(42, list)).toBeNull();
+  });
+
+  it('shows the server\'s reward per achievement (XP, Dice Coins or nothing) and the verified account', () => {
+    const server = cleanAchievements({
+      unlocked: [],
+      verified: true,
+      rewards: { 'first-game': { xp: 75, coins: null }, 'verified-account': { xp: null, coins: 100 }, 'games-10': { xp: null, coins: null }, 'games-50': { xp: -5, coins: 1.5 } },
+      stats: { games: 600 },
+    });
+    const list = achievements(server, 27);
+    const at = (id: string) => list.find((a) => a.id === id);
+    expect(at('first-game')?.reward).toEqual({ xp: 75, coins: null });
+    expect(at('verified-account')).toMatchObject({ reward: { xp: null, coins: 100 }, now: 1, target: 1 });
+    expect(at('games-10')?.reward).toBeNull();
+    expect(at('games-50')?.reward).toBeNull();
+    expect(at('games-500')).toMatchObject({ now: 500, target: 500, done: false });
+    expect(at('games-1000')).toMatchObject({ now: 600, target: 1000 });
+    // Nothing from the server: no reward shown, and not verified.
+    expect(achievements(null, 27).find((a) => a.id === 'verified-account')).toMatchObject({ reward: null, now: 0 });
   });
 });
