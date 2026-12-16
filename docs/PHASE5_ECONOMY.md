@@ -1,0 +1,128 @@
+# Phase 5: progression, Season Pass, Dice Coins, shop, rewarded ads
+
+Branch `claude/phase5-economy`, started from `claude/phase4-accounts` at d62f1d1. Requirements P5-A to P5-I and P6-C in `docs/REQUIREMENTS.md`. This file is the architecture and economy audit (batch 5.0) and the record of each batch after it.
+
+Nothing in this phase is applied to any database, deployed, configured in RevenueCat or AdMob, or built with EAS. The production database still has only `public.boards` and `public.backups` and an empty migration history (read-only check, 2026-12-15), so none of the server code below runs anywhere yet.
+
+## 5.0 Audit
+
+### What exists
+
+| System | Code | State |
+| --- | --- | --- |
+| Verified sessions and XP | `20261210000000_verified_sessions.sql`: `session_open`, `session_join`, `session_begin`, `session_finish`, `session_settle`; `private.plays`, `private.wins`, `private.xp_ledger` (unique owner and source); caps applied when reading (`private.season_progress`). App: `src/progress/sessions.ts`, called from `Finished.tsx`, `Play.tsx`, `SoloEnd.tsx`. | Implemented and tested locally (PGlite, concurrency harness). Earns no season XP until a `public.seasons` row and its `private.season_rules` row exist. |
+| Achievements | `private.achievements`, `private.evaluate_achievements`, `achievement_award`, `achievements_mine`. App: `src/progress/achievements.ts`. 26 achievements, XP by rarity into the achievement bank. | Implemented and tested locally. The three "strong" room achievements need an Apple or Google identity (`private.linked`). |
+| Season Pass | `public.seasons` (levels as JSON), `season_current`, `season_claim` (Premium or `season_pass:<id>` checked on the server), `season_rewards`. App: `src/hub/SeasonPass.tsx` at `#/hub/pass`, a plain list with a Free and a Premium cell per level. | Implemented and tested locally. No liquid pipe, not reachable from Home. No season exists. |
+| Premium | `public.entitlements`, `private.has_entitlement`, `set_entitlements`; Edge Functions `revenuecat-webhook` and `sync-entitlements` re-read RevenueCat's REST API, never the request. App: `src/premium/`. Premium covers No Ads, every `season_pass:` and every `item:`. | Implemented, tested, not deployed. |
+| Account merge and deletion | `20261218000000_accounts.sql` (`account_merge`, `account_delete`), `20261221000000_account_sync.sql`. Moves plays, XP, unlocks and claims without doubling. | Implemented and tested locally. |
+| Ads | `mobile/src/ads.ts`: consent (UMP), then ATT, then the SDK; one post-game interstitial (`adBreak`, 4 minute gap, 3 minute grace). | Implemented. No rewarded ads. |
+| Dice Coins, shop, inventory, rewarded ads, wheel, coin purchases | None. | Not implemented. |
+
+### Approved values recovered
+
+Source: the master specification (section 12, "Dice Coins and Prost Shop") and the Phase 5 prompt, which says these values were approved. The XP column of the original reward table is replaced by the approved season model A and is not used.
+
+Dice Coins per verified game:
+
+| Game length class | Coins |
+| --- | --- |
+| Short | 5 |
+| Medium | 10 |
+| Long | 15 |
+| First verified game of the game day | +5 |
+
+Challenges: Daily Challenge 15 coins, Weekly Challenge 50 coins (the challenges themselves are not defined, see below).
+
+Prost Shop prices (Dice Coins):
+
+| Category | Price |
+| --- | --- |
+| Profile frame | 250 |
+| Avatar | 400 |
+| Background | 600 |
+| Animated cosmetic | 1,200 |
+| Card back | 300 |
+| Card collection | 800 |
+| Deck theme | 1,500 |
+| Table theme | 700 |
+| Board theme | 1,000 |
+| Full theme | 1,800 |
+| Small game pack | 1,000 |
+| Standard expansion | 2,000 |
+| Large expansion | 3,000 |
+
+Coin packages (RevenueCat, verified on the server): 500 for €0.99, 1,500 for €2.99, 4,000 for €5.99, 10,000 for €12.99.
+
+Wheel of Luck: x1 40 %, x2 30 %, x3 20 %, x5 10 % (expected multiplier 2.1).
+
+Multiplier rules: applies only to the Dice Coin reward of the next eligible completed game; never to XP, the first-game bonus, challenge rewards, ad rewards or anything else; does not stack; generated on the server, used once, replay-protected.
+
+Rewarded ads: optional; reward shown before watching; paid only after the ad network confirms completion; nothing on skip, failure or early close; duplicate protection; daily limits; server validation; Premium users may watch. Premium never grants coins. XP and coins never convert into each other. No banner ads. No new interstitial placements.
+
+Season model A (unchanged): 56 days, 40 levels, 9,480 XP, daily cap 1,000, weekly limit 1,800, weekly achievement release 600, player-anchored weeks, 10:00 UTC game day, minimum completion 36 days. Premium €5.99 a month, €39.99 a year, separate No Ads purchase.
+
+### Decisions that could not be recovered
+
+Each is a column in the server's configuration. While it is empty the feature that needs it stays off; the code, tests and screens are finished.
+
+| # | Missing decision | Effect until decided |
+| --- | --- | --- |
+| E1 | Dice Coins for a rewarded ad | The "watch an ad for coins" offer is off. |
+| E2 | Rewarded-ad daily limit and cooldown | Rewarded ads stay off (no ad without a limit). |
+| E3 | When the wheel is offered: after a rewarded ad, as the alternative to the ad's fixed coins, or as one daily action choosing a fixed reward or the wheel (the spec lists the last as a proposal) | The wheel is off. The server supports the ad-triggered wheel; the mode is a setting. |
+| E4 | How long an unused multiplier lasts | The wheel is off until set (an expiry is part of the approved rules: "use the agreed expiration policy"). |
+| E5 | Coins for the three session-length games (Princess Treatment, Who Drinks?, 10/10 But): the table has short, medium and long only | They earn no coins. |
+| E6 | Daily and weekly challenge definitions (what the player has to do) | Not implemented. The amounts (15 and 50) are stored. |
+| E7 | A daily cap on game coins: none was set. Coins only come from verified games (server clock, minimum length, normal end, 100 sessions a day), so the most one account can earn is bounded by playing time, about 150 coins an hour with back-to-back short games | No cap. Listed as an economy risk. |
+| E8 | The concrete shop items. Every existing cosmetic is a Premium item; selling those for coins would change what Premium includes | The shop sells nothing until items are added to the server catalogue with their category; prices come from the category table above. |
+| E9 | Season 1 dates and the actual level rewards ("use placeholders until reward definitions are approved") | No season, no XP. A generated seed with placeholder rewards is ready to run once dates are chosen. |
+| E10 | 500 and 1,000 game achievement stages (`docs/ACHIEVEMENTS_AUDIT.md`) | Stay blocked, as before. |
+| E11 | Whether a verified e-mail account counts like an Apple or Google account for the three "strong" achievements (the approved policy predates e-mail accounts) | Unchanged: Apple or Google only. |
+| E12 | RevenueCat product ids for the coin packages | The server maps `prost_coins_500`, `prost_coins_1500`, `prost_coins_4000`, `prost_coins_10000`; the products must be created with these ids (or the mapping changed) before purchases work. |
+
+### Architecture
+
+```
+verified game ──▶ private.plays ──┬─▶ xp_ledger (season XP, achievement bank) ──▶ season_progress ──▶ season_claim
+                                  └─▶ coin_ledger "play:<session>" (+ "day:<game day>")
+rewarded ad ──▶ ad ticket ──▶ AdMob server-side verification (Edge Function) ──▶ coin_ledger "ad:<ticket>"
+                                                                            └─▶ multiplier (wheel), used by the next play
+coin package ──▶ RevenueCat ──▶ webhook / sync ──▶ coin_ledger "iap:<store transaction>"
+shop_buy ──▶ coin_ledger "buy:<item>" (negative) + inventory row, in one transaction
+```
+
+- One wallet per account: `private.coin_wallets` holds the balance with `check (balance >= 0)`; every change is a row in the append-only `private.coin_ledger` written in the same transaction. A spend is a single `update ... set balance = balance - price where balance >= price`, so two spends at once cannot overdraw.
+- Idempotency: every ledger row has a source that is unique per account (`play:`, `day:`, `ad:`, `buy:`, `refund:`), and purchase sources are unique across all accounts, so a replayed webhook or a transferred receipt never pays twice.
+- The phone never sends an amount or a price. It sends what happened (a session id, an item id, an ad ticket); the server looks up the amount.
+- Premium is read from `private.has_entitlement` everywhere on the server. It covers `season_pass:` and `item:`, never `shop:` items or coins.
+- Coins sit beside XP and never touch it. The multiplier only changes the base coins of one play.
+- Account merge moves wallet, ledger, inventory and multiplier with the other rows; deletion removes them.
+
+### Batches
+
+| Batch | Scope | Migration |
+| --- | --- | --- |
+| 5.1 | XP and verified progression: audit, attack tests (modified client, replay, two phones, merge), stale comments | none planned |
+| 5.2 | Achievements: progress display from server counters, staged milestones as approved, claim-once tests | none planned |
+| 5.3 | Season backend: Season 1 seed generator from the approved level table, placeholders for rewards, claim and boundary tests | seed script, not a migration |
+| 5.4 | Season Pass UI: page left of the first Home page, Free left and Premium right, green and gold liquid pipes, claim feedback | none |
+| 5.5 | Dice Coins: wallet, ledger, game coins, history, merge and deletion | `20261223000000_dice_coins.sql` |
+| 5.6 | Prost Shop: category prices, catalogue, buy, inventory, equip | `20261224000000_shop.sql` |
+| 5.7 | Rewarded ads and wheel: tickets, AdMob verification function, server-rolled multiplier | `20261225000000_rewarded_ads.sql`, `supabase/functions/admob-ssv` |
+| 5.8 | Premium integration: coin packages through RevenueCat, entitlement checks across pass and shop, No Ads with rewarded ads | `20261226000000_coin_purchases.sql` |
+| 5.9 | Integration, regression, security review, report | none |
+
+Each migration comes with a rollback in `supabase/rollbacks/` and PGlite tests in `supabase/tests/`, including a rollback test.
+
+### Test strategy
+
+- PGlite (`supabase/tests/*.test.ts`, part of `npx vitest run`): every migration in order, grants (anon and authenticated cannot touch private tables), and attacks: the same claim twice, two spends at once, a price or amount sent by the phone, a Premium claim without the entitlement, a second wheel spin, a replayed ad callback, a replayed purchase, a merge that would double coins or items.
+- Concurrency: PGlite runs one connection, so true parallel transactions are covered by the existing harness (`supabase/concurrency/run.sh`) which needs a real Postgres; it is extended where a new function takes a lock, and not run here unless a Postgres is available.
+- Edge Function handlers: vitest with injected clients and a generated ECDSA key for AdMob signatures. Deno checks of the functions themselves remain a release item.
+- App: unit tests for the coin and shop clients, browser runs with a fake backend for the Season Pass page and the shop in English and German.
+- Not possible here: a real Supabase project, RevenueCat sandbox purchases, AdMob test ads with server-side verification, simulators and phones.
+
+### Risks found
+
+- `mobile/src/config.ts` falls back to Google's test ad units whenever a production unit id is missing (`pick(unit, test)`), including in a release build. A store build without the `EXPO_PUBLIC_ADMOB_*` variables would ship test ads and earn nothing. Batch 5.7 makes a release build without a real unit show no ad instead.
+- Coin purchases are consumables: RevenueCat's REST answer lists them under `non_subscriptions`. A refund removes the transaction there but does not take coins back; refunds are logged for review rather than clawed back automatically.
