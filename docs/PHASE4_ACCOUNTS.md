@@ -114,7 +114,7 @@ These are project settings, and production settings are out of bounds here:
 | # | Question | Default implemented | Reversible |
 | --- | --- | --- | --- |
 | D1 | May guests (no account) still send friend requests? | Unchanged pending the decision: guests can, as before | Yes, one check in `friend_add` |
-| D2 | Photo stories at launch? | Implemented, behind a flag | Yes |
+| D2 | Photo stories at launch? | Not implemented, pending the decision: stories are text and an optional game | Yes, an addition |
 | D3 | Offer Google sign-in at all? It makes Sign in with Apple mandatory on iOS. | Both implemented | Yes |
 
 ## 4.1 Accounts on the server
@@ -235,4 +235,32 @@ Status: Implemented and tested (PGlite and unit tests). The migration is not app
 - Usernames show to everyone who has a friend relationship or a pending request with the user, and anyone who knows a username can send a request (as with codes). There is no search or browsing of users.
 - Verified wins and losses only exist for room games with a winner, so many players will see 0 wins and 0 losses at first. The Profile says so.
 - Size: the main bundle grew from 698.52 kB to 700.92 kB (gzip 216.88 to 217.62 kB).
+
+## 4.5 Stories
+
+Status: Implemented and tested (PGlite and unit tests). The migration is not applied to any database. Not run against a real Supabase project or on a device. Photos are not implemented (decision D2 is open): the request fixed the ring row, not photo content, and photos would bring a storage bucket, signed URLs and image moderation that nobody has approved.
+
+### What was added
+
+- `supabase/migrations/20261220000000_stories.sql`, with `supabase/rollbacks/20261220000000_stories_down.sql`.
+  - `private.stories` (text of 1 to 120 characters, an optional game id, 24 hours), `private.story_views` (seen per viewer) and `private.story_reports` (a copy of the reported text, so the report outlives the story). All closed; functions only. Rows go with the author's or viewer's friend profile, so "Delete my data" and account deletion remove them.
+  - `story_post(body, game)`: trims, checks length and game id (`22023`), at most 10 live stories (`54000`), and clears expired stories from the server first.
+  - `stories_feed()`: your own and your friends' live stories, yours first, with whether you have seen each. Strangers, pending requests and blocked people see nothing (a block removes the friendship).
+  - `story_seen(id)`, `story_delete(id)` (author only), `story_report(id, reason)` (not your own, only what you can see, 20 reports a day as for shared content).
+  - `private.story_cleanup()`: the owner can schedule it (pg_cron) so expired stories leave even when nobody posts; the feed hides them either way.
+- `src/net/social.ts`: `storyFeed`, `storyRings` (one ring per person, unseen while any story is), `postStory`, `deleteStory`, `markStorySeen`, `reportStory`.
+- `src/hub/Stories.tsx`, in Friends above the requests: a sideways row of rings, green while a person has a story you haven't seen, grey once all are seen; yours first with a + to add one. The viewer shows one story at a time with steps, the game and how long ago, Next, and Report (then Block) or Delete for your own. The composer has a 120-character counter and, optionally, one of your recent games. Loading (skeleton rings), empty, error with retry, and offline states.
+
+### Tests
+
+- `supabase/tests/stories.test.ts` (8): friends only and yours first, strangers and pending requests see nothing; seen per viewer and never for a story you can't see; length, game and 10-story limits; expiry from the feed and from the server; author-only delete and block hides; reports keep a copy, not your own, not unseen stories, empty reason filled, 20 a day; profile required, tables and helpers closed, deleted with your data; rollback and reapply.
+- `src/net/social.test.ts` (1 more): grouping the feed into rings.
+
+### Limits
+
+- Moderation is a report queue in `private.story_reports` with no tool to read it yet; someone with database access has to look at it. Blocking is immediate for the person who blocks.
+- Deleting a story frees a slot, so the 10-story limit counts live stories, not stories posted in a day.
+- A guest's live stories are dropped when the guest is merged into an account, because they belong to the guest's friend profile. They expire within 24 hours anyway.
+- Seen is sent without waiting; if it fails, the ring stays green on the next load.
+- Size: the main bundle grew from 700.92 kB to 707.05 kB (gzip 217.62 to 218.89 kB).
 

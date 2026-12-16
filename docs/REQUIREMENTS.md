@@ -220,7 +220,7 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P4-C | Profiles with real stats | PARTIALLY IMPLEMENTED | 4.4: verified stats (games, room wins and losses, achievements) on the Profile and a friend's totals in the friend sheet (`profile_stats` in `20261219000000_social_accounts.sql`, `src/hub/VerifiedStats.tsx`), PGlite and unit tested, unapplied |
 | P4-D | Friends | PARTIALLY IMPLEMENTED | Friend codes and `20261208000000_social.sql`; 4.4 adds adding by username and usernames in the lists (`friend_add_username`), tested in PGlite, unapplied; not in production |
 | P4-E | Hub and social features | PARTIALLY IMPLEMENTED | Hub exists; 4.4 adds "active now" for friends with its own privacy switch (heartbeat, five-minute window), PGlite and unit tested, unapplied |
-| P4-F | Stories | NOT STARTED | |
+| P4-F | Stories | PARTIALLY IMPLEMENTED | 4.5: text stories with an optional game for friends, 24 hours, seen per viewer, green and grey ring row, report and block (`20261220000000_stories.sql`, `src/hub/Stories.tsx`), PGlite and unit tested, unapplied; photos not implemented pending decision D2 |
 | P4-G | Cloud sync | PARTIALLY IMPLEMENTED | Backups table in production; sync migration not applied |
 
 ## Phase 5: progression, Season Pass, Dice Coins, shop

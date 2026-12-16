@@ -5,7 +5,7 @@ import Sheet from '../components/Sheet';
 import { Skeleton, SkeletonCard, SkeletonGroup, SkeletonList, SkeletonRow } from '../components/Skeleton';
 import { GameGlyph } from '../home/AppIcon';
 import { findGame } from '../games/registry';
-import { getLang, t } from '../i18n';
+import { t } from '../i18n';
 import { useShareNote } from '../lib/share';
 import { loadStats } from '../lib/stats';
 import { CloudError } from '../net/cloud';
@@ -43,6 +43,7 @@ import {
   type VerifiedStats,
 } from '../net/social';
 import { VerifiedTiles } from './VerifiedStats';
+import Stories, { ago } from './Stories';
 import { useFeature } from '../premium/catalog';
 import { HubRow, HubSection, Switch } from './HubPage';
 
@@ -73,16 +74,6 @@ function ShareChip({ label, text }: { label: string; text: string }) {
 
 /** A leaderboard that didn't load: the server's own Premium check says no, or the usual. */
 const boardProblem = (e: unknown) => (e instanceof CloudError && e.kind === 'premium' ? t('Your Premium isn’t confirmed by the server yet. Try Restore purchases.') : problem(e));
-
-/** "2 h ago" / "vor 2 Std." */
-function ago(at: number, now = Date.now()) {
-  const rtf = new Intl.RelativeTimeFormat(getLang(), { numeric: 'auto', style: 'short' });
-  const min = Math.round((at - now) / 60_000);
-  if (Math.abs(min) < 60) return rtf.format(min, 'minute');
-  const h = Math.round(min / 60);
-  if (Math.abs(h) < 24) return rtf.format(h, 'hour');
-  return rtf.format(Math.round(h / 24), 'day');
-}
 
 /** One line of the feed, written by the app (the server stores no text). */
 function activityText(a: Activity) {
@@ -231,6 +222,8 @@ export default function Social() {
           setNote(r === 'friends' ? t('You’re friends now.') : t('Asked. You’re friends once they say yes.'));
         })} />
       </section>
+
+      <Stories />
 
       {by('incoming').length > 0 && (
         <HubSection title={t('Friend requests')}>
