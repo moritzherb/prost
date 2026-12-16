@@ -177,3 +177,24 @@ Tests: `src/progress/season.test.ts` (+2, liquid level), `src/hub/SeasonPass.tes
 
 Not checked: a real iPhone or Android phone (gesture feel, WebView back button, frame rate of the liquid).
 
+## 5.5 Dice Coins
+
+Migration `supabase/migrations/20261224000000_dice_coins.sql` (rollback in `supabase/rollbacks/`), not applied anywhere.
+
+- `private.coin_rules`: one row with the approved amounts (short 5, medium 10, long 15, first game of the day 5). Session-length games pay nothing until E5 is decided (`session_game` null) and there is no daily cap until E7 is decided (`daily_game_cap` null). The cap is built and tested; setting the column turns it on.
+- `private.coin_wallets` (balance, never below zero by a check) and `private.coin_ledger` (append-only, one row per owner and source, `kind` says what paid or took the coins). `private.coin_post` is the only writer: it locks the owner's wallet row, refuses a source posted before (returns null, so retries are harmless) and refuses to go below zero (P0004).
+- Coins come from a trigger on `private.plays`: a row there is a verified game (completed, at least the game's minimum length, once per seat, written by `session_finish`). Sources are `play:<session>` and `day:<game day>`. The phone never sends an amount. Merges move plays with an update and pay nothing again.
+- `public.coins_mine(p_before)`: balance, 30 changes a page (newest first, the game named for game coins) and the amounts a game pays. Signed-in callers only; no client can write.
+- Merge (`private.merge_economy`, called from `account_merge`): the guest's rows move to the account; a row whose source the account already has (the same room game, the same game day) is kept as `merged:<guest>:<source>`, so coins the guest earned and maybe spent stay covered and the balance stays the sum of its rows. Deletion (`private.delete_economy`, from `delete_data`) removes wallet and ledger. Later batches extend these two functions instead of redefining `account_merge` again.
+- App: `src/economy/coins.ts` (reads and checks the answer) and `#/hub/coins` (`src/hub/Coins.tsx`, opened from Store): balance, how to earn (only amounts that are set), history with "Show older". English and German. The page loads on demand; it gets game names from Hub, because importing the game registry from the page's own chunk pulled 8 kB of game-end code into the start-up script. Premium grants no coins and the page says so.
+- `--good-ink` is now defined (green text that reads on the light background). `.ar-reveal.true` in Arschloch already used it while it was undefined, so its stamp now shows green as intended.
+
+Tests:
+
+- `supabase/tests/diceCoins.test.ts` (13, PGlite): amounts by length class, the day bonus once a game day and again the next, nothing for a session-length game, a rushed or an unfinished game, a repeated report pays once, the cap when set, a modified phone cannot post, read or change wallets, ledgers or rules, each user sees only their own wallet, a source posts once, no overdraft and no negative balance, history paging, merge (rows kept, balance summed, no wallet left for the guest, a guest with nothing), "Delete my data" and account deletion, rollback and reapply.
+- `supabase/concurrency/run.sh` on a real PostgreSQL 16 server (a throwaway local cluster with a socket only, every migration applied): 31 of 31, including the new coin checks: 20 identical reports of one game pay one coin row, a room of 8 gets 8 coin rows, 20 spends of 30 at once from 100 coins let exactly 3 through and refuse 17, the same spend sent 20 times takes it once, and every wallet equals its ledger afterwards. This is the first run of the harness in this environment; the earlier 22 checks pass too.
+- `src/economy/coins.test.ts` (2), `src/hub/Coins.test.tsx` (4).
+- Browser, fake backend, 390 x 844 phone, English and German, web build and store build: opened from Store, balance with the language's number format, four amounts, first page of 30, "Show older" asks for rows older than the last id and adds 4, the button goes, the day row is named, no console errors. 18 of 18 on each build.
+
+Sizes: main web script 708.63 kB (708.19 after 5.4), page chunk 3.91 kB; store build 4,061.58 kB.
+

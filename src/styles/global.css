@@ -47,6 +47,7 @@
   --good: #34c76a;
   --bad: #ff4f45;
   --bad-ink: #c42b22; /* red that reads as text on the light background */
+  --good-ink: #1b7f3e; /* green that reads as text on the light background */
   --card-red: #e3263a;
   --card-black: #16171a;
 
@@ -84,6 +85,7 @@
     --line: #2f302a;
     --accent-ink: #c5f235;
     --bad-ink: #ff4f45;
+  --good-ink: #34c76a;
     --accent-soft: rgba(197, 242, 53, 0.14);
     --hero-bg: #f3efe4;
     --hero-fg: #10110e;
@@ -102,6 +104,7 @@
   --line: #2f302a;
   --accent-ink: #c5f235;
   --bad-ink: #ff4f45;
+  --good-ink: #34c76a;
   --accent-soft: rgba(197, 242, 53, 0.14);
   --hero-bg: #f3efe4;
   --hero-fg: #10110e;
@@ -12717,7 +12720,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .ar-reveal.true .ar-reveal-stamp {
-  color: var(--good-ink, var(--good));
+  color: var(--good-ink);
   background: color-mix(in oklab, var(--good) 14%, var(--surface));
 }
 
@@ -22545,4 +22548,33 @@ html.kb-open .sheet-body {
 
 .pass-panel-loading {
   height: 40vh;
+}
+
+/* ---------- Dice Coins (#/hub/coins) ---------- */
+
+.coins-balance {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.coins-balance .stat-num {
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins-amount {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins-amount.up {
+  color: var(--good-ink);
+}
+
+.coins-amount.down {
+  color: var(--bad-ink);
 }

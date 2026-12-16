@@ -51,7 +51,7 @@ function offlineFiles(): Plugin {
  * The store app's copy has every file inside its one page, so loading games on demand saves
  * nothing there, and the bundler would wrap each inlined game in a lazy loader (about 260 kB more
  * script). For that build each game's `lazyGame(() => import('./X'))` (src/games/lazy.tsx) turns back
- * into a plain import, as it was before games loaded on demand. The Season Pass (src/hub/loadPass.ts) too.
+ * into a plain import, as it was before games loaded on demand. Hub pages loaded on demand (src/hub/load*.ts) too.
  */
 export function eagerGames(): Plugin {
   return {
@@ -60,11 +60,12 @@ export function eagerGames(): Plugin {
     // The game files as written (before TypeScript is stripped and quotes may change).
     enforce: 'pre',
     transform(code, id) {
-      // The Season Pass, loaded on demand from the app's own start-up code: the same, one plain import.
-      if (/[\\/]src[\\/]hub[\\/]loadPass\.ts$/.test(id)) {
-        const out = code.replace("import('./SeasonPass')", 'Promise.resolve(__pass)');
-        if (out.includes('import(')) throw new Error('eager-games: the Season Pass import left lazy');
-        return { code: `import * as __pass from './SeasonPass';\n${out}`, map: null };
+      // Hub pages loaded on demand from the app's own start-up code (src/hub/load*.ts): the same, plain imports.
+      if (/[\\/]src[\\/]hub[\\/]load\w+\.ts$/.test(id)) {
+        const mods: string[] = [];
+        const out = code.replace(/import\('(\.\/[\w-]+)'\)/g, (_m, file: string) => `Promise.resolve(__page${mods.push(file) - 1})`);
+        if (out.includes('import(')) throw new Error(`eager-games: an import left lazy in ${id}`);
+        return { code: `${mods.map((f, n) => `import * as __page${n} from '${f}';`).join('\n')}\n${out}`, map: null };
       }
       if (!/[\\/]src[\\/]games[\\/][^\\/]+[\\/]index\.ts$/.test(id)) return null;
       const imports: string[] = [];

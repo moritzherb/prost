@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Concurrency check for the verified sessions (supabase/migrations/20261210000000_verified_sessions.sql)
+# and Dice Coins (20261224000000_dice_coins.sql)
 # on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
@@ -72,6 +73,7 @@ args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.session_fi
 parallel "$TMP/dup" "${args[@]}"
 check "20 identical reports: one ledger row" 1 "$(q "select count(*) from private.xp_ledger where source = 'game:$s'")"
 check "20 identical reports: 150 XP paid in total" 150 "$(cat "$TMP"/dup/*.out | grep -E '^[0-9]+$' | paste -sd+ | bc)"
+check "20 identical reports: one coin row for the game" 1 "$(q "select count(*) from private.coin_ledger where source = 'play:$s'")"
 
 # 2. One account finishing 20 sessions at once (set up directly): the repeat rule still sees every
 #    earlier finish, because the account's writes are serialized; the daily cap holds on reading.
@@ -113,6 +115,7 @@ check "8 reports at once: one win row" 1 "$(q "select count(*) from private.xp_l
 check "8 reports at once: the win went to the named winner" "${p[3]}" "$(q "select owner from private.xp_ledger where source = 'win:$s'")"
 check "8 reports at once: eight game rows" 8 "$(q "select count(*) from private.xp_ledger where source = 'game:$s'")"
 check "8 reports at once: no errors (deadlocks, serialization)" 0 "$(cat "$TMP"/room/*.err | grep -c . || true)"
+check "8 reports at once: eight coin rows for the game" 8 "$(q "select count(*) from private.coin_ledger where source = 'play:$s'")"
 
 # 6. One account opening 20 sessions at once: one stays open, one open seat.
 u=$(veteran); args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.session_open('speed', false)")"); done
@@ -154,5 +157,27 @@ done
 parallel "$TMP/roommine" "${args[@]}"
 check "8 reports and 8 evaluations at once: no errors" 0 "$(cat "$TMP"/roommine/*.err | grep -c . || true)"
 check "8 reports and 8 evaluations at once: room-first once per seat" 8 "$(q "select count(*) from private.achievement_unlocks a where achievement = 'room-first' and owner in (select account from private.session_seats where session = '$s')")"
+
+# 10. 20 spends of 30 coins at once from a wallet of 100, each for something else: three go through,
+#     the others are refused, the wallet never goes below zero.
+u=$(veteran)
+q "select private.coin_post('$u', 'day:seed-100', 'day', 100 - (select balance from private.coin_wallets where owner = '$u'))" >/dev/null
+args=(); for i in $(seq 20); do args+=("select private.coin_post('$u', 'day:spend-$i', 'day', -30)"); done
+parallel "$TMP/spend" "${args[@]}"
+check "20 spends at once from 100 coins: three go through" 3 "$(q "select count(*) from private.coin_ledger where owner = '$u' and source like 'day:spend-%'")"
+check "20 spends at once from 100 coins: 10 left" 10 "$(q "select balance from private.coin_wallets where owner = '$u'")"
+check "20 spends at once from 100 coins: 17 refused for lack of coins" 17 "$(grep -l 'not enough coins' "$TMP"/spend/*.err | wc -l | tr -d ' ')"
+
+# 11. The same spend sent 20 times at once (a retried request): taken once.
+u=$(veteran)
+q "select private.coin_post('$u', 'day:seed-100', 'day', 100 - (select balance from private.coin_wallets where owner = '$u'))" >/dev/null
+args=(); for _ in $(seq 20); do args+=("select private.coin_post('$u', 'day:same-spend', 'day', -30)"); done
+parallel "$TMP/same" "${args[@]}"
+check "the same spend 20 times at once: one ledger row" 1 "$(q "select count(*) from private.coin_ledger where owner = '$u' and source = 'day:same-spend'")"
+check "the same spend 20 times at once: 70 left" 70 "$(q "select balance from private.coin_wallets where owner = '$u'")"
+check "the same spend 20 times at once: no errors" 0 "$(cat "$TMP"/same/*.err | grep -c . || true)"
+
+# Every wallet equals the sum of its ledger rows after all of the above.
+check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"
 
 exit $fail
