@@ -105,7 +105,9 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
    - **Glücksrad nach dem Spiel:** Der Server dreht vor dem Video (x2 50 %, x3 30 %, x5 20 %, kein x1). Nach dem
      bestätigten Callback gibt es den Grundbetrag des Spiels mal (Multiplikator - 1) dazu. Kein Tageslimit, keine
      Wartezeit.
-   - **Werbevideo für Coins im Shop:** höchstens 3 bestätigte Videos pro Spieler und UTC-Tag, neu ab 00:00 UTC.
+   - **Werbevideo für Coins im Shop:** nur für bestätigte Konten (Apple, Google oder bestätigte E-Mail-Adresse);
+     Gäste bekommen darüber keine Coins (`20270103000000_standalone_ad_verified.sql`). Höchstens 3 bestätigte
+     Videos pro Spieler und UTC-Tag, neu ab 00:00 UTC.
      Abgebrochene oder nicht bestätigte Videos zählen nicht. Jedes bestätigte Video bringt 5 Dice Coins, also höchstens
      15 am Tag (`private.ad_rules.standalone_coins`, gesetzt in `20270102000000_standalone_ad_reward.sql`).
    Der Server bietet beide Videos erst an, wenn `private.ad_rules.enabled` auf `true` steht; das ist eine Freigabe für

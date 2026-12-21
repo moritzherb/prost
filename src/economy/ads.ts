@@ -132,12 +132,14 @@ export const confirmation = (ticket: string, patienceMs = 30_000) => poll('ad_st
 /** The standalone offer today: on or off, the amount, paid ads left and when they come back (UTC midnight). */
 export interface CoinOffer {
   enabled: boolean;
+  /** Only verified accounts (Apple, Google or a confirmed email) may watch; guests see why not. */
+  verified: boolean;
   coins: number | null;
   limit: number;
   left: number;
   resetsAt: string;
 }
-/** One standalone ad's ticket. refused: 'limit' (the day's ads were used up first) or 'expired'. */
+/** One standalone ad's ticket. refused: 'limit' (the day's ads were used up first), 'expired' or 'unverified'. */
 export interface CoinTicket {
   ticket: string;
   coins: number;
@@ -153,7 +155,7 @@ export function cleanCoinOffer(raw: unknown): CoinOffer | null {
   const left = int(r.left);
   const coins = int(r.coins);
   if (limit === null || left === null || typeof r.resets_at !== 'string' || Number.isNaN(Date.parse(r.resets_at))) return null;
-  return { enabled: r.enabled === true && coins !== null && coins > 0, coins: coins !== null && coins > 0 ? coins : null, limit, left: Math.max(0, Math.min(left, limit)), resetsAt: r.resets_at };
+  return { enabled: r.enabled === true && coins !== null && coins > 0, verified: r.verified === true, coins: coins !== null && coins > 0 ? coins : null, limit, left: Math.max(0, Math.min(left, limit)), resetsAt: r.resets_at };
 }
 
 export function cleanCoinTicket(raw: unknown): CoinTicket | null {
@@ -170,12 +172,13 @@ export async function fetchCoinOffer(): Promise<CoinOffer | null> {
   return cleanCoinOffer(data);
 }
 
-/** Opens a standalone ad. 'limit': no paid ads left today; 'off': the offer is switched off. */
+/** Opens a standalone ad. 'limit': no paid ads left today; 'off': the offer is switched off; 'account': not a verified account. */
 export async function openCoinTicket(): Promise<CoinTicket> {
   const { data, error } = await (await signedIn()).rpc('ad_coins_ticket');
   if (error) {
     if (error.code === '54000') throw new CloudError('limit');
     if (error.code === '55000') throw new CloudError('off');
+    if (error.code === 'P0003') throw new CloudError('account');
     cloudFail(error);
   }
   const t = cleanCoinTicket(data);

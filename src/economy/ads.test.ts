@@ -56,10 +56,13 @@ describe('wheelAngle', () => {
 });
 
 describe('standalone coins ad', () => {
-  const offer = { enabled: true, coins: 20, limit: 3, left: 2, resets_at: '2026-12-22T00:00:00+00:00' };
+  const offer = { enabled: true, verified: true, coins: 20, limit: 3, left: 2, resets_at: '2026-12-22T00:00:00+00:00' };
 
   it('reads the offer: amount, ads left today and the UTC reset', () => {
-    expect(cleanCoinOffer(offer)).toEqual({ enabled: true, coins: 20, limit: 3, left: 2, resetsAt: offer.resets_at });
+    expect(cleanCoinOffer(offer)).toEqual({ enabled: true, verified: true, coins: 20, limit: 3, left: 2, resetsAt: offer.resets_at });
+    // Guests and unconfirmed accounts: only a server that says verified opens the button.
+    expect(cleanCoinOffer({ ...offer, verified: false })?.verified).toBe(false);
+    expect(cleanCoinOffer({ ...offer, verified: undefined })?.verified).toBe(false);
     // Without the owner's amount the offer is off.
     expect(cleanCoinOffer({ ...offer, coins: null })).toMatchObject({ enabled: false, coins: null });
     expect(cleanCoinOffer({ ...offer, left: 9 })?.left).toBe(3);
@@ -72,5 +75,6 @@ describe('standalone coins ad', () => {
     expect(cleanCoinTicket({ ticket: T, coins: 20, confirmed: true, refused: 'limit', balance: 40 })).toEqual({ ticket: T, coins: 20, confirmed: true, refused: 'limit', balance: 40 });
     expect(cleanCoinTicket({ ticket: T, coins: 0 })).toBeNull();
     expect(cleanCoinTicket({ ticket: 'x', coins: 20 })).toBeNull();
+    expect(cleanCoinTicket({ ticket: T, coins: 5, confirmed: true, refused: 'unverified', balance: 0 })?.refused).toBe('unverified');
   });
 });

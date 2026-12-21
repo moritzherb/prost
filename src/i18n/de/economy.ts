@@ -81,6 +81,8 @@ const economy: Record<string, string> = {
   'New ones from {time} (00:00 UTC).': 'Neue ab {time} (00:00 UTC).',
   '{left} of {limit} ads left today.': 'Heute noch {left} von {limit} Videos.',
   'Optional. Separate from the Wheel of Luck after games, which has no limit.': 'Freiwillig. Unabhängig vom Glücksrad nach Spielen, das kein Limit hat.',
+  'Only for verified accounts': 'Nur für bestätigte Konten',
+  'Ads for coins are only for verified accounts, so nothing was added.': 'Werbevideos für Coins gibt es nur für bestätigte Konten, also kam nichts dazu.',
   'Failed, closed and unconfirmed ads don’t count.': 'Abgebrochene, geschlossene und unbestätigte Videos zählen nicht.',
   '+{n} Dice Coins added.': '+{n} Dice Coins gutgeschrieben.',
   'The ad network hasn’t confirmed the ad yet. If it does, the coins show up in your Dice Coins.': 'Das Werbenetzwerk hat das Video noch nicht bestätigt. Sobald es das tut, erscheinen die Coins bei deinen Dice Coins.',

@@ -21,7 +21,7 @@ const paid = (who: string) =>
 const balance = async (who: string) => (await h.one<{ balance: number }>(who, 'select public.coins_mine()')).balance;
 
 beforeAll(async () => {
-  db = await database();
+  db = await database('20270103');
   h = helpers(db);
 });
 afterAll(() => db.close());
