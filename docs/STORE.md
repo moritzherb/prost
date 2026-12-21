@@ -97,10 +97,12 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
 1. In AdMob **zwei Apps** anlegen, je eine für iOS und Android. Zuerst gibst du an, dass sie noch nicht im Store
    sind. Notiere die **App-IDs** (`ca-app-pub-…~…`).
 2. Je App einen **Anzeigenblock** anlegen (*Interstitial*; Banner gibt es nicht). Notiere die **Block-IDs**
-   (`ca-app-pub-…/…`). Für die freiwilligen Werbevideos (Dice Coins, Glücksrad) je App zusätzlich einen Block
-   *Mit Prämie* (Rewarded) anlegen und darin die **serverseitige Überprüfung (SSV)** mit der Callback-URL
-   `https://<projekt>.supabase.co/functions/v1/admob-ssv` einschalten. Die Prämie in AdMob ist egal: Wie viele Coins
-   es gibt, entscheidet der Server.
+   (`ca-app-pub-…/…`). Für das freiwillige Werbevideo nach einem Spiel (mehr Dice Coins über das Glücksrad) je App
+   zusätzlich einen Block *Mit Prämie* (Rewarded) anlegen und darin die **serverseitige Überprüfung (SSV)** mit der
+   Callback-URL `https://<projekt>.supabase.co/functions/v1/admob-ssv` einschalten. Die Prämie in AdMob ist egal: Wie
+   viele Coins es gibt, entscheidet der Server (Grundbetrag des Spiels mal Glücksrad, gedreht vor dem Video). Es gibt
+   kein Tageslimit und keine Wartezeit. Der Server bietet das Video erst an, wenn `private.ad_rules.enabled` auf `true`
+   steht; das ist eine Freigabe für ein Release und bleibt bis dahin aus.
 3. **Datenschutz & Mitteilungen → DSGVO**: Eine Einwilligungsmitteilung für beide Apps erstellen und
    **veröffentlichen**. Ohne sie zeigt die App in der EU kein Einwilligungsformular, und Google liefert dort kaum
    Werbung aus. Optional für iOS: unter „IDFA-Erläuterung“ eine Vorab-Erklärung zur Apple-Frage.

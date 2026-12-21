@@ -137,7 +137,7 @@ describe('locked choice in a radiogroup', () => {
 
 describe('Dice Coin packages stay out of the Premium sheet', () => {
   it('drops products the store app marked as coin packages', () => {
-    const pack: StoreProduct = { id: 'prost_coins_500', title: '500 Dice Coins', price: '0,99 €', coins: true };
+    const pack: StoreProduct = { id: 'dice_coins_500', title: '500 Dice Coins', price: '0,99 €', coins: true };
     expect(premiumOnly([sub, pack])).toEqual([sub]);
     expect(premiumOnly(null)).toBeNull();
   });

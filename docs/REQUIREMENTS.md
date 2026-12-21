@@ -94,7 +94,7 @@ Done in Phase 1 (P1-05, P1-07, P1-08, P1-09). Not redone.
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
 | P2-Q1 | Achievements progress (tracking, recording, persistence, completion, UI) | BLOCKED | Production has none of the migrations, so the session and achievement functions do not exist there. Client paths checked and fine. Applying the migrations is a production change for the owner. See `docs/ACHIEVEMENTS_AUDIT.md` |
-| P2-Q2 | Staged milestones: Finish 500 and 1,000 games | BLOCKED | Needs a server unlock rule (a migration) and XP values (economy). Proposed SQL and questions in `docs/ACHIEVEMENTS_AUDIT.md` |
+| P2-Q2 | Staged milestones: Finish 500 and 1,000 games | IMPLEMENTED — NOT VERIFIED | Owner decision E10: `games-500` and `games-1000` from verified plays, once (`20261229000000_achievement_rewards.sql`, PGlite tested). XP values (500 each) are provisional and need owner approval; not in production |
 
 ### R–AH. Game items
 
@@ -228,14 +228,14 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
 | P5-A | Keep the XP system | PARTIALLY IMPLEMENTED | Server-side XP in `20261210000000_verified_sessions.sql`; not in production |
-| P5-B | Season Pass | PARTIALLY IMPLEMENTED | Server, Season 1 seed script and pass page (`docs/PHASE5_ECONOMY.md` 5.3, 5.4); real rewards and dates open (E9); not in production |
-| P5-C | Dice Coins | PARTIALLY IMPLEMENTED | Wallet, ledger, history, merge and deletion (5.5), spending in the shop (5.6), rewarded ads (5.7) and coin packages through RevenueCat (5.8); product ids (E12) and refunds (E14) open; not in production |
-| P5-D | Prost Shop | PARTIALLY IMPLEMENTED | Category prices, catalogue, buying, inventory, Use, merge and deletion (`docs/PHASE5_ECONOMY.md` 5.6); no items for sale until E8 is decided; not in production |
-| P5-E | Earning Dice Coins | PARTIALLY IMPLEMENTED | Verified games and the first game of the day (5.5); session-length games, cap, challenges and ads open (E1 to E7) |
-| P5-F | Rewarded ads and multiplier wheel | PARTIALLY IMPLEMENTED | Server tickets, AdMob server-side verification, the approved wheel odds, store app rewarded ad and Dice Coins page (`docs/PHASE5_ECONOMY.md` 5.7); off until E1 to E4 are decided; not deployed, not in production |
+| P5-B | Season Pass | PARTIALLY IMPLEMENTED | Server, Season 1 seed script and pass page (`docs/PHASE5_ECONOMY.md` 5.3, 5.4). Season 1 stays unlaunched (E9): seasons are unpublished by default and invisible until the owner publishes one (`20261230000000_season_published.sql`); real rewards and dates open; not in production |
+| P5-C | Dice Coins | IMPLEMENTED — NOT VERIFIED | Wallet, ledger, history, merge and deletion (5.5), shop (5.6), post-game ad (Corrections), coin packages `dice_coins_*` (E12), refunds recorded and taken back from unspent bought coins only (E14), sandbox purchases unpaid in production (E15). Tested locally (PGlite, real PostgreSQL 16 harness 63 of 63); no real Supabase, RevenueCat or store run; not in production |
+| P5-D | Prost Shop | PARTIALLY IMPLEMENTED | Category prices as approved in E8, catalogue, buying, inventory, Use, merge and deletion (`docs/PHASE5_ECONOMY.md` 5.6, Corrections); no items for sale until concrete items and assets are approved; not in production |
+| P5-E | Earning Dice Coins | PARTIALLY IMPLEMENTED | Verified games 5 / 10 / 15 and the first game of the day (5.5), no daily cap (E7), post-game ad with the wheel (E3), achievement Dice (E13), daily 15 and weekly 50 challenges (E6, engine only: no challenge definitions approved yet). Session-length games still pay nothing (E5 open) |
+| P5-F | Rewarded ads and multiplier wheel | IMPLEMENTED — NOT VERIFIED | Post-game ad per finished game, wheel rolled on the server before the ad, base x multiplier paid only by AdMob's verified callback, no limit or cooldown, no carryover (`docs/PHASE5_ECONOMY.md` Corrections, E2 to E4). Browser run with a fake backend 52 of 52; `ad_rules.enabled` stays false until a release turns it on; no real AdMob run; not deployed, not in production |
 | P5-G | Premium and subscriptions | ALREADY IMPLEMENTED — VERIFIED | Existing; prices, products and entitlements unchanged (P2-AJ). 5.8 keeps coin packages out of the Premium sheet and proves Premium grants no coins (`docs/PHASE5_ECONOMY.md` 5.8) |
 | P5-H | Ad policy | ALREADY IMPLEMENTED — VERIFIED | P2-AJ2 |
-| P5-I | Security and economy integrity | PARTIALLY IMPLEMENTED | Server-side validation in the migrations, attack tests per batch, races on a real PostgreSQL (49 of 49), database-wide grants audit (`supabase/tests/grants.test.ts`, `docs/PHASE5_ECONOMY.md` 5.9); not on a staging or production project |
+| P5-I | Security and economy integrity | PARTIALLY IMPLEMENTED | Server-side validation in the migrations, attack tests per batch, races on a real PostgreSQL (63 of 63 with the corrections), database-wide grants audit (`supabase/tests/grants.test.ts`, `docs/PHASE5_ECONOMY.md` 5.9, Corrections); not on a staging or production project |
 
 ## Phase 6: native features, widgets, polish
 

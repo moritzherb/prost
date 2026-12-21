@@ -74,7 +74,7 @@ describe('productsFrom', () => {
     expect(native.productsFrom([{ id: 1 }])).toEqual([]);
     const ok = { id: 'sub', title: 'Premium', price: '€1' };
     expect(native.productsFrom([ok, null, 'x'])).toEqual([ok]);
-    const pack = { id: 'prost_coins_500', title: '500', price: '€0.99', coins: true };
+    const pack = { id: 'dice_coins_500', title: '500', price: '€0.99', coins: true };
     expect(native.productsFrom([pack, { ...pack, coins: 'yes' }])).toEqual([pack]);
   });
 });

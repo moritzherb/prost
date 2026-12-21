@@ -59,7 +59,7 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
    - Sign the Paid Apps agreement and fill in tax and banking.
    - Create a subscription group "prost Premium" with its subscription(s).
    - Create non-consumables for No Ads, each season pass and each pack.
-   - Dice Coin packages (Phase 5, `docs/PHASE5_ECONOMY.md` 5.8): four **consumables** `prost_coins_500` (EUR 0.99), `prost_coins_1500` (2.99), `prost_coins_4000` (5.99) and `prost_coins_10000` (12.99). The ids are open decision E12; if they change, change the rows in `private.coin_packages` too.
+   - Dice Coin packages (Phase 5, `docs/PHASE5_ECONOMY.md` 5.8): four **consumables** `dice_coins_500` (EUR 0.99), `dice_coins_1500` (2.99), `dice_coins_4000` (5.99) and `dice_coins_10000` (12.99) (owner decision E12, `docs/PHASE5_ECONOMY.md` "Corrections"). If they ever change, change the rows in `private.coin_packages` too. They grant no entitlement: no Premium, no No Ads.
    - Enable the In-App Purchase capability, which is on by default for new App IDs.
 2. **Google Play Console:**
    - Create a merchant account.
@@ -85,6 +85,8 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
      supabase functions deploy revenuecat-webhook --no-verify-jwt
      ```
    - Both functions also pay bought Dice Coins (`public.coin_purchases_record`, migration `20261227000000_coin_purchases.sql`, which must be applied before they are deployed with this code: they pass every one-time purchase on, No Ads and packs included, and without the function each such sync answers 500 after storing the entitlements).
+   - With `20261228000000_economy_corrections.sql` applied, the webhook also handles refunds of coin packages (E14): on a `CANCELLATION` event it re-reads the user from RevenueCat and, once RevenueCat no longer lists the transaction, calls `public.coin_refund_record`. The database records each refund once, takes back only the coins still left from that purchase (never earned coins, never other purchases, never below zero) and marks the rest `review`. Deploy the functions only after that migration.
+   - Sandbox purchases (TestFlight, Apple Sandbox testers, Google license testers) are recorded but pay **no coins** in this database (E15): `private.purchase_settings.credit_sandbox` stays `false` in production. Only RevenueCat's server answer (`is_sandbox`) decides; a purchase without that flag is skipped. To test coin packages end to end, use a separate Supabase test project and set `update private.purchase_settings set credit_sandbox = true;` there only.
    - Deploy `sync-entitlements` with JWT checks **on** (the default). It syncs only the signed-in caller, whose id comes from the verified token.
      ```bash
      supabase functions deploy sync-entitlements
@@ -98,6 +100,9 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
    - Use Sandbox testers (Apple) and license testers (Google).
    - Check that buy, cancel, pending ("Ask to Buy"), restore on a second device, expiry (sandbox renewals take minutes), refund and Manage subscription all work.
    - After each, check the user's rows: `select * from public.entitlements where user_id = '<id>'`.
+   - Coin packages (in the test project with `credit_sandbox`): a purchase pays once (`select * from private.coin_purchases where owner = '<id>'`), a restore on a second account pays nothing, a refund shows in `private.coin_refunds`. In production, the same sandbox purchase must show `credited_at` null and no coins.
+   - Refunds to review (read only): `select transaction, owner, coins, taken, coins - taken as open, reason, recorded_at from private.coin_refunds where status = 'review' and reviewed_at is null order by recorded_at;`
+   - Refunds are decided by Apple and Google under their own policies; the app promises none.
 
 ## Facts to check against RevenueCat's docs before launch
 
@@ -109,6 +114,7 @@ These are taken from the SDK's own TypeScript types. Facts marked † are from m
 - † REST v1 `GET /v1/subscribers/{app_user_id}` with `Authorization: Bearer <secret key>` returns `subscriber.entitlements.<id>.expires_date`, which is null for lifetime purchases, and `grace_period_expires_date`.
 - † REST v1 lists one-time purchases under `subscriber.non_subscriptions.<product id>[]` with `store_transaction_id`, `store`, `is_sandbox` and `purchase_date`. Coins are paid per `store_transaction_id`; a row without it is skipped.
 - `getOfferings().all.coins` (the offering by identifier) comes from the SDK's types.
+- † A refund or chargeback arrives as a `CANCELLATION` event with `cancel_reason` (for example `CUSTOMER_SUPPORT`) and the transaction id. Check before launch that Google Play refunds of consumables reach RevenueCat this way; if not, they need a manual review.
 - † Google Play consumables must be consumed after the purchase so they can be bought again; check that RevenueCat does this for products in the `coins` offering (its product settings) before launch.
 - † Which characters entitlement identifiers may contain. If `:` is allowed, the `__` mapping still works and can stay.
 
