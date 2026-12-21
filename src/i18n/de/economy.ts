@@ -98,6 +98,8 @@ const economy: Record<string, string> = {
   'Finish {n} long games at their full length': 'Beende {n} lange Spiele in voller Länge',
   'Finish {n} room games': 'Beende {n} Raumspiele',
   'Win {n} room games': 'Gewinne {n} Raumspiele',
+  'Finish 1 long game at its full length': 'Beende 1 langes Spiel in voller Länge',
+  'Finish 1 room game': 'Beende 1 Raumspiel',
   'Counted from games finished while connected. Each pays once. Daily ones change at 00:00 UTC, weekly ones on Monday at 00:00 UTC.': 'Gezählt werden Spiele, die du mit Verbindung beendest. Jede Challenge zahlt einmal. Tägliche wechseln um 00:00 UTC, wöchentliche montags um 00:00 UTC.',
   'Today': 'Heute',
   'This week': 'Diese Woche',

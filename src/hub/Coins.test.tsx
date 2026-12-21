@@ -78,12 +78,14 @@ describe('coin packages on the Dice Coins page', () => {
         { id: 'a', period: 'daily', metric: 'games', target: 3, progress: 1, coins: 15, claimed: false, ends_at: '2026-12-17T10:00:00Z' },
         { id: 'b', period: 'weekly', metric: 'wins', target: 2, progress: 2, coins: 50, claimed: false, ends_at: '2026-12-21T10:00:00Z' },
         { id: 'c', period: 'daily', metric: 'tried', target: 2, progress: 2, coins: 15, claimed: true, ends_at: '2026-12-17T10:00:00Z' },
+        { id: 'd', period: 'daily', metric: 'long', target: 1, progress: 0, coins: 15, claimed: false, ends_at: '2026-12-17T10:00:00Z' },
       ],
     });
     const html = renderToStaticMarkup(<Challenges list={list} busy={null} onClaim={() => {}} />);
     expect(html).toContain('Finish 3 games');
     expect(html).toContain('Today · 1 of 3');
     expect(html).toContain('Win 2 room games');
+    expect(html).toContain('Finish 1 long game at its full length');
     expect(html).toContain('Claim +50');
     expect(html).toContain('Claimed');
     expect(coinLabel({ id: 1, kind: 'challenge', amount: 15, at: 0, game: null }, () => undefined)).toBe('Challenge');

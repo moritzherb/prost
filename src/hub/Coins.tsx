@@ -73,6 +73,11 @@ const GOAL: Record<Challenge['metric'], string> = {
   room: tx('Finish {n} room games'),
   wins: tx('Win {n} room games'),
 };
+/** The goals the server sets at 1 (daily-long-1, daily-room-1). */
+const GOAL_ONE: Partial<typeof GOAL> = {
+  long: tx('Finish 1 long game at its full length'),
+  room: tx('Finish 1 room game'),
+};
 
 /** Today's and this week's challenges; nothing shows while there are none. */
 export function Challenges({ list, busy, onClaim }: { list: Challenge[]; busy: string | null; onClaim: (c: Challenge) => void }) {
@@ -85,7 +90,7 @@ export function Challenges({ list, busy, onClaim }: { list: Challenge[]; busy: s
           <HubRow
             key={c.id}
             icon={c.claimed ? 'check' : 'target'}
-            label={t(GOAL[c.metric], { n: c.target })}
+            label={t((c.target === 1 && GOAL_ONE[c.metric]) || GOAL[c.metric], { n: c.target })}
             hint={`${c.period === 'daily' ? t('Today') : t('This week')} · ${c.claimed ? t('Claimed') : t('{n} of {all}', { n: c.progress, all: c.target })}`}
             onClick={done && !c.claimed && !busy ? () => onClaim(c) : undefined}
             trailing={<span className={`coins-amount${c.claimed ? '' : ' up'}`}>{busy === c.id ? '…' : done && !c.claimed ? t('Claim +{n}', { n: c.coins }) : `+${c.coins}`}</span>}
