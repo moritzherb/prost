@@ -38,6 +38,8 @@ export function onDelivered(fn: (d: Delivered) => void) {
 
 let current: { game: string; id: string } | null = null;
 let opening: Promise<void> = Promise.resolve();
+/** Counts startGame calls: only the latest opens a session. */
+let starts = 0;
 /** A game without a final screen (open-ended decks, round after round) reached a playable end. */
 let reached: string | null = null;
 
@@ -49,9 +51,13 @@ export function startGame(game: string) {
   if (!cloudOn) return;
   current = null;
   reached = null;
+  const run = ++starts;
   opening = (async () => {
     const sb = await alreadySignedIn();
     if (!sb) return;
+    // Opening a session abandons this phone's unfinished one on the server: a finished game's report goes first.
+    await flushFinishes();
+    if (run !== starts) return;
     const { data, error } = await sb.rpc('session_open', { p_game: game, p_room: false });
     current = !error && typeof data === 'string' ? { game, id: data } : null;
   })().catch(() => {
@@ -91,13 +97,17 @@ export function flushFinishes(): Promise<void> {
     try {
       const sb = await alreadySignedIn();
       if (!sb) return;
-      for (const p of pending()) {
-        const { error } = await sb.rpc('session_finish', { p_session: p.id, p_completed: true, p_winner: null, p_solved: p.solved });
+      const sent = new Set<string>();
+      // Read again each time: a report saved while an earlier one is on its way goes too.
+      for (let p; (p = pending().find((q) => !sent.has(q.id))); ) {
+        const { id, solved, game } = p;
+        sent.add(id);
+        const { error } = await sb.rpc('session_finish', { p_session: id, p_completed: true, p_winner: null, p_solved: solved });
         // Delivered, or the server no longer knows it (abandoned, deleted): off the list. A network
         // error keeps it for the next start.
         if (error && error.code !== 'P0002') return;
-        save(PENDING, pending().filter((q) => q.id !== p.id));
-        if (!error) for (const fn of delivered) fn({ game: typeof p.game === 'string' ? p.game : null, session: p.id });
+        save(PENDING, pending().filter((q) => q.id !== id));
+        if (!error) for (const fn of delivered) fn({ game: typeof game === 'string' ? game : null, session: id });
       }
     } catch {
       // Offline: kept for the next start.

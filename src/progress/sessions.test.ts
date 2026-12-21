@@ -39,7 +39,9 @@ describe('verified sessions on the phone', () => {
     const { finishGame, startGame } = await import('./sessions');
     startGame('trash');
     await finishGame('trash');
-    expect(names()).toEqual(['session_open', 'session_open', 'session_finish']);
+    await vi.waitFor(() => expect(names()).toHaveLength(3));
+    // The report first: opening a session abandons the host's unfinished one on the server.
+    expect(names()).toEqual(['session_open', 'session_finish', 'session_open']);
     const finish = calls.find((c) => c.fn === 'session_finish')!;
     expect(finish.args).toEqual({ p_session: expect.any(String), p_completed: true, p_winner: null, p_solved: false });
     expect(calls[0].args).toEqual({ p_game: 'trash', p_room: false });
@@ -73,6 +75,22 @@ describe('verified sessions on the phone', () => {
     fail = null;
     await flushFinishes();
     expect(JSON.parse(store.get('prost:session-finish') ?? '[]')).toEqual([]);
+  });
+
+  it('sends a report kept from before ahead of opening the next session, and opens only the latest', async () => {
+    const { finishGame, startGame } = await import('./sessions');
+    startGame('palace');
+    await new Promise((r) => setTimeout(r, 0));
+    fail = 'network';
+    await finishGame('palace', false, false);
+    fail = null;
+    calls.length = 0;
+    startGame('trash');
+    startGame('speed');
+    await vi.waitFor(() => expect(names()).toContain('session_open'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(names()).toEqual(['session_finish', 'session_open']);
+    expect(calls[1].args.p_game).toBe('speed');
   });
 
   it('reports a game without a final screen once it is left, and opens nothing after', async () => {
