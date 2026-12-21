@@ -213,7 +213,7 @@ Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollb
 
 ### 6.1 How it works
 
-1. `session_open(game, room)` opens a session for the signed-in account. One-phone games start at once (server time); an earlier open session of the account is abandoned, and the account leaves any other open seat. At most 100 opens a day.
+1. `session_open(game, room)` opens a session for the signed-in account. One-phone games start at once (server time); an earlier open session of the account is abandoned, and the account leaves any other open seat. At most 100 opens a day (superseded by migration 20270101: no daily session limit).
 2. Rooms: every phone calls `session_join(id)` in the lobby; the host calls `session_begin(id)`. After that nobody can join; at most 16 seats.
 3. `session_finish(id, completed, winner, solved)` closes the account's seat. The server takes the time from its own clock, checks the game's minimum length (`private.games`, the app's 27 games), writes a verified play (`private.plays`) and, if the session opened in a running season, one ledger row (`game:<session>`) computed from model A's rules (`private.season_rules`) and the repeat rule.
 4. A room win is settled once (`private.wins`), when more than half of the lobby's established accounts (at least 3) name the same winner and that winner is a real participant; the win bonus goes to the ledger (`win:<session>`). `session_settle(id)`, callable by any seat 30 minutes after the first report, settles it without the seats that never reported.
@@ -234,7 +234,7 @@ Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollb
 | Client XP, timestamps, durations, counts | Closed | `session_finish` takes no XP, time or count; the old `xp_game` is dropped (a call fails with 42883); all times are `now()` on the server |
 | Late join | Closed | `session_join` refuses a started room (55000); counted seats must have joined before the start |
 | Overlapping seats (two games at once) | Closed | Opening or joining leaves every other open seat (`leave_open_seats`) |
-| Session spam | Closed | At most 100 opens a day per account (54000) |
+| Session spam | Changed | The 100 opens a day limit was removed by owner decision (migration 20270101). One open session per account, the minimum length and verified plays remain. |
 | False finish (rushed) | Closed | Under the game's minimum length: 0 XP and no verified play |
 | Win manipulation | Closed, with a limit | Majority of the established lobby (at least 3), winner must be a real participant, paid once |
 | Fake participants | Closed, with a limit | Seats must have joined before the start, have a verified play, and meet the tier (account age and earlier verified games, from `auth.users` and `private.plays`) |

@@ -56,7 +56,7 @@ stages stay unlocked because unlocks are only ever inserted, so a new stage cann
 Open questions for the owner, since XP and rarity are economy values:
 
 - XP per new stage (proposal: 500 each, same as `games-250`).
-- Titles and names (proposal: "Five hundred" / "Lifer II", "Thousand" / "Immortal").
+- Titles and names (proposal: "Five hundred" / "Lifer II", "Thousand" / "Immortal"). Superseded: the owner approved Regular / Regular Player and Veteran / Veteran (final owner decisions, `docs/PHASE5_ECONOMY.md`).
 - Whether the stages should also apply to other counters (games tried, game nights, weeks).
 
 Once approved, the client side is three lines in `src/progress/achievements.ts` plus the German

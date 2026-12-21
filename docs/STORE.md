@@ -100,9 +100,16 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
    (`ca-app-pub-…/…`). Für das freiwillige Werbevideo nach einem Spiel (mehr Dice Coins über das Glücksrad) je App
    zusätzlich einen Block *Mit Prämie* (Rewarded) anlegen und darin die **serverseitige Überprüfung (SSV)** mit der
    Callback-URL `https://<projekt>.supabase.co/functions/v1/admob-ssv` einschalten. Die Prämie in AdMob ist egal: Wie
-   viele Coins es gibt, entscheidet der Server (Grundbetrag des Spiels mal Glücksrad, gedreht vor dem Video). Es gibt
-   kein Tageslimit und keine Wartezeit. Der Server bietet das Video erst an, wenn `private.ad_rules.enabled` auf `true`
-   steht; das ist eine Freigabe für ein Release und bleibt bis dahin aus.
+   viele Coins es gibt, entscheidet der Server. Es gibt zwei getrennte Angebote mit eigenen Tickets und eigener
+   Abrechnung, beide über denselben Block und dieselbe Callback-URL:
+   - **Glücksrad nach dem Spiel:** Der Server dreht vor dem Video (x2 50 %, x3 30 %, x5 20 %, kein x1). Nach dem
+     bestätigten Callback gibt es den Grundbetrag des Spiels mal (Multiplikator - 1) dazu. Kein Tageslimit, keine
+     Wartezeit.
+   - **Werbevideo für Coins im Shop:** höchstens 3 bestätigte Videos pro Spieler und UTC-Tag, neu ab 00:00 UTC.
+     Abgebrochene oder nicht bestätigte Videos zählen nicht. Der Betrag steht in `private.ad_rules.standalone_coins`
+     und ist leer, bis du ihn festlegst; solange er leer ist, zeigt der Shop das Angebot nicht.
+   Der Server bietet beide Videos erst an, wenn `private.ad_rules.enabled` auf `true` steht; das ist eine Freigabe für
+   ein Release und bleibt bis dahin aus.
 3. **Datenschutz & Mitteilungen → DSGVO**: Eine Einwilligungsmitteilung für beide Apps erstellen und
    **veröffentlichen**. Ohne sie zeigt die App in der EU kein Einwilligungsformular, und Google liefert dort kaum
    Werbung aus. Optional für iOS: unter „IDFA-Erläuterung“ eine Vorab-Erklärung zur Apple-Frage.
