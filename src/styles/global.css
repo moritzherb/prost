@@ -9802,6 +9802,17 @@ html:not([data-table]) .play-screen:has(.kl) {
   opacity: 1;
 }
 
+/* A sentence (UncountedToast): as wide as the phone, in the middle. */
+.toast.wide {
+  inset-inline: 16px;
+  width: fit-content;
+  margin-inline: auto;
+  translate: none;
+  border-radius: 20px;
+  font-size: 1rem;
+  text-align: center;
+}
+
 /* Where it comes from when it first shows. */
 @starting-style {
   .toast.open {

@@ -1,5 +1,5 @@
 import { load, save } from '../lib/storage';
-import { alreadySignedIn, cloudOn } from '../net/cloud';
+import { alreadySignedIn, cloudOn, signedIn } from '../net/cloud';
 
 /*
  * Verified game sessions (supabase/migrations/20261210000000_verified_sessions.sql). The server
@@ -7,8 +7,9 @@ import { alreadySignedIn, cloudOn } from '../net/cloud';
  * decides from its own clock whether the game counts, its season XP and the achievements. The
  * phone sends no XP, no times and no counts.
  *
- * Only on a phone already signed in to the cloud (opening the Hub, the pass or a backup does
- * that): no account is made just for this. A game started offline isn't verified.
+ * The first game makes this phone's guest if it has no sign-in yet (net/cloud.ts). Without a
+ * connection at the start the phone keeps trying while the game runs, and the server counts from
+ * then on; a finished game it could not count is said so (components/UncountedToast.tsx).
  *
  * shortcut: room games open a one-phone session on each phone; room sessions (session_join,
  * session_begin, a shared session id in the room state) wait for the real-device room test.
@@ -22,6 +23,8 @@ interface Pending {
   solved: boolean;
   /** The game (reports saved by older versions have none). */
   game?: string;
+  /** The session came well after the game's start, so the server may find it too short. */
+  late?: boolean;
 }
 
 /** A finish the server took: the end screen shows what it paid (economy/GameReward.tsx). */
@@ -36,33 +39,72 @@ export function onDelivered(fn: (d: Delivered) => void) {
   return () => void delivered.delete(fn);
 }
 
-let current: { game: string; id: string } | null = null;
-let opening: Promise<void> = Promise.resolve();
-/** Counts startGame calls: only the latest opens a session. */
-let starts = 0;
+const uncounted = new Set<() => void>();
+/** Calls `fn` for each finished game the server could not count; returns the unsubscribe. */
+export function onUncounted(fn: () => void) {
+  uncounted.add(fn);
+  return () => void uncounted.delete(fn);
+}
+const lost = () => uncounted.forEach((fn) => fn());
+
+/** First wait before trying again, doubled up to a minute. A session later than this is a late one. */
+const RETRY_MS = 5000;
+interface Run {
+  game: string;
+  at: number;
+  /** The server's session, once it is open. */
+  id: string | null;
+  late: boolean;
+  /** Not a game the server counts. */
+  unknown: boolean;
+  /** Opened when the last game ended: starting that game again starts its clock again. */
+  next: boolean;
+  opening: Promise<void>;
+}
+/** The game being played on this phone. */
+let live: Run | null = null;
+/** The run started last: only it may open a session. */
+let latest: Run | null = null;
 /** A game without a final screen (open-ended decks, round after round) reached a playable end. */
 let reached: string | null = null;
 
 const pending = () =>
   load<unknown[]>(PENDING, []).filter((p): p is Pending => typeof (p as Pending | null)?.id === 'string' && typeof (p as Pending).solved === 'boolean');
 
-/** A game starts on this phone: the server opens its session (and abandons any earlier one). */
-export function startGame(game: string) {
-  if (!cloudOn) return;
-  current = null;
+/**
+ * A game starts on this phone: the server opens its session (and abandons any earlier one). Saying
+ * it again while the game runs changes nothing, so a round never starts the server's clock over.
+ */
+export function startGame(game: string, next = false) {
+  if (!cloudOn || (live?.game === game && !live.next && !next)) return;
   reached = null;
-  const run = ++starts;
-  opening = (async () => {
-    const sb = await alreadySignedIn();
-    if (!sb) return;
+  const run: Run = { game, at: Date.now(), id: null, late: false, unknown: false, next, opening: Promise.resolve() };
+  live = latest = run;
+  run.opening = open(run, RETRY_MS);
+}
+
+async function open(run: Run, wait: number) {
+  try {
+    const sb = await signedIn();
     // Opening a session abandons this phone's unfinished one on the server: a finished game's report goes first.
     await flushFinishes();
-    if (run !== starts) return;
-    const { data, error } = await sb.rpc('session_open', { p_game: game, p_room: false });
-    current = !error && typeof data === 'string' ? { game, id: data } : null;
-  })().catch(() => {
-    current = null;
-  });
+    if (run !== latest) return;
+    if (!pending().length) {
+      const { data, error } = await sb.rpc('session_open', { p_game: run.game, p_room: false });
+      if (!error && typeof data === 'string') {
+        run.id = data;
+        run.late = Date.now() - run.at >= RETRY_MS;
+        return;
+      }
+      run.unknown = error?.code === '22023';
+      if (run.unknown) return;
+    }
+  } catch {
+    // Offline, or no sign-in yet: tried again below.
+  }
+  setTimeout(() => {
+    if (live === run) run.opening = open(run, Math.min(wait * 2, 60_000));
+  }, wait);
 }
 
 /**
@@ -71,12 +113,14 @@ export function startGame(game: string) {
  */
 export async function finishGame(game: string, solved = false, next = true) {
   reached = null;
-  await opening;
-  const s = current;
-  if (!s || s.game !== game) return;
-  current = null;
-  save(PENDING, [...pending(), { id: s.id, solved, game }].slice(-PENDING_MAX));
-  if (next) startGame(game);
+  const run = live;
+  if (!run || run.game !== game) return;
+  live = null;
+  await run.opening;
+  if (run.id) save(PENDING, [...pending(), { id: run.id, solved, game, ...(run.late ? { late: true } : {}) }].slice(-PENDING_MAX));
+  else if (!run.unknown) lost();
+  // (Unless another game was started meanwhile.)
+  if (next && run === latest) startGame(game, true);
   await flushFinishes();
 }
 
@@ -88,6 +132,7 @@ export function reachedEnd(game: string) {
 /** Leaving a game's screen: one that reached its end without a final screen is reported now. */
 export function leaveGame(game: string) {
   if (reached === game) void finishGame(game, false, false);
+  else live = latest = null;
 }
 
 let flushing: Promise<void> | null = null;
@@ -100,14 +145,22 @@ export function flushFinishes(): Promise<void> {
       const sent = new Set<string>();
       // Read again each time: a report saved while an earlier one is on its way goes too.
       for (let p; (p = pending().find((q) => !sent.has(q.id))); ) {
-        const { id, solved, game } = p;
+        const { id, solved, game, late } = p;
         sent.add(id);
         const { error } = await sb.rpc('session_finish', { p_session: id, p_completed: true, p_winner: null, p_solved: solved });
-        // Delivered, or the server no longer knows it (abandoned, deleted): off the list. A network
+        // Delivered, or the server can't take it (abandoned, deleted): off the list. A network
         // error keeps it for the next start.
-        if (error && error.code !== 'P0002') return;
+        if (error && error.code !== 'P0002' && error.code !== '22P02') return;
         save(PENDING, pending().filter((q) => q.id !== id));
-        if (!error) for (const fn of delivered) fn({ game: typeof game === 'string' ? game : null, session: id });
+        if (error) lost();
+        else {
+          for (const fn of delivered) fn({ game: typeof game === 'string' ? game : null, session: id });
+          // Opened late: whether what was left of the game was long enough shows in what it paid.
+          if (late) {
+            const paid = await sb.rpc('game_reward', { p_session: id });
+            if (!paid.error && !paid.data) lost();
+          }
+        }
       }
     } catch {
       // Offline: kept for the next start.
@@ -120,6 +173,6 @@ export function flushFinishes(): Promise<void> {
 
 /** The server forgot this user's sessions (Delete my data): so does this phone. */
 export function forgetSessions() {
-  current = null;
+  live = null;
   save(PENDING, []);
 }

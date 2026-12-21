@@ -17,6 +17,7 @@ import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
 import { useRoom } from '../net/RoomProvider';
+import { useGameSession } from '../progress/useGameSession';
 import { useApp } from '../state/AppState';
 
 /** Shell for games played with every phone: same escape and rules buttons as offline games. */
@@ -51,6 +52,7 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   useEffect(() => {
     if (Game && inRoom) markPlayed(game.id);
   }, [Game, inRoom, game.id]);
+  useGameSession(game.id, !!Game && inRoom, said);
 
   if (!Game) return null;
 

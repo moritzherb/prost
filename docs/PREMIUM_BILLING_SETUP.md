@@ -19,7 +19,7 @@ The owner authorized RevenueCat on 2026-12-01. No secrets belong in this file or
 
 ## Identity lifecycle (reviewed in batch 9)
 
-- **Who a buyer is.** The Supabase anonymous user id: a random UUID v4 with no e-mail or name. It is created the first time the app needs the backend, for example when the paywall opens. The session lives in `prost:cloud-auth`.
+- **Who a buyer is.** The Supabase anonymous user id: a random UUID v4 with no e-mail or name. It is created with the first game, or earlier if something else needs the backend, for example the paywall. The session lives in `prost:cloud-auth`.
   - The store app mirrors it like any other storage key, so it survives restarts.
   - It is deleted with the app.
   - It is never in a backup (`collectBackup` skips it).

@@ -25,7 +25,7 @@ export default function CloudBackup() {
         <Row icon="backup" label={t('Make a backup code')} hint={t('A new code each time, the old one stops working')} onClick={() => setOpen('backup')} />
         <SyncRow />
         <Row icon="restore" label={t('Bring in a backup')} hint={t('Replaces what’s on this phone')} onClick={() => setOpen('restore')} />
-        <Row icon="trash" label={t('Delete my data on the server')} hint={t('Your backup and the boards you shared')} onClick={() => setOpen('delete')} />
+        <Row icon="trash" label={t('Delete my data on the server')} hint={t('Coins, XP, achievements, backup, shares')} onClick={() => setOpen('delete')} />
       </div>
       <BackupSheet open={open === 'backup'} onClose={close} />
       <RestoreSheet open={open === 'restore'} onClose={close} />
@@ -121,7 +121,7 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         <p className="lead">{t('Deleted. What’s on this phone stays.')}</p>
       ) : (
         <>
-          <p className="lead">{t('Your backup and the boards you shared are deleted from the server. What’s on this phone stays.')}</p>
+          <p className="lead">{t('Your Dice Coins and what they bought, XP, achievements, game history, backup and everything you shared are deleted from the server for good. What’s on this phone stays.')}</p>
           {state !== 'ask' && state !== 'busy' && <p className="fine-print cloud-error">{state}</p>}
           <BigButton
             variant="danger"

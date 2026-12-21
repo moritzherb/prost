@@ -104,6 +104,7 @@ const economy: Record<string, string> = {
   'Today': 'Heute',
   'This week': 'Diese Woche',
   'Claim +{n}': 'Abholen +{n}',
+  'Game not counted: the server couldn’t verify it. No Dice Coins or XP this time.': 'Spiel nicht gezählt: Der Server konnte es nicht prüfen. Diesmal gibt es keine Dice Coins und keine XP.',
 };
 
 export default economy;

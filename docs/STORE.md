@@ -199,8 +199,9 @@ für die Räume und ohne Backup und Teilen. Für die Store-Version solltest du S
 1. Projekt anlegen, Region **Frankfurt (eu-central-1)**.
 2. *SQL Editor*: den Inhalt von `supabase/migrations/20261103000000_init.sql` ausführen. Alternativ mit der
    Supabase-CLI: `supabase link` und dann `supabase db push`.
-3. *Authentication → Sign In / Providers*: **„Allow anonymous sign-ins“** einschalten. Empfohlen gegen Missbrauch:
-   unter *Attack Protection* CAPTCHA aktivieren. Das braucht später noch einen Captcha-Token in `cloud.ts`.
+3. *Authentication → Sign In / Providers*: **„Allow anonymous sign-ins“** einschalten. CAPTCHA unter
+   *Attack Protection* noch **nicht** aktivieren: Die App schickt keinen Captcha-Token, es käme also kein neuer Gast mehr
+   zustande (`docs/PHASE4_ACCOUNTS.md`, "Protection against invented guests").
 4. *Realtime → Settings*: **„Allow public access“** muss an sein. Die Räume nutzen öffentliche Kanäle, und die
    Raum-Codes sind zufällig.
 5. *Project Settings → API*: Projekt-URL und den **publishable/anon key** kopieren. Dieser Key ist öffentlich gedacht;

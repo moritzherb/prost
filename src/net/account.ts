@@ -4,6 +4,7 @@ import { onNative, toNative, type FromNative } from '../lib/native';
 import { load, save } from '../lib/storage';
 import { getEntitlements } from '../premium/store';
 import { forgetProgress } from '../progress/season';
+import { flushFinishes } from '../progress/sessions';
 import { setSyncOn } from './backupSync';
 import { alreadySignedIn, cloudOn, restart, signedIn } from './cloud';
 import { forgetJoined } from './social';
@@ -315,6 +316,8 @@ export async function resumeMerge() {
  * Returns the last step (forget the old user, tell the store app, start again), run by the caller.
  */
 async function switchAccount(sb: SupabaseClient, signIn: () => Promise<{ error: { code?: string; message?: string; status?: number } | null }>) {
+  // A finished game still to report belongs to the user leaving.
+  await flushFinishes();
   const before = (await sb.auth.getUser()).data.user;
   let ticket: string | null = null;
   if (before?.is_anonymous) {
@@ -359,6 +362,7 @@ async function userChanged(userId: string | null, restore: boolean) {
  */
 export async function signOut(clear: boolean, storage: Storage = localStorage) {
   const sb = await signedIn();
+  await flushFinishes();
   await sb.auth.signOut({ scope: 'local' });
   if (clear) {
     for (let i = storage.length - 1; i >= 0; i--) {

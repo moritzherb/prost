@@ -8,7 +8,7 @@ Branch `claude/phase4-accounts`, started from `claude/phase3-games` at 8b489b2. 
 
 | Part | Code | On the production database |
 | --- | --- | --- |
-| Identity | `src/net/cloud.ts`: one Supabase anonymous user per install, made the first time the app needs the backend. The session is kept in `prost:cloud-auth`, never in a backup. | Anonymous sign-in is on. |
+| Identity | `src/net/cloud.ts`: one Supabase anonymous user per install, made with the first game or earlier if something else needs the backend ("The automatic guest"). The session is kept in `prost:cloud-auth`, never in a backup. | Anonymous sign-in is on. |
 | Purchases | The anonymous user id is the RevenueCat app user id (`identity { userId }` to the store app, `Purchases.logIn`). Entitlements are re-read from RevenueCat by `sync-entitlements` and the webhook (`docs/PREMIUM_BILLING_SETUP.md`, "Identity lifecycle"). | Not applied (`public.entitlements` does not exist). |
 | Backups | `save_backup` / `load_backup` by a 12-letter code; `sync_backup` keeps one up to date (`src/net/backupSync.ts`). The whole `prost:*` local storage, minus phone-only keys, as one JSON object. | `public.backups` exists (0 rows); `sync_backup` does not. |
 | Social | `src/net/social.ts`, `src/hub/Social.tsx`: a profile with an 8-letter friend code, friend requests, blocks, groups, an activity feed, leaderboards of games played. Keyed by the user id. | Not applied. |
@@ -46,7 +46,52 @@ How each kind of row moves, so that nothing is counted twice:
 | Backups and shares | Boards and shared content change owner. A guest backup is kept only if the account has none. | `backups.owner` is unique |
 | Purchases | Not moved by the database. The phone tells the store app the new user id (`identity`), and Restore moves the store receipt to it (RevenueCat's default "transfer" behaviour, no setting changed). Entitlement rows are then re-read from RevenueCat. | RevenueCat owns them |
 
-After a merge the guest user has no rows left, except a backup it kept because the account had its own (so the guest's backup code still restores). Its sign-in stays in `auth.users` until the owner's routine cleanup of old anonymous users (Supabase documents a SQL statement for it); Local data on the phone stays as it is; cloud sync (below) then merges it with the account's other phones.
+After a merge the guest user has no rows left, except a backup it kept because the account had its own (so the guest's backup code still restores). Its sign-in stays in `auth.users` until the owner's cleanup ("Cleaning up abandoned guests"). Do not use the statement in Supabase's documentation: it deletes every anonymous user older than 30 days, players included. Local data on the phone stays as it is; cloud sync (below) then merges it with the account's other phones.
+
+### The automatic guest
+
+Owner decision, 2026-12-21: the first game makes the guest. Nothing is shown and no other page has to be opened first. The server's rules for rewards are unchanged.
+
+- **When.** A game that has a setup makes the guest when the setup is done. A game without its own "past the setup" signal does so one second after its screen opens. For those games, and in rooms, the setup is part of the time the server counts. Starting the app or looking around the Hub's start page makes none. The other pages that need the server (Achievements, Dice Coins, backups and so on) still make it if no game came before.
+- **One per installation.** Calls at the same time share one sign-in, and tabs of one browser take turns (`navigator.locks`). A saved sign-in that cannot be refreshed at the moment is kept and tried again; it is never replaced by a new guest. Only when Supabase says that the sign-in is gone for good does the phone get a new one.
+- **What can still make a second one.** Signing out of an account (the phone goes on as a new guest, which merges into the next account that signs in), deleting the app or the browser data, a browser that blocks storage, and an answer lost on the way after the server had already made the user. The last one leaves an empty guest for the cleanup.
+- **If signing in fails at the start of a game,** the phone tries again after 5, 10, 20, 40 and then every 60 seconds while the game runs. The server's clock starts when it succeeds. The phone's own time is never sent, so nobody can claim time the server did not see.
+- **One session per game.** While a game runs, its session is never opened a second time. Before, a game with round screens (Pub Quiz, Quiz Board, 5000 and others) could open a new one for each round, which gave up the time already played.
+- **Rooms.** Each phone makes its own guest and reports its own one-phone session. Before, phones in a room reported nothing.
+- **If the game ends without having counted,** because there was no connection or the rest was shorter than the minimum, the app says so in a short note. A finished game whose report cannot be sent stays on the phone and is sent later; no new session is opened before that, because opening one would abandon the finished game. The report is also sent before signing out or moving to another account, and a backup no longer carries or overwrites it.
+- **Upgrade.** Unchanged: e-mail, Apple and Google are added to the same user (`updateUser`, `linkIdentity`), so the id and all progress stay. Signing in to an account that already exists merges the guest into it.
+
+### Protection against invented guests
+
+| Layer | State |
+| --- | --- |
+| Supabase's limit on anonymous sign-ins per IP address: 30 an hour by default (Authentication, Rate limits) | On by default. The owner checks the value in the dashboard; it cannot be read from here. A group in one Wi-Fi shares an address, so lowering it would hit parties. A phone over the limit plays on and tries again as described above. |
+| No guest for merely opening the app | In the app. |
+| A guest is worth little: no friends, Stories, account sync or username, no standalone ad, no 100 coins for a confirmed account, and one running session at a time with the server's own clock and minimum lengths | In the database since Phases 4 and 5. |
+| CAPTCHA (Cloudflare Turnstile or hCaptcha, Authentication, Attack protection) | **Off, and it must stay off for now.** The app sends no `captchaToken`, so switching it on would stop every new guest. Supabase recommends it. It needs an account with the provider, a site key, a token in `signInAnonymously` and a test in the store app's WebView. Owner decision; the next step if the numbers below grow without players. |
+
+To watch it (read only):
+
+```sql
+select date_trunc('day', u.created_at) as day, count(*) as guests,
+       count(*) filter (where exists (select 1 from private.plays p where p.owner = u.id)) as with_a_counted_game
+from auth.users u where u.is_anonymous group by 1 order by 1 desc limit 30;
+```
+
+### Cleaning up abandoned guests
+
+Supabase does not clean up anonymous users. Two files do it by hand, and nothing runs on its own:
+
+1. `supabase/maintenance/abandoned_guests_list.sql` lists the guests that may go. It changes nothing.
+2. `supabase/maintenance/abandoned_guests_delete.sql`, run in the same SQL editor tab after checking the list, deletes exactly those.
+
+A guest is listed only if it is still anonymous, was not seen for 180 days (not created, signed in or refreshed), and has nothing on the server except games started that never counted and rate-limit records. One counted game, a coin entry, XP, an achievement, a purchase or entitlement, a backup, a shared board, a room session or any other row with its id keeps it for good, however old it is. The check goes through every uuid column of every table, so tables added later are covered. Accounts are never listed. Idle times under 90 days are refused.
+
+So the number of guests with progress only grows. Deleting those would delete progress, which is excluded.
+
+Suggested use: list once a month, take a database backup before the first deletion, and delete only on the owner's word. The 180 days are a proposal. Tested in PGlite (`supabase/tests/abandonedGuests.test.ts`); the deletion has not been run on any real project.
+
+If a deleted guest's phone comes back, its sign-in is refused and the next game makes a new guest. It had nothing on the server to lose.
 
 ### Accounts (P4-A)
 

@@ -95,8 +95,8 @@ The generated `ios/` and `android/` folders stay out of git (`mobile/.gitignore`
 ## Season sessions in the store app
 
 The store app runs the web app, so verified game sessions (`src/progress/sessions.ts`) need no native code. Two things are native-specific and belong in the device test:
-- **Backgrounding:** a game left in the background and killed by the system never sends its finish; it counts as not completed. A finish that failed while offline is sent again the next time the pass or rewards load.
-- **Signed-in only:** sessions open only when the phone already has its anonymous account (first cloud use). A fresh install that never used the cloud earns nothing until it does.
+- **Backgrounding:** a game left in the background and killed by the system never sends its finish; it counts as not completed. A finish that failed while offline is sent again with the next game, or the next time the pass, the coins or the rewards load.
+- **First game:** a fresh install gets its anonymous account with its first game (`docs/PHASE4_ACCOUNTS.md`, "The automatic guest"). Check on a device: install, play one game past its minimum length without opening the Hub, see the coins on the end screen; then once more starting in airplane mode and switching it off during the game.
 
 Verified here on 2026-12-09: `npm run test:mobile` and `npm run check` (both passed). Not tested on a simulator or a device, and no migration applied to a test project, so a session has never reached a server from a phone.
 

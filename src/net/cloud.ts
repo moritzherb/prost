@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { isNative, toNative } from '../lib/native';
+import { load } from '../lib/storage';
 import { syncAfterRestore } from './accountSync';
 
 /*
@@ -8,7 +9,8 @@ import { syncAfterRestore } from './accountSync';
  * project's public key: safe in the app, the database's own rules decide what it may do).
  * Without them the app is exactly as before, and nothing here is offered.
  *
- * A phone signs in anonymously the first time it needs to: no e-mail, no password.
+ * A phone signs in anonymously with its first game, or earlier when something else needs the server:
+ * no e-mail, no password, nothing to see (docs/PHASE4_ACCOUNTS.md, "The automatic guest").
  */
 
 /** The project's address only: a pasted API address (…/rest/v1/) would double the path of every call. */
@@ -40,12 +42,29 @@ export class CloudError extends Error {
   }
 }
 
+/** Whether this phone is signed in. A kept sign-in that just can't be refreshed now throws: it must never be replaced by a new guest. */
+async function hasSession(sb: SupabaseClient) {
+  const { data, error } = await sb.auth.getSession();
+  if (!data.session && error && load<unknown>('cloud-auth', null) !== null) throw new CloudError(navigator.onLine === false ? 'offline' : 'failed');
+  return !!data.session;
+}
+
+let entering: Promise<void> | null = null;
+/** Signed in, as a new guest if this phone has no sign-in yet: one guest, however many calls or tabs ask at once. */
 export async function signedIn() {
   const sb = db();
-  const { data } = await sb.auth.getSession();
-  if (data.session) return sb;
-  const { error } = await sb.auth.signInAnonymously();
-  if (error) throw new CloudError(navigator.onLine === false ? 'offline' : 'failed');
+  entering ??= (async () => {
+    if (await hasSession(sb)) return;
+    const guest = async () => {
+      if (await hasSession(sb)) return;
+      const { error } = await sb.auth.signInAnonymously();
+      if (error) throw new CloudError(navigator.onLine === false ? 'offline' : 'failed');
+    };
+    await (globalThis.navigator?.locks ? navigator.locks.request('prost:guest', guest) : guest());
+  })().finally(() => {
+    entering = null;
+  });
+  await entering;
   return sb;
 }
 
@@ -166,11 +185,11 @@ export async function reportContent(code: string, reason: string) {
 
 /**
  * Tied to this phone's sign-in, never part of a backup (and kept when one is brought in): the
- * sign-in, Cloud Sync's switch, the joined friend code, the joined season and its unsent games,
+ * sign-in, Cloud Sync's switch, the joined friend code, the joined season, its unsent games,
  * and an account merge still to finish.
  * Another phone is another user on the server; these would point it at the old one's data.
  */
-export const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored']);
+export const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:session-finish', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored']);
 
 /** Everything the app keeps on this phone, except what belongs to its sign-in. */
 export function collectBackup(storage: Storage = localStorage): Record<string, string> {

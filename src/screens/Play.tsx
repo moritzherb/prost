@@ -15,7 +15,7 @@ import { BarContext, CrewButtonContext, EndedContext, PlayingContext, ResetConte
 import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
-import { leaveGame, startGame } from '../progress/sessions';
+import { useGameSession } from '../progress/useGameSession';
 import { useWakeLock } from '../lib/wakeLock';
 import { useApp } from '../state/AppState';
 
@@ -57,11 +57,7 @@ export default function Play({ game }: { game: GameDefinition }) {
     if (!playable) navigate(paths.game(game.id));
     else markPlayed(game.id);
   }, [playable, game.id]);
-  // Past the setup: the server's clock starts for this game (progress/sessions.ts).
-  useEffect(() => {
-    if (playable && playing) startGame(game.id);
-  }, [playable, playing, game.id]);
-  useEffect(() => () => leaveGame(game.id), [game.id]);
+  useGameSession(game.id, !!playable, said);
 
   if (!playable) return null;
 

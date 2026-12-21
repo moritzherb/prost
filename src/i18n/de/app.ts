@@ -198,7 +198,7 @@ const app: Record<string, string> = {
   'Bring in a backup': 'Backup einspielen',
   'Replaces what’s on this phone': 'Ersetzt, was auf diesem Handy ist',
   'Delete my data on the server': 'Meine Daten auf dem Server löschen',
-  'Your backup and the boards you shared': 'Dein Backup und die Bretter, die du geteilt hast',
+  'Coins, XP, achievements, backup, shares': 'Coins, XP, Erfolge, Backup, Geteiltes',
   'Backup code': 'Backup-Code',
   'One moment…': 'Einen Moment…',
   'Write it down or send it to yourself. Whoever has it can bring your data onto their phone.':
@@ -207,8 +207,7 @@ const app: Record<string, string> = {
   'Type the 12-letter backup code. Everything on this phone is replaced by the backup.':
     'Gib den 12-stelligen Backup-Code ein. Alles auf diesem Handy wird durch das Backup ersetzt.',
   'Deleted. What’s on this phone stays.': 'Gelöscht. Was auf diesem Handy ist, bleibt.',
-  'Your backup and the boards you shared are deleted from the server. What’s on this phone stays.':
-    'Dein Backup und die Bretter, die du geteilt hast, werden vom Server gelöscht. Was auf diesem Handy ist, bleibt.',
+  'Your Dice Coins and what they bought, XP, achievements, game history, backup and everything you shared are deleted from the server for good. What’s on this phone stays.': 'Deine Dice Coins und was du damit gekauft hast, XP, Erfolge, Spielverlauf, dein Backup und alles, was du geteilt hast, werden endgültig vom Server gelöscht. Was auf diesem Handy ist, bleibt.',
   Delete: 'Löschen',
   'No connection. Try again with internet.': 'Keine Verbindung. Versuch es nochmal mit Internet.',
   'Nothing found under this code.': 'Unter diesem Code gibt es nichts.',

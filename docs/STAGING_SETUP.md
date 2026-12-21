@@ -51,7 +51,7 @@ Production was read again afterwards: no migration history, only `boards` and `b
 
 1. **Project (created by the owner).** `prost-hub-staging`, ref `ogbcrkazhvsjiiuxuiay`. Compare the ref with the dashboard, and before every operation confirm that it is not `tjvbycnhkilhvvgmnfki`.
 2. **Auth settings (staging only).** The list follows `docs/PHASE4_ACCOUNTS.md`, "What the project owner has to set in Supabase":
-   - Anonymous sign-ins on. The app makes the guest when a page that needs the server is first opened (Achievements, Dice Coins, the shop and others), not on the first start.
+   - Anonymous sign-ins on. The app makes the guest with the first game, or when a page that needs the server is opened before that, not on the first start.
    - E-mail provider on, "Confirm email" on; the sign-up, magic link / sign-in, e-mail change and recovery templates contain `{{ .Token }}` (the app uses six-digit codes, not links).
    - "Enable manual linking" on (needed for `linkIdentity`).
    - Apple provider on, client id `com.moritzherb.prost` (native sign-in, no web flow).
@@ -155,7 +155,7 @@ Each item needs a staging build on a test phone or the local staging web build. 
 
 **Accounts and authentication**
 
-- [x] Opening Achievements for the first time creates an anonymous user (`auth.users.is_anonymous = true`); the first start alone does not. The guest survives a reload and a browser restart.
+- [x] The first game, or opening Achievements before it, creates an anonymous user (`auth.users.is_anonymous = true`); the first start alone does not. The guest survives a reload and a browser restart.
 - [ ] E-mail sign-up with a code turns the guest into an account with the same id; a password can be set and used.
 - [ ] Forgot password sends a code and sets a new password.
 - [ ] Sign in with Apple (iPhone) and Google (iPhone, Android) link to the guest; the same identity on a second phone signs in and merges the second guest (`private.merge_tickets` used once).
@@ -219,10 +219,28 @@ Each item needs a staging build on a test phone or the local staging web build. 
 
 **Known limits of the app, not changed**
 
-- Games played before the app has made a guest do not count (`SEASON_ECONOMY_PROPOSAL.md`, 6.1).
-- The app still reports room games as one-phone games, so room achievements and the challenges `daily-room-1`, `weekly-room-5` and `weekly-wins-2` cannot be finished in the app. Do not switch challenges on for players before the app opens room sessions.
+- (Changed since: the first game now makes the guest, see the second round below.)
+- Room games are reported as one-phone games on each phone (in the first round they were not reported at all, found later), so room achievements and the challenges `daily-room-1`, `weekly-room-5` and `weekly-wins-2` cannot be finished in the app. Do not switch challenges on for players before the app opens room sessions.
 
 **Not tested:** e-mail codes, confirmation, password reset and e-mail change (need SMTP); Apple and Google; purchases and `sync-entitlements` or `revenuecat-webhook` with a valid call (need RevenueCat); ad callback and payout; rooms between phones (the relays are not reachable from the cloud session); a real change of day or week; anything on a phone.
+
+## Second round: the automatic guest (2026-12-21, evening, UTC)
+
+**Real staging, the real web app in Chromium, English and German, a new installation each time**
+
+- Opening the app and a game's setup make no guest. The first game (War) makes exactly one and opens its session; no other page was opened. After about five minutes it paid 10 + 5 Dice Coins and the wallet shows 15.
+- Sign-in refused for the first seconds of the game: tried again in the background, one guest, the game paid.
+- Offline for the whole game: the player is told that it was not counted, no guest is made.
+- Two tabs starting a game at the same moment: one guest.
+- A saved sign-in that cannot be refreshed (503): no second guest, the sign-in is kept and works again afterwards.
+- A room game of Speed on two phones (two browser contexts; the messages between them went through a relay in the test, not a public one): no guest in the lobby, then one guest and one session on each phone, and each was paid 5 + 5 Dice Coins.
+- Read-only check afterwards: one anonymous user per test installation, wallets equal the ledger, challenges and ads off.
+
+**Fake backend, Chromium:** each of the 31 one-phone games, clicked through at random, makes one guest and opens one session per game. The reward, wheel, shop, achievement and challenge pages passed as before.
+
+**PGlite only:** the cleanup of abandoned guests. It has not been run on staging.
+
+**Not tested:** a phone, the store app's WebView, Supabase's own limit on anonymous sign-ins, and the upgrade by e-mail, Apple or Google end to end.
 
 ## Isolation checks (staging cannot reach production)
 

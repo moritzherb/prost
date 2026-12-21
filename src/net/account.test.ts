@@ -87,6 +87,8 @@ vi.mock('../lib/native', () => ({
 }));
 vi.mock('./social', () => ({ forgetJoined: () => fake.s.log.push('forgetJoined') }));
 vi.mock('../progress/season', () => ({ forgetProgress: () => fake.s.log.push('forgetProgress') }));
+const flush = vi.hoisted(() => ({ fn: vi.fn(async () => undefined) }));
+vi.mock('../progress/sessions', () => ({ flushFinishes: flush.fn }));
 vi.mock('./backupSync', () => ({ setSyncOn: (on: boolean) => fake.s.log.push(`sync ${on}`) }));
 const owned = vi.hoisted(() => ({ set: new Set<string>() }));
 vi.mock('../premium/store', () => ({ getEntitlements: () => owned.set }));
@@ -217,7 +219,10 @@ describe('an account', () => {
 
   it('signs out on this phone only and goes on as a new guest; data stays unless asked', async () => {
     localStorage.setItem('prost:players', '[1]');
+    flush.fn.mockImplementationOnce(async () => void s.log.push('reports sent'));
     await signOut(false);
+    // A finished game still to report goes out as the user who played it.
+    expect(s.log.shift()).toBe('reports sent');
     expect(s.log).toEqual(['signOut {"scope":"local"}', 'forgetJoined', 'forgetProgress', 'sync false', 'native {"type":"identity","userId":"fresh"}', 'restart']);
     expect(localStorage.getItem('prost:players')).toBe('[1]');
 
