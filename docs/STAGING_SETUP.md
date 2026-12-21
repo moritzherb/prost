@@ -26,7 +26,10 @@ Done in staging, setup steps 1, 3, 4, 7 and the first statement of step 5:
 - `private.purchase_settings` is `staging` with sandbox credit on.
 - `admob-ssv`, `delete-account`, `revenuecat-webhook` and `sync-entitlements` are deployed and refuse calls without a valid signature, token or Authorization value. A successful call has not been tested.
 
-Open: Auth settings (step 2: anonymous sign-ins, Apple and Google are off, so the app cannot sign in yet), the administrator row (step 5), the RevenueCat secrets and project (steps 6 and 8), EAS variables (step 10), and the whole verification checklist.
+- Auth settings read on 2026-12-21, 22:20 UTC: anonymous sign-ins on, manual linking on (the link endpoint refuses only because Google is not configured), "Confirm email" on. The owner had set them; nothing had to be changed.
+- First test round, see "Test results".
+
+Open: the e-mail templates and SMTP (postponed until the owner buys the domain, before launch), Apple and Google providers, the administrator row (step 5), the RevenueCat project and secrets (steps 6 and 8, not started), EAS variables (step 10), and the unticked checklist items.
 
 Production was read again afterwards: no migration history, only `boards` and `backups`, no Edge Functions.
 
@@ -48,12 +51,12 @@ Production was read again afterwards: no migration history, only `boards` and `b
 
 1. **Project (created by the owner).** `prost-hub-staging`, ref `ogbcrkazhvsjiiuxuiay`. Compare the ref with the dashboard, and before every operation confirm that it is not `tjvbycnhkilhvvgmnfki`.
 2. **Auth settings (staging only).** The list follows `docs/PHASE4_ACCOUNTS.md`, "What the project owner has to set in Supabase":
-   - Anonymous sign-ins on (every install starts as a guest).
+   - Anonymous sign-ins on. The app makes the guest when a page that needs the server is first opened (Achievements, Dice Coins, the shop and others), not on the first start.
    - E-mail provider on, "Confirm email" on; the sign-up, magic link / sign-in, e-mail change and recovery templates contain `{{ .Token }}` (the app uses six-digit codes, not links).
    - "Enable manual linking" on (needed for `linkIdentity`).
    - Apple provider on, client id `com.moritzherb.prost` (native sign-in, no web flow).
    - Google provider on, with the web client id and the iOS client id as authorized client ids, and "Skip nonce checks" on: the Google SDK in this app version sends no nonce (`docs/PHASE4_ACCOUNTS.md`, 4.3).
-   - Optional custom SMTP.
+   - Custom SMTP and the four templates: later. The owner buys a domain and sets up a transactional e-mail service before launch.
 3. **Migrations.** From a clean checkout of the integration state (`claude/integration-audit`, or main once the stack is merged):
 
    ```bash
@@ -152,7 +155,7 @@ Each item needs a staging build on a test phone or the local staging web build. 
 
 **Accounts and authentication**
 
-- [ ] First start creates an anonymous user (`auth.users.is_anonymous = true`).
+- [x] Opening Achievements for the first time creates an anonymous user (`auth.users.is_anonymous = true`); the first start alone does not. The guest survives a reload and a browser restart.
 - [ ] E-mail sign-up with a code turns the guest into an account with the same id; a password can be set and used.
 - [ ] Forgot password sends a code and sets a new password.
 - [ ] Sign in with Apple (iPhone) and Google (iPhone, Android) link to the guest; the same identity on a second phone signs in and merges the second guest (`private.merge_tickets` used once).
@@ -161,23 +164,22 @@ Each item needs a staging build on a test phone or the local staging web build. 
 
 **Achievements and XP**
 
-- [ ] A finished game opens and closes a session (`session_open`, `session_finish`) and adds a row to `private.plays`.
-- [ ] `first-game` unlocks once with its XP in `private.xp_ledger`; replaying the same session adds nothing.
+- [x] A finished game opens and closes a session (`session_open`, `session_finish`) and adds a row to `private.plays`.
+- [x] `first-game` unlocks once with its XP in `private.xp_ledger`; replaying the same session adds nothing.
 - [ ] A guest's progress follows the account after an upgrade and after a merge.
 
 **Dice economy and shop**
 
-- [ ] A game pays its game coins once (`private.coin_ledger`), and `private.coin_wallets` equals the ledger sum.
-- [ ] `coins_mine` and the coin history screen show the same balance.
-- [ ] Shop: `shop_items` is empty (E8), so the app says that nothing is on sale. No test item is added (see "Decisions").
+- [x] A game pays its game coins once (`private.coin_ledger`), and `private.coin_wallets` equals the ledger sum.
+- [x] `coins_mine` and the coin history screen show the same balance.
+- [x] Shop: `shop_items` is empty (E8), so the app says that nothing is on sale. No test item is added (see "Decisions").
 
 **Challenges**
 
-- [ ] With `challenge_rules.enabled = false`, `challenges_mine` offers nothing and the app shows no challenge card.
-
-- [ ] Challenge test, staging only: `update private.challenge_rules set enabled = true;`, then finish games, claim a daily and a weekly challenge once each (a second claim pays nothing) and check that the reward is in `private.coin_ledger`.
+- [x] With `challenge_rules.enabled = false`, `challenges_mine` offers nothing.
+- [ ] Challenge test, staging only: `update private.challenge_rules set enabled = true;`, then finish games, claim a daily (done) and a weekly challenge (so far only with fixtures) once each (a second claim pays nothing) and check that the reward is in `private.coin_ledger`.
 - [ ] Daily and weekly resets: check on the phone after the period ends in UTC.
-- [ ] After the test: `update private.challenge_rules set enabled = false;`, then confirm that it is false and that the app shows no challenges.
+- [x] After the test: `update private.challenge_rules set enabled = false;`, then confirm that it is false and that `challenges_mine` offers nothing.
 
 **Purchases (RevenueCat sandbox)**
 
@@ -188,16 +190,43 @@ Each item needs a staging build on a test phone or the local staging web build. 
 **Sync**
 
 - [ ] Two phones on the same account: settings and counters merge (`sync_push`, `sync_pull`, `private.account_data`), nothing is counted twice.
-- [ ] Backup code save and restore (`save_backup`, `load_backup`).
+- [x] Backup code save and restore (`save_backup`, `load_backup`).
 
 **Still off**
 
 - [ ] No rewarded ad offer, no wheel, no standalone ad in the shop (`ad_rules.enabled = false`).
 - [ ] No Season Pass screen with an active season (`s1` unpublished, `season_current` returns nothing).
 
+## Test results (2026-12-21, 22:20 to 22:40 UTC)
+
+**Real staging, over HTTPS with the app's public key**
+
+- Guests: sign-in, saved sign-in read back, token refresh. Guests are refused friends, stories, account sync and usernames (`P0003`). A merge ticket can be made, and a guest cannot redeem one.
+- Sessions: a game under the minimum length, an unknown game and a second report of the same game pay nothing. A 15-minute Quiz Board paid 15 + 5 coins.
+- A room session with three guests (join, begin only by the host, no late join, 126 seconds, finish) gave each `first-game`, `room-first` and 5 + 5 coins.
+- Challenges, switched on for under a minute: the daily challenge was claimed with the button in the web app (+15); a second claim and six at once paid nothing; an unfinished weekly one and another player's claim were refused.
+- Backup save, load by code, the limit of one sync a minute, and "Delete my data".
+- Other users' rows, the `private` schema and the server-only functions are closed to a guest. `delete-account` accepts a real token and refuses a guest (403), so deletion of a real account is still untested.
+- The real web app, built with the staging values, in Chromium in English and German: guest, a full game of War, coins on the end screen, Dice Coins, Achievements, shop and profile pages, reload and restart. It contacted only the staging project.
+
+**Real staging database, invented rows, rolled back at the end.** These facts take weeks or need confirmed accounts.
+
+- All eight game-count achievements (1, 10, 50, 100, 250, 500, 1000, 10000 games): locked one game short, unlocked at the count, XP granted once, 500 XP for `games-10000`. The wallet equalled the ledger.
+- `weekly-wins-2`: refused with one win, 50 coins with two, once only. With the claim and the plays moved back a day or a week, the challenge is open again at 0.
+- Friends (request, accept), account sync with an outdated second phone, the 100 coins for a confirmed account, a guest merged into an account (coins, plays, ticket valid once), username.
+
+**Found and fixed:** at the end of a game the app sent "finish this session" and "open the next one" at the same time. When the second arrived first, the server gave up the finished game and it paid no coins, XP or progress. This happened in one of the first two browser runs. The report now goes first (`src/progress/sessions.ts`); the repeated runs passed, one of them with the report held back by 1.5 seconds.
+
+**Known limits of the app, not changed**
+
+- Games played before the app has made a guest do not count (`SEASON_ECONOMY_PROPOSAL.md`, 6.1).
+- The app still reports room games as one-phone games, so room achievements and the challenges `daily-room-1`, `weekly-room-5` and `weekly-wins-2` cannot be finished in the app. Do not switch challenges on for players before the app opens room sessions.
+
+**Not tested:** e-mail codes, confirmation, password reset and e-mail change (need SMTP); Apple and Google; purchases and `sync-entitlements` or `revenuecat-webhook` with a valid call (need RevenueCat); ad callback and payout; rooms between phones (the relays are not reachable from the cloud session); a real change of day or week; anything on a phone.
+
 ## Isolation checks (staging cannot reach production)
 
-- [ ] Before and after setup, the production project is read-only checked: migration history still empty, tables still only `boards` and `backups`, no Edge Functions, no new secrets.
+- [x] Before and after setup and the test round, the production project is read-only checked: migration history still empty, tables still only `boards` and `backups`, no Edge Functions. (Secrets cannot be listed from here.)
 - [ ] The staging build's bundled page contains the staging ref and not `tjvbycnhkilhvvgmnfki` (search `mobile/web/html.js` of that build, or the EAS build log of `build:app`).
 - [ ] The staging RevenueCat webhook URL points at the staging ref; the production RevenueCat project has no webhook to staging and staging none to production.
 - [ ] User ids differ between projects, so a staging account or purchase cannot match a production row.
@@ -213,4 +242,7 @@ Each item needs a staging build on a test phone or the local staging web build. 
 ## Outstanding before launch
 
 - **Mandatory: real AdMob SSV callback and payout.** Not verified. It needs a staging-only rewarded ad unit whose server-side verification URL is the staging `admob-ssv` function, shown only to registered test devices, with `private.ad_rules.enabled` true for the test. Check the signed callback, one payout per ticket, a replayed callback, the wheel, and the limit of 3 standalone ads per UTC day.
+- **E-mail, once the domain and SMTP exist:** sign-up code, confirmation, password reset, e-mail change, with `{{ .Token }}` in the four templates.
+- **RevenueCat:** staging project, webhook, two secrets, products, sandbox testers, then the "Purchases" checklist. Nothing has been set up.
+- **Room sessions in the app,** before challenges are switched on for players.
 - Buying a shop item in the app, once real items exist.
