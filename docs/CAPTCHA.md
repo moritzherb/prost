@@ -2,6 +2,8 @@
 
 The app can ask for a CAPTCHA before it makes a guest or signs somebody in by e-mail. It is built and switched off. No provider has been chosen, no account with one exists, and nothing is set in Supabase, neither in staging nor in production.
 
+The owner approved this preparation on 2026-12-21. That approval does not cover choosing a provider, setting one up, or switching anything on, in staging or production: each needs a separate decision. The mandatory tests before activation are in `docs/STAGING_SETUP.md`, "Outstanding before launch".
+
 ## How it works
 
 Two switches have to agree:

@@ -262,6 +262,13 @@ Each item needs a staging build on a test phone or the local staging web build. 
 ## Outstanding before launch
 
 - **Mandatory: real AdMob SSV callback and payout.** Not verified. It needs a staging-only rewarded ad unit whose server-side verification URL is the staging `admob-ssv` function, shown only to registered test devices, with `private.ad_rules.enabled` true for the test. Check the signed callback, one payout per ticket, a replayed callback, the wheel, and the limit of 3 standalone ads per UTC day.
+- **CAPTCHA: mandatory before it is activated.** Built, approved as a preparation only, and off everywhere. Provider and activation are decided separately before launch; until then none of these may start. Details in `docs/CAPTCHA.md`.
+  - [ ] **Real provider:** with the chosen provider's own widget and script (not the fake one): passes unseen, a question answered, a question closed, a failed and an expired challenge, on the website in English and German.
+  - [ ] **Hosted Supabase staging:** CAPTCHA protection switched on in `ogbcrkazhvsjiiuxuiay` only. With a token: new guest, sign-in code, password reset, password sign-in, signing out, deleting an account. Without one: the first four are refused with `captcha_failed`; renewing a sign-in, Apple, Google and typing in a code still work.
+  - [ ] **Physical iPhone and Android phone:** the same in the store app. The question opens inside the app, can be answered and closed, its links open the browser, and the provider's frame addresses match `mobile/src/bridge.ts`.
+  - [ ] **Provider outage:** with the provider's hosts blocked, on the website and both phones: the game runs to its end, no guest is made, the player is told that it did not count, players who have a guest notice nothing, and a guest is made once the provider is back. Decide whether it is acceptable that new guests need a new release without the CAPTCHA if an outage lasts.
+  - [ ] **Rollback:** on staging, switch CAPTCHA protection off while the app still sends tokens: new guests and sign-ins work at once. Then a build without the two variables: no request to the provider, guest as before. Record how long both steps take.
+  - [ ] Staging is switched off again after the tests, and that is confirmed.
 - **E-mail, once the domain and SMTP exist:** sign-up code, confirmation, password reset, e-mail change, with `{{ .Token }}` in the four templates.
 - **RevenueCat:** staging project, webhook, two secrets, products, sandbox testers, then the "Purchases" checklist. Nothing has been set up.
 - **Room sessions in the app,** before challenges are switched on for players.
