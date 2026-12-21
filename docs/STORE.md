@@ -106,8 +106,8 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
      bestätigten Callback gibt es den Grundbetrag des Spiels mal (Multiplikator - 1) dazu. Kein Tageslimit, keine
      Wartezeit.
    - **Werbevideo für Coins im Shop:** höchstens 3 bestätigte Videos pro Spieler und UTC-Tag, neu ab 00:00 UTC.
-     Abgebrochene oder nicht bestätigte Videos zählen nicht. Der Betrag steht in `private.ad_rules.standalone_coins`
-     und ist leer, bis du ihn festlegst; solange er leer ist, zeigt der Shop das Angebot nicht.
+     Abgebrochene oder nicht bestätigte Videos zählen nicht. Jedes bestätigte Video bringt 5 Dice Coins, also höchstens
+     15 am Tag (`private.ad_rules.standalone_coins`, gesetzt in `20270102000000_standalone_ad_reward.sql`).
    Der Server bietet beide Videos erst an, wenn `private.ad_rules.enabled` auf `true` steht; das ist eine Freigabe für
    ein Release und bleibt bis dahin aus.
 3. **Datenschutz & Mitteilungen → DSGVO**: Eine Einwilligungsmitteilung für beide Apps erstellen und

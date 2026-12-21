@@ -3,7 +3,8 @@
 # Dice Coins (20261224000000_dice_coins.sql), the shop (20261225000000_shop.sql), rewarded ads
 # (20261226000000_rewarded_ads.sql), coin purchases (20261227000000_coin_purchases.sql), the
 # economy corrections (20261228000000), achievement rewards (20261229000000), challenges
-# (20261231000000) and the final owner decisions (20270101000000) on a REAL PostgreSQL with many
+# (20261231000000), the final owner decisions (20270101000000) and the 5-coin standalone ad
+# (20270102000000) on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
 #
@@ -295,17 +296,19 @@ u=$(veteran); for _ in $(seq 12); do finished "$u" spellbound >/dev/null; done
 check "12 games in one day: more than 100 coins, no cap" t "$(q "select sum(amount) > 100 from private.coin_ledger where owner = '$u' and game_day = private.game_day(now())")"
 
 # 23. Standalone ads (owner decisions): ten tickets of one account confirmed at once, each with
-#     its own transaction: three paid, seven recorded as over the day's limit.
-q "update private.ad_rules set enabled = true, standalone_coins = 20" >/dev/null
+#     its own transaction: three paid, seven recorded as over the day's limit. The amount is the
+#     migration's 5 (20270102000000_standalone_ad_reward.sql), not set here.
+check "standalone ad amount from the migration" 5 "$(q "select standalone_coins from private.ad_rules")"
+q "update private.ad_rules set enabled = true" >/dev/null
 u=$(veteran); args=()
 for i in $(seq 10); do
-  t=$(q "insert into private.ad_coin_tickets (owner, coins, expires_at) values ('$u', 20, now() + interval '1 hour') returning id" | tail -1)
+  t=$(q "insert into private.ad_coin_tickets (owner, coins, expires_at) values ('$u', 5, now() + interval '1 hour') returning id" | tail -1)
   args+=("select public.ad_reward('$t', '$u', 'coins-$i')")
 done
 parallel "$TMP/coinads" "${args[@]}"
 check "10 standalone ads confirmed at once: 3 paid" 3 "$(cat "$TMP"/coinads/*.out | grep -c '^rewarded$' || true)"
 check "10 standalone ads confirmed at once: 7 over the limit" 7 "$(cat "$TMP"/coinads/*.out | grep -c '^limit$' || true)"
-check "10 standalone ads confirmed at once: 3 coin rows of 20" "3 60" "$(q "select count(*) || ' ' || sum(amount) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
+check "10 standalone ads confirmed at once: 3 coin rows of 5" "3 15" "$(q "select count(*) || ' ' || sum(amount) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
 check "10 standalone ads confirmed at once: no errors" 0 "$(cat "$TMP"/coinads/*.err | grep -c . || true)"
 
 # 24. One standalone ad confirmed 20 times at once with different transactions: paid once.
@@ -315,7 +318,7 @@ args=(); for i in $(seq 20); do args+=("select public.ad_reward('$t', '$u', 'sam
 parallel "$TMP/coinad" "${args[@]}"
 check "one standalone ad confirmed 20 times at once: one answer 'rewarded'" 1 "$(cat "$TMP"/coinad/*.out | grep -c '^rewarded$' || true)"
 check "one standalone ad confirmed 20 times at once: 19 duplicates" 19 "$(cat "$TMP"/coinad/*.out | grep -c '^duplicate$' || true)"
-check "one standalone ad confirmed 20 times at once: one coin row" 1 "$(q "select count(*) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
+check "one standalone ad confirmed 20 times at once: one coin row of 5" "1 5" "$(q "select count(*) || ' ' || sum(amount) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
 
 # 25. Standalone tickets asked for 20 times at once (taps, two phones): one open ticket.
 u=$(veteran); args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.ad_coins_ticket()->>'ticket'")"); done
@@ -330,11 +333,11 @@ for i in 1 2; do
   q "select public.ad_reward('$t', '$u', 'phone-pre-$i')" >/dev/null
 done
 args=(); for i in $(seq 6); do
-  t=$(q "insert into private.ad_coin_tickets (owner, coins, expires_at) values ('$u', 20, now() + interval '1 hour') returning id" | tail -1)
+  t=$(q "insert into private.ad_coin_tickets (owner, coins, expires_at) values ('$u', 5, now() + interval '1 hour') returning id" | tail -1)
   args+=("select public.ad_reward('$t', '$u', 'phone-$i')" "$(as_user "$u" "select public.ad_coins_ticket()->>'ticket'")")
 done
 parallel "$TMP/phones" "${args[@]}"
-check "two phones racing after two paid ads: 3 paid in all" 3 "$(q "select count(*) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
+check "two phones racing after two paid ads: 3 paid in all, 15 coins" "3 15" "$(q "select count(*) || ' ' || sum(amount) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
 
 # 27. A guest and an account that both claimed race-daily today, merged: the same merge ticket
 #     used 10 times at once, then the economy step retried 10 times at once. One merge, one

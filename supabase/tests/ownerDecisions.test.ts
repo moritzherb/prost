@@ -71,7 +71,7 @@ const refund = (txn: string, reason = 'CUSTOMER_SUPPORT') => h.service<string>('
 const post = (who: string, source: string, kind: string, amount: number) => h.admin(`select private.coin_post($1, $2, $3, $4)`, [who, source, kind, amount]);
 
 beforeAll(async () => {
-  db = await database();
+  db = await database('20270102');
   h = helpers(db);
 }, 60_000);
 

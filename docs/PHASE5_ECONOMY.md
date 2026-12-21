@@ -16,7 +16,7 @@ Branch `claude/phase5-corrections`. `supabase/migrations/20270101000000_owner_de
 | --- | --- | --- |
 | Where | The end screen of a finished game, store app only | The shop, store app only |
 | Limit | None: no daily limit, no cooldown | 3 paid ads per account and UTC day (`ad_rules.standalone_daily`), new ones from 00:00 UTC |
-| Reward | Base x (multiplier - 1) on top of the base the game already paid, so base x multiplier in total | `ad_rules.standalone_coins` per ad. Empty in the migration: the offer stays off until the owner sets the amount |
+| Reward | Base x (multiplier - 1) on top of the base the game already paid, so base x multiplier in total 5 Dice Coins per verified ad (owner decision, `ad_rules.standalone_coins`, set by `20270102000000_standalone_ad_reward.sql`), so at most 15 a UTC day. Each ticket stores the amount when it opens and the callback pays exactly that; the app only shows what the server sends |
 | Multiplier | x2 50 %, x3 30 %, x5 20 % (`private.wheel_odds`), rolled on the server when the ticket opens, before the ad. x1 does not exist: the odds table refuses it, `ad_tickets` refuses it for new tickets, `wheel_spin` raises an error instead of falling back to it, and the app drops any ticket or odd below x2 | none |
 | Tickets | `private.ad_tickets`, one per finished game, same ticket and multiplier on every ask (no reroll) | `private.ad_coin_tickets`, one open ticket per account at a time (asked again, the same one comes back) |
 | Ledger | `wheel:<ticket>`, kind `wheel` | `adcoins:<ticket>`, kind `ad` |
@@ -24,7 +24,7 @@ Branch `claude/phase5-corrections`. `supabase/migrations/20270101000000_owner_de
 
 Both systems share the protections in `public.ad_reward`: the ticket must exist and belong to the user AdMob names, the account's wallet lock is taken, one AdMob transaction id pays at most once across both ticket tables, a ticket pays at most once, and an expired ticket pays nothing. For a standalone ad the count of paid ads on the current UTC day is checked again under that lock when the callback arrives; if the day's ads are already used, the ticket is recorded as `limit` and pays nothing. A closed, skipped, failed or unconfirmed ad never reaches the server, so it uses no allowance. Several phones of one account share the same count, because it is counted per account in the database.
 
-Rewarded ads stay off (`ad_rules.enabled` false). They are switched on only for a release, after the real-service tests below, with `update private.ad_rules set enabled = true` (and `standalone_coins` for the standalone offer).
+Rewarded ads stay off (`ad_rules.enabled` false). They are switched on only for a release, after the real-service tests below, with `update private.ad_rules set enabled = true`. The standalone amount is already set to 5 by migration; enabling is still a separate release step.
 
 ### No daily Dice cap, no daily session limit
 
@@ -100,7 +100,8 @@ Prices and categories as approved (E8). `private.shop_items` stays empty and the
 ### Tests (local only)
 
 - PGlite: `supabase/tests/ownerDecisions.test.ts`, 31 tests: defaults off, Season 1 invisible, a 101st session, the other session checks, exact odds and x1 refused, 20,000 spins within 2 points of 50/30/20 with no x1, no silent x1 when odds are missing, wheel paid only after the callback and once, ten wheels in a row, foreign/unknown/expired callbacks, standalone off without the amount, 3 paid then refused, a late confirmation recorded as `limit`, the next UTC day, failed and unconfirmed ads not counted, one transaction id across both systems, more than 200 Dice in a day, the pool, UTC day and week boundaries (also with another session time zone), rotation, claims once, achievement values, a guest upgrade paying once, a merge with a verified account, admin-only review with one decision and no coin movement, merge reversal (unspent, spent, partly spent, retried, deleted account), the sandbox constraint, grants, and the rollback guard and round trip. Older suites are pinned to the schema before this migration. Whole Vitest run: 1,652 of 1,652.
-- Real PostgreSQL 16 (`supabase/concurrency/run.sh`, local throwaway cluster), 83 of 83, run twice: ten standalone tickets confirmed at once pay 3 and refuse 7, one standalone ticket confirmed 20 times pays once, 20 ticket requests make one ticket, two phones racing after two paid ads stay at 3, a merge ticket used 10 times merges once, the merge step retried 10 times at once reverses once, both claim rows kept and one challenge reward survives, 20 session opens after 150 that day are all accepted, and every wallet equals its ledger.
+- PGlite: `supabase/tests/standaloneAdReward.test.ts`, 5 tests: the migration sets 5 and leaves ads off, each verified ad pays exactly 5 and three pay 15 before the limit, a late confirmation pays nothing, the next UTC day pays again, expired, foreign, unknown and repeated callbacks pay nothing and use no allowance, the phone cannot name an amount, change the rules or write a ticket, and the rollback round trip. `ownerDecisions.test.ts` is pinned to the schema before this migration.
+- Real PostgreSQL 16 (`supabase/concurrency/run.sh`, local throwaway cluster), 84 of 84 with the 5-coin migration, run twice: the amount is the migration's 5, ten standalone tickets confirmed at once pay 3 (15 coins) and refuse 7, one standalone ticket confirmed 20 times pays one row of 5, 20 ticket requests make one ticket, two phones racing after two paid ads stay at 3 (15 coins), a merge ticket used 10 times merges once, the merge step retried 10 times at once reverses once, both claim rows kept and one challenge reward survives, 20 session opens after 150 that day are all accepted, and every wallet equals its ledger.
 - Browser, fake backend and a stand-in for the store app's bridge, 390 x 844, English and German, 76 of 76: odds x2 50 %, x3 30 %, x5 20 % and slices x2, x3, x5 only; an x1 ticket from a server is refused with no ad; the standalone offer with its amount and 3 of 3 left, a closed ad paying nothing and using nothing, +20 only after the confirmation with 2 of 3 left, the used-up state with the reset time, no offer on the web; new history labels; the UTC note on challenges; the approved achievement names.
 
 ### Not tested, and still to do
@@ -109,7 +110,7 @@ Real-service and device tests have not happened: a staging Supabase project with
 
 ### Owner decisions still needed
 
-- The standalone ad amount (`ad_rules.standalone_coins`); until it is set, the offer stays off.
+- Decided: the standalone ad pays 5 Dice Coins (`20270102000000_standalone_ad_reward.sql`).
 - Whether standalone ads need a permanent account. A guest account gets its own 3 a day, and a merge brings the guest's coins along.
 - The 15 verified games per game day that count toward game-count achievements: keep or remove.
 - Whether any burst limit on session opens is wanted now that the daily limit is gone (none was added).
