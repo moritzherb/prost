@@ -34,6 +34,7 @@ begin
   delete from private.plays where owner = me;
   delete from private.wins where winner = me;
   delete from private.session_seats where account = me;
+  -- Rooms this user hosted stay (with its id as host only): the others' verified games are theirs.
   delete from private.game_sessions where host = me and not room;
   delete from public.season_claims where owner = me;
 end;

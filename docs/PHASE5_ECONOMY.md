@@ -472,7 +472,7 @@ Not checked: RevenueCat sandbox purchases, the real `non_subscriptions` answer, 
 
 ### Migration order
 
-No migration is applied anywhere. The production audit found only the `boards` and `backups` tables and no migration history, so every migration from `20261103000000_init.sql` on is still to be applied, in file-name order (30 files with the corrections). Phase 5 adds the last nine; each needs the ones before it:
+No migration is applied anywhere. The production audit found only the `boards` and `backups` tables and no migration history, so every migration from `20261103000000_init.sql` on is still to be applied, in file-name order: 36 files, from `20261103000000_init.sql` to `20270106000000_games_10000.sql`. Phase 5 and the owner decisions after it add the last fifteen; each needs the ones before it:
 
 | Migration | Needs | Rollback |
 | --- | --- | --- |
@@ -485,8 +485,14 @@ No migration is applied anywhere. The production audit found only the `boards` a
 | `20261229000000_achievement_rewards.sql` | economy corrections | guarded |
 | `20261230000000_season_published.sql` | achievement rewards | guarded |
 | `20261231000000_challenges.sql` | season published | guarded |
+| `20270101000000_owner_decisions.sql` | challenges | guarded |
+| `20270102000000_standalone_ad_reward.sql` | owner decisions | empties the amount, which hides the offer; nothing paid is taken back |
+| `20270103000000_standalone_ad_verified.sql` | standalone ad reward | guarded; lets guests use the standalone ad again |
+| `20270104000000_achievement_game_cap.sql` | standalone ad verified | restores 15 games of all games per game day |
+| `20270105000000_achievement_games_uncapped.sql` | achievement game cap (replaces its rule) | restores the 15 per game per UTC day |
+| `20270106000000_games_10000.sql` | achievement games uncapped | removes `games-10000` only while nobody has unlocked it |
 
-A rollback undoes the newest migration only; to go further back, roll back in reverse order. The PGlite rollback tests do exactly that. `supabase/seeds/season-1.sql` is run after the migrations, once the season's start (E9) is set.
+A rollback undoes the newest migration only; to go further back, roll back in reverse order. The PGlite rollback tests do exactly that, and `supabase/tests/migrationChain.test.ts` rolls back every migration after the Phase 3 game catalogue in reverse order and checks that the schema is the one before them. The Phase 3 catalogue migrations (`20261213000000` to `20261217000000`) only add rows to `private.games` and have no rollback, like `20261211000000_new_games.sql` and `20261212000000_cross_out.sql` before them. `supabase/seeds/season-1.sql` is run after the migrations, once the season's start (E9) is set.
 
 ### Edge Functions and their order
 
@@ -517,7 +523,7 @@ None is deployed. `admob-ssv` (new, `--no-verify-jwt`) needs `20261226000000_rew
 
 Nothing below has been done; each needs a real service, a simulator or a phone.
 
-- Supabase: apply all 26 migrations to a staging project in order, run the season seed, check the security advisors, and repeat the attack tests there; check that `delete_my_data` and account deletion leave no economy rows except the owner-less purchase records.
+- Supabase: apply all 36 migrations to a staging project in order, run the season seed, check the security advisors, and repeat the attack tests there; check that `delete_my_data` and account deletion leave no economy rows except the owner-less purchase records.
 - Edge Functions: `deno check` and a deploy to staging of `admob-ssv`, `revenuecat-webhook` and `sync-entitlements`.
 - RevenueCat: sandbox purchases of each coin package on iOS and Android in a test project with `credit_sandbox` (E15), the real `non_subscriptions` answer, a restore on a second account, Google Play consumption, a refund on each store and whether Google Play refunds arrive as `CANCELLATION` events (E14).
 - AdMob: rewarded units with server-side verification against staging, the post-game ad after several games in a row (no limit), Google's real callback and key rotation, no fill, an ad closed early, Premium and No Ads users watching by choice, and a release build without unit ids showing no ads.
