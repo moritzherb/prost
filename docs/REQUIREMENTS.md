@@ -94,7 +94,7 @@ Done in Phase 1 (P1-05, P1-07, P1-08, P1-09). Not redone.
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
 | P2-Q1 | Achievements progress (tracking, recording, persistence, completion, UI) | BLOCKED | Production has none of the migrations, so the session and achievement functions do not exist there. Client paths checked and fine. Applying the migrations is a production change for the owner. See `docs/ACHIEVEMENTS_AUDIT.md` |
-| P2-Q2 | Staged milestones: Finish 500 and 1,000 games | IMPLEMENTED — NOT VERIFIED | Owner decision E10: `games-500` and `games-1000` from verified plays, once (`20261229000000_achievement_rewards.sql`, PGlite tested). Only the first 15 verified games of each game per UTC day count toward them; further games still play and pay (owner decision, `20270104000000_achievement_game_cap.sql`). Names, titles and 500 XP each approved in the final owner decisions (Regular / Regular Player, Veteran / Veteran; `20270101000000_owner_decisions.sql`); not in production |
+| P2-Q2 | Staged milestones: Finish 500 and 1,000 games | IMPLEMENTED — NOT VERIFIED | Owner decision E10: `games-500` and `games-1000` from verified plays, once (`20261229000000_achievement_rewards.sql`, PGlite tested). Every verified game counts toward them, with no daily limit (owner decision, `20270105000000_achievement_games_uncapped.sql`, superseding `20270104000000_achievement_game_cap.sql`). Names, titles and 500 XP each approved in the final owner decisions (Regular / Regular Player, Veteran / Veteran; `20270101000000_owner_decisions.sql`); not in production |
 
 ### R–AH. Game items
 

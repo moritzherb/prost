@@ -32,7 +32,7 @@ async function play(who: string) {
 }
 
 beforeAll(async () => {
-  db = await database();
+  db = await database('20270105');
   h = helpers(db);
 });
 afterAll(() => db.close());

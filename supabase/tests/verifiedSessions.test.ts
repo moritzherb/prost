@@ -422,10 +422,10 @@ describe('achievements, decided on the server', () => {
     expect(await fails(as(me, `select public.achievements_mine('big-crew')`))).toBe('42883');
   });
 
-  it('counts at most 15 games a game day, and the solo conditions from plays', async () => {
+  it('counts every verified game with no daily limit (owner decision, 20270105), and the solo conditions from plays', async () => {
     const me = await account('fresh');
     await seedPlays(me, 20, { daysAgo: 3 });
-    expect((await mine(me)).stats).toMatchObject({ games: 15, days: 1, best_day: 20, tried: 1 });
+    expect((await mine(me)).stats).toMatchObject({ games: 20, days: 1, best_day: 20, tried: 1 });
     expect(await unlocked(me)).toEqual(['first-game', 'games-10', 'night-3']);
     for (const [i, game] of ['speed', 'palace', 'maexchen', 'pub-quiz'].entries()) await seedPlays(me, 1, { daysAgo: 4 + i, game });
     for (let i = 0; i < 5; i++) await seedPlays(me, 1, { daysAgo: 10 + i, game: 'vierer', full: i > 0 });
