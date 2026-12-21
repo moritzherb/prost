@@ -136,9 +136,9 @@ describe('rules match the approved economy', () => {
     expect([r.daily_cap, r.weekly_limit, r.achievement_weekly]).toEqual([1000, 1800, 600]);
   });
 
-  it('has the 29 achievements with their rarity, tier and model A XP (none for those that pay no XP)', async () => {
+  it('has the 30 achievements (games-10000 added by owner decision) with their rarity, tier and model A XP (none for those that pay no XP)', async () => {
     const list = await admin<{ id: string; rarity: string; xp: number | null; tier: string }>(`select id, rarity, xp, tier from private.achievements order by id`);
-    expect(list).toHaveLength(29);
+    expect(list).toHaveLength(30);
     for (const a of PROPOSED_ACHIEVEMENTS) {
       expect(list.find((x) => x.id === a.id)).toEqual({ id: a.id, rarity: a.rarity, xp: a.noXp ? null : A.achievementXp[a.rarity], tier: a.tier });
     }

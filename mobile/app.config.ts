@@ -134,6 +134,11 @@ const config: ExpoConfig = {
         { name: 'Gold', ios: './assets/icons/gold.png', android: { foregroundImage: './assets/icons/gold-foreground.png', backgroundColor: '#24251f' } },
         { name: 'Night', ios: './assets/icons/night.png', android: { foregroundImage: './assets/icons/night-foreground.png', backgroundColor: '#121310' } },
         { name: 'Lime', ios: './assets/icons/lime.png', android: { foregroundImage: './assets/icons/lime-foreground.png', backgroundColor: '#bfe835' } },
+        // Earned with the game-count achievements (the app shows them locked until then).
+        { name: 'Bronze', ios: './assets/icons/bronze.png', android: { foregroundImage: './assets/icons/bronze-foreground.png', backgroundColor: '#24251f' } },
+        { name: 'Silver', ios: './assets/icons/silver.png', android: { foregroundImage: './assets/icons/silver-foreground.png', backgroundColor: '#24251f' } },
+        { name: 'GoldMedal', ios: './assets/icons/medal.png', android: { foregroundImage: './assets/icons/medal-foreground.png', backgroundColor: '#24251f' } },
+        { name: 'Diamond', ios: './assets/icons/diamond.png', android: { foregroundImage: './assets/icons/diamond-foreground.png', backgroundColor: '#24251f' } },
       ],
     ],
   ],

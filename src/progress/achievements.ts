@@ -73,6 +73,7 @@ export const ACHIEVEMENTS = [
   { id: 'games-250', name: tx('Lifer'), desc: tx('Finish 250 games.'), title: tx('Lifer'), glyph: 'fire', goal: (s) => n(s, 'games', 250) },
   { id: 'games-500', name: tx('Regular'), desc: tx('Finish 500 games.'), title: tx('Regular Player'), glyph: 'trophy', goal: (s) => n(s, 'games', 500) },
   { id: 'games-1000', name: tx('Veteran'), desc: tx('Finish 1,000 games.'), title: tx('Veteran'), glyph: 'crown', goal: (s) => n(s, 'games', 1000) },
+  { id: 'games-10000', name: tx('Ten thousand'), desc: tx('Finish 10,000 games.'), title: tx('Living legend'), glyph: 'finish', goal: (s) => n(s, 'games', 10000) },
   // Account
   { id: 'verified-account', name: tx('All Set!'), desc: tx('Sign in with Apple or Google, or confirm your email address.'), title: tx('Verified'), glyph: 'check', goal: (_s, _g, server) => ({ now: server?.verified ? 1 : 0, target: 1 }) },
   { id: 'weeks-12', name: tx('Twelve weeks'), desc: tx('Finish 3 games a week, 12 weeks in a row.'), title: tx('Unstoppable'), glyph: 'zap', goal: (s) => n(s, 'weeks', 12) },

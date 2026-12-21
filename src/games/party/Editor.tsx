@@ -490,7 +490,17 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
         </BigButton>
       </div>
 
-      <Sheet open={naming} onClose={() => setNaming(false)} title={t('Name your board')} closeLabel={t('Cancel')}>
+      <Sheet
+        open={naming}
+        onClose={() => setNaming(false)}
+        title={t('Name your board')}
+        closeLabel={t('Cancel')}
+        action={
+          <BigButton size="xl" onClick={save}>
+            {blocker ? t('Save draft') : t('Save board ({n} fields)', { n: spots.length - 1 })}
+          </BigButton>
+        }
+      >
         <input
           type="search"
           className="add-player-input"
@@ -503,9 +513,6 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && save()}
         />
-        <BigButton size="xl" onClick={save}>
-          {blocker ? t('Save draft') : t('Save board ({n} fields)', { n: spots.length - 1 })}
-        </BigButton>
       </Sheet>
 
       {/* One step each (Undo brings back what goes). */}

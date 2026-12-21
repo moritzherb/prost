@@ -105,23 +105,39 @@ export default function Accordion({ exit }: GameProps) {
   const felt = useRef<HTMLDivElement>(null);
   const pileEl = useRef<HTMLSpanElement>(null);
   const flight = useRef<{ pile: number; from: DOMRect } | null>(null);
+  // Where every pile stood before a move: the ones that close the gap (a whole row up, from the end of
+  // one row to the start of the next) glide there instead of jumping.
+  const stood = useRef<Map<string, DOMRect> | null>(null);
+  const mark = () => {
+    stood.current = new Map([...(felt.current?.children ?? [])].map((c) => [(c as HTMLElement).dataset.key!, c.getBoundingClientRect()]));
+  };
   useLayoutEffect(() => {
     const f = flight.current;
+    const before = stood.current;
     flight.current = null;
+    stood.current = null;
     const pileBox = f && (felt.current?.children[f.pile] as HTMLElement | undefined);
     if (!f || !pileBox) return;
     // The line scrolls to its place at once (the card's flight is worked out against it), and every
     // pile glides from where it was instead: a jump of a whole row reads as a glitch.
     const line = felt.current!;
-    const was = line.scrollTop;
     pileBox.scrollIntoView({ block: 'nearest' });
-    const moved = line.scrollTop - was;
-    if (moved && !reducedMotion()) {
-      for (const c of line.children) c.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: 320, easing: EASE_OUT });
+    let dx = 0;
+    let dy = 0;
+    if (before && !reducedMotion()) {
+      for (const c of line.children as HTMLCollectionOf<HTMLElement>) {
+        const was = before.get(c.dataset.key!);
+        if (!was || typeof c.animate !== 'function') continue;
+        const now = c.getBoundingClientRect();
+        const x = was.left - now.left;
+        const y = was.top - now.top;
+        if (c === pileBox) [dx, dy] = [x, y];
+        if (x || y) c.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 340, easing: EASE_OUT });
+      }
     }
     const el = pileBox.querySelector<HTMLElement>('.acc-top');
-    // The pile starts `moved` lower (the glide), so the card is told to start that much higher.
-    if (el) flyIn(el, new DOMRect(f.from.x, f.from.y - moved, f.from.width, f.from.height), 420);
+    // The pile it lands on starts where it stood (the glide), so the card is told to start that much off.
+    if (el) flyIn(el, new DOMRect(f.from.x - dx, f.from.y - dy, f.from.width, f.from.height), 420);
   }, [g]);
 
   if (over(g)) {
@@ -143,6 +159,7 @@ export default function Accordion({ exit }: GameProps) {
     buzz(10);
     const rect = felt.current?.children[from]?.querySelector('.acc-top')?.getBoundingClientRect();
     if (rect) flight.current = { pile: to, from: rect };
+    mark();
     step(move(g, from, to), t('Pile {a} onto pile {b}', { a: from + 1, b: to + 1 }));
     setPick(null);
   };
@@ -241,7 +258,7 @@ export default function Accordion({ exit }: GameProps) {
       </SoloSheet>
       <div ref={felt} className="sol-felt acc-line">
         {g.piles.map((p, i) => (
-          <button key={`${p[0].value}${p[0].suit}`} type="button" className={`acc-pile${pick === i ? ' picked' : ''}${open.includes(i) ? ' target' : ''}`} onClick={() => tap(i)}>
+          <button key={`${p[0].value}${p[0].suit}`} data-key={`${p[0].value}${p[0].suit}`} type="button" className={`acc-pile${pick === i ? ' picked' : ''}${open.includes(i) ? ' target' : ''}`} onClick={() => tap(i)}>
             <PileUnder cards={p.slice(0, -1)} />
             <SoloCard key={p.length} card={p[p.length - 1]} className="acc-top" style={lie(p[p.length - 1])} />
             {p.length > 1 && <span className="acc-n">{p.length}</span>}
@@ -260,6 +277,7 @@ export default function Accordion({ exit }: GameProps) {
             sfx.tick();
             const from = pileEl.current?.getBoundingClientRect();
             if (from) flight.current = { pile: g.piles.length, from };
+            mark();
             const card = g.deck[g.deck.length - 1];
             step(deal(g), t('Dealt {card}', { card: cardName(card) }));
             setPick(null);

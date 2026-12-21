@@ -7,10 +7,11 @@ describe('achievements', () => {
     expect(list.every((a) => !a.done && a.now === 0)).toBe(true);
   });
 
-  it('keeps the nine existing ids and shows all 29', () => {
+  it('keeps the nine existing ids and shows all 30 (games-10000 added by owner decision)', () => {
     const ids = ACHIEVEMENTS.map((a) => a.id);
-    expect(ids).toHaveLength(29);
-    expect(new Set(ids).size).toBe(29);
+    expect(ids).toHaveLength(30);
+    expect(new Set(ids).size).toBe(30);
+    expect(ids).toContain('games-10000');
     for (const id of ['first-game', 'games-10', 'games-50', 'games-100', 'tried-5', 'tried-15', 'tried-all', 'big-crew', 'nights-10']) expect(ids).toContain(id);
   });
 

@@ -100,6 +100,12 @@ describe('the schedule', () => {
     expect(next.on).toBe(true);
     expect(next.due).toBe(20 * MIN + 3 * MIN);
   });
+  it('another timer with a new earliest and latest: the next one comes in that range, and it is kept', () => {
+    const fired = tick(on(), 5.5 * MIN, Math.random, id);
+    const next = close(fired, fired.event!.id, true, 20 * MIN, () => 0, { min: 10, max: 15 });
+    expect(next).toMatchObject({ on: true, event: null, min: 10, max: 15, due: 30 * MIN });
+    expect(close(fired, fired.event!.id, true, 20 * MIN, () => 0.999, { min: 0, max: 999 }).max).toBe(MAX_MINUTES);
+  });
   it('closing without another timer turns it off', () => {
     const fired = tick(on(), 5.5 * MIN, Math.random, id);
     const off = close(fired, fired.event!.id, false, 20 * MIN, Math.random);

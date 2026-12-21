@@ -17,6 +17,8 @@ import { coverTop, holdIcons, mix, STRIP_LAG, topColor, topLayer, tone } from '.
 const GROW = 420;
 const HOLD = 480;
 const FADE = 320;
+/** The splash going at once, back on the screen it came from (ms). */
+const CUT = 140;
 
 /** How long a splash shows before it fades (the start-up screen keeps to it too). */
 export const SPLASH_MS = GROW + HOLD;
@@ -212,8 +214,23 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     };
     return true;
   };
+  // Back on the screen it was opened from while the splash still shows (a quick swipe or back
+  // button): it goes at once, quickly faded, instead of playing on over that screen.
+  let away = false;
+  let cut = false;
   const frame = (now: number) => {
     if (gone || !veil.isConnected) return done();
+    if (location.hash !== before) away = true;
+    else if (away && !cut) {
+      cut = true;
+      veil.style.pointerEvents = 'none';
+      glide?.cancel();
+      fade?.cancel();
+      if (typeof veil.animate !== 'function') return done();
+      veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CUT, easing: 'ease-out', fill: 'forwards' }).onfinish = done;
+      layer.set(layer.under());
+      return;
+    }
     if (!prev || now - start < GROW) shown = now - start;
     else if (now > prev) shown += Math.min(now - prev, 2 * step);
     if (prev && now > prev) step += (Math.min(50, now - prev) - step) * 0.3;
@@ -239,6 +256,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     else layer.set(color);
     requestAnimationFrame(frame);
   };
+  const before = location.hash;
   requestAnimationFrame(frame);
 
   go();

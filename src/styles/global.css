@@ -387,10 +387,10 @@ li {
    to the end it stands exactly where it stood while scrolling (else it rose by that padding there).
    A sheet open after it (it is a child of the same box) doesn't count as something after it: the box
    mustn't change size when a sheet opens or closes, or a centred setup page jumps by half of it. */
-.screen:not(.game-detail) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
-.screen:not(.game-detail) > .bd:not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
+.screen:not(.game-detail, .ended) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
+.screen:not(.game-detail, .ended) > .bd:not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
 /* The same in a game's own box (.fk, .who-drinks, .kc, …): its button stands where the setup's did. */
-.screen.play-screen:not(.game-detail) > :not(.sticky-action, .top-bar, .bd):not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))) {
+.screen.play-screen:not(.game-detail, .ended) > :not(.sticky-action, .top-bar, .bd):not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))) {
   margin-bottom: calc(-20px - env(safe-area-inset-bottom));
 }
 
@@ -402,7 +402,7 @@ li {
   --foot-gap: 18px;
 }
 
-.screen.play-screen:not(.game-detail) :is(.bd-foot, .pq-judge, .vt-next):last-child {
+.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq-judge, .vt-next):last-child {
   margin-bottom: calc(-1 * var(--foot-gap));
   padding-bottom: 0;
 }
@@ -431,6 +431,8 @@ li {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  /* Up and down only: something a little too wide (a picture, a row) never lets it pan sideways. */
+  overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
@@ -696,6 +698,15 @@ li {
 /* Whose turn is next, in the "Next: Name →" buttons. */
 .next-name {
   color: var(--accent-ink);
+}
+
+/* Green picks out whoever is on (or has something to do) wherever a game names them: the player at
+   the top, the bar's turn name (green in every look, so it never reads as plain text). */
+.bd-player-name,
+.turn-name,
+.pt-turn-name,
+.tr-status-name {
+  color: var(--good-ink);
 }
 
 .big-btn-light .next-name {
@@ -6212,13 +6223,62 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .sw-win-pigs .sw-pig {
-  flex: 1;
+  /* Half the pair each (with width: 100% alone each took the whole 220px and the second ran off the screen). */
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .sw-final {
   color: var(--muted);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.sw-odds {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-odds-row {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.sw-odds-pig {
+  width: 48px;
+}
+
+.sw-odds-text,
+.sw-odds-share {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sw-odds-name {
+  font-weight: 700;
+}
+
+.sw-odds-what,
+.sw-odds-per {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sw-odds-share {
+  align-items: flex-end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-odds-btn {
+  align-self: center;
 }
 
 /* ---------- Klatschen ---------- */
@@ -12909,6 +12969,17 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 /* The photo in a square, the circle cut out of a dark veil: what's inside is what the others see. */
+/* A wallpaper being placed: an X in the corner goes back to the phone's photos. */
+.crop.wall {
+  position: relative;
+}
+
+.crop-back {
+  position: absolute;
+  top: 12px;
+  left: var(--gutter);
+}
+
 .crop-frame {
   position: relative;
   align-self: center;
@@ -18216,6 +18287,23 @@ html[data-look] .play-screen > .top-bar .round-btn {
 .nf-play.sideways .nf-stage-felt .nf-hint {
   font-size: 14px;
 }
+/* 1 die / 2 dice read along the box too: their size in the turned writing (a pill standing upright,
+   not 64px wide and 34px high, which squeezed the turned label and clipped it in the 64px strip). */
+.nf-play.sideways .nf-one-btn {
+  min-width: 0;
+  width: 34px;
+  height: auto;
+  min-height: 64px;
+  padding: 14px 0;
+}
+
+/* Number Flip is played by holding and tapping the box: a long press never selects, magnifies or
+   offers to copy anything (iOS's loupe and callout). */
+.nf-play {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 
 /* The turn button stands in the bottom right corner, its label read along the box like the numbers. */
 .nf-play.sideways .nf-turn-box {
@@ -19164,6 +19252,35 @@ html[data-look='pop'] .kc-slot {
   background: var(--surface);
   color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* An earned icon not earned yet: dimmed, with a lock on it. */
+.icon-pick-wrap {
+  position: relative;
+  display: block;
+}
+
+.icon-pick.locked .icon-pick-art {
+  filter: grayscale(0.7) brightness(0.7);
+}
+
+.icon-pick-lock {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.icon-pick-lock svg {
+  width: 15px;
+  height: 15px;
 }
 
 /* Who it's about, in colour: pink for her (Princess, She), blue for him (King, He), both split
@@ -20710,6 +20827,11 @@ html.table-phone .game-bar .top-bar-side.right {
   backdrop-filter: blur(14px);
   pointer-events: none;
   animation: pq-verdict-veil 1.7s var(--ease-out) both;
+}
+
+/* Quiz Board: while it shows it takes every tap (the board behind waits until it is gone). */
+.pq-verdict.hold {
+  pointer-events: auto;
 }
 
 .pq-verdict.right {

@@ -481,7 +481,17 @@ function MaexchenTable({
         )}
       </div>
 
-      <Sheet open={picking} onClose={() => setPicking(false)} title={t('What do you announce?')} closeLabel={t('Cancel')}>
+      <Sheet
+        open={picking}
+        onClose={() => setPicking(false)}
+        title={t('What do you announce?')}
+        closeLabel={t('Cancel')}
+        action={
+          <BigButton size="xl" onClick={doAnnounce} disabled={choice == null}>
+          {choice == null ? t('Pick a value') : t('Announce {value}', { value: label(choice) })}
+          </BigButton>
+        }
+      >
         <div className="mx-sheet-info">
           {claim && (
             <span className="mx-info">
@@ -527,9 +537,6 @@ function MaexchenTable({
           ))}
         </div>
         {!known && <p className="fine-print">{t('Low to high: 31 … 65, then the doubles, then the Max (21).')}</p>}
-        <BigButton size="xl" onClick={doAnnounce} disabled={choice == null}>
-          {choice == null ? t('Pick a value') : t('Announce {value}', { value: label(choice) })}
-        </BigButton>
       </Sheet>
     </div>
   );

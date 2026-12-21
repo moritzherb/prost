@@ -1189,6 +1189,22 @@ html[data-look='pop'] .os-home.android {
   flex: 1;
 }
 
+/* The house (to the Hub) and the search are two buttons in the one bar. */
+.la-search-go {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
 .la-search svg {
   width: 20px;
   height: 20px;
@@ -1196,8 +1212,11 @@ html[data-look='pop'] .os-home.android {
 }
 
 .la-mark {
+  flex: none;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -1287,6 +1306,29 @@ html[data-look='pop'] .os-home.android {
 
 .la-drawer-search input::placeholder {
   color: var(--muted);
+}
+
+/* Over the keyboard while searching: Done puts it away. */
+.la-kb-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 12px;
+  background: var(--pop-sunk);
+  box-shadow: 0 -0.5px 0 var(--line);
+}
+
+.la-kb-bar button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--accent-ink);
+  font: 600 16px/1 var(--font-body);
 }
 
 .la-drawer-none {
@@ -2085,7 +2127,8 @@ html[data-look='pop'] .os-search {
   --c: #6d6a5f;
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  /* Over sheets (1500) and alerts (1600): a game opened from the All Games drawer splashes over it. */
+  z-index: 1700;
   display: grid;
   place-items: center;
   overflow: hidden;

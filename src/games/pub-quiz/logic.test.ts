@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buzz, canBuzz, judge, newQuiz, picked, skip, TYPES, type Side } from './logic';
+import { addSides, buzz, canBuzz, CLASSIC_QUIZ, judge, newQuiz, picked, skip, SURVIVAL_LIVES, TYPES, type Side } from './logic';
 import { QUESTIONS } from './questions';
 
 const sides: Side[] = ['a', 'b', 'c'].map((id) => ({ id, name: id, color: '#fff', members: [id] }));
@@ -57,5 +57,23 @@ describe('Pub Quiz', () => {
     let q = newQuiz(sides, [1], 2);
     q = skip(skip(q));
     expect(q.phase).toBe('over');
+  });
+});
+
+describe('addSides (crew joins mid-quiz)', () => {
+  const side = (id: string) => ({ id, name: id, color: '#fff', members: [id] });
+  it('adds a new side with no points and keeps the others', () => {
+    const q = { ...newQuiz([side('a'), side('b')], [1, 2, 3, 4], 3), scores: { a: 2, b: 1 } };
+    const next = addSides(q, [side('a'), side('b'), side('c')]);
+    expect(next.sides.map((s) => s.id)).toEqual(['a', 'b', 'c']);
+    expect(next.scores).toEqual({ a: 2, b: 1, c: 0 });
+    expect(addSides(next, [side('a'), side('b'), side('c')])).toBe(next);
+  });
+  it('turns a quiz started alone into the first crew member’s side, points kept', () => {
+    const q = { ...newQuiz([{ id: 'me', name: 'You', color: '#fff', members: ['me'] }], [1, 2, 3, 4], 3, undefined, undefined, { ...CLASSIC_QUIZ, mode: 'survival' }), scores: { me: 4 } };
+    const next = addSides(q, [side('a'), side('b')]);
+    expect(next.sides.map((s) => s.id)).toEqual(['a', 'b']);
+    expect(next.scores).toEqual({ a: 4, b: 0 });
+    expect(next.lives).toEqual({ a: SURVIVAL_LIVES, b: SURVIVAL_LIVES });
   });
 });

@@ -18,8 +18,11 @@ import { useShareNote } from '../lib/share';
 import { appIcon, isNative, onNative, privacyOptions, toNative } from '../lib/native';
 import { type PhoneSetting } from '../lib/platform';
 import { navigate, paths } from '../lib/router';
-import { loadPhoto, readPhoto, savePhoto, WALLPAPERS } from '../lib/wallpaper';
+import { loadPhoto, openPhoto, photoFrom, savePhoto, WALLPAPERS } from '../lib/wallpaper';
+import PhotoCrop from '../components/PhotoCrop';
 import { cloudOn } from '../net/cloud';
+import { useAchievements } from '../hub/Achievements';
+import type { AchievementId } from '../progress/achievements';
 import { resetHome } from '../home/order';
 import Stepper from '../components/Stepper';
 import { saveConfig, useShotConfig } from '../shot/config';
@@ -72,8 +75,14 @@ function WallpaperRow() {
   const { settings, updateSettings } = useApp();
   const [photo, setPhoto] = useState(loadPhoto);
   const [busy, setBusy] = useState(false);
+  // A photo picked from the phone, before it's set: its part is chosen first (or another photo).
+  const [cropping, setCropping] = useState<{ img: HTMLImageElement; done: () => void } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const current = settings.wallpaper ?? 'ground';
+  const stopCropping = () => {
+    cropping?.done();
+    setCropping(null);
+  };
   const pick = (wallpaper: string) => {
     sfx.pop();
     buzz();
@@ -123,10 +132,7 @@ function WallpaperRow() {
             if (!file) return;
             setBusy(true);
             try {
-              const p = await readPhoto(file);
-              savePhoto(p);
-              setPhoto(p);
-              pick('photo');
+              setCropping(await openPhoto(file));
             } catch {
               // Not an image the phone can read: nothing changes.
             } finally {
@@ -135,6 +141,31 @@ function WallpaperRow() {
           }}
         />
       </span>
+      {cropping && (
+        <PhotoCrop
+          img={cropping.img}
+          onCancel={stopCropping}
+          wallpaper={{
+            aspect: window.innerWidth / Math.max(1, window.innerHeight),
+            onArea: (area) => {
+              try {
+                const p = photoFrom(cropping.img, area);
+                savePhoto(p);
+                setPhoto(p);
+                pick('photo');
+              } catch {
+                // The phone couldn't draw it: nothing changes.
+              }
+              stopCropping();
+            },
+            // Back to the phone's photos, to pick another one (this tap opens them).
+            onBack: () => {
+              stopCropping();
+              input.current?.click();
+            },
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -234,14 +265,63 @@ function useAdChoices() {
 }
 
 /** The app icons (mobile/assets/icons, the same die in other colours): `name` as the store app knows it. */
-const APP_ICONS: { name: string | null; label: string; face: string; pip: string; bg: string }[] = [
+const APP_ICONS: { name: string | null; label: string; face: string; pip: string; bg: string; need?: AchievementId; needLabel?: string }[] = [
   { name: null, label: tx('Lime'), face: '#c6f03c', pip: '#14150f', bg: '#24251f' },
   { name: 'Pink', label: tx('Pink'), face: '#ff74b5', pip: '#14150f', bg: '#24251f' },
   { name: 'Ocean', label: tx('Ocean'), face: '#5cbcfa', pip: '#14150f', bg: '#24251f' },
   { name: 'Gold', label: tx('Gold'), face: '#fbd25a', pip: '#14150f', bg: '#24251f' },
   { name: 'Night', label: tx('Night'), face: '#ececE6', pip: '#14150f', bg: '#121310' },
   { name: 'Lime', label: tx('Lime on dark'), face: '#1c1d18', pip: '#c6f03c', bg: '#bfe835' },
+  // Earned (owner decision): each with its game-count achievement.
+  { name: 'Bronze', label: tx('Bronze'), face: '#e09a5c', pip: '#14150f', bg: '#24251f', need: 'games-100', needLabel: tx('Finish 100 games.') },
+  { name: 'Silver', label: tx('Silver'), face: '#d5dae0', pip: '#14150f', bg: '#24251f', need: 'games-500', needLabel: tx('Finish 500 games.') },
+  { name: 'GoldMedal', label: tx('Gold Medal'), face: '#f2b81c', pip: '#14150f', bg: '#24251f', need: 'games-1000', needLabel: tx('Finish 1,000 games.') },
+  { name: 'Diamond', label: tx('Diamond'), face: '#a9ecff', pip: '#14150f', bg: '#24251f', need: 'games-10000', needLabel: tx('Finish 10,000 games.') },
 ];
+
+/** The app icons to pick; the earned ones locked until their achievement is done. */
+function IconPicks({ current }: { current: string | null }) {
+  const list = useAchievements();
+  const earned = new Set(list.filter((a) => a.done).map((a) => a.id));
+  const [iconHint, setIconHint] = useState<string | null>(null);
+  return (
+    <>
+      <div className="icon-picks" role="radiogroup" aria-label={t('App icon')}>
+        {APP_ICONS.map((i) => {
+          const locked = !!i.need && !earned.has(i.need);
+          return (
+            <button
+              key={i.label}
+              type="button"
+              role="radio"
+              aria-checked={current === i.name}
+              aria-disabled={locked || undefined}
+              className={`icon-pick${current === i.name ? ' on' : ''}${locked ? ' locked' : ''}`}
+              onClick={() => {
+                if (locked) return void setIconHint(i.needLabel ?? null);
+                sfx.pop();
+                buzz();
+                toNative({ type: 'icon', name: i.name });
+              }}
+            >
+              <span className="icon-pick-wrap">
+                <DieIcon {...i} />
+                {locked && (
+                  <span className="icon-pick-lock" aria-hidden="true">
+                    <Glyph name="lock" />
+                  </span>
+                )}
+              </span>
+              <span>{t(i.label)}</span>
+              {locked && <span className="sr-only">{t(i.needLabel ?? '')}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="fine-print" aria-live="polite">{iconHint ? t('Unlocks with an achievement: {what}', { what: t(iconHint) }) : t('Bronze, Silver, Gold Medal and Diamond unlock with the achievements for 100, 500, 1,000 and 10,000 finished games.')}</p>
+    </>
+  );
+}
 
 /** A small picture of an app icon: the die showing five on its ground. */
 function DieIcon({ face, pip, bg }: { face: string; pip: string; bg: string }) {
@@ -456,34 +536,20 @@ export default function Settings() {
 
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
       <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
-      <Sheet open={langOpen} onClose={() => setLangOpen(false)} title={t('Language')} closeLabel={t('Done')}>
+      {/* Open settings stands with Done in the sheet's own button row (the same gap as every sheet). */}
+      <Sheet
+        open={langOpen}
+        onClose={() => setLangOpen(false)}
+        title={t('Language')}
+        closeLabel={t('Done')}
+        action={isNative ? <BigButton onClick={() => toNative({ type: 'settings' })}>{t('Open settings')}</BigButton> : undefined}
+      >
         <p className="lead">{t('prost uses your phone’s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
         <p className="fine-print">{t('To change it, change your phone’s language.')}</p>
-        {isNative && (
-          <BigButton onClick={() => toNative({ type: 'settings' })}>{t('Open settings')}</BigButton>
-        )}
       </Sheet>
 
       <Sheet open={iconsOpen} onClose={() => setIconsOpen(false)} title={t('App icon')} closeLabel={t('Done')}>
-        <div className="icon-picks" role="radiogroup" aria-label={t('App icon')}>
-          {APP_ICONS.map((i) => (
-            <button
-              key={i.label}
-              type="button"
-              role="radio"
-              aria-checked={icons.current === i.name}
-              className={`icon-pick${icons.current === i.name ? ' on' : ''}`}
-              onClick={() => {
-                sfx.pop();
-                buzz();
-                toNative({ type: 'icon', name: i.name });
-              }}
-            >
-              <DieIcon {...i} />
-              <span>{t(i.label)}</span>
-            </button>
-          ))}
-        </div>
+        <IconPicks current={icons.current} />
       </Sheet>
 
       <section className="panel">

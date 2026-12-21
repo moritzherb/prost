@@ -6,7 +6,7 @@ import { useCrewButton, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import SoloEnd from '../solo/SoloEnd';
 import type { GameProps } from '../types';
-import { buzz, judge, questionAt, skip, type Quiz } from './logic';
+import { addSides, buzz, judge, questionAt, skip, type Quiz } from './logic';
 import { Board, End, LevelDots, ModeLine, QuestionText, SETUP_NAMES, textOf, topicOf, VerdictFlash } from './PubQuiz';
 import { useQuizSetup } from './QuizSetup';
 
@@ -29,7 +29,13 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
     return () => window.clearTimeout(id);
   }, [locked]);
   const group = players.length > 1;
-  useCrewButton(q ? null : 'crew');
+  // The crew button stays during the quiz: someone added plays from the next question on.
+  useCrewButton(q?.phase === 'over' ? null : 'crew');
+  const crewKey = players.map((p) => p.id).join();
+  useEffect(() => {
+    if (players.length > 1) setQ((cur) => (cur && cur.phase !== 'over' ? addSides(cur, players.map((p) => ({ id: p.id, name: p.name, color: p.color, members: [p.id] }))) : cur));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crewKey]);
   // Whose question it is, with a crew (sides that are out are skipped).
   const live = q ? q.sides.filter((s) => !q.out?.includes(s.id)) : [];
   const on = q && group && live.length ? live[q.at % live.length] : null;

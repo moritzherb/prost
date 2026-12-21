@@ -13,7 +13,7 @@ import { useCrewButton, usePlaying, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Pig from './Pigs';
-import { bank, bonusOf, newGame, nextPlayer, play, TARGET, targetOf, throwPigs, type Bonus, type Game, type Pose, type Rules, type Throw } from './logic';
+import { bank, bonusOf, cleanRounds, newGame, nextPlayer, play, ROUND_OPTIONS, throwPigs, type Bonus, type Game, type Pose, type Rules, type Throw } from './logic';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import Collection, { LooksRow } from '../../premium/Collection';
@@ -23,6 +23,7 @@ import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
 import { allowedRules, cleanRules } from './premium';
 import RulesEditor from './RulesEditor';
+import PigOdds from './PigOdds';
 
 const RULES_SPEC = { game: 'schweinerei', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && cleanRules(raw).bonuses ? cleanRules(raw) : null) };
 import Finished from '../../components/Finished';
@@ -38,10 +39,12 @@ type Mode = 'pigs' | 'dice';
 interface Setup {
   mode: Mode;
   dice: DiceCount;
+  /** Pigs: how many rounds the game lasts (the most points after them win). */
+  rounds: number;
 }
 const cleanSetup = (raw: unknown): Setup => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Setup>;
-  return { mode: r.mode === 'dice' ? 'dice' : 'pigs', dice: cleanDiceCount(r.dice) };
+  return { mode: r.mode === 'dice' ? 'dice' : 'pigs', dice: cleanDiceCount(r.dice), rounds: cleanRounds(r.rounds) };
 };
 
 /** What the last roll, or the end of the turn, did in dice mode. */
@@ -103,11 +106,12 @@ export default function Schweinerei({ players, exit }: GameProps) {
     setChallengeId(id);
     save('schweinerei-challenge', id ?? null);
   };
-  // A challenge's target and bonus throws count only while that challenge is picked and still saved (deleted: the classic ones).
+  // A challenge's bonus throws count only while that challenge is picked and still saved (deleted: the classic ones).
   const picked = challenge ? listPresets('schweinerei', 'rules').some((p) => p.id === challenge) : false;
   const active: Rules = picked ? rules : { risk: rules.risk };
   const [editing, setEditing] = useState<{ id: string | null; name: string; rules: Rules } | null>(null);
   const [looks, setLooks] = useState(false);
+  const [odds, setOdds] = useState(false);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
   const changeRules = (r: Rules) => {
@@ -119,7 +123,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
     if (setup.mode === 'dice') return setDg(newDiceGame(players.length, starterIndex, setup.dice));
     // Premium rules only with Premium (checked again here, not only in the buttons).
     const r = allowedRules(active, may);
-    setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined));
+    setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined, setup.rounds));
   };
 
   if (dg) {
@@ -139,7 +143,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
             !known &&
             (dice
               ? t('Then the dice go round to the left. First to {n} wins.', { n: DICE_TARGET })
-              : t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET }))
+              : t('Then the pigs go round to the left. After {n} rounds, the most points win.', { n: setup.rounds }))
           }
         />
 
@@ -166,6 +170,25 @@ export default function Schweinerei({ players, exit }: GameProps) {
 
         {!dice && (
           <>
+        <section className="section">
+          <h3 className="section-title">{t('Rounds')}</h3>
+          <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Rounds')}>
+            {ROUND_OPTIONS.map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={setup.rounds === n} className={`nf-pill${setup.rounds === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, rounds: n })}>
+                {n}
+              </button>
+            ))}
+          </div>
+          <p className="nf-opt-note">{t('Everyone throws once a round. After the last round, the most points win.')}</p>
+        </section>
+
+        <section className="section no-fold">
+          <button type="button" className="text-btn sw-odds-btn" onClick={() => setOdds(true)}>
+            {t('How the pigs land')}
+          </button>
+        </section>
+        <PigOdds open={odds} onClose={() => setOdds(false)} />
+
         <section className="section">
           <h3 className="section-title">{t('Risk mode')}</h3>
           {may('schweinerei.risk') ? (
@@ -603,8 +626,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
       setFlight(null);
       const next = play(g, out);
       setG(next);
-      if (next.winner != null) celebrate();
-      else if (out.kind === 'score') {
+      if (out.kind === 'score') {
         if (out.double || next.bonusNow) sfx.tada();
         else sfx.pop();
         buzz(out.double || next.bonusNow ? [40, 40, 80] : 20);
@@ -664,7 +686,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
           </span>
           <span className="bd-player-text">
             <span className="bd-player-name">{who.name}</span>
-            <span className="bd-player-sub">{t('your turn')}</span>
+            <span className="bd-player-sub">{`${t('your turn')} · ${t('Round {n} of {total}', { n: g.round, total: g.rounds })}`}</span>
           </span>
         </div>
         <div className="mx-claim" aria-live="polite">
@@ -834,29 +856,31 @@ function Finish({
   onAgain: () => void;
   exit: () => void;
 }) {
-  const winner = players[g.winner!];
+  const winners = (g.winners ?? [g.winner!]).map((i) => players[i]);
+  useEffect(() => {
+    celebrate();
+  }, []);
   return (
     <div className="bd">
       <div className="bd-head center">
-        <span className="kicker">{t('{n} points', { n: targetOf(g) })}</span>
+        <span className="kicker">{t('{n} rounds', { n: g.rounds })}</span>
         <span className="sw-win-pigs" aria-hidden>
           {/* Two pigs on their feet, face to face (the poses of a throw lie about or tip over). */}
           <Pig pose="side-dot" />
           <Pig pose="side" />
         </span>
-        <h2 className="bd-title big">{t('{name} wins', { name: winner.name })}</h2>
-        <p className="lead">{t('The others, by how close they came.')}</p>
+        <h2 className="bd-title big">{winners.length > 1 ? t('{names} win', { names: `${winners.slice(0, -1).map((w) => w.name).join(', ')} & ${winners[winners.length - 1].name}` }) : t('{name} wins', { name: winners[0].name })}</h2>
+        <p className="lead">{winners.length > 1 ? t('Level on {n} points.', { n: g.scores[g.winner!] }) : t('{n} points after {r} rounds.', { n: g.scores[g.winner!], r: g.rounds })}</p>
       </div>
       <section className="panel">
         <h3 className="section-title">{t('Scores')}</h3>
         <div className="ftd-tally">
           {players
             .map((p, i) => ({ p, s: g.scores[i], i }))
-            .filter(({ i }) => i !== g.winner)
             .sort((a, b) => b.s - a.s)
-            .map(({ p, s }) => {
+            .map(({ p, s, i }) => {
               return (
-                <div key={p.id} className="ftd-tally-row">
+                <div key={p.id} className={`ftd-tally-row${g.winners?.includes(i) ?? i === g.winner ? ' won' : ''}`}>
                   <span className="bd-avatar xs" style={{ background: p.color }}>
                     <Avatar name={p.name} color={p.color} photo={p.photo} />
                   </span>

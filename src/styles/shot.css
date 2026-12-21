@@ -155,6 +155,20 @@
   line-height: 1.4;
 }
 
+/* Another one: its earliest and latest, as in Settings, light on the dark veil. */
+.shot-ask .shot-range {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  color: #fff;
+}
+
+.shot-ask .shot-range .nf-pill {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
 .shot-ask-actions {
   display: flex;
   flex-wrap: wrap;

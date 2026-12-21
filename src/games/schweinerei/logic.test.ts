@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bank, BONUSES, loserSips, newGame, nextPlayer, play, rollPose, score, throwPigs, POSE_ODDS } from './logic';
+import { bank, BONUSES, cleanRounds, loserSips, newGame, nextPlayer, play, rollPose, score, throwPigs, POSE_ODDS } from './logic';
 
 describe('schweinerei', () => {
   it('scores two pigs', () => {
@@ -106,12 +106,42 @@ describe('schweinerei', () => {
     expect(g.ended).toBe(true);
   });
 
-  it('first to 100 wins at once; the others drink what they are short', () => {
+  it('reaching 100 no longer ends the game (owner decision: a set number of rounds)', () => {
     let g = { ...newGame(2, 1), scores: [30, 90], bonus: { target: 7, count: 0, won: false } };
     g = play(g, score('snout', 'side'));
-    expect(g.winner).toBe(1);
-    expect(g.scores[1]).toBe(100);
+    expect(g.winner).toBe(null);
+    expect(g.turnPts).toBe(10);
     expect(loserSips(30)).toBe(7);
     expect(loserSips(95)).toBe(1);
+  });
+
+  it('after the last round the most points win; a tie wins together', () => {
+    // Two players, two rounds, player 1 starts: turns 1, 0 | 1, 0.
+    let g = newGame(2, 1, () => 0, undefined, 2);
+    expect([g.round, g.rounds, g.turn]).toEqual([1, 2, 1]);
+    g = bank(play(g, score('back', 'back')), () => 0); // player 1: 20
+    expect([g.round, g.turn]).toEqual([1, 0]);
+    g = nextPlayer(play(play(g, score('back', 'back')), score('side', 'side-dot')), () => 0); // player 0 loses the turn
+    expect([g.round, g.turn, g.winner]).toEqual([2, 1, null]);
+    g = bank(play(g, score('standing', 'back')), () => 0); // player 1: 30
+    expect(g.winner).toBe(null);
+    g = bank(play(g, score('snout', 'snout')), () => 0); // player 0: 40, the last turn
+    expect(g.winner).toBe(0);
+    expect(g.winners).toEqual([0]);
+    expect(g.scores).toEqual([40, 30]);
+    expect(play(g, score('back', 'back'))).toBe(g);
+    expect(bank(g)).toBe(g);
+
+    let h = newGame(2, 0, () => 0, undefined, 1);
+    h = bank(play(h, score('back', 'standing')), () => 0);
+    h = bank(play(h, score('back', 'standing')), () => 0);
+    expect(h.winners).toEqual([0, 1]);
+  });
+
+  it('a game lasts 10 rounds unless 5, 15 or 20 are picked', () => {
+    expect(newGame(3, 0).rounds).toBe(10);
+    expect(cleanRounds(15)).toBe(15);
+    expect(cleanRounds(7)).toBe(10);
+    expect(cleanRounds(undefined)).toBe(10);
   });
 });

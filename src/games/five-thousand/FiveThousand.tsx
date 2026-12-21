@@ -426,16 +426,16 @@ function TurnStamp({ g, name }: { g: Game; name: string }) {
         <Glyph name={end.kind === 'too-much' ? 'blank' : 'bomb'} />
       </span>
       <span className="fk-stamp-title">{end.kind === 'too-much' ? t('Over {n}', { n: fmt(rulesOf(g).target) }) : t('Nothing')}</span>
+      {/* Over the target: just that, no sums (owner decision). */}
+      {end.kind !== 'too-much' && (
       <span className="fk-stamp-sub">
-        {end.kind === 'too-much'
-          ? t('The roll is worth {value}, you needed {need}.', { value: fmt(end.value), need: fmt(end.need) }) +
-            (lost ? ` ${t('{n} points from this turn are gone.', { n: fmt(lost) })}` : '')
-          : end.kind === 'nothing' && end.penalty
+        {end.kind === 'nothing' && end.penalty
             ? t('First roll without points: −{n}.', { n: end.penalty })
             : lost
               ? t('{n} points from this turn are gone.', { n: fmt(lost) })
               : t('No King, no Ace, no triple.')}
       </span>
+      )}
     </span>
   );
 }

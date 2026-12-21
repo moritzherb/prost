@@ -375,21 +375,30 @@ function useBuzzSound(b: Board) {
   }, [who]);
 }
 
+/** How long a verdict shows (.pq-verdict in global.css). */
+const VERDICT_MS = 1700;
+
 /** Right or wrong, big on every phone, once per verdict (not one from before this screen opened). */
 function Flash({ b }: { b: Board }) {
   const v = b.last;
   const [first] = useState(() => v?.n);
+  // The verdict that has finished showing: until then it covers the board and takes every tap, so no
+  // clue is opened (or judged) behind it, as in Pub Quiz.
+  const [shown, setShown] = useState(first);
   useEffect(() => {
     if (!v || v.n === first) return;
     if (v.right) sfx.tada();
     else sfx.boo();
     vibrate(v.right ? [40, 40, 80] : [80, 40, 80]);
+    const n = v.n;
+    const id = window.setTimeout(() => setShown(n), VERDICT_MS);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per verdict
   }, [v?.n]);
   const p = v && b.players.find((x) => x.id === v.id);
-  if (!v || !p || v.n === first) return null;
+  if (!v || !p || v.n === first || v.n === shown) return null;
   return createPortal(
-    <div key={v.n} className={`pq-verdict ${v.right ? 'right' : 'wrong'}`} style={{ '--chip': p.color } as CSSProperties} role="status">
+    <div key={v.n} className={`pq-verdict hold ${v.right ? 'right' : 'wrong'}`} style={{ '--chip': p.color } as CSSProperties} role="status">
       <span className="pq-verdict-mark">
         <svg viewBox="0 0 52 52" aria-hidden="true">
           {v.right ? (

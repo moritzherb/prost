@@ -1,6 +1,7 @@
 /**
  * Schweinerei (Pass the Pigs), as a drinking game: throw two little pigs, the way they land
- * scores. Keep throwing to add up the turn, or put the points in the pen. First to 100 wins.
+ * scores. Keep throwing to add up the turn, or put the points in the pen. After the rounds picked at
+ * the start (every player one turn a round), the most points win (owner decision: no first to 100).
  *
  * How a single pig can land (the names from the German box):
  *   Faule Sau – on its side, the dot up or down · Suhle – on its back (5) · Haxe – standing (5)
@@ -35,7 +36,13 @@ export const POSE_ODDS: [Pose, number][] = [
 export const TOUCH_ODDS = 0.01;
 export const PIGGYBACK_ODDS = 0.002;
 
+/** The old first-to target, still the scale of loserSips. */
 export const TARGET = 100;
+
+/** How many rounds a game lasts (picked at the start, free for everyone). */
+export const ROUND_OPTIONS = [5, 10, 15, 20] as const;
+export const DEFAULT_ROUNDS = 10;
+export const cleanRounds = (raw: unknown): number => (ROUND_OPTIONS.includes(raw as (typeof ROUND_OPTIONS)[number]) ? (raw as number) : DEFAULT_ROUNDS);
 
 type Scoring = Exclude<Pose, 'side' | 'side-dot'>;
 export const VALUE: Record<Scoring, number> = { back: 5, standing: 5, snout: 10, jowl: 15 };
@@ -101,7 +108,14 @@ export interface Game {
   last: Throw | null;
   /** The turn is over (Faule Sau, Sauhaufen, Schweinerei): waiting for "next player". */
   ended: boolean;
+  /** Once the last round is over: the first of the players with the most points (null: still playing). */
   winner: number | null;
+  /** Once over: everyone with the most points (a tie wins together). */
+  winners?: number[];
+  /** The round being played (from 1), of how many; a round ends when it's the starter's turn again. */
+  round: number;
+  rounds: number;
+  starter: number;
   /** This turn's bonus target (index into BONUSES), how many pigs count towards it, and whether it paid out. */
   bonus: { target: number; count: number; won: boolean };
   /** The last throw just reached the bonus. */
@@ -112,9 +126,8 @@ export interface Game {
   rules?: Rules;
 }
 
-/** What Premium can change: the points to win, risk mode, the game's own bonus throws. */
+/** What Premium can change: risk mode, the game's own bonus throws. */
 export interface Rules {
-  target?: number;
   /** Scoring throws count double; a Faule Sau also costs 10 points from the pen. */
   risk?: boolean;
   bonuses?: Bonus[];
@@ -123,14 +136,25 @@ export interface Rules {
 const bonusesOf = (g: Pick<Game, 'rules'>) => (g.rules?.bonuses?.length ? g.rules.bonuses : BONUSES);
 /** This turn's bonus throw target. */
 export const bonusOf = (g: Game) => bonusesOf(g)[g.bonus.target] ?? bonusesOf(g)[0];
-export const targetOf = (g: Pick<Game, 'rules'>) => g.rules?.target ?? TARGET;
 /** Risk mode: what a Faule Sau costs from the pen. */
 export const RISK_COST = 10;
 
 const newBonus = (rand: () => number = Math.random, list: Bonus[] = BONUSES) => ({ target: Math.floor(rand() * list.length), count: 0, won: false });
 
-export function newGame(players: number, starter: number, rand: () => number = Math.random, rules?: Rules): Game {
-  return { ...(rules ? { rules } : {}), scores: Array(players).fill(0), turn: starter, turnPts: 0, last: null, ended: false, winner: null, bonus: newBonus(rand, bonusesOf({ rules })), bonusNow: false };
+export function newGame(players: number, starter: number, rand: () => number = Math.random, rules?: Rules, rounds = DEFAULT_ROUNDS): Game {
+  return { ...(rules ? { rules } : {}), scores: Array(players).fill(0), turn: starter, turnPts: 0, last: null, ended: false, winner: null, round: 1, rounds, starter, bonus: newBonus(rand, bonusesOf({ rules })), bonusNow: false };
+}
+
+/** The next player's turn; after the last round's last turn, the game is over and the most points win. */
+function handOn(g: Game, scores: number[], rand: () => number): Game {
+  const turn = (g.turn + 1) % scores.length;
+  const fresh = { ...g, scores, turnPts: 0, last: null, ended: false, bonusNow: false, freeThrow: false };
+  if (turn === g.starter && g.round >= g.rounds) {
+    const top = Math.max(...scores);
+    const winners = scores.map((s, i) => (s === top ? i : -1)).filter((i) => i >= 0);
+    return { ...fresh, winner: winners[0], winners };
+  }
+  return { ...fresh, turn, round: turn === g.starter ? g.round + 1 : g.round, bonus: newBonus(rand, bonusesOf(g)) };
 }
 
 /** Throw the pigs. */
@@ -143,11 +167,6 @@ export function play(g: Game, t: Throw): Game {
     const bonusNow = !g.bonus.won && count >= b.count;
     const turnPts = g.turnPts + t.points * (g.rules?.risk ? 2 : 1) + (bonusNow ? b.points : 0);
     const bonus = { ...g.bonus, count, won: g.bonus.won || bonusNow };
-    // Reaching 100 wins right away.
-    if (g.scores[g.turn] + turnPts >= targetOf(g)) {
-      const scores = g.scores.map((s, i) => (i === g.turn ? s + turnPts : s));
-      return { ...g, scores, turnPts: 0, last: t, winner: g.turn, bonus, bonusNow, freeThrow: false };
-    }
     return { ...g, turnPts, last: t, bonus, bonusNow, freeThrow: false };
   }
   if (t.kind === 'pig-out') {
@@ -165,14 +184,13 @@ export function play(g: Game, t: Throw): Game {
 /** Put the turn's points in the pen and hand on. */
 export function bank(g: Game, rand: () => number = Math.random): Game {
   if (g.ended || g.winner != null || g.turnPts === 0) return g;
-  const scores = g.scores.map((s, i) => (i === g.turn ? s + g.turnPts : s));
-  return { ...g, scores, turnPts: 0, last: null, turn: (g.turn + 1) % g.scores.length, bonus: newBonus(rand, bonusesOf(g)), bonusNow: false, freeThrow: false };
+  return handOn(g, g.scores.map((s, i) => (i === g.turn ? s + g.turnPts : s)), rand);
 }
 
 /** After a turn that went wrong: the next player. */
 export function nextPlayer(g: Game, rand: () => number = Math.random): Game {
-  if (!g.ended) return g;
-  return { ...g, turnPts: 0, last: null, ended: false, turn: (g.turn + 1) % g.scores.length, bonus: newBonus(rand, bonusesOf(g)), bonusNow: false, freeThrow: false };
+  if (!g.ended || g.winner != null) return g;
+  return handOn(g, g.scores, rand);
 }
 
 /** At the end: everyone else drinks a sip for every tenth of the target they're short (at least 1, at most 10: a higher target never means more). */

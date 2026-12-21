@@ -131,6 +131,30 @@ export function skip(q: Quiz): Quiz {
 }
 
 /** The side a phone buzzes for. */
+/**
+ * Someone joins the crew mid-quiz (one phone): they get a side of their own from the next question on,
+ * with no points yet. A quiz started alone ('me') becomes the first crew member's side, points kept.
+ */
+export function addSides(q: Quiz, crew: Side[]): Quiz {
+  const solo = q.sides.length === 1 && q.sides[0].id === 'me' && crew.length > 1;
+  const rename = <T>(r: Record<string, T> | undefined) => (r && solo && 'me' in r ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k === 'me' ? crew[0].id : k, v])) : r);
+  const id = (x: string | null) => (solo && x === 'me' ? crew[0].id : x);
+  const kept = solo ? [crew[0]] : q.sides;
+  const added = crew.filter((c) => !kept.some((s) => s.id === c.id));
+  if (!solo && !added.length) return q;
+  const fresh = <T>(r: Record<string, T> | undefined, v: T) => (r ? { ...r, ...Object.fromEntries(added.map((c) => [c.id, v])) } : r);
+  return {
+    ...q,
+    sides: [...kept, ...added],
+    by: id(q.by),
+    buzzes: rename(q.buzzes)!,
+    scores: fresh(rename(q.scores), 0)!,
+    verdict: q.verdict && { ...q.verdict, side: id(q.verdict.side)! },
+    ...(q.lives ? { lives: fresh(rename(q.lives), SURVIVAL_LIVES) } : {}),
+    ...(q.out ? { out: q.out.map((x) => id(x)!) } : {}),
+  };
+}
+
 export const sideOf = (q: Quiz, playerId: string) => q.sides.find((s) => s.members.includes(playerId)) ?? null;
 
 /** Best first (sides that are out after the ones still in: the last one in wins). */

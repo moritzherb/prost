@@ -13,7 +13,7 @@ import { canSeal } from '../../net/table';
 import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
-import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, geoFor, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
+import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, geoFor, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
 import { useApp } from '../../state/AppState';
 
 type Act = (fn: (g: Geo) => Geo) => void;
@@ -84,7 +84,7 @@ export default function GeoBee({ players, exit }: GameProps) {
   if (!data) return <Loading />;
   if (!g) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => setG(newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places))} />;
   if (g.phase === 'over') return <End g={g} again={() => setG(newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places))} exit={exit} />;
-  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={() => act(next)} onEnd={() => act(end)} />;
+  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={() => act(next)} />;
   const turn = g.players.find((p) => !(p.id in g.guesses));
   if (!turn) return <Loading />;
   return <PassAndGuess key={`${g.at}:${turn.id}`} g={g} data={data} who={turn} onGuess={(p) => act((x) => guess(x, turn.id, p))} />;
@@ -166,7 +166,7 @@ export function GeoBeeOnline() {
     );
   }
   if (g.phase === 'over') return <End g={g} again={isHost ? () => set({ g: newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places) }) : undefined} />;
-  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={isHost ? () => act(next) : undefined} onEnd={isHost ? () => act(end) : undefined} me={myId} />;
+  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={isHost ? () => act(next) : undefined} me={myId} />;
   const me = g.players.find((p) => p.id === myId);
   return (
     <Guess
@@ -322,7 +322,7 @@ function Guess({ g, data, me, onGuess, waiting }: { g: Geo; data: Data; me?: Con
 
 const km = (n: number) => (n === 0 ? t('Spot on') : t('{n} km', { n: new Intl.NumberFormat(getLang()).format(n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) }));
 
-function Reveal({ g, data, onNext, onEnd, me }: { g: Geo; data: Data; onNext?: () => void; onEnd?: () => void; me?: string }) {
+function Reveal({ g, data, onNext, me }: { g: Geo; data: Data; onNext?: () => void; me?: string }) {
   const target = g.rounds[g.at];
   const res = g.results[g.at] ?? {};
   const rows = g.players.filter((p) => res[p.id]).sort((a, b) => res[b.id].pts - res[a.id].pts);
@@ -374,11 +374,6 @@ function Reveal({ g, data, onNext, onEnd, me }: { g: Geo; data: Data; onNext?: (
           </BigButton>
         ) : (
           <p className="lead center">{t('Waiting for the host…')}</p>
-        )}
-        {onEnd && !last && (
-          <BigButton variant="glass" onClick={onEnd}>
-            {t('End the game')}
-          </BigButton>
         )}
       </div>
     </div>

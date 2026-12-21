@@ -248,3 +248,32 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P6-E | Home Indicator | NOT STARTED | |
 | P6-F | Native animation and performance | PARTIALLY IMPLEMENTED | Android splash and Hub close in P2-AI |
 | P6-G | Final release readiness | NOT STARTED | |
+
+## Owner fixes list (December 2026)
+
+Branch `claude/phase6-fixes`. "Browser" means a headless Chromium run against a local build with a fake backend and a fake Android bridge, EN and DE; no simulator, phone, real Supabase, AdMob or RevenueCat run.
+
+| ID | Requirement | Status | Evidence |
+|---|---|---|---|
+| FX-01 | Names on screen in green when it is someone's turn or an action is due | IMPLEMENTED — NOT VERIFIED | `.bd-player-name`, `.turn-name`, `.pt-turn-name`, `.tr-status-name` use `--good-ink` (`src/styles/global.css`); seen in the Pigs turn screenshot; room-game headlines through `NextName` keep the accent colour |
+| FX-02 | Accordion: softer row removal, cards visibly moving up one, end screen buttons fixed | IMPLEMENTED — NOT VERIFIED | FLIP animation of every moved pile (`src/games/accordion/Accordion.tsx`); end screens use the shared `.ended` layout |
+| FX-03 | Beat the Deck: end screen buttons fixed, no scrolling | IMPLEMENTED — NOT VERIFIED | Browser: end box 600 of 600 px, no scroll (the `-20px` margin no longer applies on `.ended`) |
+| FX-04 | Number Flip: round and end screen buttons fixed; sideways one/two dice buttons not stretched; no iOS long-press loupe | IMPLEMENTED — NOT VERIFIED | Browser: no document scroll at 390 x 664; `.nf-play.sideways .nf-one-btn` sizes; `-webkit-touch-callout: none` and `user-select: none` on `.nf-play`. The loupe needs an iPhone to confirm |
+| FX-05 | Pigs: landing odds and all positions | IMPLEMENTED — NOT VERIFIED | `src/games/schweinerei/PigOdds.tsx` from `POSE_ODDS`, `TOUCH_ODDS`, `PIGGYBACK_ODDS`; browser screenshot EN |
+| FX-06 | Pigs: a set number of rounds, most points wins (owner: 5 / 10 / 15 / 20, default 10, free for everyone; replaces the Premium points-to-win setting) | IMPLEMENTED — NOT VERIFIED | `newGame(..., rounds)`, `handOn()` in `src/games/schweinerei/logic.ts`, 26 tests; browser: 5 rounds played to the end EN and DE, ties name every leader |
+| FX-07 | Pigs: end screen fixed buttons, no scrolling or panning sideways | IMPLEMENTED — NOT VERIFIED | Browser: page 664 of 664 px high, 390 of 390 px wide; the two end pigs fit (they ran off the right edge before) |
+| FX-08 | Color Alarm: renamed, vibrates while it shows, earliest and latest asked again for another timer | IMPLEMENTED — NOT VERIFIED | `useAlarmBuzz` in `src/shot/ShotOClock.tsx`, `close(..., range)` in `src/shot/logic.ts` with a test. Vibration needs a phone |
+| FX-09 | Button gaps in sheets the same everywhere (Language sheet and others) | IMPLEMENTED — NOT VERIFIED | Language, Party board naming and Mäxchen announce sheets put their button in the sheet's `action` slot, like every other sheet |
+| FX-10 | Earned app icons: Bronze 100, Silver 500, Gold Medal 1,000, Diamond 10,000 finished games | IMPLEMENTED — NOT VERIFIED | Four icons in `mobile/assets/icons`, `expo-alternate-app-icons` entries in `mobile/app.config.ts`, Settings shows them locked until the achievement is unlocked (browser). The existing free icons stay. The lock is in the app only (cosmetic). The icons themselves need a new native build |
+| FX-11 | games-10000 achievement, 500 XP | IMPLEMENTED — NOT VERIFIED | `supabase/migrations/20270106000000_games_10000.sql` (legendary, like games-500 and games-1000), rollback, `supabase/tests/achievementGames10000.test.ts`; PostgreSQL 16 harness 89 of 89; not applied anywhere |
+| FX-12 | Custom background: position the photo first, X to pick another | IMPLEMENTED — NOT VERIFIED | `PhotoCrop` wallpaper mode (`src/components/PhotoCrop.tsx`), browser screenshot EN and DE |
+| FX-13 | Android: house button to the Hub in the search bar | IMPLEMENTED — NOT VERIFIED | `src/home/Launcher.tsx`; browser: the house opens `#/hub` |
+| FX-14 | Android: a game opened from All Games splashes over the drawer | IMPLEMENTED — NOT VERIFIED | `.launch-veil` above sheets (z-index 1700); browser: the splash is on top 150 ms after the tap |
+| FX-15 | Android: Done button over the keyboard for the All Games search | IMPLEMENTED — NOT VERIFIED | A Done bar follows `visualViewport` while the field is focused, and the Enter key says Done; browser: Done closes the keyboard focus. The keyboard itself needs a phone |
+| FX-16 | Horse: track length shown when the section is folded | IMPLEMENTED — NOT VERIFIED | `data-fold-sum` on the free Track length section |
+| FX-17 | Splash: no leftover icon after going back quickly | IMPLEMENTED — NOT VERIFIED | `launch()` notices the return to the screen it came from and fades the splash in 140 ms; browser: gone 200 ms after going back (it stayed for about a second before) |
+| FX-18 | 5000: "Over 5000" only | IMPLEMENTED — NOT VERIFIED | `src/games/five-thousand/FiveThousand.tsx` |
+| FX-19 | Quiz Board: no taps while the right or wrong animation plays | IMPLEMENTED — NOT VERIFIED | The verdict overlay takes every tap for 1.7 s (`src/games/quiz-board/QuizBoard.tsx`) |
+| FX-20 | Geography Bee: no End Game button on the round screens | IMPLEMENTED — NOT VERIFIED | `src/games/geo-bee/GeoBee.tsx` |
+| FX-21 | Pub Quiz: crew button in the game | IMPLEMENTED — NOT VERIFIED | `useCrewButton` and `addSides` in `src/games/pub-quiz`, 2 new tests |
+| FX-22 | Question: are animated backgrounds possible? | NOT STARTED | Answered in the report only: yes (CSS gradients and shapes, a short looping video, or Lottie), at some battery cost; nothing built |
