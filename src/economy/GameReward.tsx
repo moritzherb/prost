@@ -51,7 +51,7 @@ export function Wheel({ odds, result, onStop }: { odds: WheelOdd[]; result: numb
   );
 }
 
-type Phase = 'idle' | 'opening' | 'spinning' | 'watching' | 'waiting' | 'done' | 'one' | 'closed' | 'unavailable' | 'timeout' | 'late' | 'off' | 'error';
+type Phase = 'idle' | 'opening' | 'spinning' | 'watching' | 'waiting' | 'done' | 'closed' | 'unavailable' | 'timeout' | 'late' | 'off' | 'error';
 
 /**
  * On a game's end screen, once the server took the finish: what the game paid and, in the store
@@ -104,11 +104,9 @@ export default function GameReward({ session }: { session: string }) {
     }
   };
 
-  // The wheel stopped on the server's result: the ad follows, unless x1 has nothing to add.
+  // The wheel stopped on the server's result (x2, x3 or x5): the ad follows.
   const stopped = () => {
-    if (!ticket || phase !== 'spinning') return;
-    if (ticket.multiplier === 1) setPhase('one');
-    else void watch(ticket);
+    if (ticket && phase === 'spinning') void watch(ticket);
   };
 
   const kept = t('You keep your {n} Dice Coins for this game.', { n: reward.coins });
@@ -147,7 +145,6 @@ export default function GameReward({ session }: { session: string }) {
           {t('+{bonus} from the Wheel of Luck (x{m}). This game: {total} Dice Coins.', { bonus: ticket.bonus, m: ticket.multiplier, total })}
         </p>
       )}
-      {phase === 'one' && <p className="fine-print">{t('x1 this time: no extra coins, so no ad.')}</p>}
       {note[phase] && (
         <p className="notice bad" role="status">
           {note[phase]}
@@ -165,13 +162,11 @@ export default function GameReward({ session }: { session: string }) {
             <p className="lead" aria-live="polite">
               {phase === 'spinning' || phase === 'opening'
                 ? ' '
-                : phase === 'one'
-                  ? t('x1 this time. The ad would add nothing, so none is shown. {kept}', { kept })
-                  : phase === 'done'
-                    ? t('x{m}! +{bonus} Dice Coins added. This game: {total}.', { m: ticket.multiplier, bonus: ticket.bonus, total })
-                    : phase === 'watching' || phase === 'waiting'
-                      ? t('x{m}! Watch the ad to the end to get {total} Dice Coins for this game.', { m: ticket.multiplier, total: ticket.base * ticket.multiplier })
-                      : (note[phase] ?? ' ')}
+                : phase === 'done'
+                  ? t('x{m}! +{bonus} Dice Coins added. This game: {total}.', { m: ticket.multiplier, bonus: ticket.bonus, total })
+                  : phase === 'watching' || phase === 'waiting'
+                    ? t('x{m}! Watch the ad to the end to get {total} Dice Coins for this game.', { m: ticket.multiplier, total: ticket.base * ticket.multiplier })
+                    : (note[phase] ?? ' ')}
             </p>
           </div>
         )}

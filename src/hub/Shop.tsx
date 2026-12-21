@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
+import CoinsAd from '../economy/CoinsAd';
 import { fetchCoins } from '../economy/coins';
 import { buyItem, fetchCatalog, type Catalog, type ShopItem } from '../economy/shop';
 import { getLang, t, tx } from '../i18n';
@@ -123,6 +124,7 @@ export default function ShopPage() {
               {notice.text}
             </p>
           )}
+          <CoinsAd onBalance={setBalance} />
           {!groups.length && <p className="lead">{t('No looks for sale yet. New ones come with updates; your coins wait for them.')}</p>}
           {groups.map((g) => (
             <HubSection key={g.id} title={t(g.name)}>

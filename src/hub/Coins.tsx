@@ -24,6 +24,8 @@ export function coinLabel(e: CoinEntry, nameOf: NameOf) {
   if (e.kind === 'revoke') return t('Refunded purchase');
   if (e.kind === 'achievement') return t('Achievement');
   if (e.kind === 'challenge') return t('Challenge');
+  if (e.kind === 'ad') return t('Ad watched');
+  if (e.kind === 'reconcile') return t('Duplicate challenge reward taken back');
   return e.amount > 0 ? t('Coins received') : t('Coins spent');
 }
 
@@ -76,7 +78,7 @@ const GOAL: Record<Challenge['metric'], string> = {
 export function Challenges({ list, busy, onClaim }: { list: Challenge[]; busy: string | null; onClaim: (c: Challenge) => void }) {
   if (!list.length) return null;
   return (
-    <HubSection title={t('Challenges')} note={t('Counted from games finished while connected. Each pays once per day or week.')}>
+    <HubSection title={t('Challenges')} note={t('Counted from games finished while connected. Each pays once. Daily ones change at 00:00 UTC, weekly ones on Monday at 00:00 UTC.')}>
       {list.map((c) => {
         const done = c.progress >= c.target;
         return (

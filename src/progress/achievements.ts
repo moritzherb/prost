@@ -71,10 +71,10 @@ export const ACHIEVEMENTS = [
   { id: 'friends-5', name: tx('Inner circle'), desc: tx('Play room games with 5 different friends.'), title: tx('Crew boss'), glyph: 'guys', goal: (s) => n(s, 'friends', 5) },
   // Legendary
   { id: 'games-250', name: tx('Lifer'), desc: tx('Finish 250 games.'), title: tx('Lifer'), glyph: 'fire', goal: (s) => n(s, 'games', 250) },
-  { id: 'games-500', name: tx('Five hundred'), desc: tx('Finish 500 games.'), title: tx('Lifer II'), glyph: 'trophy', goal: (s) => n(s, 'games', 500) },
-  { id: 'games-1000', name: tx('Thousand'), desc: tx('Finish 1,000 games.'), title: tx('Immortal'), glyph: 'crown', goal: (s) => n(s, 'games', 1000) },
+  { id: 'games-500', name: tx('Regular'), desc: tx('Finish 500 games.'), title: tx('Regular Player'), glyph: 'trophy', goal: (s) => n(s, 'games', 500) },
+  { id: 'games-1000', name: tx('Veteran'), desc: tx('Finish 1,000 games.'), title: tx('Veteran'), glyph: 'crown', goal: (s) => n(s, 'games', 1000) },
   // Account
-  { id: 'verified-account', name: tx('Verified'), desc: tx('Sign in with Apple or Google, or confirm your email address.'), title: tx('Verified'), glyph: 'check', goal: (_s, _g, server) => ({ now: server?.verified ? 1 : 0, target: 1 }) },
+  { id: 'verified-account', name: tx('All Set!'), desc: tx('Sign in with Apple or Google, or confirm your email address.'), title: tx('Verified'), glyph: 'check', goal: (_s, _g, server) => ({ now: server?.verified ? 1 : 0, target: 1 }) },
   { id: 'weeks-12', name: tx('Twelve weeks'), desc: tx('Finish 3 games a week, 12 weeks in a row.'), title: tx('Unstoppable'), glyph: 'zap', goal: (s) => n(s, 'weeks', 12) },
   { id: 'wins-50', name: tx('Hall of fame'), desc: tx('Win 50 room games against at least two others.'), title: tx('Hall of famer'), glyph: 'goal', goal: (s) => n(s, 'wins_strong', 50), linked: true },
   { id: 'people-25', name: tx('Social butterfly'), desc: tx('Play room games with 25 different people.'), title: tx('Social butterfly'), glyph: 'unicorn', goal: (s) => n(s, 'people', 25), linked: true },

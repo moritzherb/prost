@@ -88,5 +88,7 @@ describe('coin packages on the Dice Coins page', () => {
     expect(html).toContain('Claimed');
     expect(coinLabel({ id: 1, kind: 'challenge', amount: 15, at: 0, game: null }, () => undefined)).toBe('Challenge');
     expect(coinLabel({ id: 2, kind: 'achievement', amount: 100, at: 0, game: null }, () => undefined)).toBe('Achievement');
+    expect(coinLabel({ id: 3, kind: 'ad', amount: 20, at: 0, game: null }, () => undefined)).toBe('Ad watched');
+    expect(coinLabel({ id: 4, kind: 'reconcile', amount: -15, at: 0, game: null }, () => undefined)).toBe('Duplicate challenge reward taken back');
   });
 });

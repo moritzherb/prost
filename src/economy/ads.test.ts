@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cleanReward, cleanTicket, oddsText, wheelAngle } from './ads';
+import { cleanCoinOffer, cleanCoinTicket, cleanReward, cleanTicket, oddsText, wheelAngle } from './ads';
 
 const ODDS = [
-  { multiplier: 1, weight: 40 },
-  { multiplier: 2, weight: 30 },
-  { multiplier: 3, weight: 20 },
-  { multiplier: 5, weight: 10 },
+  { multiplier: 2, weight: 50 },
+  { multiplier: 3, weight: 30 },
+  { multiplier: 5, weight: 20 },
 ];
 
 const T = '11111111-1111-4111-8111-111111111111';
@@ -23,11 +22,16 @@ describe('cleanReward', () => {
     expect(cleanReward({ coins: 0, ads: true })).toBeNull();
     expect(cleanReward({ coins: 5, day: -1, ads: 'yes', odds: [{ multiplier: 0, weight: 1 }, 7], ticket: { ticket: 'x' } })).toEqual({ coins: 5, day: null, ads: false, odds: [], ticket: null });
   });
+
+  it('never shows an x1 slice, even if a server sent one', () => {
+    expect(cleanReward({ coins: 10, ads: true, odds: [{ multiplier: 1, weight: 40 }, ...ODDS] })?.odds).toEqual(ODDS);
+  });
 });
 
 describe('cleanTicket', () => {
-  it('needs a ticket id, a positive base and a multiplier of at least 1', () => {
-    expect(cleanTicket({ ticket: T, base: 10, multiplier: 1, bonus: 0 })).toMatchObject({ multiplier: 1, bonus: 0, confirmed: false, refused: null });
+  it('needs a ticket id, a positive base and a multiplier of at least 2 (no x1)', () => {
+    expect(cleanTicket({ ticket: T, base: 10, multiplier: 2, bonus: 10 })).toMatchObject({ multiplier: 2, bonus: 10, confirmed: false, refused: null });
+    expect(cleanTicket({ ticket: T, base: 10, multiplier: 1, bonus: 0 })).toBeNull();
     expect(cleanTicket({ ticket: T, base: 0, multiplier: 2, bonus: 0 })).toBeNull();
     expect(cleanTicket({ ticket: T, base: 10, multiplier: 0, bonus: 0 })).toBeNull();
     expect(cleanTicket({ ticket: 'nope', base: 10, multiplier: 2, bonus: 10 })).toBeNull();
@@ -36,18 +40,37 @@ describe('cleanTicket', () => {
 
 describe('oddsText', () => {
   it('shows the approved odds', () => {
-    expect(oddsText(ODDS)).toBe('x1 40 %, x2 30 %, x3 20 %, x5 10 %');
+    expect(oddsText(ODDS)).toBe('x2 50 %, x3 30 %, x5 20 %');
   });
 });
 
 describe('wheelAngle', () => {
   it('stops each result under the pointer, in the middle of its slice', () => {
-    // Slices clockwise from the top: x1 0-144, x2 144-252, x3 252-324, x5 324-360 degrees.
+    // Slices clockwise from the top: x2 0-180, x3 180-288, x5 288-360 degrees.
     const under = (m: number) => (360 - (wheelAngle(ODDS, m) % 360)) % 360;
-    expect(under(1)).toBeCloseTo(72);
-    expect(under(2)).toBeCloseTo(198);
-    expect(under(3)).toBeCloseTo(288);
-    expect(under(5)).toBeCloseTo(342);
+    expect(under(2)).toBeCloseTo(90);
+    expect(under(3)).toBeCloseTo(234);
+    expect(under(5)).toBeCloseTo(324);
     expect(wheelAngle(ODDS, 5)).toBeGreaterThan(5 * 360);
+  });
+});
+
+describe('standalone coins ad', () => {
+  const offer = { enabled: true, coins: 20, limit: 3, left: 2, resets_at: '2026-12-22T00:00:00+00:00' };
+
+  it('reads the offer: amount, ads left today and the UTC reset', () => {
+    expect(cleanCoinOffer(offer)).toEqual({ enabled: true, coins: 20, limit: 3, left: 2, resetsAt: offer.resets_at });
+    // Without the owner's amount the offer is off.
+    expect(cleanCoinOffer({ ...offer, coins: null })).toMatchObject({ enabled: false, coins: null });
+    expect(cleanCoinOffer({ ...offer, left: 9 })?.left).toBe(3);
+    expect(cleanCoinOffer({ ...offer, left: -1 })?.left).toBe(0);
+    expect(cleanCoinOffer({ ...offer, resets_at: 'soon' })).toBeNull();
+    expect(cleanCoinOffer(null)).toBeNull();
+  });
+
+  it('reads a ticket and its outcome', () => {
+    expect(cleanCoinTicket({ ticket: T, coins: 20, confirmed: true, refused: 'limit', balance: 40 })).toEqual({ ticket: T, coins: 20, confirmed: true, refused: 'limit', balance: 40 });
+    expect(cleanCoinTicket({ ticket: T, coins: 0 })).toBeNull();
+    expect(cleanCoinTicket({ ticket: 'x', coins: 20 })).toBeNull();
   });
 });
