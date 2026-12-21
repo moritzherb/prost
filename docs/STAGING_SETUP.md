@@ -1,6 +1,6 @@
 # Staging setup (Supabase, RevenueCat, AdMob, EAS)
 
-The owner decided on 2026-12-21 to run all integration and device testing of Prost Hub against a new, dedicated Supabase staging project. This file is the plan for it. Nothing here has been created, applied or deployed. Every step that creates or changes something outside the repository needs the owner's go-ahead first.
+The owner decided on 2026-12-21 to run all integration and device testing of Prost Hub against a new, dedicated Supabase staging project. This file is the plan for it and records what has been done ("Status"). Every step that creates or changes something outside the repository needs the owner's go-ahead first.
 
 ## Ground rules
 
@@ -13,15 +13,27 @@ The owner decided on 2026-12-21 to run all integration and device testing of Pro
 
 ## What exists today
 
-Checked read-only through the Supabase connection on 2026-12-21: one organization with two projects, `prost` (production) and `prost-hub-staging` (ref `ogbcrkazhvsjiiuxuiay`, eu-central-2, Postgres 17), which the owner created that day. The owner still has to confirm the staging ref against the dashboard; until then nothing is applied, configured or deployed there.
+Checked read-only through the Supabase connection on 2026-12-21: one organization with two projects, `prost` (production) and `prost-hub-staging` (ref `ogbcrkazhvsjiiuxuiay`, eu-central-2, Postgres 17), which the owner created that day. The owner confirmed the staging ref against the dashboard.
 
 The apply procedure was rehearsed on a throwaway local PostgreSQL database with the Supabase CLI 2.122.1 (`supabase db push --db-url ...`): all 36 migrations applied in file-name order and were recorded in `supabase_migrations.schema_migrations`, a second push reported "Remote database is up to date", and after the seed `public.seasons` held `s1` with `published = false`, `private.ad_rules.enabled` and `private.challenge_rules.enabled` were false, and `private.purchase_settings` was `production` / `credit_sandbox = false`. Setting `credit_sandbox = true` there failed with `purchase_settings_no_sandbox_in_production`, as intended. The local server was Postgres 16; staging will be Postgres 17 like production.
+
+## Status (2026-12-21)
+
+Done in staging, setup steps 1, 3, 4, 7 and the first statement of step 5:
+
+- All 36 migrations, recorded under their file versions. The files were uploaded unchanged and applied in file-name order in one transaction, after the database had checked their MD5 sums, because the cloud session cannot open a Postgres connection for `supabase db push`. Tables, columns, constraints, indexes, policies, functions and grants match a local database built with `supabase db push`. The only difference is `public.rls_auto_enable()` and its event trigger, which Supabase adds when "automatic RLS" is chosen for a new project.
+- Season 1 seed, unpublished. Rewarded ads and challenges are off.
+- `private.purchase_settings` is `staging` with sandbox credit on.
+- `admob-ssv`, `delete-account`, `revenuecat-webhook` and `sync-entitlements` are deployed and refuse calls without a valid signature, token or Authorization value. A successful call has not been tested.
+
+Open: Auth settings (step 2: anonymous sign-ins, Apple and Google are off, so the app cannot sign in yet), the administrator row (step 5), the RevenueCat secrets and project (steps 6 and 8), EAS variables (step 10), and the whole verification checklist.
+
+Production was read again afterwards: no migration history, only `boards` and `backups`, no Edge Functions.
 
 ## What the owner provides
 
 | Item | Why | Where it goes |
 | --- | --- | --- |
-| Confirmation that `ogbcrkazhvsjiiuxuiay` is the ref the dashboard shows for `prost-hub-staging` | Nothing runs against staging before that | Reply to Claude |
 | Staging database password | `supabase db push` | Owner's password manager only, never the repository or a chat |
 | A RevenueCat project for staging, with the iOS and Android apps added and sandbox purchases on | Keeps sandbox purchases and the staging webhook away from production | RevenueCat |
 | The staging RevenueCat public SDK keys (iOS, Android) | The store app's purchases | EAS `preview` and `development` environments |
