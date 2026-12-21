@@ -61,6 +61,8 @@ export function accountMessage(e: unknown) {
       return '';
     case 'identity-taken':
       return t('That account is already used by another prost account.');
+    case 'captcha':
+      return t('The security check didn’t go through. Try again.');
     default:
       return t('That didn’t work. Try again in a moment.');
   }

@@ -27,22 +27,26 @@ const fake = vi.hoisted(() => {
     listener: null as null | ((m: unknown) => void),
     reply: null as null | Record<string, unknown>,
     asked: [] as Record<string, unknown>[],
+    /** The CAPTCHA: off, its tokens, or a challenge that fails. */
+    captcha: 'off' as 'off' | 'on' | 'fails',
   };
+  /** ' t' after a call that carried a token. */
+  const t = (o?: { captchaToken?: string }) => (o?.captchaToken ? ` ${o.captchaToken}` : '');
   const answer = (name: string) => ({ data: {}, error: s.errors[name] ?? null });
   const client = {
     auth: {
       getUser: async () => ({ data: { user: s.user } }),
       updateUser: async (a: object) => (s.log.push(`updateUser ${JSON.stringify(a)}`), answer('updateUser')),
-      signInWithOtp: async (a: { email: string }) => (s.log.push(`signInWithOtp ${a.email}`), answer('signInWithOtp')),
-      resetPasswordForEmail: async (e: string) => (s.log.push(`reset ${e}`), answer('reset')),
+      signInWithOtp: async (a: { email: string; options: { captchaToken?: string } }) => (s.log.push(`signInWithOtp ${a.email}${t(a.options)}`), answer('signInWithOtp')),
+      resetPasswordForEmail: async (e: string, o: { captchaToken?: string }) => (s.log.push(`reset ${e}${t(o)}`), answer('reset')),
       verifyOtp: async (a: { type: string }) => {
         s.log.push(`verifyOtp ${a.type}`);
         const r = answer('verifyOtp');
         if (!r.error) s.user = a.type === 'email_change' ? { ...s.user, is_anonymous: false } : s.next;
         return r;
       },
-      signInWithPassword: async () => {
-        s.log.push('signInWithPassword');
+      signInWithPassword: async (a: { options: { captchaToken?: string } }) => {
+        s.log.push(`signInWithPassword${t(a.options)}`);
         const r = answer('signInWithPassword');
         if (!r.error) s.user = s.next;
         return r;
@@ -70,12 +74,24 @@ const fake = vi.hoisted(() => {
 
 vi.mock('./cloud', () => ({
   cloudOn: true,
-  signedIn: async () => {
-    if (!fake.s.user) fake.s.user = { id: 'fresh', is_anonymous: true };
+  signedIn: async (check?: () => Promise<{ captchaToken?: string }>) => {
+    if (!fake.s.user) {
+      const { captchaToken } = (await check?.()) ?? {};
+      if (captchaToken) fake.s.log.push(`guest ${captchaToken}`);
+      fake.s.user = { id: 'fresh', is_anonymous: true };
+    }
     return fake.client;
   },
   alreadySignedIn: async () => (fake.s.user ? fake.client : null),
   restart: () => fake.s.log.push('restart'),
+}));
+vi.mock('./captcha', () => ({
+  captcha: async (asked: boolean) => {
+    if (fake.s.captcha === 'fails') throw new Error('failed');
+    if (fake.s.captcha === 'off') return {};
+    fake.s.log.push(asked ? 'challenge' : 'challenge unasked');
+    return { captchaToken: 'token' };
+  },
 }));
 vi.mock('../lib/native', () => ({
   toNative: (m: Record<string, unknown>) => {
@@ -108,6 +124,7 @@ beforeEach(() => {
   owned.set = new Set();
   s.reply = { result: 'ok', token: 'id-token' };
   s.asked = [];
+  s.captcha = 'off';
   localStorage.clear();
 });
 
@@ -296,5 +313,47 @@ describe('errors', () => {
     expect(k({ status: 429 })).toBe('too-many');
     expect(k({ message: 'NetworkError when attempting to fetch resource.' })).toBe('offline');
     expect(k({})).toBe('failed');
+  });
+});
+
+describe('with a CAPTCHA switched on', () => {
+  const has = () => (s.user = { id: 'acct', is_anonymous: false });
+
+  it('every call Supabase checks carries a token of its own, asked for as the player’s own step', async () => {
+    s.captcha = 'on';
+    s.errors.updateUser = { code: 'email_exists' };
+    await sendCode('a@example.com');
+    await sendRecovery('a@example.com');
+    await signInWithPassword('a@example.com', 'hunter22');
+    expect(s.log.filter((l) => /challenge|token/.test(l))).toEqual(['challenge', 'signInWithOtp a@example.com token', 'challenge', 'reset a@example.com token', 'challenge', 'signInWithPassword token']);
+  });
+
+  it('signing out and deleting get the next guest’s token before anything is gone', async () => {
+    s.captcha = 'on';
+    has();
+    await signOut(false);
+    expect(s.log.slice(0, 3)).toEqual(['challenge', 'signOut {"scope":"local"}', 'guest token']);
+    s.log = [];
+    has();
+    await deleteAccount('ben');
+    expect(s.log.slice(0, 2)).toEqual(['challenge', 'fn delete-account {"confirm":"ben"}']);
+    expect(s.log).toContain('guest token');
+  });
+
+  it('a challenge that fails changes nothing and says so', async () => {
+    s.captcha = 'fails';
+    has();
+    for (const step of [() => sendCode('a@example.com'), () => sendRecovery('a@example.com'), () => signInWithPassword('a@example.com', 'hunter22'), () => signOut(true), () => deleteAccount('ben')]) {
+      expect(await kind(step())).toBe('captcha');
+    }
+    expect(s.log).toEqual([]);
+    expect(s.user?.id).toBe('acct');
+  });
+
+  it('so does a token Supabase refuses', async () => {
+    s.captcha = 'on';
+    s.errors.signInWithPassword = { code: 'captcha_failed', status: 400 };
+    expect(await kind(signInWithPassword('a@example.com', 'hunter22'))).toBe('captcha');
+    expect(s.user?.id).toBe('guest');
   });
 });

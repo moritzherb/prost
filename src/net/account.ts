@@ -6,6 +6,7 @@ import { getEntitlements } from '../premium/store';
 import { forgetProgress } from '../progress/season';
 import { flushFinishes } from '../progress/sessions';
 import { setSyncOn } from './backupSync';
+import { captcha } from './captcha';
 import { alreadySignedIn, cloudOn, restart, signedIn } from './cloud';
 import { forgetJoined } from './social';
 
@@ -33,6 +34,7 @@ export type AccountErrorKind =
   | 'mismatch'
   | 'cancelled'
   | 'identity-taken'
+  | 'captcha'
   | 'failed';
 
 export class AccountError extends Error {
@@ -53,11 +55,21 @@ export function accountFail(error: { code?: string; message?: string; status?: n
   if (code === 'otp_disabled' || code === 'user_not_found') throw new AccountError('no-account');
   if (code === 'email_address_invalid' || code === 'validation_failed' || code === 'email_address_not_authorized') throw new AccountError('bad-email');
   if (code.startsWith('over_') || code === '54000' || error?.status === 429) throw new AccountError('too-many');
+  if (code === 'captcha_failed') throw new AccountError('captcha');
   if (code === '23505') throw new AccountError('taken');
   if (code === '22023') throw new AccountError('bad-name');
   if (code === '55000') throw new AccountError('too-soon');
   throw new AccountError('failed');
 }
+
+/**
+ * The CAPTCHA for one sign-in call the player asked for (nothing while it is off). Supabase wants it for
+ * codes, recovery and passwords, not for Apple, Google, a code typed in or a refresh (docs/CAPTCHA.md).
+ */
+const check = () =>
+  captcha(true).catch(() => {
+    throw new AccountError(globalThis.navigator?.onLine === false ? 'offline' : 'captcha');
+  });
 
 /* ---------- State ---------- */
 
@@ -126,14 +138,14 @@ export const looksLikeEmail = (typed: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export async function sendCode(typed: string): Promise<Pending> {
   const email = cleanEmail(typed);
   if (!looksLikeEmail(email)) throw new AccountError('bad-email');
-  const sb = await signedIn();
+  const sb = await signedIn(check);
   const user = (await sb.auth.getUser()).data.user;
   if (user?.is_anonymous) {
     const { error } = await sb.auth.updateUser({ email });
     if (!error) return { email, flow: 'upgrade' };
     if (error.code !== 'email_exists' && error.code !== 'user_already_exists') accountFail(error);
   }
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, ...(await check()) } });
   if (error) accountFail(error);
   return { email, flow: 'sign-in' };
 }
@@ -142,8 +154,8 @@ export async function sendCode(typed: string): Promise<Pending> {
 export async function sendRecovery(typed: string): Promise<Pending> {
   const email = cleanEmail(typed);
   if (!looksLikeEmail(email)) throw new AccountError('bad-email');
-  const sb = await signedIn();
-  const { error } = await sb.auth.resetPasswordForEmail(email);
+  const sb = await signedIn(check);
+  const { error } = await sb.auth.resetPasswordForEmail(email, await check());
   if (error) accountFail(error);
   return { email, flow: 'recovery' };
 }
@@ -188,8 +200,9 @@ export async function finishRecovery(password: string | null) {
 export async function signInWithPassword(typed: string, password: string) {
   const email = cleanEmail(typed);
   if (!looksLikeEmail(email)) throw new AccountError('bad-email');
-  const sb = await signedIn();
-  await (await switchAccount(sb, () => sb.auth.signInWithPassword({ email, password })))();
+  const sb = await signedIn(check);
+  const options = await check();
+  await (await switchAccount(sb, () => sb.auth.signInWithPassword({ email, password, options })))();
 }
 
 export const PASSWORD_MIN = 8;
@@ -246,7 +259,7 @@ async function providerToken(provider: Provider) {
  */
 export async function providerSignIn(provider: Provider): Promise<'linked' | 'switched'> {
   const credentials = await providerToken(provider);
-  const sb = await signedIn();
+  const sb = await signedIn(check);
   const user = (await sb.auth.getUser()).data.user;
   const { error } = await sb.auth.linkIdentity(credentials);
   if (!error) {
@@ -362,6 +375,8 @@ async function userChanged(userId: string | null, restore: boolean) {
  */
 export async function signOut(clear: boolean, storage: Storage = localStorage) {
   const sb = await signedIn();
+  // For the guest that follows, while it can still be called off.
+  const next = await check();
   await flushFinishes();
   await sb.auth.signOut({ scope: 'local' });
   if (clear) {
@@ -370,13 +385,14 @@ export async function signOut(clear: boolean, storage: Storage = localStorage) {
       if (key?.startsWith('prost:')) storage.removeItem(key);
     }
   }
-  const fresh = await signedIn();
+  const fresh = await signedIn(async () => next);
   await userChanged((await fresh.auth.getUser()).data.user?.id ?? null, false);
 }
 
 /** Delete the account and everything in it on the server (Edge Function delete-account). What's on this phone stays. */
 export async function deleteAccount(confirm: string) {
   const sb = await signedIn();
+  const next = await check();
   const { error } = await sb.functions.invoke('delete-account', { method: 'POST', body: { confirm: confirm.trim() } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
@@ -384,7 +400,7 @@ export async function deleteAccount(confirm: string) {
     accountFail(error as { message?: string });
   }
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
-  const fresh = await signedIn();
+  const fresh = await signedIn(async () => next);
   await userChanged((await fresh.auth.getUser()).data.user?.id ?? null, false);
 }
 

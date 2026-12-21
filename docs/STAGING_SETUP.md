@@ -116,6 +116,7 @@ Production was read again afterwards: no migration history, only `boards` and `b
 | `VITE_SUPABASE_URL` | `https://ogbcrkazhvsjiiuxuiay.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | staging anon (publishable) key |
 | `VITE_RELAY_SERVERS` | unset (same relays as always; rooms do not use Supabase) |
+| `VITE_CAPTCHA_PROVIDER`, `VITE_CAPTCHA_SITE_KEY` | unset: no CAPTCHA in staging until it is tested before launch (`docs/CAPTCHA.md`) |
 
 ```bash
 VITE_SUPABASE_URL=https://ogbcrkazhvsjiiuxuiay.supabase.co VITE_SUPABASE_ANON_KEY=<staging anon key> npx vite build --outDir dist-staging
@@ -129,6 +130,7 @@ VITE_SUPABASE_URL=https://ogbcrkazhvsjiiuxuiay.supabase.co VITE_SUPABASE_ANON_KE
 | --- | --- |
 | `VITE_SUPABASE_URL` | `https://ogbcrkazhvsjiiuxuiay.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | staging anon key |
+| `VITE_CAPTCHA_PROVIDER`, `VITE_CAPTCHA_SITE_KEY` | unset |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | staging RevenueCat iOS public key |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | staging RevenueCat Android public key |
 | `GOOGLE_WEB_CLIENT_ID` | Google web client id |

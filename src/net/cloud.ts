@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { isNative, toNative } from '../lib/native';
 import { load } from '../lib/storage';
 import { syncAfterRestore } from './accountSync';
+import { captcha } from './captcha';
 
 /*
  * The backend (Supabase, see supabase/migrations): shared Party boards and backups to move to a
@@ -49,16 +50,21 @@ async function hasSession(sb: SupabaseClient) {
   return !!data.session;
 }
 
+const noGuest = () => new CloudError(navigator.onLine === false ? 'offline' : 'failed');
+
 let entering: Promise<void> | null = null;
-/** Signed in, as a new guest if this phone has no sign-in yet: one guest, however many calls or tabs ask at once. */
-export async function signedIn() {
+/**
+ * Signed in, as a new guest if this phone has no sign-in yet: one guest, however many calls or tabs ask at once.
+ * `check`: where that guest's CAPTCHA comes from, if one is needed (account.ts asks as part of the player's own step).
+ */
+export async function signedIn(check: typeof captcha = () => captcha().catch(() => Promise.reject(noGuest()))) {
   const sb = db();
   entering ??= (async () => {
     if (await hasSession(sb)) return;
     const guest = async () => {
       if (await hasSession(sb)) return;
-      const { error } = await sb.auth.signInAnonymously();
-      if (error) throw new CloudError(navigator.onLine === false ? 'offline' : 'failed');
+      const { error } = await sb.auth.signInAnonymously({ options: await check() });
+      if (error) throw noGuest();
     };
     await (globalThis.navigator?.locks ? navigator.locks.request('prost:guest', guest) : guest());
   })().finally(() => {

@@ -9813,6 +9813,34 @@ html:not([data-table]) .play-screen:has(.kl) {
   text-align: center;
 }
 
+/* A CAPTCHA the player has to answer (net/captcha.ts). Until then only the provider's own box is there, empty. */
+.captcha-card {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  inset-inline: 16px;
+  z-index: 95;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 14px 16px 6px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10px 30px -10px rgba(17, 18, 20, 0.45);
+}
+
+.captcha-card:not(.open) {
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.captcha-card:not(.open) > :not(div) {
+  visibility: hidden;
+}
+
 /* Where it comes from when it first shows. */
 @starting-style {
   .toast.open {

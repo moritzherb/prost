@@ -105,8 +105,11 @@ export function beforeLoadScript(info: NativeInfo, saved: Record<string, string>
 true;`;
 }
 
+/** The frames a CAPTCHA puts into the page, if the build has one (docs/CAPTCHA.md). Their links ("Privacy") go to the browser. */
+const CAPTCHA_FRAME = /^https:\/\/(challenges\.cloudflare\.com|newassets\.hcaptcha\.com)\//;
+
 /** Only the bundled page itself (and its # screens) opens inside the app; every other link goes to the browser. */
 export function isOwnPage(url: string, base: string) {
-  if (url === 'about:blank' || url.startsWith('data:') || url.startsWith('blob:')) return true;
+  if (url === 'about:blank' || url.startsWith('data:') || url.startsWith('blob:') || CAPTCHA_FRAME.test(url)) return true;
   return url.split('#')[0].split('?')[0] === base;
 }

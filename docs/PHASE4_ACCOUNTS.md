@@ -68,7 +68,7 @@ Owner decision, 2026-12-21: the first game makes the guest. Nothing is shown and
 | Supabase's limit on anonymous sign-ins per IP address: 30 an hour by default (Authentication, Rate limits) | On by default. The owner checks the value in the dashboard; it cannot be read from here. A group in one Wi-Fi shares an address, so lowering it would hit parties. A phone over the limit plays on and tries again as described above. |
 | No guest for merely opening the app | In the app. |
 | A guest is worth little: no friends, Stories, account sync or username, no standalone ad, no 100 coins for a confirmed account, and one running session at a time with the server's own clock and minimum lengths | In the database since Phases 4 and 5. |
-| CAPTCHA (Cloudflare Turnstile or hCaptcha, Authentication, Attack protection) | **Off, and it must stay off for now.** The app sends no `captchaToken`, so switching it on would stop every new guest. Supabase recommends it. It needs an account with the provider, a site key, a token in `signInAnonymously` and a test in the store app's WebView. Owner decision; the next step if the numbers below grow without players. |
+| CAPTCHA (Cloudflare Turnstile or hCaptcha, Authentication, Attack protection) | **Off, and it must stay off until the steps in `docs/CAPTCHA.md` are done.** The app can send a token, but only in a build with a provider and site key set, and none has them. Switching it on in Supabase before such a build is out would stop every new guest. Provider and date are the owner's decision. |
 
 To watch it (read only):
 

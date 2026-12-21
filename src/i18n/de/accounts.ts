@@ -101,6 +101,9 @@ const accounts: Record<string, string> = {
   'Make an account': 'Konto anlegen',
   'Your account is ready. Choose a password to sign in with your e-mail and password, at least {n} characters.': 'Dein Konto ist bereit. Wähl ein Passwort, um dich mit E-Mail und Passwort anzumelden, mindestens {n} Zeichen.',
   'Later: sign in with codes for now': 'Später, vorerst mit Codes anmelden',
+  // CAPTCHA (net/captcha.ts)
+  'Quick check that you’re a person.': 'Kurz prüfen, dass du ein Mensch bist.',
+  'The security check didn’t go through. Try again.': 'Die Sicherheitsprüfung hat nicht geklappt. Versuch’s nochmal.',
 };
 
 export default accounts;

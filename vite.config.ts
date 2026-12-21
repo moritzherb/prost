@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
@@ -125,9 +125,19 @@ function singleFile(): Plugin {
   };
 }
 
+/** The CAPTCHA (src/net/captcha.ts, docs/CAPTCHA.md) is off or set up completely: a half-set one would stop every new guest. */
+function checkCaptcha(mode: string) {
+  const env = loadEnv(mode, '.', 'VITE_CAPTCHA_');
+  const provider = env.VITE_CAPTCHA_PROVIDER?.trim() ?? '';
+  const key = env.VITE_CAPTCHA_SITE_KEY?.trim() ?? '';
+  if (!provider !== !key) throw new Error('CAPTCHA: set both VITE_CAPTCHA_PROVIDER and VITE_CAPTCHA_SITE_KEY, or neither.');
+  if (provider && provider !== 'turnstile' && provider !== 'hcaptcha') throw new Error(`CAPTCHA: unknown provider "${provider}" (turnstile or hcaptcha).`);
+}
+
 // Relative base so the build works from any folder (GitHub Pages, Netlify, a USB stick...).
-export default defineConfig(({ mode }) =>
-  mode === 'app'
+export default defineConfig(({ mode }) => {
+  checkCaptcha(mode);
+  return mode === 'app'
     ? {
         base: './',
         publicDir: false,
@@ -154,5 +164,5 @@ export default defineConfig(({ mode }) =>
         // Web tests may read mobile/ data files (JSON) but never its TypeScript: Vite compiles each
         // .ts file with its nearest tsconfig, and without mobile/node_modules that one can't load.
         test: { include: ['src/**/*.test.{ts,tsx}', 'supabase/**/*.test.ts'] },
-      },
-);
+      };
+});

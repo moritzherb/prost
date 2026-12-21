@@ -204,7 +204,7 @@ The app has only anonymous Supabase accounts (`signInAnonymously`, `src/net/clou
 
 **Auth settings, for the owner (not changed):**
 - *Per-IP limit on anonymous sign-ins:* Supabase Auth → Rate limits. Recommended conservative, for example 30 an hour per IP: a bar on one Wi-Fi still gets a table's phones in, a script gets few accounts. It is the general brake on account farming.
-- *CAPTCHA:* Supabase supports hCaptcha and Cloudflare Turnstile for anonymous sign-ins. Turning it on also needs a token in `signInAnonymously({ options: { captchaToken } })`, which the app does not send yet: turning CAPTCHA on without that change would break sign-in. Recommended only if the per-IP limit proves too weak.
+- *CAPTCHA:* Supabase supports hCaptcha and Cloudflare Turnstile for anonymous sign-ins. Turning it on also needs a token in `signInAnonymously({ options: { captchaToken } })`, which the app sends only in a build with a provider set (`docs/CAPTCHA.md`): turning CAPTCHA on before that would break sign-in. Recommended only if the per-IP limit proves too weak.
 - *Data:* none of this adds personal data. Linking stores a provider id, only for those who link.
 
 ## 6. Verified sessions: security review

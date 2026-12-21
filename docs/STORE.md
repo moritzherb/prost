@@ -200,8 +200,8 @@ für die Räume und ohne Backup und Teilen. Für die Store-Version solltest du S
 2. *SQL Editor*: den Inhalt von `supabase/migrations/20261103000000_init.sql` ausführen. Alternativ mit der
    Supabase-CLI: `supabase link` und dann `supabase db push`.
 3. *Authentication → Sign In / Providers*: **„Allow anonymous sign-ins“** einschalten. CAPTCHA unter
-   *Attack Protection* noch **nicht** aktivieren: Die App schickt keinen Captcha-Token, es käme also kein neuer Gast mehr
-   zustande (`docs/PHASE4_ACCOUNTS.md`, "Protection against invented guests").
+   *Attack Protection* noch **nicht** aktivieren: Die App schickt nur dann einen Captcha-Token, wenn beim Bauen ein Anbieter
+   eingetragen war, sonst käme kein neuer Gast mehr zustande. Reihenfolge für den Start: `docs/CAPTCHA.md`.
 4. *Realtime → Settings*: **„Allow public access“** muss an sein. Die Räume nutzen öffentliche Kanäle, und die
    Raum-Codes sind zufällig.
 5. *Project Settings → API*: Projekt-URL und den **publishable/anon key** kopieren. Dieser Key ist öffentlich gedacht;
