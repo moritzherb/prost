@@ -5,6 +5,7 @@ import { Skeleton, SkeletonGroup } from '../components/Skeleton';
 import CoinsAd from '../economy/CoinsAd';
 import { fetchCoins } from '../economy/coins';
 import { buyItem, fetchCatalog, type Catalog, type ShopItem } from '../economy/shop';
+import { captchaProblem } from '../components/CloudBits';
 import { getLang, t, tx } from '../i18n';
 import { navigate, paths } from '../lib/router';
 import { CloudError, cloudOn } from '../net/cloud';
@@ -48,20 +49,20 @@ export default function ShopPage() {
   const owned = useEntitlements();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState<Offer | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [, setPicks] = useState(0);
 
   const load = useCallback(async () => {
-    setError(false);
+    setError(null);
     try {
       const [c, w] = await Promise.all([fetchCatalog(), fetchCoins()]);
       setCatalog(c);
       setBalance(w.balance);
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(captchaProblem(e) ?? t('That didn’t work. Try again.'));
     }
   }, []);
   useEffect(() => {
@@ -102,7 +103,7 @@ export default function ShopPage() {
       {!cloudOn && <p className="lead">{t('The shop needs the prost server, which this copy of the app isn’t connected to.')}</p>}
       {cloudOn && error && (
         <>
-          <p className="notice bad">{t('That didn’t work. Try again.')}</p>
+          <p className="notice bad">{error}</p>
           <BigButton variant="light" onClick={() => void load()}>
             {t('Try again')}
           </BigButton>

@@ -4,6 +4,7 @@ import { Skeleton, SkeletonGroup } from '../components/Skeleton';
 import { claimChallenge, fetchChallenges, type Challenge } from '../economy/challenges';
 import { COIN_PAGE, fetchCoins, type CoinEntry, type Coins } from '../economy/coins';
 import { buyPack, fetchPacks, type Pack } from '../economy/packs';
+import { captchaProblem } from '../components/CloudBits';
 import { getLang, t, tx } from '../i18n';
 import { cloudOn } from '../net/cloud';
 import { HubPage, HubRow, HubSection } from './HubPage';
@@ -126,7 +127,7 @@ export function Packs({ packs, busy, onBuy }: { packs: Pack[]; busy: string | nu
 /** #/hub/coins: the Dice Coins wallet, how coins are earned, and every change. */
 export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   const [coins, setCoins] = useState<Coins | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -136,13 +137,13 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   const [claiming, setClaiming] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setError(false);
+    setError(null);
     try {
       const c = await fetchCoins();
       setCoins(c);
       setMore(c.history.length === COIN_PAGE);
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(captchaProblem(e) ?? t('That didn’t work. Try again.'));
     }
     setPacks(await fetchPacks().catch(() => []));
     setChallenges(await fetchChallenges().catch(() => []));
@@ -199,8 +200,8 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
       const page = await fetchCoins(coins.history.at(-1)?.id);
       setCoins({ ...page, history: [...coins.history, ...page.history.filter((e) => !coins.history.some((x) => x.id === e.id))] });
       setMore(page.history.length === COIN_PAGE);
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(captchaProblem(e) ?? t('That didn’t work. Try again.'));
     }
     setBusy(false);
   };
@@ -210,7 +211,7 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
       {!cloudOn && <p className="lead">{t('Dice Coins need the prost server, which this copy of the app isn’t connected to.')}</p>}
       {cloudOn && error && (
         <>
-          <p className="notice bad">{t('That didn’t work. Try again.')}</p>
+          <p className="notice bad">{error}</p>
           <BigButton variant="light" onClick={() => void load()}>
             {t('Try again')}
           </BigButton>

@@ -8,6 +8,7 @@ import { findGame } from '../games/registry';
 import { t } from '../i18n';
 import { useShareNote } from '../lib/share';
 import { loadStats } from '../lib/stats';
+import { captchaProblem } from '../components/CloudBits';
 import { CloudError } from '../net/cloud';
 import { refreshAccount, useAccount } from '../net/account';
 import { navigate, paths } from '../lib/router';
@@ -62,7 +63,7 @@ const problem = (e: unknown) =>
     ? t('Friends and stories need an account. Make one in Settings, it’s free.')
     : e instanceof CloudError && e.kind === 'too-big'
       ? t('That’s the limit for now. Try again tomorrow, or remove some first.')
-      : t('That didn’t work. Try again in a moment.');
+      : (captchaProblem(e) ?? t('That didn’t work. Try again in a moment.'));
 
 /** Sends a code on; where it lands on the clipboard instead, the chip says so for a moment. */
 function ShareChip({ label, text }: { label: string; text: string }) {

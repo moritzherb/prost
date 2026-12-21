@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import BigButton from '../components/BigButton';
 import { getLang, t } from '../i18n';
 import { load, save } from '../lib/storage';
+import { captchaProblem } from '../components/CloudBits';
 import { CloudError, cloudOn } from '../net/cloud';
 import { grants } from '../premium/entitlements';
 import { COSMETICS } from '../premium/cosmetics';
@@ -66,7 +67,7 @@ export function PassBody() {
       setError('');
       return s;
     } catch (e) {
-      setError(e instanceof CloudError && e.kind === 'offline' ? t('You’re offline. The Season Pass needs a connection; playing doesn’t.') : t('The Season Pass can’t be reached right now. Try again later.'));
+      setError(e instanceof CloudError && e.kind === 'offline' ? t('You’re offline. The Season Pass needs a connection; playing doesn’t.') : (captchaProblem(e) ?? t('The Season Pass can’t be reached right now. Try again later.')));
       // Not "no season": a failed first load stays unloaded, so the screen offers a retry instead.
       return undefined;
     }

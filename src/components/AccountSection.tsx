@@ -24,12 +24,14 @@ import {
   type Pending,
   type Provider,
 } from '../net/account';
+import { CloudError } from '../net/cloud';
 import BigButton from './BigButton';
+import { captchaProblem } from './CloudBits';
 import Sheet from './Sheet';
 
 /** What went wrong with an account step, in words. */
 export function accountMessage(e: unknown) {
-  const kind = e instanceof AccountError ? e.kind : 'failed';
+  const kind = e instanceof AccountError || e instanceof CloudError ? e.kind : 'failed';
   switch (kind) {
     case 'offline':
       return t('No connection. Try again with internet.');
@@ -63,6 +65,8 @@ export function accountMessage(e: unknown) {
       return t('That account is already used by another prost account.');
     case 'captcha':
       return t('The security check didn’t go through. Try again.');
+    case 'captcha-down':
+      return captchaProblem(e)!;
     default:
       return t('That didn’t work. Try again in a moment.');
   }

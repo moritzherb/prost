@@ -104,6 +104,8 @@ const accounts: Record<string, string> = {
   // CAPTCHA (net/captcha.ts)
   'Quick check that you’re a person.': 'Kurz prüfen, dass du ein Mensch bist.',
   'The security check didn’t go through. Try again.': 'Die Sicherheitsprüfung hat nicht geklappt. Versuch’s nochmal.',
+  'The security check isn’t available right now, so this doesn’t work yet. Nothing is lost. Try again in a few minutes.': 'Die Sicherheitsprüfung ist gerade nicht erreichbar, deshalb geht das noch nicht. Es ist nichts verloren. Versuch’s in ein paar Minuten nochmal.',
+  'This needs a quick security check first. Try again in a few minutes.': 'Dafür braucht es erst eine kurze Sicherheitsprüfung. Versuch’s in ein paar Minuten nochmal.',
 };
 
 export default accounts;

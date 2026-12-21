@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const calls: { fn: string; args: Record<string, unknown> }[] = [];
 let signedIn = true;
 /** Signing in (or making the guest) fails: offline, or the server's limit. */
-let refused = false;
+let refused: false | string = false;
 let guests = 0;
 let fail: string | null = null;
 let reward: unknown = null;
@@ -16,12 +16,20 @@ const server = {
     return { data: fn === 'session_open' ? `s${++next}` : fn === 'game_reward' ? reward : 0, error: null };
   },
 };
+const { CloudError } = vi.hoisted(() => ({
+  CloudError: class extends Error {
+    constructor(readonly kind: string) {
+      super(kind);
+    }
+  },
+}));
 vi.mock('../net/cloud', () => ({
+  CloudError,
   cloudOn: true,
   alreadySignedIn: async () => (signedIn ? server : null),
   signedIn: async () => {
     if (!signedIn) {
-      if (refused) throw new Error('offline');
+      if (refused) throw new CloudError(refused);
       guests++;
       signedIn = true;
     }
@@ -162,7 +170,7 @@ describe('verified sessions on the phone', () => {
 
     it('keeps trying while the game runs, and counts it from then on', async () => {
       signedIn = false;
-      refused = true;
+      refused = 'offline';
       const { finishGame, startGame } = await import('./sessions');
       const { seen, stop } = await lost();
       startGame('war');
@@ -179,9 +187,25 @@ describe('verified sessions on the phone', () => {
       stop();
     });
 
+    it.each([
+      ['offline', 'server'],
+      ['captcha', 'captcha'],
+      ['captcha-down', 'captcha-down'],
+    ])('no guest because of "%s": the note says "%s"', async (kind, why) => {
+      signedIn = false;
+      refused = kind;
+      const { finishGame, startGame } = await import('./sessions');
+      const { seen, stop } = await lost();
+      startGame('war');
+      await vi.advanceTimersByTimeAsync(6000);
+      await finishGame('war', false, false);
+      expect(seen.mock.calls).toEqual([[why]]);
+      stop();
+    });
+
     it('says so when a finished game never got a session', async () => {
       signedIn = false;
-      refused = true;
+      refused = 'offline';
       const { finishGame, startGame } = await import('./sessions');
       const { seen, stop } = await lost();
       startGame('war');
@@ -192,7 +216,7 @@ describe('verified sessions on the phone', () => {
     });
 
     it('says so when the session came too late for the game to count', async () => {
-      refused = true;
+      refused = 'offline';
       signedIn = false;
       const { finishGame, startGame } = await import('./sessions');
       const { seen, stop } = await lost();
@@ -222,7 +246,7 @@ describe('verified sessions on the phone', () => {
 
     it('stops trying once the game is left', async () => {
       signedIn = false;
-      refused = true;
+      refused = 'offline';
       const { leaveGame, startGame } = await import('./sessions');
       startGame('war');
       await vi.advanceTimersByTimeAsync(1000);

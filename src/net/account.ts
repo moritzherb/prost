@@ -6,7 +6,7 @@ import { getEntitlements } from '../premium/store';
 import { forgetProgress } from '../progress/season';
 import { flushFinishes } from '../progress/sessions';
 import { setSyncOn } from './backupSync';
-import { captcha } from './captcha';
+import { captcha, captchaDown } from './captcha';
 import { alreadySignedIn, cloudOn, restart, signedIn } from './cloud';
 import { forgetJoined } from './social';
 
@@ -35,6 +35,7 @@ export type AccountErrorKind =
   | 'cancelled'
   | 'identity-taken'
   | 'captcha'
+  | 'captcha-down'
   | 'failed';
 
 export class AccountError extends Error {
@@ -55,7 +56,7 @@ export function accountFail(error: { code?: string; message?: string; status?: n
   if (code === 'otp_disabled' || code === 'user_not_found') throw new AccountError('no-account');
   if (code === 'email_address_invalid' || code === 'validation_failed' || code === 'email_address_not_authorized') throw new AccountError('bad-email');
   if (code.startsWith('over_') || code === '54000' || error?.status === 429) throw new AccountError('too-many');
-  if (code === 'captcha_failed') throw new AccountError('captcha');
+  if (captchaDown(error)) throw new AccountError('captcha-down');
   if (code === '23505') throw new AccountError('taken');
   if (code === '22023') throw new AccountError('bad-name');
   if (code === '55000') throw new AccountError('too-soon');
@@ -67,8 +68,8 @@ export function accountFail(error: { code?: string; message?: string; status?: n
  * codes, recovery and passwords, not for Apple, Google, a code typed in or a refresh (docs/CAPTCHA.md).
  */
 const check = () =>
-  captcha(true).catch(() => {
-    throw new AccountError(globalThis.navigator?.onLine === false ? 'offline' : 'captcha');
+  captcha(true).catch((e: Error) => {
+    throw new AccountError(globalThis.navigator?.onLine === false ? 'offline' : e.message === 'unanswered' ? 'captcha' : 'captcha-down');
   });
 
 /* ---------- State ---------- */

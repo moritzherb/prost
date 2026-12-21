@@ -28,7 +28,7 @@ const fake = vi.hoisted(() => {
     reply: null as null | Record<string, unknown>,
     asked: [] as Record<string, unknown>[],
     /** The CAPTCHA: off, its tokens, or a challenge that fails. */
-    captcha: 'off' as 'off' | 'on' | 'fails',
+    captcha: 'off' as 'off' | 'on' | 'fails' | 'closed',
   };
   /** ' t' after a call that carried a token. */
   const t = (o?: { captchaToken?: string }) => (o?.captchaToken ? ` ${o.captchaToken}` : '');
@@ -85,9 +85,11 @@ vi.mock('./cloud', () => ({
   alreadySignedIn: async () => (fake.s.user ? fake.client : null),
   restart: () => fake.s.log.push('restart'),
 }));
-vi.mock('./captcha', () => ({
+vi.mock('./captcha', async (original) => ({
+  captchaDown: (await original<typeof import('./captcha')>()).captchaDown,
   captcha: async (asked: boolean) => {
     if (fake.s.captcha === 'fails') throw new Error('failed');
+    if (fake.s.captcha === 'closed') throw new Error('unanswered');
     if (fake.s.captcha === 'off') return {};
     fake.s.log.push(asked ? 'challenge' : 'challenge unasked');
     return { captchaToken: 'token' };
@@ -344,6 +346,9 @@ describe('with a CAPTCHA switched on', () => {
     s.captcha = 'fails';
     has();
     for (const step of [() => sendCode('a@example.com'), () => sendRecovery('a@example.com'), () => signInWithPassword('a@example.com', 'hunter22'), () => signOut(true), () => deleteAccount('ben')]) {
+      s.captcha = 'fails';
+      expect(await kind(step())).toBe('captcha-down');
+      s.captcha = 'closed';
       expect(await kind(step())).toBe('captcha');
     }
     expect(s.log).toEqual([]);
@@ -353,7 +358,7 @@ describe('with a CAPTCHA switched on', () => {
   it('so does a token Supabase refuses', async () => {
     s.captcha = 'on';
     s.errors.signInWithPassword = { code: 'captcha_failed', status: 400 };
-    expect(await kind(signInWithPassword('a@example.com', 'hunter22'))).toBe('captcha');
+    expect(await kind(signInWithPassword('a@example.com', 'hunter22'))).toBe('captcha-down');
     expect(s.user?.id).toBe('guest');
   });
 });

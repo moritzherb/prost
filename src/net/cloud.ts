@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { isNative, toNative } from '../lib/native';
 import { load } from '../lib/storage';
 import { syncAfterRestore } from './accountSync';
-import { captcha } from './captcha';
+import { captcha, captchaDown } from './captcha';
 
 /*
  * The backend (Supabase, see supabase/migrations): shared Party boards and backups to move to a
@@ -38,7 +38,7 @@ function db() {
 }
 
 export class CloudError extends Error {
-  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'premium' | 'account' | 'coins' | 'limit' | 'failed') {
+  constructor(readonly kind: 'off' | 'offline' | 'not-found' | 'too-big' | 'premium' | 'account' | 'coins' | 'limit' | 'captcha' | 'captcha-down' | 'failed') {
     super(kind);
   }
 }
@@ -50,21 +50,23 @@ async function hasSession(sb: SupabaseClient) {
   return !!data.session;
 }
 
-const noGuest = () => new CloudError(navigator.onLine === false ? 'offline' : 'failed');
+/** Why there is no guest. `captcha`: the player didn't answer the check. `captcha-down`: the check itself doesn't work, here or between Supabase and the provider. */
+const noGuest = (kind: CloudError['kind'] = 'failed') => new CloudError(navigator.onLine === false ? 'offline' : kind);
+const asks: typeof captcha = () => captcha().catch((e: Error) => Promise.reject(noGuest(e.message === 'unanswered' ? 'captcha' : 'captcha-down')));
 
 let entering: Promise<void> | null = null;
 /**
  * Signed in, as a new guest if this phone has no sign-in yet: one guest, however many calls or tabs ask at once.
  * `check`: where that guest's CAPTCHA comes from, if one is needed (account.ts asks as part of the player's own step).
  */
-export async function signedIn(check: typeof captcha = () => captcha().catch(() => Promise.reject(noGuest()))) {
+export async function signedIn(check = asks) {
   const sb = db();
   entering ??= (async () => {
     if (await hasSession(sb)) return;
     const guest = async () => {
       if (await hasSession(sb)) return;
       const { error } = await sb.auth.signInAnonymously({ options: await check() });
-      if (error) throw noGuest();
+      if (error) throw noGuest(captchaDown(error) ? 'captcha-down' : 'failed');
     };
     await (globalThis.navigator?.locks ? navigator.locks.request('prost:guest', guest) : guest());
   })().finally(() => {

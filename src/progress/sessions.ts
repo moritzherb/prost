@@ -1,5 +1,5 @@
 import { load, save } from '../lib/storage';
-import { alreadySignedIn, cloudOn, signedIn } from '../net/cloud';
+import { alreadySignedIn, CloudError, cloudOn, signedIn } from '../net/cloud';
 
 /*
  * Verified game sessions (supabase/migrations/20261210000000_verified_sessions.sql). The server
@@ -39,13 +39,15 @@ export function onDelivered(fn: (d: Delivered) => void) {
   return () => void delivered.delete(fn);
 }
 
-const uncounted = new Set<() => void>();
+/** What kept a game from counting: the CAPTCHA (net/cloud.ts), or anything else. */
+export type Uncounted = 'captcha' | 'captcha-down' | 'server';
+const uncounted = new Set<(why: Uncounted) => void>();
 /** Calls `fn` for each finished game the server could not count; returns the unsubscribe. */
-export function onUncounted(fn: () => void) {
+export function onUncounted(fn: (why: Uncounted) => void) {
   uncounted.add(fn);
   return () => void uncounted.delete(fn);
 }
-const lost = () => uncounted.forEach((fn) => fn());
+const lost = (why: Uncounted = 'server') => uncounted.forEach((fn) => fn(why));
 
 /** First wait before trying again, doubled up to a minute. A session later than this is a late one. */
 const RETRY_MS = 5000;
@@ -55,6 +57,8 @@ interface Run {
   /** The server's session, once it is open. */
   id: string | null;
   late: boolean;
+  /** Why the last try for a session failed. */
+  why: Uncounted;
   /** Not a game the server counts. */
   unknown: boolean;
   /** Opened when the last game ended: starting that game again starts its clock again. */
@@ -78,12 +82,13 @@ const pending = () =>
 export function startGame(game: string, next = false) {
   if (!cloudOn || (live?.game === game && !live.next && !next)) return;
   reached = null;
-  const run: Run = { game, at: Date.now(), id: null, late: false, unknown: false, next, opening: Promise.resolve() };
+  const run: Run = { game, at: Date.now(), id: null, late: false, why: 'server', unknown: false, next, opening: Promise.resolve() };
   live = latest = run;
   run.opening = open(run, RETRY_MS);
 }
 
 async function open(run: Run, wait: number) {
+  run.why = 'server';
   try {
     const sb = await signedIn();
     // Opening a session abandons this phone's unfinished one on the server: a finished game's report goes first.
@@ -99,8 +104,9 @@ async function open(run: Run, wait: number) {
       run.unknown = error?.code === '22023';
       if (run.unknown) return;
     }
-  } catch {
+  } catch (e) {
     // Offline, or no sign-in yet: tried again below.
+    if (e instanceof CloudError && (e.kind === 'captcha' || e.kind === 'captcha-down')) run.why = e.kind;
   }
   setTimeout(() => {
     if (live === run) run.opening = open(run, Math.min(wait * 2, 60_000));
@@ -118,7 +124,7 @@ export async function finishGame(game: string, solved = false, next = true) {
   live = null;
   await run.opening;
   if (run.id) save(PENDING, [...pending(), { id: run.id, solved, game, ...(run.late ? { late: true } : {}) }].slice(-PENDING_MAX));
-  else if (!run.unknown) lost();
+  else if (!run.unknown) lost(run.why);
   // (Unless another game was started meanwhile.)
   if (next && run === latest) startGame(game, true);
   await flushFinishes();

@@ -78,6 +78,9 @@ const provider = PROVIDERS[((import.meta.env.VITE_CAPTCHA_PROVIDER as string | u
 const siteKey = ((import.meta.env.VITE_CAPTCHA_SITE_KEY as string | undefined) ?? '').trim();
 export const captchaOn = Boolean(provider && siteKey);
 
+/** Supabase refused the token (`captcha_failed`), or could not reach the provider to check it (a 500 that only says so in words). */
+export const captchaDown = (error: { code?: string; message?: string } | null | undefined) => /captcha/i.test(`${error?.code} ${error?.message}`);
+
 /** The longest a challenge may take while nobody is asked anything (loading included), and while someone is. */
 const SILENT_MS = 20_000;
 const ASKED_MS = 120_000;

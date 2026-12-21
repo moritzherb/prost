@@ -133,10 +133,15 @@ describe.each(['turnstile', 'hcaptcha'])('switched on, %s', (name) => {
     expect([body.children, removed]).toEqual([[], 1]);
   });
 
-  it.each(['fail', 'expire', 'leave', 'empty'] as Act[])('asks Supabase for no guest when the challenge ends with "%s"', async (act) => {
+  it.each([
+    ['fail', 'captcha-down'],
+    ['expire', name === 'hcaptcha' ? 'captcha' : 'captcha-down'],
+    ['empty', 'captcha-down'],
+    ['leave', 'captcha'],
+  ] as [Act, string][])('asks Supabase for no guest when the challenge ends with "%s", and says "%s"', async (act, kind) => {
     acts = [act];
     const { signedIn } = await use(name);
-    await expect(signedIn()).rejects.toMatchObject({ kind: 'failed' });
+    await expect(signedIn()).rejects.toMatchObject({ kind });
     expect(auth.sent).toEqual([]);
     expect([body.children, removed]).toEqual([[], 1]);
   });
@@ -144,7 +149,7 @@ describe.each(['turnstile', 'hcaptcha'])('switched on, %s', (name) => {
   it('makes no guest when Supabase refuses the token, and tries again with a new one', async () => {
     auth.refuse = 1;
     const { signedIn } = await use(name);
-    await expect(signedIn()).rejects.toMatchObject({ kind: 'failed' });
+    await expect(signedIn()).rejects.toMatchObject({ kind: 'captcha-down' });
     expect(auth.session).toBe(false);
     await signedIn();
     expect(auth.sent).toEqual([{ options: { captchaToken: 't1' } }, { options: { captchaToken: 't2' } }]);
@@ -153,11 +158,18 @@ describe.each(['turnstile', 'hcaptcha'])('switched on, %s', (name) => {
   it('fails when the provider can’t be reached, and works once it can', async () => {
     blocked = true;
     const { signedIn } = await use(name);
-    await expect(signedIn()).rejects.toMatchObject({ kind: 'failed' });
+    await expect(signedIn()).rejects.toMatchObject({ kind: 'captcha-down' });
     expect([auth.sent, body.children]).toEqual([[], []]);
     blocked = false;
     await signedIn();
     expect(auth.sent).toHaveLength(1);
+  });
+
+  it('says offline when the phone has no connection, whatever the check says', async () => {
+    acts = ['fail'];
+    vi.stubGlobal('navigator', { onLine: false });
+    const { signedIn } = await use(name);
+    await expect(signedIn()).rejects.toMatchObject({ kind: 'offline' });
   });
 
   it('gives up on a provider that never answers', async () => {
@@ -211,5 +223,14 @@ describe('a question for the player (turnstile)', () => {
     const end = expect(captcha()).rejects.toThrow('unanswered');
     await vi.advanceTimersByTimeAsync(121_000);
     await end;
+  });
+});
+
+describe('what Supabase says about it', () => {
+  it('knows a refused token, and a provider Supabase can’t reach, from anything else', async () => {
+    const { captchaDown } = await use('turnstile');
+    expect(captchaDown({ code: 'captcha_failed', message: 'x' })).toBe(true);
+    expect(captchaDown({ code: 'unexpected_failure', message: 'captcha verification process failed' })).toBe(true);
+    for (const e of [null, {}, { code: 'over_request_rate_limit' }, { code: 'unexpected_failure', message: 'Database error' }]) expect(captchaDown(e)).toBe(false);
   });
 });
