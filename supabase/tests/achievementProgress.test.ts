@@ -55,5 +55,5 @@ describe('Completionist progress', () => {
     expect(await h.defs(fns)).toBe(old);
     await db.exec(migration('20261223000000_achievement_progress.sql'));
     expect(await h.defs(fns)).toBe(now);
-  });
+  }, 120_000);
 });

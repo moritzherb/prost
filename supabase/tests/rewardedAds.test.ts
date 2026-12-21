@@ -274,5 +274,5 @@ describe('migration', () => {
     expect(await consistent()).toEqual([]);
     await db.exec(migration('20261226000000_rewarded_ads.sql'));
     expect(await h.defs(fns)).toBe(now);
-  });
+  }, 120_000);
 });

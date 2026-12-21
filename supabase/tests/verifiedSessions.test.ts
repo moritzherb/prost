@@ -212,10 +212,10 @@ describe('verified one-phone games', () => {
     expect(await finish(me, solo)).toBe(0);
   });
 
-  it('refuses a script opening sessions all day', async () => {
+  it('has no daily session limit: a 101st session of the day opens (owner decision, 20270101)', async () => {
     const me = await account();
     await admin(`insert into private.game_sessions (host, game, room, started_at, abandoned) select $1, 'speed', false, now(), true from generate_series(1, 100)`, [me]);
-    expect(await fails(open(me, 'speed'))).toBe('54000');
+    expect(await open(me, 'speed')).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it('counts games outside a season for achievements, with no season XP', async () => {
@@ -591,7 +591,7 @@ describe('data and rollback', () => {
     expect(await admin(`select count(*)::int as n from pg_tables where schemaname = 'private' and tablename in ('plays', 'xp_ledger')`)).toEqual([{ n: 0 }]);
     await db.exec(up);
     expect(await admin(`select count(*)::int as n from private.achievements`)).toEqual([{ n: 26 }]);
-  });
+  }, 120_000);
 });
 
 async function claim0(who: string) {

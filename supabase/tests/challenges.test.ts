@@ -27,7 +27,7 @@ async function plays(who: string, n: number, back = 0, game = 'trash', room = fa
 }
 
 beforeAll(async () => {
-  db = await database();
+  db = await database('20270101');
   h = helpers(db);
 }, 60_000);
 

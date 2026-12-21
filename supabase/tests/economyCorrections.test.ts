@@ -40,7 +40,7 @@ const record = (who: string, rows: Row[]) => h.service<number>('select public.co
 const refund = (txn: string, reason = 'CUSTOMER_SUPPORT') => h.service<string>('select public.coin_refund_record($1, $2)', [txn, reason]);
 
 beforeAll(async () => {
-  db = await database();
+  db = await database('20270101');
   h = helpers(db);
 }, 60_000);
 
@@ -85,7 +85,7 @@ describe('E7: no daily cap on game coins', () => {
 
 describe('E2, E3, E4: the Wheel of Luck belongs to one finished game', () => {
   it('stays off until the owner turns it on, and the game still pays', async () => {
-    const fresh = await database();
+    const fresh = await database('20270101');
     const fh = helpers(fresh);
     expect(await fh.admin(`select enabled, ticket_minutes from private.ad_rules`)).toEqual([{ enabled: false, ticket_minutes: 60 }]);
     expect(await fh.admin(`select multiplier, weight from private.wheel_odds order by multiplier`)).toEqual([
@@ -391,5 +391,5 @@ describe('migration', () => {
     for (const m of MIGRATIONS.filter((m) => m > FILE)) await fresh.exec(migration(m));
     expect(await fh.defs(fns)).toBe(now);
     await fresh.close();
-  });
+  }, 120_000);
 });

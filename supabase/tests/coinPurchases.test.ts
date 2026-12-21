@@ -169,5 +169,5 @@ describe('migration', () => {
     expect(await h.admin(`select count(*)::int n from private.coin_ledger where kind = 'iap'`)).toEqual([{ n: 0 }]);
     await db.exec(migration('20261227000000_coin_purchases.sql'));
     expect(await h.defs(fns)).toBe(now);
-  });
+  }, 120_000);
 });

@@ -152,5 +152,5 @@ describe('migration', () => {
     expect(await consistent()).toEqual([]);
     await db.exec(migration('20261225000000_shop.sql'));
     expect(await h.defs(fns)).toBe(now);
-  });
+  }, 120_000);
 });

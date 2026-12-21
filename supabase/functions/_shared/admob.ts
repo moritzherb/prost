@@ -20,7 +20,7 @@ export interface VerifierKey {
 export interface AdmobDeps {
   /** Google's keys; `fresh` asks past any cache (a key id this side doesn't know yet). */
   keys: (fresh: boolean) => Promise<VerifierKey[]>;
-  /** public.ad_reward(ticket, user, transaction): 'rewarded', 'duplicate', 'unknown', ... */
+  /** public.ad_reward(ticket, user, transaction): 'rewarded', 'duplicate', 'unknown', 'mismatch', 'expired', 'limit' */
   reward: (ticket: string, user: string, transaction: string) => Promise<string>;
 }
 

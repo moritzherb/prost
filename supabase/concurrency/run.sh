@@ -2,8 +2,8 @@
 # Concurrency check for the verified sessions (supabase/migrations/20261210000000_verified_sessions.sql)
 # Dice Coins (20261224000000_dice_coins.sql), the shop (20261225000000_shop.sql), rewarded ads
 # (20261226000000_rewarded_ads.sql), coin purchases (20261227000000_coin_purchases.sql), the
-# economy corrections (20261228000000), achievement rewards (20261229000000) and challenges
-# (20261231000000) on a REAL PostgreSQL with many
+# economy corrections (20261228000000), achievement rewards (20261229000000), challenges
+# (20261231000000) and the final owner decisions (20270101000000) on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
 #
@@ -218,7 +218,7 @@ check "one ad confirmed 20 times at once: one wheel row, twice the game's coins"
   "$(q "select count(*) || ' ' || sum(amount) from private.coin_ledger where owner = '$u' and kind = 'wheel'")"
 
 # 15. The same game's ad asked for 20 times at once (taps, two phones): one ticket, one roll.
-q "delete from private.wheel_odds; insert into private.wheel_odds values (1, 40), (2, 30), (3, 20), (5, 10)" >/dev/null
+q "delete from private.wheel_odds; insert into private.wheel_odds values (2, 50), (3, 30), (5, 20)" >/dev/null
 u=$(veteran); s=$(finished "$u" spellbound)
 args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select (public.ad_ticket('$s')->>'ticket') || ' ' || (public.ad_ticket('$s')->>'multiplier')")"); done
 parallel "$TMP/tickets" "${args[@]}"
@@ -270,8 +270,11 @@ check "refund and spends at once: wallet equals its ledger" t "$(q "select balan
 check "refund and spends at once: the refund recorded once" 1 "$(q "select count(*) from private.coin_refunds where transaction = 'GPA.race-500'")"
 check "refund and spends at once: no more taken than the purchase" t "$(q "select coalesce(-sum(amount), 0) <= 500 from private.coin_ledger where source = 'revoke:GPA.race-500'")"
 
-# 20. A challenge claimed 20 times at once: paid once.
-q "insert into private.challenges (id, period, metric, target) values ('race-daily', 'daily', 'games', 1)" >/dev/null
+# 20. A challenge claimed 20 times at once: paid once. Challenges on, with race-daily as the only
+#     daily one, so it is today's.
+q "insert into private.challenges (id, period, metric, target) values ('race-daily', 'daily', 'games', 1);
+   update private.challenges set active = (id = 'race-daily') where period = 'daily';
+   update private.challenge_rules set enabled = true" >/dev/null
 u=$(veteran); finished "$u" trash >/dev/null
 args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.challenge_claim('race-daily')->>'claimed'")"); done
 parallel "$TMP/challenge" "${args[@]}"
@@ -290,6 +293,78 @@ check "20 checks of a verified account at once: no errors" 0 "$(cat "$TMP"/verif
 # 22. More than 100 Dice Coins earned in one day (E7, no daily cap).
 u=$(veteran); for _ in $(seq 12); do finished "$u" spellbound >/dev/null; done
 check "12 games in one day: more than 100 coins, no cap" t "$(q "select sum(amount) > 100 from private.coin_ledger where owner = '$u' and game_day = private.game_day(now())")"
+
+# 23. Standalone ads (owner decisions): ten tickets of one account confirmed at once, each with
+#     its own transaction: three paid, seven recorded as over the day's limit.
+q "update private.ad_rules set enabled = true, standalone_coins = 20" >/dev/null
+u=$(veteran); args=()
+for i in $(seq 10); do
+  t=$(q "insert into private.ad_coin_tickets (owner, coins, expires_at) values ('$u', 20, now() + interval '1 hour') returning id" | tail -1)
+  args+=("select public.ad_reward('$t', '$u', 'coins-$i')")
+done
+parallel "$TMP/coinads" "${args[@]}"
+check "10 standalone ads confirmed at once: 3 paid" 3 "$(cat "$TMP"/coinads/*.out | grep -c '^rewarded$' || true)"
+check "10 standalone ads confirmed at once: 7 over the limit" 7 "$(cat "$TMP"/coinads/*.out | grep -c '^limit$' || true)"
+check "10 standalone ads confirmed at once: 3 coin rows of 20" "3 60" "$(q "select count(*) || ' ' || sum(amount) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
+check "10 standalone ads confirmed at once: no errors" 0 "$(cat "$TMP"/coinads/*.err | grep -c . || true)"
+
+# 24. One standalone ad confirmed 20 times at once with different transactions: paid once.
+u=$(veteran)
+t=$(psql -X -Atq -c "$(as_user "$u" "select public.ad_coins_ticket()->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+args=(); for i in $(seq 20); do args+=("select public.ad_reward('$t', '$u', 'same-coins-$i')"); done
+parallel "$TMP/coinad" "${args[@]}"
+check "one standalone ad confirmed 20 times at once: one answer 'rewarded'" 1 "$(cat "$TMP"/coinad/*.out | grep -c '^rewarded$' || true)"
+check "one standalone ad confirmed 20 times at once: 19 duplicates" 19 "$(cat "$TMP"/coinad/*.out | grep -c '^duplicate$' || true)"
+check "one standalone ad confirmed 20 times at once: one coin row" 1 "$(q "select count(*) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
+
+# 25. Standalone tickets asked for 20 times at once (taps, two phones): one open ticket.
+u=$(veteran); args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.ad_coins_ticket()->>'ticket'")"); done
+parallel "$TMP/cointickets" "${args[@]}"
+check "20 standalone tickets at once: one ticket row" 1 "$(q "select count(*) from private.ad_coin_tickets where owner = '$u'")"
+check "20 standalone tickets at once: no errors" 0 "$(cat "$TMP"/cointickets/*.err | grep -c . || true)"
+
+# 26. Standalone ads on two phones at once after two paid: tickets and callbacks race, still 3 paid.
+u=$(veteran)
+for i in 1 2; do
+  t=$(psql -X -Atq -c "$(as_user "$u" "select public.ad_coins_ticket()->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+  q "select public.ad_reward('$t', '$u', 'phone-pre-$i')" >/dev/null
+done
+args=(); for i in $(seq 6); do
+  t=$(q "insert into private.ad_coin_tickets (owner, coins, expires_at) values ('$u', 20, now() + interval '1 hour') returning id" | tail -1)
+  args+=("select public.ad_reward('$t', '$u', 'phone-$i')" "$(as_user "$u" "select public.ad_coins_ticket()->>'ticket'")")
+done
+parallel "$TMP/phones" "${args[@]}"
+check "two phones racing after two paid ads: 3 paid in all" 3 "$(q "select count(*) from private.coin_ledger where owner = '$u' and source like 'adcoins:%'")"
+
+# 27. A guest and an account that both claimed race-daily today, merged: the same merge ticket
+#     used 10 times at once, then the economy step retried 10 times at once. One merge, one
+#     review record, one reversal, wallets equal their ledgers, nothing below zero.
+g=$(q "select gen_random_uuid()"); a=$(veteran)
+q "insert into auth.users (id, is_anonymous, created_at) values ('$g', true, now() - interval '2 days')" >/dev/null
+finished "$g" trash >/dev/null; finished "$a" trash >/dev/null
+q "$(as_user "$g" "select public.challenge_claim('race-daily')")" >/dev/null
+q "$(as_user "$a" "select public.challenge_claim('race-daily')")" >/dev/null
+secret=$(psql -X -Atq -c "$(as_user "$g" "select public.account_merge_ticket()")" | grep -vE '^(BEGIN|COMMIT|SET|)$' | tail -1)
+args=(); for _ in $(seq 10); do args+=("$(as_user "$a" "select public.account_merge('$secret') is not null")"); done
+parallel "$TMP/merge" "${args[@]}"
+check "one merge ticket used 10 times at once: one merge" 1 "$(cat "$TMP"/merge/*.out | grep -c '^t$' || true)"
+check "one merge ticket used 10 times at once: 9 refused" 9 "$(grep -l 'unknown or expired ticket' "$TMP"/merge/*.err | wc -l | tr -d ' ')"
+args=(); for _ in $(seq 10); do args+=("select private.merge_economy('$g', '$a')"); done
+parallel "$TMP/remerge" "${args[@]}"
+check "merge retried 10 times at once: no errors" 0 "$(cat "$TMP"/remerge/*.err | grep -c . || true)"
+check "duplicate challenge after merge: one review record, reversed" "1 reversed" "$(q "select count(*) || ' ' || min(status) from private.merge_reviews where guest = '$g'")"
+check "duplicate challenge after merge: one reversal of 15" "1 -15" "$(q "select count(*) || ' ' || sum(amount) from private.coin_ledger where owner = '$a' and kind = 'reconcile'")"
+check "duplicate challenge after merge: both claim rows kept" 2 "$(q "select count(*) from private.coin_ledger where owner = '$a' and kind = 'challenge'")"
+check "duplicate challenge after merge: one challenge reward survives" 15 "$(q "select sum(amount) from private.coin_ledger where owner = '$a' and kind in ('challenge', 'reconcile')")"
+check "duplicate challenge after merge: wallet at or above zero" t "$(q "select balance >= 0 from private.coin_wallets where owner = '$a'")"
+
+# 28. No daily session limit: an account with 150 sessions today opens 20 more at once, unrefused.
+u=$(veteran)
+q "insert into private.game_sessions (host, game, room, started_at, abandoned) select '$u', 'speed', false, now(), true from generate_series(1, 150)" >/dev/null
+args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.session_open('speed', false)")"); done
+parallel "$TMP/nocap" "${args[@]}"
+check "20 opens after 150 today: no refusals" 0 "$(cat "$TMP"/nocap/*.err | grep -c . || true)"
+check "20 opens after 150 today: one open session" 1 "$(q "select count(*) from private.game_sessions where host = '$u' and not abandoned and finished_at is null")"
 
 # Every wallet equals the sum of its ledger rows after all of the above.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"

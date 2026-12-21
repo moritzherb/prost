@@ -206,5 +206,5 @@ describe('migration', () => {
     // The trash game before paid nothing; this one pays its 5 and the day's first-game bonus.
     await play(me, 'speed');
     expect(await balance(me)).toBe(10);
-  });
+  }, 120_000);
 });

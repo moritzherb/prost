@@ -32,7 +32,7 @@ async function games(who: string, n: number) {
 const identity = (who: string, provider: string) => h.admin(`insert into auth.identities (user_id, provider) values ($1, $2)`, [who, provider]);
 
 beforeAll(async () => {
-  db = await database();
+  db = await database('20270101');
   h = helpers(db);
 }, 60_000);
 
