@@ -70,6 +70,16 @@ describe('abandoned guests', () => {
     expect(before[0].n).toBeGreaterThan(0);
   });
 
+  it('lists a guest that became an account; a purchase the store reports later still reaches the account', async () => {
+    const [id, account] = [await guest(), await h.user()];
+    await h.one(account, 'select public.account_merge($1)', [await h.one<string>(id, 'select public.account_merge_ticket()')]);
+    expect(await list()).toEqual([id]);
+    await db.exec(DELETE);
+    expect(await h.admin('select 1 from auth.users where id = $1', [id])).toEqual([]);
+    await h.service('select public.coin_purchases_record($1, $2::jsonb)', [id, '[{"product": "dice_coins_500", "transaction": "late", "sandbox": false}]']);
+    expect(await h.admin('select balance from private.coin_wallets where owner = $1', [account])).toEqual([{ balance: 500 }]);
+  });
+
   it('keeps a guest whose id is in a table added later', async () => {
     const id = await guest();
     await db.exec(`create table private.something_new (id uuid default gen_random_uuid(), who uuid)`);

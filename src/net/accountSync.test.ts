@@ -60,6 +60,22 @@ beforeEach(() => {
   vi.stubGlobal('crypto', { getRandomValues: (a: Uint8Array) => a.fill(++n) });
 });
 
+describe('a phone that stays open', () => {
+  it('sends every change, without a new start in between', async () => {
+    const a = new Phone();
+    a.setItem('prost:settings', '1');
+    a.setItem('prost:stats', stats({ war: 1 }));
+    await sync(a);
+    for (const n of [2, 3]) {
+      a.setItem('prost:settings', String(n));
+      a.setItem('prost:stats', stats({ war: n }));
+      await sync(a);
+      expect(fake.server.rows.get('prost:settings')?.value).toBe(String(n));
+      expect([...fake.server.rows].filter(([k]) => k.startsWith('prost:stats@')).map(([, r]) => JSON.parse(r.value!).played)).toEqual([{ war: n }]);
+    }
+  });
+});
+
 describe('merge rules', () => {
   it('adds counters number by number, takes the lower best, keeps own fields', () => {
     expect(addCounts({ played: { a: 2 }, sips: { drunk: 1 }, best: 3, last: { id: 'x' }, v: 2 }, { played: { a: 1, b: 4 }, sips: { drunk: 2 }, best: 1, last: { id: 'y' } })).toEqual({

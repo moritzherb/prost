@@ -16,9 +16,10 @@ language plpgsql
 as $$
 declare
   -- What a guest leaves without having earned, made or bought anything: games started but never
-  -- counted, and rate-limit records.
+  -- counted, rate-limit records, and which account it became.
   traces constant text[] := array['private.game_sessions', 'private.session_seats', 'private.code_lookups',
-    'private.friend_request_log', 'private.entitlement_syncs', 'private.merge_tickets'];
+    'private.friend_request_log', 'private.entitlement_syncs', 'private.merge_tickets',
+    'private.merged_guests'];
   found uuid[];
   c record;
 begin

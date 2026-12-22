@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // localStorage, in memory (the tests run in Node).
@@ -112,7 +114,7 @@ vi.mock('./backupSync', () => ({ setSyncOn: (on: boolean) => fake.s.log.push(`sy
 const owned = vi.hoisted(() => ({ set: new Set<string>() }));
 vi.mock('../premium/store', () => ({ getEntitlements: () => owned.set }));
 
-import { AccountError, accountFail, deleteAccount, finishRecovery, providerSignIn, providersOffered, refreshAccount, resumeMerge, sendCode, sendRecovery, setPassword, setUsername, signInWithPassword, signOut, verifyCode } from './account';
+import { AccountError, accountFail, deleteAccount, finishRecovery, providerSignIn, providersOffered, refreshAccount, resumeMerge, sendCode, sendRecovery, setPassword, setUsername, signInWithPassword, signOut, useAccount, verifyCode } from './account';
 
 const kind = (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanceof AccountError ? e.kind : String(e)));
 const s = fake.s;
@@ -260,6 +262,25 @@ describe('an account', () => {
     await deleteAccount(' ben ');
     expect(s.log[0]).toBe('fn delete-account {"confirm":"ben"}');
     expect(s.log).toContain('native {"type":"identity","userId":"fresh"}');
+  });
+
+  it('after a deletion that failed half way the sheet asks for what the server takes next', async () => {
+    /** What the delete sheet asks for (AccountSection). */
+    const asks = () => renderToStaticMarkup(createElement(() => { const a = useAccount(); return a.username ?? a.email; }));
+    await refreshAccount();
+    expect(asks()).toBe('ben');
+    // Offline: nothing is known to be gone, so the username stays.
+    s.fnError = { message: 'Failed to fetch' };
+    s.errors.account_me = { message: 'Failed to fetch' };
+    s.rpcData = {};
+    expect(await kind(deleteAccount('ben'))).not.toBe('ok');
+    expect(asks()).toBe('ben');
+    // The data is gone, the user is not: the e-mail.
+    s.fnError = { message: 'x', context: { status: 500 } };
+    s.errors = {};
+    s.rpcData = { account_me: { username: null, changeable_at: null } };
+    expect(await kind(deleteAccount('ben'))).not.toBe('ok');
+    expect(asks()).toBe('a@example.com');
   });
 
   describe('with Sign in with Apple', () => {

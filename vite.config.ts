@@ -173,6 +173,7 @@ export default defineConfig(({ mode }) => {
         // found only after `npm ci` in mobile/), so its tests run with `npm run test:mobile`.
         // Web tests may read mobile/ data files (JSON) but never its TypeScript: Vite compiles each
         // .ts file with its nearest tsconfig, and without mobile/node_modules that one can't load.
-        test: { include: ['src/**/*.test.{ts,tsx}', 'supabase/**/*.test.ts'] },
+        // Some tests start a database of their own, which can take over the default 5 s on a busy machine.
+        test: { include: ['src/**/*.test.{ts,tsx}', 'supabase/**/*.test.ts'], testTimeout: 20_000, hookTimeout: 60_000 },
       };
 });

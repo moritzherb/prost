@@ -40,3 +40,29 @@ jobs:
         env:
           CI: 1
           EXPO_NO_TELEMETRY: 1
+
+  # The database on real servers (the unit tests use one connection): races, the plan for production,
+  # and the types of the Edge Functions.
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: PostgreSQL 17, the Supabase CLI and Deno
+        run: npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund @embedded-postgres/linux-x64@17.12.0-beta.19 supabase@2.122.1 deno@2.9.9
+      - name: Races (PostgreSQL 16, as pg_dump on the runner)
+        run: |
+          bin=/usr/lib/postgresql/16/bin
+          "$bin/initdb" -D "$RUNNER_TEMP/races" -U postgres -A trust -E UTF8 --locale=C.UTF-8 >/dev/null
+          "$bin/pg_ctl" -D "$RUNNER_TEMP/races" -l "$RUNNER_TEMP/races.log" -w -o "-p 54316 -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c max_connections=300" start
+          PATH="$bin:$PATH" PGHOST=127.0.0.1 PGPORT=54316 PGUSER=postgres supabase/concurrency/run.sh
+      - name: Rehearsal of the production migration
+        if: always()
+        run: PG_BIN="$RUNNER_TEMP/tools/node_modules/@embedded-postgres/linux-x64/native/bin" SUPABASE="$RUNNER_TEMP/tools/node_modules/.bin/supabase" supabase/rehearsal/run.sh
+      - name: Types of the Edge Functions
+        if: always()
+        working-directory: supabase/functions
+        run: '"$RUNNER_TEMP/tools/node_modules/.bin/deno" check --no-lock --node-modules-dir=none */index.ts'

@@ -5,19 +5,29 @@
 # economy corrections (20261228000000), achievement rewards (20261229000000), challenges
 # (20261231000000), the final owner decisions (20270101000000), the 5-coin standalone ad
 # (20270102000000), the verified-only standalone ad (20270103000000) and collecting a game's
-# reward (20270107000000) with its rollback and room challenges (20270109000000) on a REAL PostgreSQL with many
+# reward (20270107000000) with its rollback, room challenges (20270109000000) and merges, sync and
+# deletion against late calls (20270110000000) on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
 #
 # Only for a disposable local server: it creates and drops its own database, and refuses any host
 # that is not a local socket or localhost. Never point it at production.
-#   PGHOST=/path/to/socket PGPORT=54329 PGUSER=postgres supabase/concurrency/run.sh
+#   PGHOST=/path/to/socket PGPORT=54329 PGUSER=postgres supabase/concurrency/run.sh [1|2]
+# Without a number both parts run side by side, each with its own database: 1 is everything but the
+# rollback (scenarios 1 to 32 and 40 on), 2 is the rollback (33 to 39).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${PGHOST:-}" in
   /*|localhost|127.0.0.1) ;;
   *) echo "Refusing: PGHOST must be a local socket directory or localhost." >&2; exit 2 ;;
 esac
+if [ $# = 0 ]; then
+  out=$(mktemp); trap 'rm -f "$out"' EXIT
+  "./concurrency/run.sh" 2 >"$out" 2>&1 & two=$!
+  bad=0; "./concurrency/run.sh" 1 || bad=1
+  wait "$two" || bad=1
+  cat "$out"; exit $bad
+fi
 DB="prost_concurrency_$$"
 export PGDATABASE="$DB"
 psql -d postgres -qc "create database $DB" >/dev/null
@@ -78,8 +88,12 @@ as_user() { # uid sql: one transaction as that signed-in user
 # parallel OUT_DIR cmd...: every argument is one worker's SQL; all start at the same moment.
 parallel() {
   local out=$1; shift; mkdir -p "$out"
-  psql -X -Atq -c "select pg_advisory_lock(4242)" -c "select pg_sleep(2)" -c "select pg_advisory_unlock(4242)" >/dev/null &
-  local barrier=$!; sleep 0.5
+  # The barrier opens once every worker waits at it (after 10 s in any case).
+  psql -X -Atq -c "select pg_advisory_lock(4242)" -c "do \$\$ begin for i in 1..500 loop
+    exit when (select count(*) from pg_locks where locktype = 'advisory' and objid = 4242 and not granted and database = (select oid from pg_database where datname = current_database())) >= $#;
+    perform pg_sleep(0.02); end loop; end \$\$" -c "select pg_advisory_unlock(4242)" >/dev/null &
+  local barrier=$!
+  until [ "$(q "select count(*) from pg_locks where locktype = 'advisory' and objid = 4242 and granted and database = (select oid from pg_database where datname = current_database())")" = 1 ]; do kill -0 "$barrier" 2>/dev/null || break; sleep 0.02; done
   local i=0 pids=()
   for sql in "$@"; do
     i=$((i + 1))
@@ -89,6 +103,32 @@ parallel() {
   wait "$barrier"; for p in "${pids[@]}"; do wait "$p" || true; done
 }
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"; drop' EXIT
+last() { grep -vE '^(BEGIN|COMMIT|SET|)$' | tail -1; }
+# A verified game whose coins wait to be collected: a session finished through session_finish. Prints the session.
+ready() { # uid game: a session played for 30 minutes, its end not reported yet
+  local s; s=$(q "$(as_user "$1" "select public.session_open('$2', false)")" | tail -1)
+  q "update private.game_sessions set started_at = now() - interval '30 minutes', opened_at = opened_at - interval '30 minutes' where id = '$s';
+     update private.session_seats set joined_at = joined_at - interval '30 minutes' where session = '$s'" >/dev/null
+  echo "$s"
+}
+finished() { # uid game
+  local s; s=$(ready "$1" "$2")
+  q "$(as_user "$1" "select public.session_finish('$s', true)")" >/dev/null
+  echo "$s"
+}
+
+# Overlaps that are arranged, not timed: a "gate" (an advisory lock) holds transactions open, and the
+# next step starts once pg_stat_activity shows them waiting.
+until_is() { local i; for i in $(seq 200); do [ "$(q "$1")" = "$2" ] && { echo yes; return; }; sleep 0.03; done; echo "no: $(q "$1")"; }
+seen() { echo "select count(*) from pg_stat_activity where datname = current_database() and application_name = '$1' and wait_event = '$2'"; }
+shut_gate() { PGAPPNAME=gate psql -X -Atq -c "select pg_advisory_lock(77)" -c "select pg_sleep(100)" >/dev/null 2>&1 & until_is "$(seen gate PgSleep)" 1 >/dev/null; }
+open_gate() { q "select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and application_name = 'gate'" >/dev/null; }
+at_gate() { echo "${1% commit;} select pg_advisory_xact_lock_shared(77); commit;"; } # the same transaction, held open
+call() { PGAPPNAME=call psql -X -Atq -v ON_ERROR_STOP=1 -c "$2" >"$OUT/$1.out" 2>"$OUT/$1.err" & pids+=($!); }
+settle() { local p; for p in "${pids[@]}"; do wait "$p" || true; done; pids=(); }
+errors() { local n; for n in "$@"; do cat "$OUT/$n.err"; done | grep -c . || true; }
+
+if [ "$1" = 1 ]; then
 
 # 1. The same finish reported 20 times at once: paid once.
 u=$(veteran); s=$(q "$(as_user "$u" "select public.session_open('spellbound', false)")" | tail -1)
@@ -217,19 +257,6 @@ parallel "$TMP/buy5" "${args[@]}"
 check "five items at once from 750: two bought" 2 "$(q "select count(*) from private.shop_owned where owner = '$u' and item like 'race-_'")"
 check "five items at once from 750: 150 left" 150 "$(q "select balance from private.coin_wallets where owner = '$u'")"
 check "five items at once from 750: three refused for lack of coins" 3 "$(grep -l 'not enough coins' "$TMP"/buy5/*.err | wc -l | tr -d ' ')"
-
-# A verified game whose coins wait to be collected: a session finished through session_finish. Prints the session.
-ready() { # uid game: a session played for 30 minutes, its end not reported yet
-  local s; s=$(q "$(as_user "$1" "select public.session_open('$2', false)")" | tail -1)
-  q "update private.game_sessions set started_at = now() - interval '30 minutes', opened_at = opened_at - interval '30 minutes' where id = '$s';
-     update private.session_seats set joined_at = joined_at - interval '30 minutes' where session = '$s'" >/dev/null
-  echo "$s"
-}
-finished() { # uid game
-  local s; s=$(ready "$1" "$2")
-  q "$(as_user "$1" "select public.session_finish('$s', true)")" >/dev/null
-  echo "$s"
-}
 
 # 14. AdMob's callback for one game's ticket arriving 20 times at once, each with another
 #     transaction id: the wheel bonus is paid once (economy corrections: no daily limit).
@@ -509,16 +536,75 @@ parallel "$TMP/daybonus" "${args[@]}"
 check "six games at once: one day bonus, waiting or paid" 1 "$(q "select (select count(*) from private.game_rewards where owner = '$u' and day > 0) + (select count(*) from private.coin_ledger where owner = '$u' and kind = 'day')")"
 check "six games at once: six games' coins, waiting or paid" 60 "$(q "select (select coalesce(sum(coins), 0) from private.game_rewards where owner = '$u') + (select coalesce(sum(amount), 0) from private.coin_ledger where owner = '$u' and kind = 'game')")"
 
-# Every wallet equals the sum of its ledger rows after all of the above.
+# 40. A guest's phone buys in the shop and the store reports a purchase of the same guest, both while
+#     its merge into an account is done but not committed. Then the store reports another purchase of
+#     the guest, and the first one again. Every coin is on the account, and nothing on the guest.
+OUT="$TMP/late"; mkdir -p "$OUT"; pids=()
+q "insert into private.shop_items (id, category) values ('late-a', 'card_back')" >/dev/null
+bought() { echo "select public.coin_purchases_record('$1', '[{\"product\": \"dice_coins_500\", \"transaction\": \"$2\", \"sandbox\": false}]')"; }
+g=$(q "select gen_random_uuid()"); a=$(veteran)
+q "insert into auth.users (id, is_anonymous) values ('$g', true); select private.coin_post('$g', 'day:seed-1000', 'day', 1000)" >/dev/null
+secret=$(q "$(as_user "$g" "select public.account_merge_ticket()")" | last)
+shut_gate; call merge "$(at_gate "$(as_user "$a" "select public.account_merge('$secret') is not null")")"
+until_is "$(seen call advisory)" 1 >/dev/null
+call buy "$(as_user "$g" "select public.shop_buy('late-a')")"; call iap "$(bought "$g" late-1)"
+until_is "select count(*) >= 3 from pg_stat_activity where datname = current_database() and application_name = 'call' and wait_event_type = 'Lock'" t >/dev/null
+open_gate; settle
+q "$(bought "$g" late-2); $(bought "$g" late-1); $(bought "$a" late-2)" >/dev/null
+check "purchases reported during and after a merge: all on the account" 2000 "$(q "select balance from private.coin_wallets where owner = '$a'")"
+check "purchases reported during and after a merge: nothing left on the guest" "0 0 0 0" "$(q "select (select count(*) from private.coin_ledger where owner = '$g') || ' ' || (select count(*) from private.coin_wallets where owner = '$g') || ' ' || (select count(*) from private.coin_purchases where owner = '$g') || ' ' || (select count(*) from private.shop_owned where owner = '$g')")"
+check "a purchase in the shop during a merge: refused, the guest has no coins any more" 1 "$(grep -c 'not enough coins' "$OUT/buy.err" || true)"
+
+# 41. A refund of a guest's purchase while the guest is merged: no deadlock. The account's wallet is
+#     held until the merge has the guest's and the refund waits behind it.
+OUT="$TMP/refundmerge"; mkdir -p "$OUT"
+g=00000000-0000-4000-8000-000000000041; a=$(veteran)
+q "insert into auth.users (id, is_anonymous) values ('$g', true); $(bought "$g" back-1); insert into private.coin_wallets (owner) values ('$a') on conflict do nothing" >/dev/null
+secret=$(q "$(as_user "$g" "select public.account_merge_ticket()")" | last)
+shut_gate; call hold "$(at_gate "begin; select 1 from private.coin_wallets where owner = '$a' for update; commit;")"
+until_is "$(seen call advisory)" 1 >/dev/null
+call merge "$(as_user "$a" "select public.account_merge('$secret') is not null")"
+until_is "$(seen call transactionid)" 1 >/dev/null
+call refund "select public.coin_refund_record('back-1', 'CUSTOMER_SUPPORT')"
+until_is "select count(*) from pg_stat_activity where datname = current_database() and application_name = 'call' and wait_event_type = 'Lock'" 3 >/dev/null
+open_gate; settle
+check "a refund during a merge: no deadlock" 0 "$(errors merge refund hold)"
+check "a refund during a merge: taken once, from the account" "taken 0 1" "$(cat "$OUT/refund.out") $(q "select balance || ' ' || (select count(*) from private.coin_refunds where owner = '$a') from private.coin_wallets where owner = '$a'")"
+
+# 42. Two phones of an account sync at once, and the one that began first ends last. A third phone
+#     that pulls in between gets the late change with its next pull.
+OUT="$TMP/sync"; mkdir -p "$OUT"; u=$(veteran)
+push() { as_user "$u" "select public.sync_push('[{\"key\": \"prost:$1\", \"value\": \"1\", \"base\": 0}]')"; }
+shut_gate; call slow "$(at_gate "$(push slow)")"
+until_is "$(seen call advisory)" 1 >/dev/null
+call fast "$(push fast)"
+until_is "select count(*) filter (where wait_event_type = 'Lock') = count(*) from pg_stat_activity where datname = current_database() and application_name = 'call'" t >/dev/null
+q "$(as_user "$u" "select 'got ' || key || ' ' || rev from public.sync_pull(0)")" | grep '^got' >"$OUT/pulled" || true
+since=$(awk '{ if ($3 > m) m = $3 } END { print m + 0 }' "$OUT/pulled")
+open_gate; settle
+q "$(as_user "$u" "select 'got ' || key || ' ' || rev from public.sync_pull($since)")" | grep '^got' >>"$OUT/pulled" || true
+check "two phones sync at once: a third one misses neither change" "prost:fast prost:slow" "$(awk '{ print $2 }' "$OUT/pulled" | sort | paste -sd' ')"
+
+# 43. A player deletes their data while the end of a game is on its way: nothing of the game stays.
+OUT="$TMP/deletefinish"; mkdir -p "$OUT"; u=$(veteran); s=$(ready "$u" trash)
+shut_gate; call finish "$(at_gate "$(as_user "$u" "select public.session_finish('$s', true)")")"
+until_is "$(seen call advisory)" 1 >/dev/null
+call delete "$(as_user "$u" "select public.delete_my_data()")"
+until_is "select count(*) from pg_stat_activity where datname = current_database() and application_name = 'call' and wait_event_type = 'Lock'" 2 >/dev/null
+open_gate; settle
+check "data deleted while a game ends: nothing left, no errors" "0 0 0 0" "$(q "select (select count(*) from private.plays where owner = '$u') || ' ' || (select count(*) from private.xp_ledger where owner = '$u') || ' ' || (select count(*) from private.game_rewards where owner = '$u')") $(errors finish delete)"
+
+# Every wallet equals the sum of its ledger rows after all of the above, and no ledger is without one.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"
+check "no ledger without a wallet" 0 "$(q "select count(distinct owner) from private.coin_ledger l where not exists (select 1 from private.coin_wallets w where w.owner = l.owner)")"
+exit $fail
+fi
 
 # 33 to 39: the rollback of 20270107000000_reward_claims.sql while players use the rewards, on copies
-# of the database as that migration left it. Overlaps are arranged, not timed: a "gate" (an advisory
-# lock) holds transactions open, and the next step starts once pg_stat_activity shows them waiting.
+# of the database as that migration left it.
 DOWN=rollbacks/20270107000000_reward_claims_down.sql
 export PGDATABASE="${DB}_down"
 odds() { q "delete from private.wheel_odds; insert into private.wheel_odds values ($1, 1)" >/dev/null; }
-last() { grep -vE '^(BEGIN|COMMIT|SET|)$' | tail -1; }
 waiting_game() { q "with s as (insert into private.game_sessions (host, game, room, opened_at, started_at, finished_at) values ('$1', 'trash', false, now(), now(), now()) returning id)
   insert into private.plays (owner, session, game, room, full_length, solved, game_day) select '$1', id, 'trash', false, true, false, private.game_day(now()) - $2 from s" >/dev/null; }
 q "update private.ad_rules set enabled = true; insert into private.shop_items (id, category) values ('race-a', 'card_back')" >/dev/null
@@ -559,16 +645,8 @@ inexact() { q "select count(*) from (select t.*, case when t.rewarded_at is not 
 changed() { diff <(echo "$before") <(echo "$(schema)") | head -20 || true; }
 # Schema and every row; sequences may move on in a transaction that is undone.
 state() { pg_dump | grep -vE '^\\(un)?restrict |setval' | md5sum; }
-until_is() { local i; for i in $(seq 200); do [ "$(q "$1")" = "$2" ] && { echo yes; return; }; sleep 0.03; done; echo "no: $(q "$1")"; }
-seen() { echo "select count(*) from pg_stat_activity where datname = current_database() and application_name = '$1' and wait_event = '$2'"; }
-shut_gate() { PGAPPNAME=gate psql -X -Atq -c "select pg_advisory_lock(77)" -c "select pg_sleep(100)" >/dev/null 2>&1 & until_is "$(seen gate PgSleep)" 1 >/dev/null; }
-open_gate() { q "select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and application_name = 'gate'" >/dev/null; }
-at_gate() { echo "${1% commit;} select pg_advisory_xact_lock_shared(77); commit;"; } # the same transaction, held open
-call() { PGAPPNAME=call psql -X -Atq -v ON_ERROR_STOP=1 -c "$2" >"$OUT/$1.out" 2>"$OUT/$1.err" & pids+=($!); }
 down() { PGAPPNAME=down owner psql -X -q -v ON_ERROR_STOP=1 -f "${1:-$DOWN}" >/dev/null 2>"$OUT/down.err" & pids+=($!); }
 altered() { sed "$1" "$DOWN" >"$OUT/down.sql"; cmp -s "$OUT/down.sql" "$DOWN" && echo "FAIL  no such line in $DOWN: $1" >&2 && exit 1; down "$OUT/down.sql"; } # with one line changed by sed
-settle() { local p; for p in "${pids[@]}"; do wait "$p" || true; done; pids=(); }
-errors() { local n; for n in "$@"; do cat "$OUT/$n.err"; done | grep -c . || true; }
 finish1=$(as_user "${F[1]}" "select public.session_finish('${S[f1]}', true)")
 collect1=$(as_user "${C[1]}" "select public.rewards_collect(array['${S[c1]}']::uuid[])")
 confirm1="begin; select public.ad_reward('${T[1]}', '${A[1]}', 'txn-1'); commit;"

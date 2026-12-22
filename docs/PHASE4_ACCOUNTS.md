@@ -46,7 +46,7 @@ How each kind of row moves, so that nothing is counted twice:
 | Backups and shares | Boards and shared content change owner. A guest backup is kept only if the account has none. | `backups.owner` is unique |
 | Purchases | Not moved by the database. The phone tells the store app the new user id (`identity`), and Restore moves the store receipt to it (RevenueCat's default "transfer" behaviour, no setting changed). Entitlement rows are then re-read from RevenueCat. | RevenueCat owns them |
 
-After a merge the guest user has no rows left, except a backup it kept because the account had its own (so the guest's backup code still restores). Its sign-in stays in `auth.users` until the owner's cleanup ("Cleaning up abandoned guests"). Do not use the statement in Supabase's documentation: it deletes every anonymous user older than 30 days, players included. Local data on the phone stays as it is; cloud sync (below) then merges it with the account's other phones.
+After a merge the guest user has no rows left, except the note in `private.merged_guests` which account it became (the cleanup keeps that note, so a purchase the store reports late still arrives) and a backup it kept because the account had its own (so the guest's backup code still restores). Its sign-in stays in `auth.users` until the owner's cleanup ("Cleaning up abandoned guests"). Do not use the statement in Supabase's documentation: it deletes every anonymous user older than 30 days, players included. Local data on the phone stays as it is; cloud sync (below) then merges it with the account's other phones.
 
 ### The automatic guest
 

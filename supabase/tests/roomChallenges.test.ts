@@ -1,7 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { database, helpers, migration, MIGRATIONS, rollback } from './pg';
+import { database, helpers, migration, rollback } from './pg';
 
 /*
  * supabase/migrations/20270109000000_room_challenge_participants.sql: a room challenge counts only
@@ -276,7 +276,8 @@ describe('what stays as it was', () => {
     expect(await may('authenticated', 'private.challenge_progress(uuid,text,date,date)')).toBe(false);
     expect(await may('authenticated', 'public.challenge_claim(text)')).toBe(true);
     expect(await may('anon', 'public.challenge_claim(text)')).toBe(false);
-    expect(MIGRATIONS.at(-1)).toBe(FILE);
+    // No later migration has changed them: `db` has every migration.
+    expect(await h.defs(fns)).toBe(after);
     await fresh.close();
   }, 60_000);
 });

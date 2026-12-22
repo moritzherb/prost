@@ -87,7 +87,7 @@ Ordered by what they can cost. Numbers of gaps refer to "Known gaps" in `docs/FE
 | # | Problem | Where | What to do |
 | --- | --- | --- | --- |
 | 1 | Never compiled or run natively: widgets, shortcuts, sign-in, ads, purchases | `mobile/` | Largest unknown. Needs the approved build. Until then read the native code critically against the current Expo documentation |
-| 2 | A shop purchase, store purchase or achievement reward that a guest sends during the merge into an account can leave a ledger row without a wallet (gap 6) | `shop_buy`, `coin_purchases_record`, `achievements_mine` | Same fix as for challenges: take the player's lock (`private.lock_xp`). New migration, with a race in `supabase/concurrency/run.sh`. Before purchases go live |
+| 2 | **Fixed locally, 2026-12-22:** late purchases, refunds, sync and deletion around a merge (gap 6) | `20270110000000_late_calls.sql` | Not on staging, not in production. Apply before purchases go live |
 | 3 | No single list says what the public build shows; friends, stories, usernames and sync have no switch on the server (gap 5) | app and SQL | Design it before step 6. The scope is the owner's decision |
 | 4 | Rooms whose players close the app early never settle the winner (gap 4) | `src/progress/roomSession.ts`, `session_settle` | Changes who earns what: ask the owner |
 | 5 | A room win needs three accounts that are seven days old, so two players can never win (gap 1) | `settle_win` | Owner decision |
@@ -129,7 +129,7 @@ First give the owner the list and the order. Fix clear defects on the working br
 | --- | --- |
 | Types, all tests, store app tests | `npx tsc --noEmit -p .`, `npx vitest run`, `npm run test:mobile` |
 | Website build, store app bundle | `npm run build`, `cd mobile && npm run check` |
-| Races on a real PostgreSQL, 170 checks | `PGHOST=127.0.0.1 PGPORT=<port> PGUSER=postgres supabase/concurrency/run.sh`. Only against a throwaway local server |
+| Races on a real PostgreSQL, 178 checks in about a minute | `PGHOST=127.0.0.1 PGPORT=<port> PGUSER=postgres supabase/concurrency/run.sh`. Only against a throwaway local server |
 | Production rehearsal, 32 checks | `PG_BIN=<bin of PostgreSQL 17> supabase/rehearsal/run.sh`. Needs the Supabase CLI, not as root |
 
 The container has PostgreSQL 16. Version 17 came from the npm package `embedded-postgres` (`@embedded-postgres/linux-x64`, version 17.12.0-beta.19), the Supabase CLI 2.122.1 from the npm package `supabase`.

@@ -109,8 +109,9 @@ export async function refreshAccount(sb?: SupabaseClient | null): Promise<Accoun
   let username: string | null = null;
   let changeableAt: string | null = null;
   if (permanent) {
-    const { data } = await client.rpc('account_me');
-    const me = (data ?? {}) as { username?: string | null; changeable_at?: string | null };
+    const { data, error } = await client.rpc('account_me');
+    // Not answered (offline): the name known so far, not "none".
+    const me = (error ? { username: state.username, changeable_at: state.changeableAt } : (data ?? {})) as { username?: string | null; changeable_at?: string | null };
     username = me.username ?? null;
     changeableAt = me.changeable_at && Date.parse(me.changeable_at) > Date.now() ? me.changeable_at : null;
   }
@@ -417,6 +418,8 @@ export async function deleteAccount(confirm: string, withoutApple = false): Prom
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status === 403) throw new AccountError('mismatch');
+    // The data may be gone and only the sign-in left: the server then takes the e-mail, not the username.
+    await refreshAccount(sb).catch(() => {});
     accountFail(error as { message?: string });
   }
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});

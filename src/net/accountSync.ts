@@ -250,7 +250,8 @@ export function accountSyncNow(phoneOnly: Set<string>, storage: Storage = localS
       }
       const rows = (Array.isArray(pulled.data) ? (pulled.data as Row[]) : []).filter((r) => typeof r.key === 'string' && typeof r.rev === 'number');
       const byKey = new Map(s.pending.map((r) => [r.key, r]));
-      for (const r of rows) byKey.set(r.key, { key: r.key, value: typeof r.value === 'string' ? r.value : null, rev: r.rev });
+      // What this phone sent itself comes back too: nothing new, and waiting for it would hold back its next change.
+      for (const r of rows) if (s.revs[r.key] !== r.rev) byKey.set(r.key, { key: r.key, value: typeof r.value === 'string' ? r.value : null, rev: r.rev });
       s.pending = [...byKey.values()];
       s.since = rows.reduce((m, r) => Math.max(m, r.rev), s.since);
       saveState(storage, s);
