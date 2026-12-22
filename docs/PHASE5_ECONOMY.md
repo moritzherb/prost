@@ -8,7 +8,7 @@ Nothing in this phase is applied to any database, deployed, configured in Revenu
 
 ## Collecting a game's reward (migration 20270107)
 
-Branch `claude/dice-rewards`. `supabase/migrations/20270107000000_reward_claims.sql`, rollback `supabase/rollbacks/20270107000000_reward_claims_down.sql`. Applied to no hosted project, staging included. Where a text below says that a game's coins are paid when it finishes, or that the ad is offered on the end screen, this section replaces it. Amounts, odds and limits are unchanged.
+Branch `claude/dice-rewards`. `supabase/migrations/20270107000000_reward_claims.sql`, rollback `supabase/rollbacks/20270107000000_reward_claims_down.sql`. Applied to `prost-hub-staging` on 2026-12-22 and verified there (`docs/STAGING_SETUP.md`); not applied to production. Where a text below says that a game's coins are paid when it finishes, or that the ad is offered on the end screen, this section replaces it. Amounts, odds and limits are unchanged.
 
 ### Why the database had to change
 

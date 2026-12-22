@@ -21,7 +21,8 @@ The apply procedure was rehearsed on a throwaway local PostgreSQL database with 
 
 Done in staging, setup steps 1, 3, 4, 7 and the first statement of step 5:
 
-- All 36 migrations, recorded under their file versions. The files were uploaded unchanged and applied in file-name order in one transaction, after the database had checked their MD5 sums, because the cloud session cannot open a Postgres connection for `supabase db push`. Tables, columns, constraints, indexes, policies, functions and grants match a local database built with `supabase db push`. The only difference is `public.rls_auto_enable()` and its event trigger, which Supabase adds when "automatic RLS" is chosen for a new project.
+- `20270107000000_reward_claims.sql` on 2026-12-22, the 37th migration, applied unchanged in one transaction (MD5 checked by the database) after a backup that was restored and compared locally.
+- The first 36 migrations, recorded under their file versions. The files were uploaded unchanged and applied in file-name order in one transaction, after the database had checked their MD5 sums, because the cloud session cannot open a Postgres connection for `supabase db push`. Tables, columns, constraints, indexes, policies, functions and grants match a local database built with `supabase db push`. The only difference is `public.rls_auto_enable()` and its event trigger, which Supabase adds when "automatic RLS" is chosen for a new project.
 - Season 1 seed, unpublished. Rewarded ads and challenges are off.
 - `private.purchase_settings` is `staging` with sandbox credit on.
 - `admob-ssv`, `delete-account`, `revenuecat-webhook` and `sync-entitlements` are deployed and refuse calls without a valid signature, token or Authorization value. A successful call has not been tested.
@@ -196,7 +197,8 @@ Each item needs a staging build on a test phone or the local staging web build. 
 
 **Still off**
 
-- [ ] Once `20270107000000_reward_claims.sql` is approved for staging: finish a game, leave it, collect on the home screen (wallet up once, `play:` row there); close the panel and restart the app (the reward is back); collect on two phones of one account at once (paid once); finish offline, reconnect, collect.
+- [x] `20270107000000_reward_claims.sql` (2026-12-22): finish a game, restart the app before collecting, collect on the home screen; two clients of one player at once; collecting while offline. Results below.
+- [ ] The same with a real rewarded ad and AdMob's signed callback, on phones, once a staging ad unit exists.
 - [ ] With the staging ad unit, on both phones: wheel, ad to the end, total paid by AdMob's real callback; ad closed early; no ad available; app sent to the background and restarted during the ad; Collect while the callback is on its way.
 - [ ] No rewarded ad offer, no wheel, no standalone ad in the shop (`ad_rules.enabled = false`).
 - [ ] No Season Pass screen with an active season (`s1` unpublished, `season_current` returns nothing).
@@ -245,6 +247,36 @@ Each item needs a staging build on a test phone or the local staging web build. 
 **PGlite only:** the cleanup of abandoned guests. It has not been run on staging.
 
 **Not tested:** a phone, the store app's WebView, Supabase's own limit on anonymous sign-ins, and the upgrade by e-mail, Apple or Google end to end.
+
+## Third round: collecting rewards (2026-12-22, 05:10 to 05:20 UTC)
+
+Migration `20270107000000_reward_claims.sql`, applied with the owner's approval for staging only.
+
+Before: 36 migrations, functions identical to the repository, ads, challenges and Season 1 off. The Free plan has no downloadable backups, so every row of the 50 `public` and `private` tables, the auth users' ids, the sequences and the old functions were exported. Loaded into a local database, all 50 tables matched by checksum. The owner has the file; it is not in the repository.
+
+After: 37 migrations; the ten intended functions changed or were added and no other; the wallets and the ledger were unchanged. `private.game_rewards` has no row level security, like the 36 private tables in all: `anon`, `authenticated` and `service_role` have no right on the table and no use of the schema. The new functions are closed to `anon`, `ad_reward` answers only the service role, the helpers nobody but the owner role. The security advisors report two more entries, `rewards_waiting` and `rewards_collect`, for signed-in players, as for every function of the app.
+
+| Check | How | Result |
+| --- | --- | --- |
+| Whole War game, app closed before collecting, reload, collect offline, collect with a double tap | Browser with the real app, English and German | 15 waiting, 15 paid once, nothing left. The first panel check failed in both languages because it looked for the button inside the wrong element; the button was there and worked |
+| Collect: one, again, all, another player's, none, 51, not signed in | API as test guests | 23 of 23 checks, with the ones for permissions and a forged AdMob callback (403) |
+| Real Speed game, second client of the same player | API | Waiting on both, both collect at once, paid once |
+| 12 rewards, 20 collects of each at once | API, two clients | Each paid once |
+| Multiplier: 31 confirmed tickets (x2, x3 and x5 all present) | `ad_reward` as the service role | Base x multiplier each time, 60 of 60 replays refused |
+| Late, reused, foreign and unknown callbacks; a callback after collecting | The same | Nothing paid, the uncollected reward stays |
+| 12 rewards, 4 collects against the callback at the same moment | API against committed callbacks | 6 won by collecting, 6 by the ad, never both, balance exact |
+| Merge and deletion with waiting rewards | Rolled back | 1060 + 80 waiting = 1140; nothing left after a deletion |
+
+The ad callbacks were simulated: no ad was shown and AdMob signed nothing. `ad_rules.enabled` was true only inside one transaction that set it back before it was committed. The finished games of three test guests were inserted by SQL; their rewards came from the real trigger. Test data left behind: six guests, 71 inserted or real test games, seven waiting rewards.
+
+### Rollback, not run on staging
+
+Rehearsed on the local copy: it pays every waiting reward and restores the old functions exactly. Risks:
+
+- A game that finishes while it runs can lose its reward: reproduced locally. Starting the transaction with `lock table private.plays, private.game_rewards in access exclusive mode;` closed the gap there. The file does not contain that line yet.
+- It must run in one transaction (`psql -1`), and the row `20270107000000` in `supabase_migrations.schema_migrations` must be removed by hand.
+- Players lose the choice of the ad for the rewards it pays out. An ad already opened still pays the wheel's part when it is confirmed, so the total stays right.
+- The current app finds no `rewards_waiting` afterwards and shows no panel; games are paid at once, as before.
 
 ## Isolation checks (staging cannot reach production)
 
