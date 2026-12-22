@@ -267,7 +267,7 @@ After: 37 migrations; the ten intended functions changed or were added and no ot
 | 12 rewards, 4 collects against the callback at the same moment | API against committed callbacks | 6 won by collecting, 6 by the ad, never both, balance exact |
 | Merge and deletion with waiting rewards | Rolled back | 1060 + 80 waiting = 1140; nothing left after a deletion |
 
-The ad callbacks were simulated: no ad was shown and AdMob signed nothing. `ad_rules.enabled` was true only inside one transaction that set it back before it was committed. The finished games of three test guests were inserted by SQL; their rewards came from the real trigger. Test data left behind: six guests, 71 inserted or real test games, seven waiting rewards.
+The ad callbacks were simulated: no ad was shown and AdMob signed nothing. `ad_rules.enabled` was true only inside one transaction that set it back before it was committed. The finished games of three test guests were inserted by SQL; their rewards came from the real trigger. Test data left behind: six guests, 73 test games (70 inserted, 3 played), seven waiting rewards.
 
 ### Rollback, not run on staging
 
