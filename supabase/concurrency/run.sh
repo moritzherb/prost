@@ -709,7 +709,7 @@ first="do \$\$ begin while not exists (select 1 from private.coin_ledger where k
 for round in 1 2 3; do
   copy "$round"; args=("$first set role prost_owner; $(cat "$DOWN")")
   for k in 1 2 3 4 5 6 7 8; do
-    nap="select pg_sleep($(((k * 5 + round * 3) % 8)) * 0.07);"
+    nap="select pg_sleep($(((k * 5 + round * 3) % 8)) * 0.25);"
     args+=("$nap $(as_user "${F[k]}" "select public.session_finish('${S[f$k]}', true)")")
     for _ in 1 2; do args+=("$nap $(as_user "${C[k]}" "select public.rewards_collect(array['${S[c$k]}']::uuid[])")"); done
     args+=("$nap select 'ad ' || public.ad_reward('${T[$k]}', '${A[k]}', 'storm-$k')" "$nap $(as_user "${A[k]}" "select public.rewards_collect(array['${S[a$k]}']::uuid[])")")
