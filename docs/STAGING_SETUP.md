@@ -106,7 +106,7 @@ Production was read again afterwards: no migration history, only `boards` and `b
    `revenuecat-webhook` and `admob-ssv` check their own Authorization value or Google signature, so JWT checks are off for them only.
 8. **RevenueCat (staging project).** Entitlements and products as in `docs/PREMIUM_BILLING_SETUP.md`. Webhook URL `https://ogbcrkazhvsjiiuxuiay.supabase.co/functions/v1/revenuecat-webhook`, Authorization exactly the `REVENUECAT_WEBHOOK_AUTH` value. No webhook from the production RevenueCat project points at staging, and none from staging points at production.
 9. **AdMob.** No change. A development build (`__DEV__`) uses Google's test units. A preview build is a release build and shows no ads unless `EXPO_PUBLIC_ADMOB_*` is set, so those stay unset in the preview environment. Google's test units have no server-side verification URL, so the `admob-ssv` payout path can only be checked with AdMob's "Verify URL" test callback or with a staging-only ad unit (see "Decisions").
-10. **EAS environments `preview` and `development`.** Set the variables in the next section. Check first that nothing in these two environments is used by a production build: the `production` profile in `mobile/eas.json` reads only the `production` environment.
+10. **EAS environments `preview` and `development`.** `preview` needs nothing: its address and key are in `mobile/eas.json`. For `development`, set the variables in the next section. Check first that nothing in these two environments is used by a production build: the `production` profile in `mobile/eas.json` reads only the `production` environment.
 11. **Web (staging).** Build locally with the staging values and serve it locally; the website deploy (`.github/workflows/deploy.yml`) and its GitHub variables stay on production.
 
 ## Environment variables
@@ -128,20 +128,22 @@ VITE_SUPABASE_URL=https://ogbcrkazhvsjiiuxuiay.supabase.co VITE_SUPABASE_ANON_KE
 
 `eas-build-post-install` runs `npm run build:app` inside the EAS build, so the web variables must be in the EAS environment too.
 
+**`preview` is the test app for both phones.** `mobile/eas.json` holds its address and public key, and they win over values stored at Expo. `vite.config.ts` (`previewProblems`) stops the build if they are not staging's, or if any other `VITE_*`, `EXPO_PUBLIC_*` or `ADMOB_*` value is set: CAPTCHA, other room servers, advertisements and RevenueCat too. When the staging RevenueCat project exists, its two keys have to be allowed there first. The table is for `development`, which is not checked.
+
 | Variable | Staging value |
 | --- | --- |
 | `VITE_SUPABASE_URL` | `https://ogbcrkazhvsjiiuxuiay.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | staging anon key |
 | `VITE_CAPTCHA_PROVIDER`, `VITE_CAPTCHA_SITE_KEY` | unset |
-| `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | staging RevenueCat iOS public key |
-| `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | staging RevenueCat Android public key |
+| `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | staging RevenueCat iOS public key (`preview`: refused for now) |
+| `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | staging RevenueCat Android public key (`preview`: refused for now) |
 | `GOOGLE_WEB_CLIENT_ID` | Google web client id |
 | `GOOGLE_IOS_CLIENT_ID` | Google iOS client id |
 | `GOOGLE_IOS_URL_SCHEME` | reversed iOS client id |
 | `ADMOB_IOS_APP_ID`, `ADMOB_ANDROID_APP_ID` | unset: `app.config.ts` then uses Google's test app ids |
 | `EXPO_PUBLIC_ADMOB_*` (4) | unset |
 | `IOS_BUNDLE_ID`, `ANDROID_PACKAGE` | unset (the store products and Sign in with Apple belong to `com.moritzherb.prost`) |
-| `EXPO_PUBLIC_APP_STORE_ID` | unset or the production id (only opens the store page) |
+| `EXPO_PUBLIC_APP_STORE_ID` | unset or the production id (only opens the store page; `preview`: unset) |
 
 No variable is needed for the room links, they follow `VITE_SUPABASE_URL`. In a staging build "Invite friends" and the link to the privacy policy show the address that does not exist; that is intended.
 

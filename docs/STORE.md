@@ -85,12 +85,15 @@ Umgebungsvariable `EAS_PROJECT_ID`.
 
 ```bash
 npm run check                                              # Web-App bauen, Typen prüfen, iOS + Android bündeln
-npx eas-cli build --profile development --platform ios     # Entwickler-App fürs eigene iPhone
+npx eas-cli device:create                                  # eigenes iPhone anmelden (nur einmal)
+npx eas-cli build --profile preview --platform ios         # Test-App fürs eigene iPhone
 npx eas-cli build --profile preview --platform android     # APK zum direkt Installieren
 ```
 
-Expo Go reicht **nicht**: Die App nutzt native Module (AdMob), deshalb brauchst du einen Development-Build. Zum
-Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto und registriert das Gerät.
+Expo Go reicht **nicht**: Die App nutzt native Module (AdMob). Zum Testen nimmst du auf beiden Handys das Profil
+`preview`: Es spricht nur mit Staging, und der Build bricht ab, wenn etwas anderes eingestellt ist
+(`docs/STAGING_SETUP.md`). Beim ersten iOS-Build fragt EAS nach deinem Apple-Konto (bezahlte Mitgliedschaft). Das
+Profil `development` ist nur zum Programmieren: Diese App lädt ihre Seite von deinem Computer.
 
 ## 4. AdMob einrichten (Du)
 
@@ -307,4 +310,4 @@ In der Play Console:
 
 Nicht automatisch geprüft (nur auf echten Geräten möglich): Werbung und Einwilligungsformular in Aktion, Apples
 Tracking-Frage, Haptik und Tastatur auf echten Telefonen. Mach deshalb vor dem Release einen Durchgang mit dem
-`preview`- oder `development`-Build auf deinem iPhone und einem Android-Handy.
+`preview`-Build auf deinem iPhone und einem Android-Handy.

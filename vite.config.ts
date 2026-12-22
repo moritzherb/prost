@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import eas from './mobile/eas.json';
 
 /**
  * Fetch the two fonts (their Latin part: English, German) right away, side by side with the
@@ -144,9 +145,37 @@ function checkCaptcha(mode: string) {
   if (provider && provider !== 'turnstile' && provider !== 'hcaptcha') throw new Error(`CAPTCHA: unknown provider "${provider}" (turnstile or hcaptcha).`);
 }
 
+type Env = Record<string, string | undefined>;
+const STAGING_URL = 'https://ogbcrkazhvsjiiuxuiay.supabase.co';
+
+/**
+ * What stops a preview build, the test app for phones: anything but staging, and any live service.
+ * Names only, never values: this ends up in a build log. RevenueCat's staging keys are refused too
+ * until that project exists; allow them here then.
+ */
+export function previewProblems(env: Env): string[] {
+  const problems: string[] = [];
+  if (env.VITE_SUPABASE_URL !== STAGING_URL) problems.push('VITE_SUPABASE_URL is not staging');
+  if (!env.VITE_SUPABASE_ANON_KEY?.startsWith('sb_publishable_') || env.VITE_SUPABASE_ANON_KEY !== eas.build.preview.env.VITE_SUPABASE_ANON_KEY)
+    problems.push('VITE_SUPABASE_ANON_KEY is not the public key in mobile/eas.json');
+  for (const [name, value] of Object.entries(env))
+    if (value && /^(VITE_|EXPO_PUBLIC_|ADMOB_)/.test(name) && name !== 'VITE_SUPABASE_URL' && name !== 'VITE_SUPABASE_ANON_KEY') problems.push(`${name} must not be set`);
+  return problems;
+}
+
+/** Only for the EAS profile `preview` (or one that extends it: PROST_BUILD in mobile/eas.json); every other build passes. */
+function checkPreview(mode: string) {
+  // The page reads the .env files here, the native side those in mobile/.
+  const env: Env = { ...loadEnv('production', 'mobile', ''), ...loadEnv(mode, '.', '') };
+  if (env.EAS_BUILD_PROFILE !== 'preview' && env.PROST_BUILD !== 'preview') return;
+  const problems = previewProblems(env);
+  if (problems.length) throw new Error(`Preview build stopped: ${problems.join('; ')}.`);
+}
+
 // Relative base so the build works from any folder (GitHub Pages, Netlify, a USB stick...).
 export default defineConfig(({ mode }) => {
   checkCaptcha(mode);
+  if (mode === 'app') checkPreview(mode);
   return mode === 'app'
     ? {
         base: './',

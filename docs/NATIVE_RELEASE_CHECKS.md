@@ -105,7 +105,13 @@ Verified here on 2026-12-09: `npm run test:mobile` and `npm run check` (both pas
 
 ## iOS: build and device test (owner)
 
-1. EAS development build for iOS (`eas build --profile development --platform ios`). Let EAS create the App Group and the extension's profile when asked. **This is the first time the Swift is compiled.**
+Needs the Expo account, a paid Apple Developer membership and the iPhone itself. The same `preview` profile as Android: the staging address and key are fixed in `mobile/eas.json`, and the build stops if anything else is set (`docs/STAGING_SETUP.md`). Not the `development` profile: that app loads its page from a computer and is not checked.
+
+1. From `mobile/`:
+   - `npx eas-cli device:create`, and open the link on the iPhone to register it.
+   - `npx eas-cli build --platform ios --profile preview`. Sign in to Apple when asked and let EAS create the two App IDs, the App Group and both profiles.
+   - Open the build page's link on the iPhone to install it. iOS asks to switch on Developer Mode (Settings, Privacy & Security).
+   - **Pass:** the build finishes. An error in our Swift files means the widget or the plugin must be fixed.
 2. **Widget:** long-press the Home Screen → + → prost → add Small and Medium.
    - Light, dark, tinted and clear Home Screens: everything readable.
    - Tap Small → Hub. Tap each Medium tile → its area; tap the title → Hub.
