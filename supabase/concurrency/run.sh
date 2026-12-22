@@ -5,7 +5,7 @@
 # economy corrections (20261228000000), achievement rewards (20261229000000), challenges
 # (20261231000000), the final owner decisions (20270101000000), the 5-coin standalone ad
 # (20270102000000), the verified-only standalone ad (20270103000000) and collecting a game's
-# reward (20270107000000) with its rollback on a REAL PostgreSQL with many
+# reward (20270107000000) with its rollback and room challenges (20270109000000) on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
 #
@@ -406,6 +406,46 @@ check "duplicate challenge after merge: one reversal of 15" "1 -15" "$(q "select
 check "duplicate challenge after merge: both claim rows kept" 2 "$(q "select count(*) from private.coin_ledger where owner = '$a' and kind = 'challenge'")"
 check "duplicate challenge after merge: one challenge reward survives" 15 "$(q "select sum(amount) from private.coin_ledger where owner = '$a' and kind in ('challenge', 'reconcile')")"
 check "duplicate challenge after merge: wallet at or above zero" t "$(q "select balance >= 0 from private.coin_wallets where owner = '$a'")"
+
+# 27a. Room challenges (20270109000000). The second player's report against 10 claims of each: a
+#      claim is refused until that report counts, and each player is paid once.
+q "insert into private.challenges (id, period, metric, target) values ('race-room', 'daily', 'room', 1);
+   update private.challenges set active = (id = 'race-room') where period = 'daily'" >/dev/null
+roomed() { # host guest: a room of both that ran 20 minutes, reported by the host only
+  local s; s=$(psql -X -Atq -c "$(as_user "$1" "select public.session_open('speed', true)")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+  q "$(as_user "$2" "select public.session_join('$s')")" >/dev/null
+  q "$(as_user "$1" "select public.session_begin('$s')")" >/dev/null
+  q "update private.game_sessions set started_at = now() - interval '20 minutes' where id = '$s'; update private.session_seats set joined_at = now() - interval '21 minutes' where session = '$s'" >/dev/null
+  q "$(as_user "$1" "select public.session_finish('$s', true)")" >/dev/null
+  echo "$s"
+}
+a=$(veteran); b=$(veteran); s=$(roomed "$a" "$b")
+check "room challenge, the other player still playing: refused" 1 "$(psql -X -Atq -c "$(as_user "$a" "select public.challenge_claim('race-room')")" 2>&1 | grep -c 'not done yet')"
+args=("$(as_user "$b" "select public.session_finish('$s', true)")")
+for _ in $(seq 10); do for u in "$a" "$b"; do args+=("$(as_user "$u" "select public.challenge_claim('race-room')->>'claimed'")"); done; done
+parallel "$TMP/roomclaim" "${args[@]}"
+for u in "$a" "$b"; do q "$(as_user "$u" "select public.challenge_claim('race-room')")" >/dev/null; done
+check "room challenge claimed by both players 10 times each during the last report: 15 each" "15 15" "$(q "select string_agg(n::text, ' ') from (select sum(amount) n from private.coin_ledger where owner in ('$a', '$b') and kind = 'challenge' group by owner) x")"
+check "room challenge during the last report: nothing but 'not done yet' was refused" 0 "$(cat "$TMP"/roomclaim/*.err | grep ERROR | grep -vc 'not done yet' || true)"
+
+# 27b. A guest and an account that both finished a room, merged while both claim: whatever comes
+#      first, one reward stays, and every wallet equals its ledger. 10 pairs at once.
+args=(); own=''
+for _ in $(seq 10); do
+  g=$(q "select gen_random_uuid()"); a=$(veteran); b=$(veteran); own+=",'$g','$a'"
+  q "insert into auth.users (id, is_anonymous, created_at) values ('$g', true, now() - interval '2 days')" >/dev/null
+  for u in "$g" "$a"; do s=$(roomed "$u" "$b"); q "$(as_user "$b" "select public.session_finish('$s', true)")" >/dev/null; done
+  secret=$(psql -X -Atq -c "$(as_user "$g" "select public.account_merge_ticket()")" | grep -vE '^(BEGIN|COMMIT|SET|)$' | tail -1)
+  args+=("$(as_user "$a" "select public.account_merge('$secret') is not null")")
+  for _ in 1 2; do for u in "$g" "$a"; do args+=("$(as_user "$u" "select public.challenge_claim('race-room')->>'claimed'")"); done; done
+done
+own=${own#,}
+parallel "$TMP/mergeclaim" "${args[@]}"
+echo "      ($(cat "$TMP"/mergeclaim/*.out | grep -c '^t$' || true) of 10 merges, $(cat "$TMP"/mergeclaim/*.out | grep -c '^true$' || true) claims paid, $(q "select count(*) from private.coin_ledger where owner in ($own) and kind = 'reconcile'") taken back; errors: $(cat "$TMP"/mergeclaim/*.err | grep ERROR | sort | uniq -c | tr '\n' ';'))"
+check "merge against claims: no player with more than one reward" 0 "$(q "select count(*) from (select owner from private.coin_ledger where owner in ($own) and kind in ('challenge', 'reconcile') group by owner having sum(amount) > 15) x")"
+check "merge against claims: every wallet equals its ledger" 0 "$(q "select count(*) from (select owner, sum(amount) n from private.coin_ledger where owner in ($own) group by owner) l left join private.coin_wallets w using (owner) where w.balance is distinct from l.n")"
+check "merge against claims: nothing written for a guest that is gone" "10 0" "$(cat "$TMP"/mergeclaim/*.out | grep -c '^t$' || true) $(q "select count(*) from private.coin_ledger l join auth.users u on u.id = l.owner where l.owner in ($own) and u.is_anonymous")"
+check "merge against claims: no deadlock, nothing but 'not done yet' was refused" 0 "$(cat "$TMP"/mergeclaim/*.err | grep ERROR | grep -vc 'not done yet' || true)"
 
 # 28. No daily session limit: an account with 150 sessions today opens 20 more at once, unrefused.
 u=$(veteran)
