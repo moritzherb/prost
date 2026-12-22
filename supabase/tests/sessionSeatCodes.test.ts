@@ -11,8 +11,8 @@ beforeAll(async () => {
 }, 60_000);
 
 /** Four established accounts play one room game of Gin; each names `winner(codes)`. */
-async function room(name: (codes: string[], who: string[]) => unknown) {
-  const who = await Promise.all([0, 1, 2, 3].map(() => h.user()));
+async function room(name: (codes: string[], who: string[]) => unknown, opts: { guest?: number; beforeLast?: (who: string[]) => Promise<unknown> } = {}) {
+  const who = await Promise.all([0, 1, 2, 3].map((i) => h.user({ guest: i === opts.guest })));
   for (const w of who)
     for (let i = 0; i < 5; i++) {
       const [{ id }] = await h.admin<{ id: string }>(`insert into private.game_sessions (host, game, room, opened_at, started_at, finished_at) values ($1, 'war', false, now() - interval '2 days', now() - interval '2 days', now() - interval '1 day') returning id`, [w]);
@@ -24,7 +24,10 @@ async function room(name: (codes: string[], who: string[]) => unknown) {
   await h.admin(`update private.game_sessions set started_at = now() - interval '15 minutes' where id = $1`, [id]);
   await h.admin(`update private.session_seats set joined_at = now() - interval '20 minutes' where session = $1`, [id]);
   const codes = await Promise.all(who.map((w) => h.one<string>(w, `select public.session_seat($1)`, [id])));
-  for (const w of who) await h.as(w, `select public.session_finish($1, true, $2::uuid)`, [id, name(codes, who)]);
+  for (const w of who) {
+    if (w === who[3]) await opts.beforeLast?.(who);
+    await h.as(w, `select public.session_finish($1, true, $2::uuid)`, [id, name(codes, who)]);
+  }
   const won = await h.admin<{ winner: string }>(`select winner from private.wins where session = $1`, [id]);
   return { who, id, codes, won: won.map((r) => who.indexOf(r.winner)) };
 }
@@ -44,6 +47,16 @@ describe('seat codes', () => {
     expect(a.won).toEqual([1]);
     expect((await room(() => a.codes[1])).won).toEqual([]);
     expect((await room(() => '00000000-0000-4000-8000-000000000009')).won).toEqual([]);
+  });
+
+  it('a winner who signs in before the last phone reports keeps the win, once', async () => {
+    const account = await h.user();
+    const r = await room((codes) => codes[1], {
+      guest: 1,
+      beforeLast: async (who) => h.as(account, `select public.account_merge($1)`, [await h.one<string>(who[1], `select public.account_merge_ticket()`)]),
+    });
+    expect(await h.admin(`select winner from private.wins where session = $1`, [r.id])).toEqual([{ winner: account }]);
+    expect(await h.admin(`select distinct winner from private.session_seats where session = $1`, [r.id])).toEqual([{ winner: account }]);
   });
 
   it('a phone gets the code of its own seat only, and no code is an account id', async () => {
