@@ -81,12 +81,22 @@ export function eagerGames(): Plugin {
 }
 
 /**
+ * The address the store app's page runs under: room links, QR codes and the legal page start with it.
+ * Only a build on the production backend (or on none) gets the website, because the website plays on
+ * that backend. Any other build (staging) gets a name that can never exist (.invalid, RFC 2606), so
+ * nothing it shows or opens reaches production; its room links open the app instead (joinLink in
+ * src/lib/router.ts).
+ */
+export const webUrl = (supabaseUrl = '') =>
+  !supabaseUrl.trim() || supabaseUrl.trim().replace(/\/+$/, '') === 'https://tjvbycnhkilhvvgmnfki.supabase.co' ? 'https://moritzherb.github.io/prost/' : 'https://staging.prost.invalid/';
+
+/**
  * The store app's copy (`npm run build:app`): the whole app in one HTML file, script, styles,
  * fonts and pictures inside, so the app shows it offline from its own bundle. Also written as a
  * module (html.js) the React Native side imports. No home-screen icons, start-up images, manifest or
  * service worker: the app is the app.
  */
-function singleFile(): Plugin {
+function singleFile(site: string): Plugin {
   return {
     name: 'single-file',
     apply: 'build',
@@ -119,8 +129,8 @@ function singleFile(): Plugin {
       if (left.length) throw new Error(`single-file: files left outside the page: ${left.join(', ')}`);
       if (/<(script|link)[^>]+(src|href)="\.\//.test(html)) throw new Error('single-file: the page still points at a file');
       page.source = html;
-      this.emitFile({ type: 'asset', fileName: 'html.js', source: `// Made by \`npm run build:app\` (vite.config.ts). Don't edit.\nexport default ${JSON.stringify(html)};\n` });
-      this.emitFile({ type: 'asset', fileName: 'html.d.ts', source: 'declare const html: string;\nexport default html;\n' });
+      this.emitFile({ type: 'asset', fileName: 'html.js', source: `// Made by \`npm run build:app\` (vite.config.ts). Don't edit.\nexport default ${JSON.stringify(html)};\nexport const webUrl = ${JSON.stringify(site)};\n` });
+      this.emitFile({ type: 'asset', fileName: 'html.d.ts', source: 'declare const html: string;\nexport default html;\nexport declare const webUrl: string;\n' });
     },
   };
 }
@@ -141,7 +151,7 @@ export default defineConfig(({ mode }) => {
     ? {
         base: './',
         publicDir: false,
-        plugins: [react(), eagerGames(), singleFile()],
+        plugins: [react(), eagerGames(), singleFile(webUrl(loadEnv(mode, '.', 'VITE_SUPABASE_').VITE_SUPABASE_URL))],
         build: {
           outDir: 'mobile/web',
           emptyOutDir: true,

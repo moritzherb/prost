@@ -658,8 +658,11 @@ export const paths = {
 /**
  * Link that opens the app straight on the join screen for this room. `fp`: the host's key
  * fingerprint, after a dot (net/seal.ts): the joining phone then only accepts that host. An app
- * from before reads the code alone (it keeps the first four letters and digits).
+ * from before reads the code alone (it keeps the first four letters and digits). A staging build of
+ * the store app has no website (webUrl in vite.config.ts): its links open the app itself.
  */
 export function joinLink(code: string, fp?: string | null) {
-  return `${window.location.origin}${window.location.pathname}#${paths.join(fp ? `${code}.${fp}` : code)}`;
+  const path = paths.join(fp ? `${code}.${fp}` : code);
+  if (window.location.hostname.endsWith('.invalid')) return `prost:/${path}`;
+  return `${window.location.origin}${window.location.pathname}#${path}`;
 }

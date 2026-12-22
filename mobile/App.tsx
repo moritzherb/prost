@@ -141,7 +141,7 @@ function Shell({ quickAction }: { quickAction?: string }) {
     });
   }, [shown, adult, send]);
 
-  // prost://hub/… links (widgets, launcher shortcuts): opened once the page is ready.
+  // prost://… links (widgets, launcher shortcuts, a staging room's QR code): opened once the page is ready.
   const pendingRoute = useRef<string | null>(null);
   const openLink = useCallback(
     (url: string | null | undefined) => {

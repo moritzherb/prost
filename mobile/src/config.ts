@@ -1,11 +1,14 @@
 import { Platform } from 'react-native';
 import { TestIds } from 'react-native-google-mobile-ads';
+import { webUrl } from '../web/html';
 
 /**
  * Where the web app lives online. The bundled copy runs under this address (as its origin), so
- * room links and QR codes point at the website: friends without the app join in their browser.
+ * room links and QR codes point at the website: friends without the app join in their browser. Set
+ * together with the backend when the page is built (webUrl in vite.config.ts): a staging build never
+ * gets the production website.
  */
-export const WEB_URL = 'https://moritzherb.github.io/prost/';
+export const WEB_URL = webUrl;
 
 /** The privacy policy (both stores and AdMob want one). */
 export const PRIVACY_URL = `${WEB_URL}privacy.html`;

@@ -111,8 +111,8 @@ export type FromNative =
   | { type: 'sign-in-options'; apple: boolean; google: boolean }
   /** How a rewarded ad ended. Paying is the server's, after AdMob's own callback. */
   | { type: 'rewarded'; ticket: string; result: 'earned' | 'closed' | 'unavailable' }
-  /** The provider's ID token (only with result 'ok'), for the page to give Supabase. */
-  | { type: 'sign-in'; provider: 'apple' | 'google'; result: 'ok' | 'cancelled' | 'error' | 'unavailable'; token?: string };
+  /** The provider's ID token (only with result 'ok'), for the page to give Supabase; Apple's one-time `code`, for deleting the account. */
+  | { type: 'sign-in'; provider: 'apple' | 'google'; result: 'ok' | 'cancelled' | 'error' | 'unavailable'; token?: string; code?: string };
 
 declare global {
   interface Window {
@@ -202,8 +202,8 @@ if (isNative) {
   document.documentElement.classList.add('native', `native-${native!.platform}`);
 }
 
-/** Routes a prost:// link may open: the Hub and its pages (the Hub shows itself for an unknown one). */
-export const isLinkRoute = (path: unknown): path is string => typeof path === 'string' && /^\/hub(\/[a-z-]{1,24})?$/.test(path);
+/** Routes a prost:// link may open: the Hub and its pages (the Hub shows itself for an unknown one), and a room's join screen. */
+export const isLinkRoute = (path: unknown): path is string => typeof path === 'string' && /^\/(hub(\/[a-z-]{1,24})?|join\/[A-Za-z0-9]{4}(\.[A-Za-z0-9]{16})?)$/.test(path);
 
 const playing = (hash: string) => /^#\/(play|online)\//.test(hash);
 
