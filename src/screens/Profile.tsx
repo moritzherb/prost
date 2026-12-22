@@ -5,7 +5,7 @@ import PhotoCrop from '../components/PhotoCrop';
 import { CloseIcon } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { findGame } from '../games/registry';
-import { RANK_ICON, RANK_NAME } from '../games/president/President';
+import { RANK_ICON, RANK_NAME } from '../games/president/ranks';
 import type { Rank } from '../games/president/logic';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
@@ -20,6 +20,7 @@ import { COLOR_NAMES, PLAYER_COLORS } from '../state/AppState';
 import Glyph from '../components/Glyph';
 import { ProfileBadges } from '../hub/Achievements';
 import LongStats from '../hub/LongStatsView';
+import MyVerifiedStats from '../hub/VerifiedStats';
 
 const RANKS: Rank[] = ['president', 'vice', 'citizen', 'vice-arschloch', 'arschloch'];
 
@@ -202,12 +203,14 @@ export default function Profile({ onBack = () => navigate(paths.home) }: { onBac
         <ul className="profile-games">
           <li>
             <span className="profile-game-emoji">💩</span>
-            <span className="profile-game-name">{t('Ended up the Asshole')}</span>
+            <span className="profile-game-name">{t('Ended up the Fool')}</span>
             <span className="profile-game-n">{t('{n}×', { n: stats.lost.arschloch })}</span>
           </li>
         </ul>
       )}
-      <p className="fine-print">{t('Sips are counted in the games that know who drinks (President and Asshole, so far).')}</p>
+      <p className="fine-print">{t('Sips are counted in the games that know who drinks (President and Fool, so far).')}</p>
+
+      <MyVerifiedStats />
 
       <ProfileBadges />
       <LongStats />

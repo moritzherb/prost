@@ -148,7 +148,7 @@ export function renderGenerated() {
       x.exploits,
       x.risk,
       x.today,
-      MODELS.map((m) => m.achievementXp[x.rarity]).join(' / '),
+      x.noXp ? 'none' : MODELS.map((m) => m.achievementXp[x.rarity]).join(' / '),
     ]),
   );
   const tiers = table(
@@ -194,7 +194,7 @@ export function renderGenerated() {
     '',
     '### Achievement catalog',
     '',
-    `${PROPOSED_ACHIEVEMENTS.length} achievements: ${totals}. All of them together are worth ${MODELS.map((m) => `${n(PROPOSED_ACHIEVEMENTS.reduce((s, x) => s + m.achievementXp[x.rarity], 0))} XP in ${m.id}`).join(', ')} (once per account, ever). Model ${a.id} season total for scale: ${n(seasonTotal(a))}.`,
+    `${PROPOSED_ACHIEVEMENTS.length} achievements: ${totals}. All of them together are worth ${MODELS.map((m) => `${n(PROPOSED_ACHIEVEMENTS.reduce((s, x) => s + (x.noXp ? 0 : m.achievementXp[x.rarity]), 0))} XP in ${m.id}`).join(', ')} (once per account, ever). Model ${a.id} season total for scale: ${n(seasonTotal(a))}.`,
     '',
     catalog,
   ].join('\n');

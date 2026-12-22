@@ -1,0 +1,94 @@
+/* War: the phone lies between two players; the top half faces the player opposite. */
+.war {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+}
+.war-half {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 50% 30%, #2a7a4f, #17553a 75%);
+  color: #fff;
+  transition: box-shadow 0.25s var(--ease-out);
+}
+.war-half.far {
+  transform: rotate(180deg);
+}
+.war-half.took {
+  box-shadow: 0 0 0 3px var(--c-yellow);
+}
+.war-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.war-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.war-count {
+  font-size: 0.9rem;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.war-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+}
+.war-pile {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 12px;
+  touch-action: manipulation;
+  transition: transform 0.12s var(--ease-out);
+}
+.war-pile:disabled {
+  opacity: 0.55;
+}
+.war-pile.ready {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+.war-pile:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.war-face {
+  width: 96px;
+  height: calc(96px * 1.4);
+}
+.war-face .pcard {
+  animation: war-in 0.28s var(--ease-out);
+}
+.war-slot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+}
+.war-said {
+  min-height: 2.6em;
+  margin: 0;
+  font-weight: 700;
+}
+@keyframes war-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .war-face .pcard {
+    animation: none;
+  }
+}

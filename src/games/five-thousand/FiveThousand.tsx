@@ -6,6 +6,7 @@ import NextName from '../../components/NextName';
 import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
 import { pick } from '../../lib/random';
 import { useCrewButton, usePlaying, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
@@ -26,6 +27,7 @@ import {
   type Game,
 } from './logic';
 import Avatar from '../../components/Avatar';
+import WhoStarts from '../../components/WhoStarts';
 import Glyph from '../../components/Glyph';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
@@ -59,37 +61,24 @@ export default function FiveThousand({ players, exit }: GameProps) {
   if (!g) {
     return (
       <div className="bd">
-        <div className="bd-head">
-          <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(setup.target) })}</p>}
-        </div>
-        <div className="pick-grid">
-          {players.map((p, i) => {
+        <WhoStarts
+          players={players}
+          starterId={starterId}
+          onPick={setStarterId}
+          lead={!known && t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(setup.target) })}
+          // Team mode: a tap moves the player to the next team; else it picks who starts.
+          team={(_, i) => {
             const team = setup.sides?.[i];
-            return (
-              <Tap
-                key={p.id}
-                className={`pick-chip${team != null ? ' teamed' : p.id === starterId ? ' selected' : ''}`}
-                style={{ '--chip': team != null ? TEAM_COLORS[team % TEAM_COLORS.length] : p.color } as CSSProperties}
-                // Team mode: a tap moves the player to the next team; else it picks who starts.
-                onClick={() => (team != null ? setup.cycleTeam(i) : setStarterId(p.id))}
-              >
-                <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
-                <span className="pick-chip-name">{p.name}</span>
-                {team != null ? <span className="pick-chip-badge">{t('Team {n}', { n: team + 1 })}</span> : p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
-              </Tap>
-            );
-          })}
-        </div>
-        {setup.sides ? (
-          <button type="button" className="text-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
-            {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
-          </button>
-        ) : (
-          <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
-            {t('Random pick')}
-          </button>
-        )}
+            return team == null ? null : { color: TEAM_COLORS[team % TEAM_COLORS.length], label: t('Team {n}', { n: team + 1 }), onTap: () => setup.cycleTeam(i) };
+          }}
+          below={
+            setup.sides ? (
+              <button type="button" className="text-btn random-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
+                {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
+              </button>
+            ) : undefined
+          }
+        />
 
         {setup.view}
         <div className="sticky-action">
@@ -128,6 +117,11 @@ export default function FiveThousand({ players, exit }: GameProps) {
  * The game once it runs. On one phone (`me` left out) the phone goes round. In a room every phone
  * shows the same table and only the player whose turn it is (`me`) rolls and picks.
  */
+/** When a turn's stamp has landed (styles: .fk-stamp, .fk-stamp.correct), and how long Next then waits. */
+const STAMP_MS = 850;
+const BANKED_STAMP_MS = 1650;
+const AUTO_NEXT_MS = 2200;
+
 export function FiveThousandTable({
   g,
   setG,
@@ -161,6 +155,22 @@ export function FiveThousandTable({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const won = g.end?.kind === 'won';
+  // After a turn the stamp lands (the banked one after the points fly into the bank), then the bar on
+  // Next fills and the next player is on, as in Bus Driver. The phone whose turn it was moves the game
+  // on (any phone can tap); not while Shot-o-Clock holds the game.
+  const turnOver = g.phase === 'over' && !!g.end && !won;
+  const stampMs = g.end?.kind === 'banked' ? BANKED_STAMP_MS : STAMP_MS;
+  const held = useHeld();
+  const onward = () => {
+    setPicked([]);
+    setG(nextTurn(g));
+  };
+  useEffect(() => {
+    if (!turnOver || !mine || held) return;
+    const id = window.setTimeout(onward, stampMs + AUTO_NEXT_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnOver, mine, held, g]);
   // Confetti, except on the phones of the ones who lost (a winner's teammates won too).
   const lost = won && !local && seat != null && sideOf(g, seat) !== sideOf(g, g.current);
   useEffect(() => {
@@ -267,7 +277,7 @@ export function FiveThousandTable({
           <span className="bd-player-text">
             <span className="bd-player-name">{me.name}</span>
             <span className="bd-player-sub">
-              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(target - score) }) : t('Not in yet · needs {n}', { n: fmt(rulesOf(g).entry) })}
+              {opened || won ? t('{score} · {left} to go', { score: fmt(score), left: fmt(target - score) }) : t('Not in yet, needs {n}', { n: fmt(rulesOf(g).entry) })}
             </span>
           </span>
         </div>
@@ -277,7 +287,7 @@ export function FiveThousandTable({
         </span>
       </div>
 
-      {g.phase === 'over' && <Finished game="five-thousand" end={won} />}
+      {won && <Finished game="five-thousand" end winner={g.side ? null : me.id} />}
       <Table
         key={`${g.current}-${turn.rolls}-${g.phase === 'roll' ? 'cup' : 'dice'}`}
         roll={g.phase === 'roll' || shaking ? EMPTY : turn.roll}
@@ -307,7 +317,18 @@ export function FiveThousandTable({
               : null
         }
         coin={ended?.kind === 'banked' ? `+${fmt(ended.gained)}` : null}
-        stamp={ended ? <TurnStamp g={g} name={me.name} /> : null}
+        stamp={
+          won ? (
+            // The win lies over the board, as a turn's stamp does: the board keeps its size and place.
+            <div className="fk-burst" aria-live="polite">
+              <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
+              <span className="fk-burst-num">{fmt(target)}</span>
+              <span className="fk-burst-name">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</span>
+            </div>
+          ) : ended ? (
+            <TurnStamp g={g} name={me.name} />
+          ) : null
+        }
       />
 
       {/*
@@ -367,11 +388,6 @@ export function FiveThousandTable({
 
       {won && (
         <>
-          <div className="fk-burst" aria-live="polite">
-            <span className="kicker">{t('Exactly {n}', { n: fmt(target) })}</span>
-            <span className="fk-burst-num">{fmt(target)}</span>
-            <span className="fk-burst-name">{g.side ? t('{names} win', { names: winner }) : t('{name} wins', { name: winner })}</span>
-          </div>
           <div className="sticky-action">
             <BigButton size="xl" onClick={() => setPodium(true)}>
               {t('Show the standings')}
@@ -380,16 +396,9 @@ export function FiveThousandTable({
         </>
       )}
 
-      {g.phase === 'over' && g.end && !won && (local || seat != null) && (
+      {turnOver && (local || seat != null) && (
         <div className="sticky-action">
-          <BigButton
-            size="xl"
-            variant="light"
-            onClick={() => {
-              setPicked([]);
-              setG(nextTurn(g));
-            }}
-          >
+          <BigButton size="xl" variant="light" className={`bd-auto-next fk-after-stamp${g.end?.kind === 'banked' ? ' banked' : ''}`} onClick={onward}>
             <NextName text={t('Next: {name} →')} name={players[(g.current + 1) % players.length].name} />
           </BigButton>
         </div>
@@ -417,16 +426,16 @@ function TurnStamp({ g, name }: { g: Game; name: string }) {
         <Glyph name={end.kind === 'too-much' ? 'blank' : 'bomb'} />
       </span>
       <span className="fk-stamp-title">{end.kind === 'too-much' ? t('Over {n}', { n: fmt(rulesOf(g).target) }) : t('Nothing')}</span>
+      {/* Over the target: just that, no sums (owner decision). */}
+      {end.kind !== 'too-much' && (
       <span className="fk-stamp-sub">
-        {end.kind === 'too-much'
-          ? t('The roll is worth {value}, you needed {need}.', { value: fmt(end.value), need: fmt(end.need) }) +
-            (lost ? ` ${t('{n} points from this turn are gone.', { n: fmt(lost) })}` : '')
-          : end.kind === 'nothing' && end.penalty
+        {end.kind === 'nothing' && end.penalty
             ? t('First roll without points: −{n}.', { n: end.penalty })
             : lost
               ? t('{n} points from this turn are gone.', { n: fmt(lost) })
               : t('No King, no Ace, no triple.')}
       </span>
+      )}
     </span>
   );
 }

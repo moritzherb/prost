@@ -1,0 +1,67 @@
+/* Ready Steady Go: the three roles of the round, the die under them. */
+.rsg {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.rsg-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.rsg-role {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+  min-width: 0;
+}
+.rsg-role.on {
+  background: var(--accent-soft);
+}
+.rsg-role-six {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+.rsg-role-empty {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px dashed var(--line);
+  color: var(--muted);
+  font-weight: 800;
+}
+.rsg-role-name {
+  max-width: 100%;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rsg-role-what {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.rsg-says {
+  min-height: 3em;
+  margin: 12px 16px 4px;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.rsg-felt {
+  flex: 1;
+  min-height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

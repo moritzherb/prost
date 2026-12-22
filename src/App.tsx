@@ -4,6 +4,8 @@ import { findGame } from './games/registry';
 import { CATEGORIES, type CategoryId } from './games/types';
 import { keepHomeStill, useRoute } from './lib/router';
 import CheersToast from './components/CheersToast';
+import Rewards from './economy/Rewards';
+import UncountedToast from './components/UncountedToast';
 import Paywall from './premium/Paywall';
 import ErrorBoundary from './components/ErrorBoundary';
 import RoomGameRedirect from './components/RoomGameRedirect';
@@ -74,6 +76,7 @@ export default function App() {
     <Fragment key={systemLang()}>
       <ErrorBoundary>{ageConfirmed ? <Screen /> : <AgeGate onConfirm={confirmAge} />}</ErrorBoundary>
       <CheersToast />
+      <UncountedToast />
       <ErrorBoundary>
         <Paywall />
       </ErrorBoundary>
@@ -81,6 +84,11 @@ export default function App() {
       {ageConfirmed && (
         <ErrorBoundary>
           <ShotOClock />
+        </ErrorBoundary>
+      )}
+      {ageConfirmed && (
+        <ErrorBoundary>
+          <Rewards />
         </ErrorBoundary>
       )}
     </Fragment>

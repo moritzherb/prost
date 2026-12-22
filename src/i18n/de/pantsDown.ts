@@ -56,7 +56,7 @@ const pantsDown: Record<string, string> = {
   '{name} deals and checks their cards…': '{name} gibt und checkt die Karten…',
   'Last turn. Swap one or all.': 'Letzter Zug. Tausch eine oder alle.',
   '{name} is swapping…': '{name} tauscht…',
-  'Round {round} · {name} deals': 'Runde {round} · {name} gibt',
+  'Round {round}: {name} deals': 'Runde {round}: {name} gibt',
   'You said STOP': 'Du hast Stopp gesagt',
   '{name} said STOP': '{name} hat Stopp gesagt',
   Middle: 'Mitte',
@@ -118,6 +118,15 @@ const pantsDown: Record<string, string> = {
   'Next round →': 'Nächste Runde →',
   'Waiting for the host…': 'Warte auf den Host…',
   'Waiting for the host to deal the next round…': 'Warte, bis der Host die nächste Runde austeilt…',
+  'Wins, lives lost, your best game and everyone you played with': 'Siege, verlorene Leben, dein bestes Spiel und alle, mit denen du gespielt hast',
+  'Nothing yet: every game you finish on this phone counts.': 'Noch nichts: Jedes Spiel, das du auf diesem Handy zu Ende spielst, zählt.',
+  'Losses: {n}': 'Niederlagen: {n}',
+  'Lives lost: {n} ({average} per game)': 'Verlorene Leben: {n} ({average} pro Spiel)',
+  'Fewest lives lost in a win: –': 'Wenigste verlorene Leben bei einem Sieg: –',
+  'Fewest lives lost in a win: {n}': 'Wenigste verlorene Leben bei einem Sieg: {n}',
+  'Games: {games}, wins: {wins}, lives lost: {lost}': 'Spiele: {games}, Siege: {wins}, verlorene Leben: {lost}',
+  'Every game you finish on this phone: games, wins and losses, win rate, lives lost in all and per game, your best win, and everyone you played with.':
+    'Jedes Spiel, das du auf diesem Handy zu Ende spielst: Spiele, Siege und Niederlagen, Siegquote, verlorene Leben insgesamt und pro Spiel, dein bester Sieg und alle, mit denen du gespielt hast.',
 };
 
 export default pantsDown;

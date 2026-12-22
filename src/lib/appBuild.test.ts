@@ -25,6 +25,24 @@ describe('store app page', () => {
 });
 
 /*
+ * The web build loads each game from its own file (src/games/lazy.tsx). The page lists every script
+ * and style (vite.config.ts, offlineFiles) so the service worker can put them all on the phone:
+ * a file missing from the list would be a game that doesn't open offline.
+ */
+describe('web page', () => {
+  it('lists every script and style of the build for offline use', async () => {
+    const out = await build({ logLevel: 'silent', build: { write: false } });
+    const files = (Array.isArray(out) ? out : [out]).flatMap((o) => ('output' in o ? o.output : []));
+    const html = String((files.find((f) => f.fileName === 'index.html') as { source: string }).source);
+    const listed = new Set([...html.match(/<template id="offline-files">([\s\S]*?)<\/template>/)![1].matchAll(/href="\.\/([^"]+)"/g)].map((m) => m[1]));
+    const built = files.map((f) => f.fileName).filter((f) => /^assets\/[^/]+\.(js|css)$/.test(f));
+    // Games are files of their own: far more than the start-up script and its styles.
+    expect(built.length).toBeGreaterThan(30);
+    expect(built.filter((f) => !listed.has(f))).toEqual([]);
+  }, 60_000);
+});
+
+/*
  * The store app lays the page edge to edge: under the clock and the home indicator too (mobile/App.tsx
  * puts no padding of its own around the WebView on iPhones). What keeps the page's content clear of
  * them is the page's own env(safe-area-inset-*) padding, and an iPhone gives the page those only
@@ -71,6 +89,7 @@ describe('start-up guard (index.html)', () => {
     const posted: string[] = [];
     const handlers: Record<string, (e: unknown) => void> = {};
     let timer: () => void = () => {};
+    const frames: (() => void)[] = [];
     const win = {
       ReactNativeWebView: { postMessage: (m: string) => posted.push(m) },
       addEventListener: (t: string, f: (e: unknown) => void) => (handlers[t] = f),
@@ -81,10 +100,12 @@ describe('start-up guard (index.html)', () => {
       navigator: { language: 'en-US' },
       console: { error: () => {} },
       setTimeout: (f: () => void) => (timer = f),
+      requestAnimationFrame: (f: () => void) => frames.push(f),
       document: { getElementById: (id: string) => (id === 'boot' ? boot : { firstChild: rootHasChildren ? {} : null }), createElement: el },
     };
     runInNewContext(script, { ...ctx, window: Object.assign(win, ctx) });
-    return { classes, kids, posted, handlers, timer: () => timer(), win };
+    const frame = () => frames.splice(0).forEach((f) => f());
+    return { classes, kids, posted, handlers, timer: () => timer(), frame, win };
   }
 
   it('shows the error and a retry instead of the spinner when the script fails early', () => {
@@ -109,6 +130,15 @@ describe('start-up guard (index.html)', () => {
     b.timer();
     expect(b.classes.has('failed')).toBe(true);
     expect(JSON.stringify(b.kids)).toContain('after 10 s');
+  });
+
+  it('tells the store app once the turning die is drawn, so its still splash goes then', () => {
+    const p = page();
+    expect(p.posted).toEqual([]);
+    p.frame();
+    expect(p.posted).toEqual([]);
+    p.frame();
+    expect(p.posted.map((m) => JSON.parse(m))).toEqual([{ type: 'boot-shown' }]);
   });
 
   it('leaves an error after the first screen is drawn to the app itself', () => {

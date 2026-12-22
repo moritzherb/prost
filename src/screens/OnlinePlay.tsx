@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import CrewSheet, { RoomCrewSheet } from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
@@ -7,15 +7,18 @@ import GameBar, { hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
 import TopBar from '../components/TopBar';
+import { GameLoadBoundary, GameLoading } from '../games/lazy';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
-import { CrewButtonContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { CrewButtonContext, EndedContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
 import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
 import { useRoom } from '../net/RoomProvider';
+import { useGameSession } from '../progress/useGameSession';
+import { useRoomSession } from '../progress/useRoomSession';
 import { useApp } from '../state/AppState';
 
 /** Shell for games played with every phone: same escape and rules buttons as offline games. */
@@ -31,6 +34,8 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
   // Whether the game is past its setup screen (a game that doesn't say: always).
   const [said, setPlaying] = useState<boolean | null>(null);
+  // Whether the game shows its end screen: the next session starts once it's gone.
+  const [ended, setEnded] = useState(false);
   const screen = useRef<HTMLElement>(null);
   const playing = usePlayingScreen(screen, said);
   const scrolls = usePageScrolls(screen);
@@ -50,6 +55,9 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   useEffect(() => {
     if (Game && inRoom) markPlayed(game.id);
   }, [Game, inRoom, game.id]);
+  useRoomSession(game.id);
+  // The host's setup menu (whoever joins during it still gets a seat) and the end screen aren't the game.
+  useGameSession(game.id, !!Game && inRoom && !ended, isHost && crewButton === 'room' ? false : said);
 
   if (!Game) return null;
 
@@ -80,7 +88,13 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
         <TurnContext.Provider value={setTurn}>
           <PlayingContext.Provider value={setPlaying}>
             <CrewButtonContext.Provider value={setCrewButton}>
-              <Game />
+              <EndedContext.Provider value={setEnded}>
+                <GameLoadBoundary onBack={() => navigate(paths.home)}>
+                  <Suspense fallback={<GameLoading />}>
+                    <Game />
+                  </Suspense>
+                </GameLoadBoundary>
+              </EndedContext.Provider>
             </CrewButtonContext.Provider>
           </PlayingContext.Provider>
         </TurnContext.Provider>
@@ -93,31 +107,33 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
       <RoomCrewSheet open={showCrew && crewButton === 'room'} onClose={() => setShowCrew(false)} />
       <CrewSheet game={game} open={showCrew && crewButton === 'crew'} onClose={() => setShowCrew(false)} />
 
-      {/* Host: ends the game for everyone. Everyone else: leaves just this phone, after asking first too. */}
+      {/* Host: ends the game for everyone. Everyone else: leaves just this phone, after asking first too.
+          Laid out as the quit question of a game on one phone (screens/Play.tsx): a line in the
+          middle, the buttons at the foot. */}
       <Sheet
         open={confirmExit}
         onClose={() => setConfirmExit(false)}
         title={isHost ? t('End the game for everyone?') : t('Leave the game?')}
         closeLabel={t('Keep playing')}
-      >
-        {isHost ? (
-          <BigButton
-            variant="danger"
-            onClick={() => {
-              room.endGame();
-              navigate(paths.room);
-            }}
-          >
-            {t('End game')}
-          </BigButton>
-        ) : (
-          <>
-            <p className="lead">{t('The others keep playing. You can come back any time under Play together.')}</p>
+        action={
+          isHost ? (
+            <BigButton
+              variant="danger"
+              onClick={() => {
+                room.endGame();
+                navigate(paths.room);
+              }}
+            >
+              {t('End game')}
+            </BigButton>
+          ) : (
             <BigButton variant="danger" onClick={() => navigate(paths.home)}>
               {t('Leave game')}
             </BigButton>
-          </>
-        )}
+          )
+        }
+      >
+        <p className="lead center">{isHost ? t('Every phone goes back to the room.') : t('The others keep playing. You can come back any time under Play together.')}</p>
       </Sheet>
     </main>
   );

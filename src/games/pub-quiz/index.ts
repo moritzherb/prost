@@ -1,7 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import PubQuiz from './PubQuiz';
-import PubQuizSolo from './PubQuizSolo';
 
 const pubQuiz: GameDefinition = {
   id: 'pub-quiz',
@@ -23,8 +22,8 @@ const pubQuiz: GameDefinition = {
     tx('Nobody knows? The quizmaster moves on. The most points at the end win.'),
     tx('Alone? Start it on one phone: it asks, you look at the answer and say honestly if you knew it.'),
   ],
-  component: PubQuizSolo,
-  online: PubQuiz,
+  component: lazyGame(() => import('./PubQuizSolo')),
+  online: lazyGame(() => import('./PubQuiz')),
 };
 
 export default pubQuiz;

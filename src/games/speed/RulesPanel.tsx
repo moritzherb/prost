@@ -8,10 +8,12 @@ import { CLASSIC_SPEED, cleanSpeed, HAND, PILE, SUDDEN_PILE, type SpeedRules } f
 export interface SpeedSetup {
   rules: SpeedRules;
   id?: string;
+  /** Spit rules instead of Speed's (free; the Premium options don't apply to it). */
+  spit?: boolean;
 }
 export const cleanSetup = (raw: unknown): SpeedSetup => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SpeedSetup>;
-  return { rules: cleanSpeed(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
+  return { rules: cleanSpeed(r.rules), id: typeof r.id === 'string' ? r.id : undefined, ...(r.spit === true ? { spit: true } : {}) };
 };
 const SPEC = { game: 'speed', kind: 'match', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanSpeed(raw) : null) };
 
@@ -26,7 +28,7 @@ export function modeText(r: SpeedRules) {
 export default function RulesPanel({ setup, onChange }: { setup: SpeedSetup; onChange: (s: SpeedSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
-  const set = (x: Partial<SpeedRules>) => onChange({ id: undefined, rules: { ...r, ...x } });
+  const set = (x: Partial<SpeedRules>) => onChange({ ...setup, id: undefined, rules: { ...r, ...x } });
   const modes = may('speed.modes');
   const shown = { ...r, mode: modes ? r.mode : 'classic', best: modes ? r.best : 1 } as SpeedRules;
   return (
@@ -63,7 +65,7 @@ export default function RulesPanel({ setup, onChange }: { setup: SpeedSetup; onC
         <p className="nf-opt-note on">{modeText(shown)}</p>
       </section>
 
-      <RulesBlock title={t('Rules')} feature="speed.rules" locked={t('Hand limit and starting cards, saved as matches')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ rules, id })}>
+      <RulesBlock title={t('Rules')} feature="speed.rules" locked={t('Hand limit and starting cards, saved as matches')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
         <div className="panel nf-opts">
           <Stepper label={t('Hand limit')} value={r.hand} min={HAND.min} max={HAND.max} name={String} onChange={(hand) => set({ hand })} />
           {shown.mode !== 'sudden' && <Stepper label={t('Cards each')} value={r.pile} min={PILE.min} max={PILE.max} name={String} onChange={(pile) => set({ pile })} />}

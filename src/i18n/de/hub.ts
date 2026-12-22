@@ -259,12 +259,22 @@ const hub: Record<string, string> = {
   "Hall of famer": "Legende der Halle",
   "Social butterfly": "Netzwerker",
   "Play room games with 25 different people.": "Spiel Raumspiele mit 25 verschiedenen Leuten.",
-  "Needs an account linked to Apple or Google, which is not available yet.": "Braucht ein mit Apple oder Google verknüpftes Konto. Das gibt es noch nicht.",
+  "Needs an account linked to Apple or Google (Settings, Account).": "Braucht ein mit Apple oder Google verknüpftes Konto (Einstellungen, Konto).",
   "Achievements are checked online, from games finished while connected.": "Erfolge werden online geprüft, mit Spielen, die du mit Verbindung beendet hast.",
   "XP comes from games you finish while connected, and from achievements.": "XP gibt es für Spiele, die du mit Verbindung beendest, und für Erfolge.",
   "That group is full (30 people).": "Die Gruppe ist voll (30 Leute).",
   "No group with that code.": "Keine Gruppe hat diesen Code.",
   "{n} packs": "{n} Pakete",
+  "+{n} XP": "+{n} XP",
+  "Finish 500 games.": "Beende 500 Spiele.",
+  "Regular Player": "Stammspieler",
+  "Finish 1,000 games.": "Beende 1.000 Spiele.",
+  "Ten thousand": "Zehntausend",
+  "Finish 10,000 games.": "Beende 10.000 Spiele.",
+  "Living legend": "Lebende Legende",
+  "All Set!": "Alles startklar!",
+  "Verified": "Verifiziert",
+  "Sign in with Apple or Google, or confirm your email address.": "Melde dich mit Apple oder Google an oder bestätige deine E-Mail-Adresse.",
 };
 
 export default hub;

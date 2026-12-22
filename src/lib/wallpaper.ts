@@ -81,32 +81,40 @@ export function averageColor(px: Uint8ClampedArray, dim = 0): string {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
-/**
- * A photo from the phone, made ready for the home screen: at most the screen's size (sharp enough,
- * small enough to keep), as a JPEG, with the colour of its top edge.
- */
-export async function readPhoto(file: File, longest = 1600): Promise<Photo> {
+/** A photo from the phone, opened (to pick its part for the home screen). Call `done` once it's no longer shown. */
+export async function openPhoto(file: File): Promise<{ img: HTMLImageElement; done: () => void }> {
   const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
   try {
-    const img = new Image();
-    img.src = url;
     await img.decode();
-    const scale = Math.min(1, longest / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.max(1, Math.round(img.naturalWidth * scale));
-    const h = Math.max(1, Math.round(img.naturalHeight * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('no canvas');
-    ctx.drawImage(img, 0, 0, w, h);
-    // The top edge as shown: the photo covers the screen (centred), so its top rows show at the top.
-    const top = averageColor(ctx.getImageData(0, 0, w, Math.max(1, Math.round(h * 0.03))).data, PHOTO_DIM);
-    let data = canvas.toDataURL('image/jpeg', 0.82);
-    // Kept small enough for the phone's storage.
-    if (data.length > 900_000) data = canvas.toDataURL('image/jpeg', 0.6);
-    return { data, top };
-  } finally {
+  } catch (e) {
     URL.revokeObjectURL(url);
+    throw e;
   }
+  return { img, done: () => URL.revokeObjectURL(url) };
+}
+
+/**
+ * The part of a photo picked for the home screen (all of it without `area`), made ready: at most the
+ * screen's size (sharp enough, small enough to keep), as a JPEG, with the colour of its top edge.
+ */
+export function photoFrom(img: HTMLImageElement, area?: { sx: number; sy: number; sw: number; sh: number }, longest = 1600): Photo {
+  const a = area ?? { sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight };
+  const scale = Math.min(1, longest / Math.max(a.sw, a.sh));
+  const w = Math.max(1, Math.round(a.sw * scale));
+  const h = Math.max(1, Math.round(a.sh * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, a.sx, a.sy, a.sw, a.sh, 0, 0, w, h);
+  // The top edge as shown: the photo covers the screen (centred), so its top rows show at the top.
+  const top = averageColor(ctx.getImageData(0, 0, w, Math.max(1, Math.round(h * 0.03))).data, PHOTO_DIM);
+  let data = canvas.toDataURL('image/jpeg', 0.82);
+  // Kept small enough for the phone's storage.
+  if (data.length > 900_000) data = canvas.toDataURL('image/jpeg', 0.6);
+  return { data, top };
 }

@@ -92,7 +92,7 @@ export default function Tiebreak({ tied, onDone }: Props) {
   return (
     <div className="bd bd-tb fill">
       <div className="bd-head">
-        <span className="kicker">{attempt > 1 ? t('Tiebreaker · round {n}', { n: attempt }) : t('Tiebreaker')}</span>
+        <span className="kicker">{attempt > 1 ? t('Tiebreaker, round {n}', { n: attempt }) : t('Tiebreaker')}</span>
         <h2 className="bd-title">{t('Whose card shows up first?')}</h2>
         {!known && <p className="lead">{t('Everyone got a new card. We flip the deck: when your value shows up, you’re safe. The last one left drives the bus.')}</p>}
       </div>

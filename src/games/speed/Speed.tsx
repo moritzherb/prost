@@ -15,16 +15,17 @@ import { useRoom } from '../../net/RoomProvider';
 import { useChanged, useQueuedSend, useResync } from '../../net/sync';
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
-import { CLASSIC_SPEED, draw, limitOf, markReady, newGame, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type SpeedRules, type Who } from './logic';
+import { CLASSIC_SPEED, draw, limitOf, markReady, newGame, newSpit, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type SpeedRules, type Who } from './logic';
 import { addDuel, allowedSpeed, cleanSeries, cleanSpeed, duelSeats, isClassic, newSeries, seriesWinner, type Series } from './premium';
 import RulesPanel, { cleanSetup, modeText } from './RulesPanel';
-import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
+import { BLANK, canSeal, isBlank } from '../../net/table';
 
 /* ---------------- Messages between phones ---------------- */
 
@@ -35,8 +36,8 @@ interface Seat {
   color: string;
 }
 
-/** The whole match as the host keeps it. Every phone gets all of it: opponents' cards are never drawn face up. */
-interface Match {
+/** The whole match as the host keeps it. Each phone gets it masked (`maskMatch`): its own hand only. */
+export interface Match {
   game: Game;
   seats: [Seat, Seat];
   /** 3-2-1 while the middle cards are about to be turned over. */
@@ -50,13 +51,17 @@ interface Match {
 }
 
 const CAP = ROOM_CAPS.speed;
+/** Spit rules: a phone from before them would play the game wrongly, so they need this. */
+const SPIT_CAP = ROOM_CAPS.spit;
 
 /**
  * The game for the room: Premium checked now (Speed's rules for every phone with this version;
  * with an older app in the room, the classic duel).
  */
-function dealWith(rules: SpeedRules, members: { caps?: string[]; name: string }[]) {
-  const r = outdated(members, CAP).length ? CLASSIC_SPEED : rules;
+function dealWith(rules: SpeedRules, members: { caps?: string[]; name: string }[], spit = false) {
+  // Spit is free; with an older app in the room, the classic duel.
+  if (spit && !outdated(members, SPIT_CAP).length) return { game: newSpit(), rules: CLASSIC_SPEED };
+  const r = spit || outdated(members, CAP).length ? CLASSIC_SPEED : rules;
   return { game: newGame(undefined, r), rules: r };
 }
 
@@ -82,7 +87,33 @@ const SPAM_WINDOW = 1200;
 /** …and the hand stays locked this long (ms). */
 const SPAM_LOCK = 1500;
 
-function apply(m: Match, fromId: string, act: Act): Match {
+const blanks = (cards: Card[]) => cards.map(() => BLANK);
+
+/**
+ * What phone `id` is sent of the match: its own hand; of the face-down piles and side stacks only
+ * how many cards they hold; the other player's hand only as backs (Spit's face-up cards too, which
+ * the screen shows only as backs anyway).
+ */
+export function maskMatch(m: Match | null, id: string): Match | null {
+  if (!m) return m;
+  const me = m.seats.findIndex((s) => s.id === id);
+  const g = m.game;
+  const sides = g.sides.map((side, w) => ({ pile: blanks(side.pile), hand: w === me ? side.hand : blanks(side.hand) })) as Game['sides'];
+  return { ...m, game: { ...g, sides, stacks: [blanks(g.stacks[0]), blanks(g.stacks[1])] } };
+}
+
+/**
+ * A guest's own move, shown at once before the host has it in: only what it can know. A card drawn
+ * (or Spit's refill) comes from a face-down pile it was never sent, so that waits for the host.
+ */
+function optimistic(m: Match, fromId: string, act: Act): Match {
+  if (act.t === 'draw') return m;
+  const next = apply(m, fromId, act);
+  const sides = next.game.sides.map((side) => ({ ...side, hand: side.hand.filter((c) => !isBlank(c)) })) as Game['sides'];
+  return { ...next, game: { ...next.game, sides } };
+}
+
+export function apply(m: Match, fromId: string, act: Act): Match {
   const who = m.seats.findIndex((s) => s.id === fromId);
   if (who < 0) return m;
   const w = who as Who;
@@ -138,7 +169,7 @@ function useSpeed() {
       }
       const n = ++moves.current.n;
       moves.current.at = Date.now();
-      setGuestMatch((m) => (m ? apply(m, myId, a) : m));
+      setGuestMatch((m) => (m ? optimistic(m, myId, a) : m));
       queued({ g: 'sp', type: 'act', act: a, n } satisfies Msg);
     },
     [isHost, myId, queued],
@@ -162,7 +193,7 @@ function useSpeed() {
   // Host: everyone gets the new state.
   useEffect(() => {
     if (!isHost) return;
-    for (const m of members) if (m.id !== myId && m.online) sendTo(m.id, { g: 'sp', type: 'state', match: hostMatch } satisfies Msg);
+    for (const m of members) if (m.id !== myId && m.online) sendTo(m.id, { g: 'sp', type: 'state', match: maskMatch(hostMatch, m.id) } satisfies Msg);
   }, [isHost, hostMatch, members, myId, sendTo]);
 
   // Host: the 3-2-1.
@@ -209,7 +240,7 @@ function useSpeed() {
   useEffect(() => {
     if (!isHost) return;
     return onGame((data, fromId) => {
-      if (isMsg(data) && data.type === 'sync' && fromId) sendTo(fromId, { g: 'sp', type: 'state', match: hostMatch } satisfies Msg);
+      if (isMsg(data) && data.type === 'sync' && fromId) sendTo(fromId, { g: 'sp', type: 'state', match: maskMatch(hostMatch, fromId) } satisfies Msg);
     });
   }, [isHost, onGame, sendTo, hostMatch]);
 
@@ -276,15 +307,17 @@ export default function Speed() {
     // Two play; whoever else is in the room watches the table. Default: the first two phones.
     // Team Relay: everyone picked plays, in two teams (picked 1st, 3rd… and 2nd, 4th…).
     const rules = allowedSpeed(setup.rules, may);
-    const relay = rules.mode === 'relay' && !outdated(people, CAP).length;
-    const chosen = (picked.length ? picked : people.slice(0, relay ? people.length : 2).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    const relay = !setup.spit && rules.mode === 'relay' && !outdated(people, CAP).length;
+    // Only phones whose hand can reach them sealed (an older app watches).
+    const able = people.filter(canSeal);
+    const chosen = (picked.length ? picked : able.slice(0, relay ? able.length : 2).map((m) => m.id)).filter((id) => able.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : relay ? [...chosen, id] : [...chosen, id].slice(-2));
     const seats = chosen.map((id) => people.find((m) => m.id === id)!).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
     const teams: [Seat[], Seat[]] = [seats.filter((_, i) => i % 2 === 0), seats.filter((_, i) => i % 2 === 1)];
     const deal = () => {
       // Premium checked again as the cards are dealt.
-      const { game, rules: r } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), people);
-      const series = newSeries(r) ?? undefined;
+      const { game, rules: r } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), people, setup.spit);
+      const series = game.spit ? undefined : (newSeries(r) ?? undefined);
       if (r.mode === 'relay' && teams[1].length) return setHostMatch({ game, seats: duelSeats(teams, 0), count: 0, series, teams });
       setHostMatch({ game, seats: [seats[0], seats[1]], count: 0, series });
     };
@@ -300,9 +333,9 @@ export default function Speed() {
           {people.map((m) => (
             <Tap
               key={m.id}
-              className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`}
+              className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online && canSeal(m) ? '' : ' offline'}`}
               style={{ '--chip': m.color } as CSSProperties}
-              onClick={() => toggle(m.id)}
+              onClick={() => canSeal(m) && toggle(m.id)}
             >
               <span className="pick-chip-avatar"><Avatar name={m.name} color={m.color} photo={m.photo} /></span>
               <span className="pick-chip-name">{m.name}</span>
@@ -311,12 +344,24 @@ export default function Speed() {
         </div>
         {relay && seats.length >= 2 && (
           <p className="nf-opt-note on">
-            {t('Team 1: {a} · Team 2: {b}', { a: teams[0].map((x) => x.name).join(', '), b: teams[1].map((x) => x.name).join(', ') })}
+            {t('Team 1: {a}; Team 2: {b}', { a: teams[0].map((x) => x.name).join(', '), b: teams[1].map((x) => x.name).join(', ') })}
           </p>
         )}
         {!known && !relay && people.length > 2 && <p className="fine-print">{t('Everyone else watches the table.')}</p>}
-        <RulesPanel setup={setup} onChange={setSetup} />
-        <OldPhones members={people} cap={CAP} custom={!isClassic(rules)} />
+        <section className="section">
+          <h3 className="section-title">{t('Variant')}</h3>
+          <div className="nf-opt" role="radiogroup" aria-label={t('Variant')}>
+            {([false, true] as const).map((spit) => (
+              <button key={String(spit)} type="button" role="radio" aria-checked={!!setup.spit === spit} className={`nf-pill${!!setup.spit === spit ? ' on' : ''}`} onClick={() => setSetup({ ...setup, spit })}>
+                {spit ? t('Spit') : t('Speed')}
+              </button>
+            ))}
+          </div>
+          {setup.spit && <p className="nf-opt-note on">{t('Spit: a whole deck each and four cards face up that refill by themselves. When nobody can play, you both turn over a card: Spit! One game.')}</p>}
+        </section>
+        <OldApps members={people} />
+        {setup.spit ? <OldPhones members={people} cap={SPIT_CAP} custom /> : <RulesPanel setup={setup} onChange={setSetup} />}
+        {!setup.spit && <OldPhones members={people} cap={CAP} custom={!isClassic(rules)} />}
         <div className="sticky-action">
           <BigButton size="xl" disabled={seats.length < 2} onClick={deal}>
             {people.length < 2 ? t('Waiting for players…') : seats.length < 2 ? t('Pick two players') : t('Deal the cards')}
@@ -390,16 +435,16 @@ export default function Speed() {
     };
     // The same players again (a match starts over) with the host's setup, the rules checked again.
     const rematch = () => {
-      const { game, rules } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), room.members);
-      const series = newSeries(rules) ?? undefined;
-      const teams = rules.mode === 'relay' && match.teams?.every((team) => team.every(inRoom)) ? match.teams : undefined;
+      const { game, rules } = dealWith(allowedSpeed(setup.rules, (id) => unlocked(id, getEntitlements())), room.members, setup.spit);
+      const series = game.spit ? undefined : (newSeries(rules) ?? undefined);
+      const teams = !game.spit && rules.mode === 'relay' && match.teams?.every((team) => team.every(inRoom)) ? match.teams : undefined;
       const seats = teams ? duelSeats(teams, 0) : match.seats;
       if (!seats.every(inRoom)) return setHostMatch(null);
       setHostMatch({ game, seats, count: 0, series, teams });
     };
     return (
       <div className="bd">
-        <Finished game="speed" end={!after || champ != null} />
+        <Finished game="speed" end={!after || champ != null} winner={match.teams ? null : match.seats[g.winner ?? 0].id} />
         <div className="bd-head center">
           <span className="kicker">{after ? t('Game {n}', { n: after.duel }) : t('Game over')}</span>
           <h2 className="bd-title big">{won ? t('You win') : t('{name} wins', { name: match.seats[g.winner ?? 0].name })}</h2>
@@ -444,6 +489,7 @@ export default function Speed() {
           <div className="sp-ready">
             {g.rules && <p className="sp-ready-hint">{matchLine(match)}</p>}
             {!known && <p className="sp-ready-hint">{t('Tap a card to put it on a middle pile that’s one higher or lower. Ace goes on King or 2.')}</p>}
+            {g.spit && <p className="sp-ready-hint">{t('Spit rules: your four cards refill from your pile by themselves.')}</p>}
             {g.ready[mine] ? (
               <BigButton variant="glass" disabled>
                 {t('Waiting for {name}…', { name: match.seats[them].name })}
@@ -562,7 +608,8 @@ function MyHalf({
         </button>
         <span className="sp-info-text">
           <span className="sp-left">{left === 1 ? t('1 card left') : t('{n} cards left', { n: left })}</span>
-          {!known && g.phase !== 'over' && <span className="sp-info-hint">{max === 5 ? t('Tap your pile to draw. Never more than 5 in your hand.') : t('Tap your pile to draw. Never more than {n} in your hand.', { n: max })}</span>}
+          {g.spit && g.phase !== 'over' && <span className="sp-info-hint">{t('Your cards refill from this pile by themselves.')}</span>}
+          {!known && !g.spit && g.phase !== 'over' && <span className="sp-info-hint">{max === 5 ? t('Tap your pile to draw. Never more than 5 in your hand.') : t('Tap your pile to draw. Never more than {n} in your hand.', { n: max })}</span>}
         </span>
         {g.phase !== 'over' && side.hand.length > 1 && (
           <SortButton
@@ -600,7 +647,8 @@ function Middle({ g, count, children }: { g: Game; count: number | null; childre
       {g.middle.map((pile, p) => (
         <span key={p} className="sp-mid-pile">
           {pile.slice(-3).map((c, i, shown) => (
-            <span key={`${c.value}${c.suit}`} className={`sp-mid-card${i === shown.length - 1 ? ' top' : ''}`} style={{ '--tilt': `${wobble(c) * 14}deg` } as CSSProperties}>
+            // By place in the pile too: with Spit's two decks the same card can be in the middle twice.
+            <span key={`${pile.length - shown.length + i}${c.value}${c.suit}`} className={`sp-mid-card${i === shown.length - 1 ? ' top' : ''}`} style={{ '--tilt': `${wobble(c) * 14}deg` } as CSSProperties}>
               <CardFace card={c} />
             </span>
           ))}
@@ -610,7 +658,7 @@ function Middle({ g, count, children }: { g: Game; count: number | null; childre
       {nobody && (
         <span className="sp-stuck">
           <span className="sp-stuck-title">{t('Nobody can play')}</span>
-          <span className="sp-stuck-sub">{t('Two new cards are coming…')}</span>
+          <span className="sp-stuck-sub">{g.spit ? t('Spit! You both turn over a card…') : t('Two new cards are coming…')}</span>
         </span>
       )}
       {/* The table dimmed and blurred all over while it counts down (it stays; only the number pops). */}

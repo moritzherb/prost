@@ -11,6 +11,7 @@ import { GameApp } from './AppIcon';
 import { searchGames } from './search-logic';
 import type { HomeProps } from './Springboard';
 import { useHomeEdit } from './useHomeEdit';
+import { usePassPanel } from './PassPanel';
 import { useRows } from './useRows';
 import { CrewCookie, LastWidget } from './Widgets';
 
@@ -40,6 +41,9 @@ export default function Launcher({
   const rows = useRows(grid, 2, 4);
   const main = useRef<HTMLElement>(null);
   const edit = useHomeEdit(main, favorites.map((g) => g.id), onOrder, { onRemove });
+  // The Season Pass, pulled in from the left by a swipe to the right, as on the iPhone look.
+  const pass = usePassPanel();
+  const pull = useRef<{ x: number; y: number; on: boolean; dx: number; trail: [number, number][] } | null>(null);
   const shownIds = favorites.slice(0, rows * 4).map((g) => g.id);
   const shownKey = shownIds.join();
   useEffect(() => {
@@ -56,6 +60,39 @@ export default function Launcher({
       onPointerDown={(e) => {
         start.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
         edit.handlers.onPointerDown(e);
+      }}
+      onTouchStart={(e) => {
+        const p = e.touches[0];
+        pull.current = e.touches.length === 1 && !drawer ? { x: p.clientX, y: p.clientY, on: false, dx: 0, trail: [[Date.now(), p.clientX]] } : null;
+      }}
+      onTouchMove={(e) => {
+        const s = pull.current;
+        if (!s || edit.editing || edit.holds()) return;
+        const x = e.touches[0].clientX;
+        const dx = x - s.x;
+        if (!s.on) {
+          if (dx > 10 && dx > Math.abs(e.touches[0].clientY - s.y)) {
+            s.on = true;
+            s.x = x;
+          } else if (Math.abs(e.touches[0].clientY - s.y) > 12 || dx < -10) return void (pull.current = null);
+          return;
+        }
+        s.dx = dx;
+        s.trail.push([Date.now(), x]);
+        if (s.trail.length > 6) s.trail.shift();
+        pass.api.follow(dx);
+      }}
+      onTouchEnd={() => {
+        const s = pull.current;
+        pull.current = null;
+        if (!s?.on) return;
+        const [t1, x1] = s.trail[0];
+        const [t2, x2] = s.trail[s.trail.length - 1];
+        pass.api.settle(pass.api.decide(s.dx, (x2 - x1) / Math.max(1, t2 - t1)));
+      }}
+      onTouchCancel={() => {
+        if (pull.current?.on) pass.api.settle(false);
+        pull.current = null;
       }}
       onPointerUp={(e) => {
         const s = start.current;
@@ -96,20 +133,20 @@ export default function Launcher({
           {t('Done')}
         </button>
       ) : (
-        <button type="button" className="la-search" onClick={() => setDrawer('search')}>
-          {/* The app's mark, drawn (as text it sat off centre, by as much as the font's own spacing). */}
-          <span className="la-mark" aria-hidden>
-            <svg viewBox="0.5 0 24 24" width="20" height="20">
-              <rect x="5" y="7.2" width="2.8" height="12.3" rx="1.4" />
-              <circle cx="10.6" cy="11.6" r="4.2" fill="none" stroke="currentColor" strokeWidth="2.8" />
-              <rect x="17.4" y="4.5" width="2.6" height="9.4" rx="1.3" />
-              <circle cx="18.7" cy="18" r="1.5" />
+        <div className="la-search">
+          {/* A house: straight to the Hub. */}
+          <button type="button" className="la-mark" aria-label={t('Hub')} onClick={() => navigate(paths.hub())}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+              <path d="M12 3.6 3.4 10.7a1.2 1.2 0 0 0 1.5 1.9l.6-.5v7.1c0 .9.7 1.6 1.6 1.6h3.2v-5.2h3.4v5.2h3.2c.9 0 1.6-.7 1.6-1.6v-7.1l.6.5a1.2 1.2 0 0 0 1.5-1.9z" />
             </svg>
-          </span>
-          <span className="la-search-text">{t('Search games')}</span>
-          <SearchIcon />
-        </button>
+          </button>
+          <button type="button" className="la-search-go" onClick={() => setDrawer('search')}>
+            <span className="la-search-text">{t('Search games')}</span>
+            <SearchIcon />
+          </button>
+        </div>
       )}
+      {pass.node}
       {drawer && (
         <Drawer
           onClose={() => setDrawer(false)}
@@ -190,6 +227,24 @@ function Drawer({
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  // While the field has the keyboard up: a Done bar stands just over the keyboard (its distance from
+  // the bottom of the window, px), to put the keyboard away with a tap.
+  const [kb, setKb] = useState<number | null>(null);
+  useEffect(() => {
+    if (kb === null) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const place = () => setKb(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    place();
+    vv.addEventListener('resize', place);
+    vv.addEventListener('scroll', place);
+    return () => {
+      vv.removeEventListener('resize', place);
+      vv.removeEventListener('scroll', place);
+    };
+    // Only on the keyboard coming up or going: the bar follows it from there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kb === null]);
   // The dim is its own layer, so closing can fade it while the sheet slides down (and the strip under
   // the clock goes along with it).
   const dim = useRef<HTMLDivElement>(null);
@@ -268,12 +323,15 @@ function Drawer({
           <input
             ref={input}
             type="search"
-            enterKeyHint="search"
+            enterKeyHint="done"
             autoComplete="off"
             placeholder={t('Search games')}
             aria-label={t('Search games')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setKb((k) => k ?? 0)}
+            onBlur={() => setKb(null)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           />
         </label>
         {shown.length ? (
@@ -286,6 +344,14 @@ function Drawer({
           <p className="la-drawer-none">{t('No game called “{q}”', { q: query.trim() })}</p>
         )}
       </div>
+      {kb !== null && (
+        <div className="la-kb-bar" style={{ bottom: kb }}>
+          {/* Pressed before the field lets go of the keyboard (a tap would blur it first, then miss). */}
+          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => input.current?.blur()}>
+            {t('Done')}
+          </button>
+        </div>
+      )}
       {menu && (
         // Closed by a new touch beside it (letting go of the hold that opened it lands here too).
         <div className="la-menu-wrap" onPointerDown={() => setMenu(null)}>

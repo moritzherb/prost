@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
@@ -9,9 +9,12 @@ import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
+import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import GeoMap, { type Pin } from './GeoMap';
-import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, end, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
+import { addPlayers, allGuessed, CATEGORIES, cleanGeo, DEFAULT_ROUNDS, geoFor, guess, MAX_ROUNDS, MIN_ROUNDS, newGeo, next, reveal, standings, rebaseGuess, validGuestGuess, type Category, type Contestant, type CountriesData, type Geo, type PlacesData, type Point, type Text, type WorldData } from './logic';
+import { useApp } from '../../state/AppState';
 
 type Act = (fn: (g: Geo) => Geo) => void;
 interface Data {
@@ -81,7 +84,7 @@ export default function GeoBee({ players, exit }: GameProps) {
   if (!data) return <Loading />;
   if (!g) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => setG(newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places))} />;
   if (g.phase === 'over') return <End g={g} again={() => setG(newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places))} exit={exit} />;
-  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={() => act(next)} onEnd={() => act(end)} />;
+  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={() => act(next)} />;
   const turn = g.players.find((p) => !(p.id in g.guesses));
   if (!turn) return <Loading />;
   return <PassAndGuess key={`${g.at}:${turn.id}`} g={g} data={data} who={turn} onGuess={(p) => act((x) => guess(x, turn.id, p))} />;
@@ -122,12 +125,16 @@ const rebase = (cur: Shared, base: Shared, nx: Shared, from: string): Shared | n
   return g ? { ...cur, g } : null;
 };
 
+/** What phone `id` is sent: nobody else's pin and no place before the reveal. */
+const forPhone = (s: Shared, id: string): Shared => (s.g ? { g: geoFor(s.g, id) } : s);
+
 export function GeoBeeOnline() {
   const data = useData();
-  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove, rebase);
+  const { state, set, room, isHost, myId } = useShared<Shared>('gb', { g: null }, undefined, undefined, guestMove, rebase, forPhone);
   const [setup, setSetup] = usePersistentState<Setup>('geo-bee:setup', cleanSetup(null), cleanSetup);
   useCrewButton(!state.g && isHost ? 'room' : null);
-  const crew: Contestant[] = room.members.map((m) => ({ id: m.id, name: m.name, color: m.color }));
+  // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
+  const crew: Contestant[] = room.members.filter(canSeal).map((m) => ({ id: m.id, name: m.name, color: m.color }));
   const key = crew.map((p) => p.id).join();
   const g = state.g ? cleanGeo(state.g) : null;
   const act: Act = (fn) => set((s) => (s.g ? { g: fn(s.g) } : s));
@@ -147,7 +154,7 @@ export function GeoBeeOnline() {
 
   if (!data) return <Loading />;
   if (!g) {
-    if (isHost) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => set({ g: newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places) })} />;
+    if (isHost) return <SetupScreen data={data} setup={setup} onChange={setSetup} notice={<OldApps members={room.members} />} onStart={() => set({ g: newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places) })} />;
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
@@ -159,7 +166,7 @@ export function GeoBeeOnline() {
     );
   }
   if (g.phase === 'over') return <End g={g} again={isHost ? () => set({ g: newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places) }) : undefined} />;
-  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={isHost ? () => act(next) : undefined} onEnd={isHost ? () => act(end) : undefined} me={myId} />;
+  if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={isHost ? () => act(next) : undefined} me={myId} />;
   const me = g.players.find((p) => p.id === myId);
   return (
     <Guess
@@ -193,7 +200,8 @@ const KIND_INFO: Record<Kind, { icon: string; name: () => string }> = {
   country: { icon: '📍', name: () => t('Cities of a country') },
 };
 
-function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void }) {
+function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void; notice?: ReactNode }) {
+  const known = useApp().knows('geo-bee');
   const [listOpen, setListOpen] = useState(false);
   const list = Object.entries(data.countries.c)
     .map(([id, c]) => ({ id, name: tr(c) }))
@@ -204,7 +212,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
       <div className="gb-setup-mid">
         <div className="bd-head center">
           <h2 className="bd-title">{t('Geography Bee')}</h2>
-          <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>
+          {!known && <p className="lead">{t('A place is named. Everyone puts a pin where they think it is. Closest wins.')}</p>}
         </div>
         <div className="gb-kinds" role="radiogroup" aria-label={t('What to find')}>
           {KINDS.map((k) => (
@@ -233,7 +241,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
               <span className="gb-chosen-name">{chosen.name}</span>
               <span className="gb-chosen-change">{t('Change')}</span>
             </button>
-          ) : (
+          ) : known ? null : (
             <p className="lead center gb-kind-hint">
               {setup.kind === 'world' ? t('Find the named country on the world map.') : setup.kind === 'capitals' ? t('Find the capital of the named country.') : t('Find one of the biggest cities in the world.')}
             </p>
@@ -242,7 +250,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
         <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
         <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
       </div>
-      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')} tall>
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')}>
         <div className="gb-countries" role="radiogroup" aria-label={t('Country')}>
           {list.map((c) => (
             <button
@@ -262,6 +270,7 @@ function SetupScreen({ data, setup, onChange, onStart }: { data: Data; setup: Se
           ))}
         </div>
       </Sheet>
+      {notice}
       <div className="sticky-action">
         <BigButton size="xl" onClick={onStart}>
           {t('Start')}
@@ -313,7 +322,7 @@ function Guess({ g, data, me, onGuess, waiting }: { g: Geo; data: Data; me?: Con
 
 const km = (n: number) => (n === 0 ? t('Spot on') : t('{n} km', { n: new Intl.NumberFormat(getLang()).format(n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) }));
 
-function Reveal({ g, data, onNext, onEnd, me }: { g: Geo; data: Data; onNext?: () => void; onEnd?: () => void; me?: string }) {
+function Reveal({ g, data, onNext, me }: { g: Geo; data: Data; onNext?: () => void; me?: string }) {
   const target = g.rounds[g.at];
   const res = g.results[g.at] ?? {};
   const rows = g.players.filter((p) => res[p.id]).sort((a, b) => res[b.id].pts - res[a.id].pts);
@@ -365,11 +374,6 @@ function Reveal({ g, data, onNext, onEnd, me }: { g: Geo; data: Data; onNext?: (
           </BigButton>
         ) : (
           <p className="lead center">{t('Waiting for the host…')}</p>
-        )}
-        {onEnd && !last && (
-          <BigButton variant="glass" onClick={onEnd}>
-            {t('End the game')}
-          </BigButton>
         )}
       </div>
     </div>

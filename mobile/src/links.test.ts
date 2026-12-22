@@ -15,8 +15,13 @@ describe('links into the app', () => {
     expect(linkRoute('prost://hub/game-nights/')).toBe('/hub/game-nights');
   });
 
+  it('opens a room’s join screen, with the host’s fingerprint if the link has one', () => {
+    expect(linkRoute('prost://join/AB2C')).toBe('/join/AB2C');
+    expect(linkRoute('prost://join/AB2C.ABCDEFGH23456789')).toBe('/join/AB2C.ABCDEFGH23456789');
+  });
+
   it('ignores anything else', () => {
-    for (const url of [null, undefined, '', 'https://example.com', 'prost://play/kings-cup', 'prost://hub/../settings', 'prost://hub/FRIENDS', 'prost://hub/a/b', 'prost://hub/friends?x=1', 'javascript:alert(1)']) {
+    for (const url of [null, undefined, '', 'https://example.com', 'prost://play/kings-cup', 'prost://hub/../settings', 'prost://hub/FRIENDS', 'prost://hub/a/b', 'prost://hub/friends?x=1', 'javascript:alert(1)', 'prost://join', 'prost://join/AB', 'prost://join/AB2C.x', 'prost://join/AB2C/../../settings', 'https://moritzherb.github.io/prost/#/join/AB2C']) {
       expect(linkRoute(url)).toBeNull();
     }
   });

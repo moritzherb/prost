@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimable, cleanSeason, reached, weekOf } from './season';
+import { claimable, cleanSeason, liquid, reached, weekOf } from './season';
 
 const raw = {
   id: 's1',
@@ -40,5 +40,23 @@ describe('season pass', () => {
     expect(weekOf(s, Date.parse('2027-01-01T12:00:00Z'))).toEqual({ week: 1, weeks: 8 });
     expect(weekOf(s, Date.parse('2027-02-25T12:00:00Z'))).toEqual({ week: 8, weeks: 8 });
     expect(weekOf(s, Date.parse('2026-12-01T00:00:00Z')).week).toBe(1);
+  });
+
+  it('fills the pipes to each reached node and between nodes with the XP', () => {
+    const at = (xp: number) => liquid(cleanSeason({ ...raw, xp })!);
+    expect(at(0)).toBe(0);
+    expect(at(5)).toBe(0.25);
+    expect(at(10)).toBe(0.5);
+    expect(at(20)).toBe(1);
+    expect(at(30)).toBe(1.5);
+    expect(at(59)).toBeCloseTo(2.467, 2);
+    expect(at(60)).toBe(3);
+    expect(at(999)).toBe(3);
+  });
+
+  it('keeps a reward\'s rarity only when it is one of the three', () => {
+    const s = cleanSeason({ ...raw, levels: [{ xp: 10, free: { item: 'a', rarity: 'rare' }, premium: { item: 'b', rarity: 'mythic' } }] })!;
+    expect(s.levels[0].free).toEqual({ item: 'a', rarity: 'rare' });
+    expect(s.levels[0].premium).toEqual({ item: 'b' });
   });
 });

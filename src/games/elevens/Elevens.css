@@ -1,0 +1,50 @@
+/* Elevens: the middle cards (tap to take), and the counts at the end. */
+.el {
+  display: flex;
+  flex-direction: column;
+}
+.el-middle {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  padding: 10px;
+  margin-top: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.el-card {
+  border-radius: 8px;
+  transition: translate 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+.el-card .pcard {
+  --cw: 52px;
+}
+.el-card.on {
+  translate: 0 -6px;
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.el-empty {
+  margin: auto;
+  color: var(--muted);
+}
+.el-results {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.el-results li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.el-results li.won {
+  box-shadow: inset 0 0 0 2px var(--good);
+}

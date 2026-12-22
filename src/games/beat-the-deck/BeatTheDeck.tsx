@@ -23,6 +23,7 @@ import { ModeSeg, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { recordPlay } from '../../premium/solo';
+import { useApp } from '../../state/AppState';
 
 const may = (id: Parameters<typeof unlocked>[0]) => unlocked(id, getEntitlements());
 
@@ -43,6 +44,7 @@ const TURN_LAST_MS = 760;
 
 /** Beat the Deck: higher or lower on one of nine cards, through the whole deck. */
 export default function BeatTheDeck({ exit }: GameProps) {
+  const known = useApp().knows('beat-the-deck');
   const [setup, setSetup] = useStored<BtdRules>('beat-the-deck:setup', cleanBtd);
   const [g, setG] = useState(() => start({ kind: 'free' }, setup));
   const [how, setHow] = useState<SoloStart<BtdRules>>({ kind: 'free' });
@@ -179,7 +181,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
         />
       )}
       <p className="sol-status">
-        {sel ? t('Higher or lower than {rank}?', { rank: rankLabel(sel.top.value) }) : t('Pick a card')}
+        {sel ? t('Higher or lower than {rank}?', { rank: rankLabel(sel.top.value) }) : known ? '\u00a0' : t('Pick a card')}
       </p>
       {(g.rules || how.kind !== 'free') && (
         <p className="pl-rules center">
@@ -190,7 +192,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
             g.rules?.mode === 'perfect' ? t('Perfect run') : null,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join(', ')}
         </p>
       )}
       <SoloSheet
@@ -219,6 +221,19 @@ export default function BeatTheDeck({ exit }: GameProps) {
           />
         </section>
         <section className="section">
+          <div className="settings-list">
+            <button type="button" role="switch" aria-checked={historyDraft} className={`setting-row${historyDraft ? ' on' : ''}`} onClick={() => setHistoryDraft(!historyDraft)}>
+              <span className="setting-text">
+                <span className="setting-label">{t('Played cards button')}</span>
+                <span className="setting-hint">{t('Every card played, in order')}</span>
+              </span>
+              <span className="switch">
+                <span className="switch-knob" />
+              </span>
+            </button>
+          </div>
+        </section>
+        <section className="section">
           <h3 className="section-title">{t('Difficulty')}</h3>
           {mayNow('beat-the-deck.difficulty') ? (
             <div className="panel nf-opts">
@@ -244,19 +259,6 @@ export default function BeatTheDeck({ exit }: GameProps) {
               <span className="preset-locked-title">{t('5, 9 or 12 places, easy or hard')}</span>
             </Locked>
           )}
-        </section>
-        <section className="section">
-          <div className="settings-list">
-            <button type="button" role="switch" aria-checked={historyDraft} className={`setting-row${historyDraft ? ' on' : ''}`} onClick={() => setHistoryDraft(!historyDraft)}>
-              <span className="setting-text">
-                <span className="setting-label">{t('Played cards button')}</span>
-                <span className="setting-hint">{t('Every card played, in order')}</span>
-              </span>
-              <span className="switch">
-                <span className="switch-knob" />
-              </span>
-            </button>
-          </div>
         </section>
       </SoloSheet>
       <div ref={felt} className={`sol-felt btd-grid${g.places.length > 9 ? ' many' : ''}`}>

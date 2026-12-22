@@ -4,24 +4,24 @@ import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
-import { t, tx } from '../../i18n';
+import { t } from '../../i18n';
 import { cardName, rankLabel, type Card } from '../../lib/cards';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { recordRank } from '../../lib/stats';
-import { useShared } from '../../net/shared';
+import { canSeal, ownHandOnly, blank, useTable, type TableGame } from '../../net/table';
 import { useApp } from '../../state/AppState';
 import { HandSpread } from '../palace/Palace';
-import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, type Entry, type Game, type Rank } from './logic';
+import { beats as beatsValue, canPlay, giveBack, lowWins, MAX_PLAYERS, MIN_PLAYERS, newGame, nextRound, pass, play, ranksFrom, same, toBeat, type Entry, type Game } from './logic';
 import { allowedPresident, cleanPresident, isClassic } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
-import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { outdated } from '../../net/protocol';
 import { CLASSIC_PRESIDENT } from './logic';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import Finished from '../../components/Finished';
 import Glyph from '../../components/Glyph';
-import type { GlyphName } from '../../lib/glyphs';
+import { RANK_ICON, RANK_NAME } from './ranks';
 
 export interface Seat {
   id: string;
@@ -37,25 +37,7 @@ interface Shared {
 }
 
 /** English; render with t(). */
-export const RANK_NAME: Record<Rank, string> = {
-  president: tx('President'),
-  vice: tx('Vice President'),
-  citizen: tx('Citizen'),
-  'vice-arschloch': tx('Vice Asshole'),
-  arschloch: tx('Asshole'),
-};
-export const RANK_ICON: Record<Rank, GlyphName> = {
-  president: 'crown',
-  vice: 'medal',
-  citizen: 'person',
-  'vice-arschloch': 'down',
-  arschloch: 'floor',
-};
-
 const group = (cards: Card[]) => (cards.length > 1 ? `${cards.length}× ${rankLabel(cards[0].value)}` : cardName(cards[0]));
-
-/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
-const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 function checked(g: Game): Game {
@@ -64,9 +46,29 @@ function checked(g: Game): Game {
   return { ...rest, ...(g.rules ? { rules: cleanPresident(g.rules) } : {}), ...(flipped === true ? { flipped } : {}) };
 }
 
+/** What a phone may do at the table, for its own seat (the host makes it, or drops it). */
+export type Move = { k: 'give'; cards: Card[] } | { k: 'play'; cards: Card[] } | { k: 'pass' };
+
+/** The game on the host; each phone sees its own hand and what it got in the exchange, nobody else's. */
+export const TABLE: TableGame<Shared, Move> = {
+  initial: { g: null, seats: [] },
+  move: (s, m, from) => {
+    const me = s.seats.findIndex((x) => x.id === from);
+    if (!s.g || me < 0) return null;
+    const g = checked(s.g);
+    const next = m.k === 'give' ? giveBack(g, me, m.cards) : m.k === 'play' ? play(g, me, m.cards) : m.k === 'pass' ? pass(g, me) : g;
+    return next === g ? null : { ...s, g: next };
+  },
+  mask: (s, id) => {
+    if (!s.g) return s;
+    const me = s.seats.findIndex((x) => x.id === id);
+    return { ...s, g: { ...s.g, hands: ownHandOnly(s.g.hands, me), got: s.g.got.map((c, i) => (i === me ? c : blank(c))) } };
+  },
+};
+
 /** President: every player on their own phone. */
 export default function President() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('pres', { g: null, seats: [] }, rulesInPlay);
+  const { state, set, move, room, isHost, myId, connected } = useTable('pres', TABLE);
   const known = useApp().knows('president');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
@@ -92,7 +94,9 @@ export default function President() {
         </div>
       );
     }
-    const chosen = (picked ?? people.slice(0, MAX_PLAYERS).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    // Only phones whose hand can reach them sealed (an older app watches).
+    const able = people.filter(canSeal);
+    const chosen = (picked ?? able.slice(0, MAX_PLAYERS).map((m) => m.id)).filter((id) => able.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-MAX_PLAYERS));
     const seats: Seat[] = people
       .filter((m) => chosen.includes(m.id))
@@ -102,12 +106,12 @@ export default function President() {
         <div className="bd-head">
           <span className="kicker">{t('3 to 6 players, 32 cards')}</span>
           <h2 className="bd-title big">{t('President')}</h2>
-          {!known && <p className="lead">{t('Each player on their own phone. Get rid of your cards first: the last one is the Asshole.')}</p>}
+          {!known && <p className="lead">{t('Each player on their own phone. Get rid of your cards first: the last one is the Fool.')}</p>}
         </div>
         <h3 className="section-title">{t('Who plays?')}</h3>
         <div className="pick-grid">
           {people.map((m) => (
-            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => toggle(m.id)}>
+            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online && canSeal(m) ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => canSeal(m) && toggle(m.id)}>
               <span className="pick-chip-avatar">
                 <Avatar name={m.name} color={m.color} photo={m.photo} />
               </span>
@@ -117,6 +121,7 @@ export default function President() {
         </div>
         {!known && <p className="fine-print">{t('Everyone else in the room watches.')}</p>}
         <RulesPanel setup={setup} onChange={setSetup} />
+        <OldApps members={people} />
         <OldPhones members={room.members} custom={!isClassic(allowedPresident(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
@@ -147,8 +152,9 @@ export default function President() {
       me={me}
       known={known}
       isHost={isHost}
-      connected={isHost || room.status === 'open'}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
+      connected={connected}
+      move={move}
+      next={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
       oldPhones={outdated(room.members).length > 0}
     />
@@ -183,7 +189,8 @@ function Table({
   known,
   isHost,
   connected,
-  act,
+  move,
+  next,
   onNewGame,
   oldPhones,
 }: {
@@ -194,7 +201,9 @@ function Table({
   known: boolean;
   isHost: boolean;
   connected: boolean;
-  act: (next: (g: Game) => Game) => void;
+  move: (m: Move) => void;
+  /** Host: the next round. */
+  next: (next: (g: Game) => Game) => void;
   onNewGame: () => void;
   /** A phone in the room has an older app: from the next round on, the classic rules. */
   oldPhones: boolean;
@@ -325,7 +334,7 @@ function Table({
           isHost={isHost}
           // The next round: Premium and the rules checked again (without it, the classic rules from here on).
           onNext={() =>
-            act((x) => {
+            next((x) => {
               if (!x.rules) return nextRound(x);
               // An older app in the room: the classic game from here on (no rules left in the state).
               if (oldPhones) return nextRound((({ rules: _dropped, ...rest }) => rest)(x));
@@ -378,16 +387,16 @@ function Table({
                 {t('Reconnecting…')}
               </BigButton>
             ) : owe ? (
-              <BigButton disabled={sel.length !== owe.n} onClick={() => act((x) => giveBack(x, me, sel))}>
+              <BigButton disabled={sel.length !== owe.n} onClick={() => move({ k: 'give', cards: sel })}>
                 {sel.length === owe.n ? t('Give {cards}', { cards: sel.map(cardName).join(' ') }) : t('Pick {n} cards', { n: owe.n })}
               </BigButton>
             ) : myTurn ? (
               <div className="pl-action-row">
-                <BigButton disabled={!selOk} onClick={() => act((x) => play(x, me, sel))}>
+                <BigButton disabled={!selOk} onClick={() => move({ k: 'play', cards: sel })}>
                   {selOk ? t('Play {cards}', { cards: group(sel) }) : t('Pick cards')}
                 </BigButton>
                 {top && (
-                  <BigButton variant="danger" className="as-pass" onClick={() => act((x) => pass(x, me))}>
+                  <BigButton variant="danger" className="as-pass" onClick={() => move({ k: 'pass' })}>
                     {t('Pass')}
                   </BigButton>
                 )}

@@ -70,15 +70,24 @@ function measureAll() {
   }
 }
 
+/** A mutation that added a table, or changed a class that can make something one (on it or above it). */
+export function mayBringTable(r: Pick<MutationRecord, 'type' | 'target' | 'addedNodes'>): boolean {
+  const holds = (n: Node) => n.nodeType === 1 && ((n as Element).matches(BOX_SELECTOR) || (n as Element).querySelector(BOX_SELECTOR) !== null);
+  return r.type === 'attributes' ? holds(r.target) : [...r.addedNodes].some(holds);
+}
+
 export function watchBoxes() {
   if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return;
   const resize = new ResizeObserver(measureAll);
-  const scan = () => {
+  const scan = (records: MutationRecord[] = []) => {
     for (const el of styled) {
       if (el.isConnected && el.matches(BOX_SELECTOR)) continue;
       VARS.forEach((v) => el.style.removeProperty(v));
       styled.delete(el);
     }
+    // Only a change that can bring a table is worth a look through the whole page: animations add
+    // and remove many plain elements every frame (the Hub's trails), and the look cost a frame each.
+    if (records.length && !records.some(mayBringTable)) return;
     let found = false;
     for (const el of document.querySelectorAll(BOX_SELECTOR)) {
       if (known.has(el)) continue;

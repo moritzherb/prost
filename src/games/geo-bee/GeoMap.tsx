@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { t } from '../../i18n';
 import type { CountriesData, Point, WorldData } from './logic';
 
@@ -9,7 +9,7 @@ import type { CountriesData, Point, WorldData } from './logic';
  * latitude and longitude it shows. Drag to pan, pinch or scroll to zoom, tap to put the pin.
  */
 
-interface View {
+export interface View {
   x: number;
   y: number;
   w: number;
@@ -26,6 +26,32 @@ export interface Pin extends Point {
 const MAX_ZOOM = 16;
 /** A press that moves less than this (px) is a tap, not a drag. */
 const TAP_PX = 8;
+
+/** Screen room kept free round the fitted pins (px): a pin and its name stand above its point, the zoom buttons on the right. */
+export const FIT_MARGIN = { top: 52, right: 64, bottom: 18, left: 22 };
+
+/**
+ * The view that shows every point (map units) on a `size` px screen, inside FIT_MARGIN: never
+ * closer than an eighth of the map, never more than the whole map.
+ */
+export function fitView(pts: { x: number; y: number }[], size: { w: number; h: number }, base: View): View {
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const w0 = Math.max(...xs) - minX;
+  const h0 = Math.max(...ys) - minY;
+  const m = FIT_MARGIN;
+  const roomW = Math.max(40, size.w - m.left - m.right);
+  const roomH = Math.max(40, size.h - m.top - m.bottom);
+  // Map units per screen pixel: everything fits, not closer than an eighth of the map, not wider than all of it.
+  let u = Math.max(w0 / roomW, h0 / roomH, base.w / 8 / size.w, base.h / 8 / size.h);
+  u = Math.min(u, Math.max(base.w / size.w, base.h / size.h));
+  // The points in the middle of the free room.
+  const x = minX - (m.left + (roomW - w0 / u) / 2) * u;
+  const y = minY - (m.top + (roomH - h0 / u) / 2) * u;
+  return { x, y, w: size.w * u, h: size.h * u };
+}
 
 export default function GeoMap({ mode, world, countries, pins, highlight, lines, onPlace, label }: {
   mode: string;
@@ -59,13 +85,15 @@ export default function GeoMap({ mode, world, countries, pins, highlight, lines,
   // The start view: the whole map, except that a map wider than the screen (the world on a phone held
   // upright) fills the height instead, centred on Europe and Africa; the rest is a drag away.
   const wrap = useRef<HTMLDivElement>(null);
-  const [aspect, setAspect] = useState(0);
-  useEffect(() => {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const aspect = size.h ? Math.round((size.w / size.h) * 100) / 100 : 0;
+  // Measured before the first paint, so the map never shows a frame at the wrong zoom.
+  useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
     const measure = () => {
       const r = el.getBoundingClientRect();
-      if (r.width && r.height) setAspect(Math.round((r.width / r.height) * 100) / 100);
+      if (r.width && r.height) setSize((s) => (s.w === Math.round(r.width) && s.h === Math.round(r.height) ? s : { w: Math.round(r.width), h: Math.round(r.height) }));
     };
     measure();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
@@ -80,19 +108,7 @@ export default function GeoMap({ mode, world, countries, pins, highlight, lines,
       const c = highlight ? world.c.find((x) => x.id === highlight) : null;
       for (const r of c?.r ?? []) for (let i = 0; i < r.length; i += 2) pts.push({ x: r[i] / world.k, y: -r[i + 1] / world.k });
       if (pts.length) {
-        const xs = pts.map((p) => p.x);
-        const ys = pts.map((p) => p.y);
-        let w = Math.max(...xs) - Math.min(...xs);
-        let h = Math.max(...ys) - Math.min(...ys);
-        const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
-        const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
-        w = Math.max(w * 1.35, base.w / 8);
-        h = Math.max(h * 1.35, base.h / 8);
-        // The screen's shape, and never more than the whole map.
-        if (w / h < aspect) w = h * aspect;
-        else h = w / aspect;
-        const f = Math.min(1, base.w / w);
-        return { x: cx - (w * f) / 2, y: cy - (h * f) / 2, w: w * f, h: h * f };
+        return fitView(pts, size, base);
       }
     }
     if (!aspect || base.w / base.h <= aspect * 1.25) return base;
@@ -100,9 +116,10 @@ export default function GeoMap({ mode, world, countries, pins, highlight, lines,
     const cx = map ? base.x + base.w / 2 : 12;
     return { x: Math.max(base.x, Math.min(base.x + base.w - w, cx - w / 2)), y: base.y, w, h: base.h };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, aspect, fitKey]);
+  }, [base, aspect, size, fitKey]);
   const [view, setView] = useState(base);
-  useEffect(() => setView(home), [home]);
+  // Before paint: a round's map (or its reveal, fitted to the pins) shows at once in its own view.
+  useLayoutEffect(() => setView(home), [home]);
 
   // Every shape once, as SVG paths (the world: about 10 000 points).
   const shapes = useMemo(() => {
@@ -128,7 +145,8 @@ export default function GeoMap({ mode, world, countries, pins, highlight, lines,
   };
   // Map units per screen pixel, for sizes that stay the same on screen whatever the zoom.
   const [px, setPx] = useState(1);
-  useEffect(() => {
+  // Before paint too: at px 1 the pins would show huge for a frame.
+  useLayoutEffect(() => {
     const el = svg.current;
     if (!el) return;
     const r = el.getBoundingClientRect();

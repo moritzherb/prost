@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import ColorClash from './ColorClash';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const colorClash: GameDefinition = {
@@ -25,7 +25,7 @@ const colorClash: GameDefinition = {
     tx('Down to one card: tap “Last card!” right after playing, before the next player moves. Forgot? You draw 2.'),
     tx('First one out of cards wins.'),
   ],
-  online: ColorClash,
+  online: lazyGame(() => import('./ColorClash')),
 };
 
 export default colorClash;

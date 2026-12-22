@@ -1,4 +1,6 @@
 import type { PurchaseResult, StoreProduct } from './purchases';
+import type { RewardedResult } from './ads';
+import type { Provider, SignInReply } from './signIn';
 
 /*
  * The two sides talk in small JSON messages (the page's half is src/lib/native.ts in the web app).
@@ -8,6 +10,8 @@ export interface NativeInfo {
   platform: 'ios' | 'android';
   version: string;
   storeSafe: boolean;
+  /** This app can show a rewarded ad (answers `rewarded`). Older apps leave it out. */
+  rewarded?: boolean;
 }
 
 export type FromPage =
@@ -21,6 +25,8 @@ export type FromPage =
   | { type: 'exit' }
   | { type: 'reload' }
   | { type: 'ready' }
+  /** The page's start-up screen (the turning die) is on screen. */
+  | { type: 'boot-shown' }
   | { type: 'bars'; dark: boolean; ground: string | null }
   | { type: 'store'; key: string; value: string | null }
   | { type: 'store-all'; items: Record<string, string> }
@@ -31,7 +37,11 @@ export type FromPage =
   | { type: 'buy'; product: string }
   | { type: 'restore' }
   | { type: 'manage' }
-  | { type: 'identity'; userId: string };
+  | { type: 'identity'; userId: string }
+  /** A rewarded ad the player asked for, for this server ticket (answered with `rewarded`). */
+  | { type: 'rewarded'; ticket: string; userId: string }
+  /** Sign in with Apple or Google: the provider's ID token comes back as `sign-in`. */
+  | { type: 'sign-in'; provider: Provider; nonce?: string };
 
 export type ToPage =
   | { type: 'back' }
@@ -46,7 +56,12 @@ export type ToPage =
   /** Whether "Manage subscription" has somewhere to go (see manage.ts). */
   | { type: 'manage'; available: boolean }
   /** Open a page route from a prost:// link (links.ts). */
-  | { type: 'route'; path: string };
+  | { type: 'route'; path: string }
+  /** Which sign-in providers this build and phone offer (sent once the page is ready). */
+  | { type: 'sign-in-options'; apple: boolean; google: boolean }
+  /** How the rewarded ad ended. Nothing is paid by this: the server waits for AdMob's own callback. */
+  | { type: 'rewarded'; ticket: string; result: RewardedResult }
+  | SignInReply;
 
 /** A message from the page, checked: anything else is ignored. */
 export function parseMessage(data: string): FromPage | null {
@@ -90,8 +105,11 @@ export function beforeLoadScript(info: NativeInfo, saved: Record<string, string>
 true;`;
 }
 
+/** The frames a CAPTCHA puts into the page, if the build has one (docs/CAPTCHA.md). Their links ("Privacy") go to the browser. */
+const CAPTCHA_FRAME = /^https:\/\/(challenges\.cloudflare\.com|newassets\.hcaptcha\.com)\//;
+
 /** Only the bundled page itself (and its # screens) opens inside the app; every other link goes to the browser. */
 export function isOwnPage(url: string, base: string) {
-  if (url === 'about:blank' || url.startsWith('data:') || url.startsWith('blob:')) return true;
+  if (url === 'about:blank' || url.startsWith('data:') || url.startsWith('blob:') || CAPTCHA_FRAME.test(url)) return true;
   return url.split('#')[0].split('?')[0] === base;
 }

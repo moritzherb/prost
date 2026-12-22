@@ -1,7 +1,9 @@
+
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import NextName from '../../components/NextName';
+import { useHeld } from '../../lib/hold';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
 import { t, tx } from '../../i18n';
@@ -11,7 +13,7 @@ import { useCrewButton, usePlaying, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Pig from './Pigs';
-import { bank, bonusOf, newGame, nextPlayer, play, TARGET, targetOf, throwPigs, type Bonus, type Game, type Pose, type Rules, type Throw } from './logic';
+import { bank, bonusOf, cleanRounds, newGame, nextPlayer, play, ROUND_OPTIONS, throwPigs, type Bonus, type Game, type Pose, type Rules, type Throw } from './logic';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import Collection, { LooksRow } from '../../premium/Collection';
@@ -21,11 +23,37 @@ import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
 import { allowedRules, cleanRules } from './premium';
 import RulesEditor from './RulesEditor';
+import PigOdds from './PigOdds';
 
 const RULES_SPEC = { game: 'schweinerei', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && cleanRules(raw).bonuses ? cleanRules(raw) : null) };
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
+import WhoStarts from '../../components/WhoStarts';
 import Glyph from '../../components/Glyph';
+import { BankFinish, BankTable } from '../../components/BankDice';
+import { nextTurn } from '../../lib/pushLuck';
+import { bankDice, cleanDiceCount, DICE_TARGET, newDiceGame, rollDice, type DiceCount, type DiceGame } from './dice';
+
+/** Pigs is played with the pigs, or with one or two dice (forgotten when the game is quit, like every setup). */
+type Mode = 'pigs' | 'dice';
+interface Setup {
+  mode: Mode;
+  dice: DiceCount;
+  /** Pigs: how many rounds the game lasts (the most points after them win). */
+  rounds: number;
+}
+const cleanSetup = (raw: unknown): Setup => {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Setup>;
+  return { mode: r.mode === 'dice' ? 'dice' : 'pigs', dice: cleanDiceCount(r.dice), rounds: cleanRounds(r.rounds) };
+};
+
+/** What the last roll, or the end of the turn, did in dice mode. */
+function diceSaid(g: DiceGame) {
+  if (g.end?.kind === 'one') return g.end.points ? t('A 1! The {n} points of this turn are gone.', { n: g.end.points }) : t('A 1! The turn is over.');
+  if (g.end) return t('{n} points banked.', { n: g.end.points });
+  if (!g.last) return g.dice === 2 ? t('Roll as long as you like. A 1 on either die loses this turn’s points.') : t('Roll as long as you like. A 1 loses this turn’s points.');
+  return t('+{n}', { n: g.last.reduce((s, v) => s + v, 0) });
+}
 
 const POSE_NAME: Record<Pose, string> = {
   side: tx('Side'),
@@ -63,8 +91,14 @@ export default function Schweinerei({ players, exit }: GameProps) {
   const known = useApp().knows('schweinerei');
   const [starterId, setStarterId] = useState(() => pick(players).id);
   const [g, setG] = useState<Game | null>(null);
-  usePlaying(!!g);
-  useCrewButton(g ? null : 'crew');
+  const [dg, setDg] = useState<DiceGame | null>(null);
+  const [setup, setSetupState] = useState<Setup>(() => cleanSetup(load<unknown>('schweinerei:setup', null)));
+  const setSetup = (s: Setup) => {
+    setSetupState(s);
+    save('schweinerei:setup', s);
+  };
+  usePlaying(!!g || !!dg);
+  useCrewButton(g || dg ? null : 'crew');
   // Premium: risk mode, your own challenges, (kept for next time; checked again at the start).
   const [rules, setRules] = useState<Rules>(() => cleanRules(load<unknown>('schweinerei-rules', {})));
   const [challenge, setChallengeId] = useState<string | undefined>(() => load<string | undefined>('schweinerei-challenge', undefined));
@@ -72,11 +106,12 @@ export default function Schweinerei({ players, exit }: GameProps) {
     setChallengeId(id);
     save('schweinerei-challenge', id ?? null);
   };
-  // A challenge's target and bonus throws count only while that challenge is picked and still saved (deleted: the classic ones).
+  // A challenge's bonus throws count only while that challenge is picked and still saved (deleted: the classic ones).
   const picked = challenge ? listPresets('schweinerei', 'rules').some((p) => p.id === challenge) : false;
   const active: Rules = picked ? rules : { risk: rules.risk };
   const [editing, setEditing] = useState<{ id: string | null; name: string; rules: Rules } | null>(null);
   const [looks, setLooks] = useState(false);
+  const [odds, setOdds] = useState(false);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
   const changeRules = (r: Rules) => {
@@ -85,35 +120,74 @@ export default function Schweinerei({ players, exit }: GameProps) {
   };
   const starterIndex = Math.max(0, players.findIndex((p) => p.id === starterId));
   const begin = () => {
+    if (setup.mode === 'dice') return setDg(newDiceGame(players.length, starterIndex, setup.dice));
     // Premium rules only with Premium (checked again here, not only in the buttons).
     const r = allowedRules(active, may);
-    setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined));
+    setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined, setup.rounds));
   };
 
+  if (dg) {
+    if (dg.winner != null) return <BankFinish g={dg} players={players} game="schweinerei" onAgain={() => setDg(null)} exit={exit} />;
+    return <BankTable g={dg} players={players} dice={dg.dice} said={diceSaid(dg)} onRolled={(v) => setDg(rollDice(dg, v))} onBank={() => setDg(bankDice(dg))} onNext={() => setDg(nextTurn(dg))} />;
+  }
+
   if (!g) {
+    const dice = setup.mode === 'dice';
     return (
       <div className="bd">
-        <div className="bd-head">
-          <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the pigs go round to the left. First to {n} wins.', { n: allowedRules(active, may).target ?? TARGET })}</p>}
-        </div>
-        <div className="pick-grid">
-          {players.map((p) => (
-            <Tap
-              key={p.id}
-              className={`pick-chip${p.id === starterId ? ' selected' : ''}`}
-              style={{ '--chip': p.color } as CSSProperties}
-              onClick={() => setStarterId(p.id)}
-            >
-              <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
-              <span className="pick-chip-name">{p.name}</span>
-              {p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
-            </Tap>
-          ))}
-        </div>
-        <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
-          {t('Random pick')}
-        </button>
+        <WhoStarts
+          players={players}
+          starterId={starterId}
+          onPick={setStarterId}
+          lead={
+            !known &&
+            (dice
+              ? t('Then the dice go round to the left. First to {n} wins.', { n: DICE_TARGET })
+              : t('Then the pigs go round to the left. After {n} rounds, the most points win.', { n: setup.rounds }))
+          }
+        />
+
+        <section className="section">
+          <h3 className="section-title">{t('Play with')}</h3>
+          <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Play with')}>
+            {(['pigs', 'dice'] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={setup.mode === m} className={`nf-pill${setup.mode === m ? ' on' : ''}`} onClick={() => setSetup({ ...setup, mode: m })}>
+                {m === 'pigs' ? t('Pigs@figures') : t('Dice')}
+              </button>
+            ))}
+          </div>
+          {dice && (
+            <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Dice')}>
+              {([1, 2] as const).map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={setup.dice === n} className={`nf-pill${setup.dice === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, dice: n })}>
+                  {n === 1 ? t('One die') : t('Two dice')}
+                </button>
+              ))}
+            </div>
+          )}
+          {dice && <p className="nf-opt-note">{t('Roll on or bank your turn’s points. A 1 loses the points of this turn, never the banked ones. First to {n} banked points wins.', { n: DICE_TARGET })}</p>}
+        </section>
+
+        {!dice && (
+          <>
+        <section className="section">
+          <h3 className="section-title">{t('Rounds')}</h3>
+          <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Rounds')}>
+            {ROUND_OPTIONS.map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={setup.rounds === n} className={`nf-pill${setup.rounds === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, rounds: n })}>
+                {n}
+              </button>
+            ))}
+          </div>
+          <p className="nf-opt-note">{t('Everyone throws once a round. After the last round, the most points win.')}</p>
+        </section>
+
+        <section className="section no-fold">
+          <button type="button" className="text-btn sw-odds-btn" onClick={() => setOdds(true)}>
+            {t('How the pigs land')}
+          </button>
+        </section>
+        <PigOdds open={odds} onClose={() => setOdds(false)} />
 
         <section className="section">
           <h3 className="section-title">{t('Risk mode')}</h3>
@@ -149,8 +223,10 @@ export default function Schweinerei({ players, exit }: GameProps) {
           />
         </section>
 
-        <LooksRow categories={['throw', 'table']} title={t('Pigs & table')} onClick={() => setLooks(true)} />
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['throw', 'table']} title={t('Pigs & table')} />
+        <LooksRow categories={['throw']} title={t('Pigs@figures')} onClick={() => setLooks(true)} />
+        <Collection open={looks} onClose={() => setLooks(false)} categories={['throw']} title={t('Pigs@figures')} />
+          </>
+        )}
         {editing && (
           <RulesEditor
             initial={editing}
@@ -271,6 +347,10 @@ function landing(th: Throw, from: { x: number; y: number }, v: { x: number; y: n
 }
 
 /** The "throw again" arrow: most of a circle, its head at the top right, turning clockwise. */
+/** After a turn: the result slip lands, then the bar on Next fills (styles: .bd-auto-next) and the next player is on. */
+const AUTO_NEXT_DELAY_MS = 650;
+const AUTO_NEXT_MS = 2200;
+
 const AGAIN_ARC = 'M69.3 29.8A28 28 0 1 0 78 50';
 const AGAIN_HEAD = 'M76.5 36.8 62.3 34.2 73.5 22.6Z';
 
@@ -546,8 +626,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
       setFlight(null);
       const next = play(g, out);
       setG(next);
-      if (next.winner != null) celebrate();
-      else if (out.kind === 'score') {
+      if (out.kind === 'score') {
         if (out.double || next.bonusNow) sfx.tada();
         else sfx.pop();
         buzz(out.double || next.bonusNow ? [40, 40, 80] : 20);
@@ -563,9 +642,23 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flight]);
 
+  // Once the turn is over the bar on Next fills and the next player is on by themselves, as in Bus
+  // Driver (a tap skips the wait); not while Shot-o-Clock holds the game.
+  const held = useHeld();
+  const onward = () => setG(nextPlayer(g));
+  useEffect(() => {
+    if (!g.ended || g.winner != null || held) return;
+    const id = window.setTimeout(onward, AUTO_NEXT_DELAY_MS + AUTO_NEXT_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g, held]);
+
+  // Points just put in the pen: the snout on that player's score sniffs them up.
+  const [sniff, setSniff] = useState<{ who: number; at: number } | null>(null);
   const doBank = () => {
     sfx.tada();
     buzz([30, 30, 60]);
+    setSniff({ who: g.turn, at: Date.now() });
     setG(bank(g));
   };
 
@@ -593,7 +686,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
           </span>
           <span className="bd-player-text">
             <span className="bd-player-name">{who.name}</span>
-            <span className="bd-player-sub">{t('your turn')}</span>
+            <span className="bd-player-sub">{`${t('your turn')} · ${t('Round {n} of {total}', { n: g.round, total: g.rounds })}`}</span>
           </span>
         </div>
         <div className="mx-claim" aria-live="polite">
@@ -607,7 +700,14 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         <div className="sw-board-players" ref={board} aria-label={t('Scores')}>
           {players.map((p, i) => (
             <span key={p.id} className={`sw-score${i === g.turn ? ' on' : ''}`} style={{ '--who': p.color } as CSSProperties}>
-              <span className="sw-score-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
+              <span className="sw-score-avatar">
+                <Avatar name={p.name} color={p.color} photo={p.photo} />
+                {sniff?.who === i && (
+                  <span key={sniff.at} className="sw-sniff" aria-hidden onAnimationEnd={() => setSniff(null)}>
+                    <Glyph name="snout" />
+                  </span>
+                )}
+              </span>
               <span className="sw-score-num">{g.scores[i]}</span>
             </span>
           ))}
@@ -715,7 +815,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         {!g.ended && g.turnPts > 0 && mode === 'rest' && (
           <Tap className="fk-bank sw-bank" onClick={doBank} ariaLabel={t('Into the pen: +{n}', { n: g.turnPts })}>
             <span className="fk-bank-icon" aria-hidden>
-              <Glyph name="house" />
+              <Glyph name="snout" />
             </span>
             <span className="fk-bank-text">{t('Pen')}</span>
             <span className="fk-bank-amount">+{g.turnPts}</span>
@@ -725,7 +825,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
             lies along its foot (the pigs never land under it). */}
         {g.ended && (
           <div className="sw-next">
-            <BigButton onClick={() => setG(nextPlayer(g))}>
+            <BigButton variant="light" className="bd-auto-next" onClick={onward}>
               <NextName text={t('Next: {name} →')} name={players[(g.turn + 1) % players.length].name} />
             </BigButton>
           </div>
@@ -756,29 +856,31 @@ function Finish({
   onAgain: () => void;
   exit: () => void;
 }) {
-  const winner = players[g.winner!];
+  const winners = (g.winners ?? [g.winner!]).map((i) => players[i]);
+  useEffect(() => {
+    celebrate();
+  }, []);
   return (
     <div className="bd">
       <div className="bd-head center">
-        <span className="kicker">{t('{n} points', { n: targetOf(g) })}</span>
+        <span className="kicker">{t('{n} rounds', { n: g.rounds })}</span>
         <span className="sw-win-pigs" aria-hidden>
           {/* Two pigs on their feet, face to face (the poses of a throw lie about or tip over). */}
           <Pig pose="side-dot" />
           <Pig pose="side" />
         </span>
-        <h2 className="bd-title big">{t('{name} wins', { name: winner.name })}</h2>
-        <p className="lead">{t('The others, by how close they came.')}</p>
+        <h2 className="bd-title big">{winners.length > 1 ? t('{names} win', { names: `${winners.slice(0, -1).map((w) => w.name).join(', ')} & ${winners[winners.length - 1].name}` }) : t('{name} wins', { name: winners[0].name })}</h2>
+        <p className="lead">{winners.length > 1 ? t('Level on {n} points.', { n: g.scores[g.winner!] }) : t('{n} points after {r} rounds.', { n: g.scores[g.winner!], r: g.rounds })}</p>
       </div>
       <section className="panel">
         <h3 className="section-title">{t('Scores')}</h3>
         <div className="ftd-tally">
           {players
             .map((p, i) => ({ p, s: g.scores[i], i }))
-            .filter(({ i }) => i !== g.winner)
             .sort((a, b) => b.s - a.s)
-            .map(({ p, s }) => {
+            .map(({ p, s, i }) => {
               return (
-                <div key={p.id} className="ftd-tally-row">
+                <div key={p.id} className={`ftd-tally-row${g.winners?.includes(i) ?? i === g.winner ? ' won' : ''}`}>
                   <span className="bd-avatar xs" style={{ background: p.color }}>
                     <Avatar name={p.name} color={p.color} photo={p.photo} />
                   </span>

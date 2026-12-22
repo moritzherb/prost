@@ -11,12 +11,13 @@ import { getLang, t, tx } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
 import { useApp } from '../../state/AppState';
-import { buzz, canBuzz, judge, questionAt, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
+import { buzz, canBuzz, judge, questionAt, quizForBuzzer, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
 import { type Level, type Question, type Topic } from './questions';
 import { cleanQuiz } from './premium';
 import { typedQ, useQuizSetup } from './QuizSetup';
-import { OldPhones } from '../../premium/RulesBits';
+import { OldApps, OldPhones } from '../../premium/RulesBits';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 
 const CAP = ROOM_CAPS['pub-quiz'];
@@ -50,7 +51,7 @@ export function ModeLine({ q, onTimeUp }: { q: Quiz; onTimeUp?: () => void }) {
   }, [left]);
   if (!r || r.mode === 'classic') return null;
   const name = { sudden: t('Sudden Death'), speed: t('Speed'), wager: t('Wager'), survival: t('Survival') }[r.mode];
-  return <p className="pl-rules center">{speed && q.phase === 'ask' ? `${name} · ${t('{n} s left', { n: Math.max(0, left) })}` : name}</p>;
+  return <p className="pl-rules center">{speed && q.phase === 'ask' ? `${name}: ${t('{n} s left', { n: Math.max(0, left) })}` : name}</p>;
 }
 
 interface Shared {
@@ -150,9 +151,12 @@ export const SETUP_NAMES = {
   level: (l: Level) => t(LEVELS[l - 1].label),
 };
 
+/** What a buzzer phone is sent: no question and no answer. */
+const forBuzzer = (s: Shared): Shared => (s.quiz ? { quiz: quizForBuzzer(s.quiz) } : s);
+
 /** Pub Quiz: this phone (the host's) asks; every other phone is a buzzer. */
 export default function PubQuiz() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP);
+  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP, undefined, undefined, forBuzzer);
   useCrewButton(!state.quiz && isHost ? 'room' : null);
   if (!state.quiz) return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : <Waiting host={room.members.find((m) => m.host)?.name} />;
   const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(checked(s.quiz)) } : s));
@@ -173,7 +177,8 @@ function Waiting({ host }: { host?: string }) {
 
 function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['room']; onStart: (q: Quiz) => void }) {
   const known = useApp().knows('pub-quiz');
-  const players = room.members.filter((m) => !m.host);
+  // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
+  const players = room.members.filter((m) => !m.host && canSeal(m));
   const quiz = useQuizSetup(SETUP_NAMES);
   const [teams, setTeams] = useState(false);
   // In teams: which team each player is in (by turns, changed with a tap).
@@ -257,6 +262,7 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
       )}
       {quiz.premiumView}
       <OldPhones members={room.members} cap={CAP} custom={quiz.custom} />
+      <OldApps members={room.members} />
       <div className="sticky-action">
         <BigButton
           size="xl"
@@ -360,7 +366,7 @@ function Master({ q, act, onNew }: { q: Quiz; act: (next: (q: Quiz) => Quiz) => 
       <div className="pq-card" key={q.at}>
         <div className="pq-meta">
           <span>
-            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {topicOf(item)}
+            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })}: {topicOf(item)}
           </span>
           <LevelDots level={item.level} />
         </div>
@@ -468,7 +474,7 @@ export function End({ q, onNew }: { q: Quiz; onNew?: () => void }) {
   const winners = order.filter((s) => q.scores[s.id] === top);
   return (
     <div className="bd">
-      <Finished game="pub-quiz" end />
+      <Finished game="pub-quiz" end winner={winners.length === 1 && winners[0].members.length === 1 ? winners[0].members[0] : null} />
       <div className="bd-head center">
         <span className="kicker">{t('Quiz over')}</span>
         <h2 className="bd-title big">{t('{name} wins', { name: winners.map((s) => s.name).join(' & ') })}</h2>

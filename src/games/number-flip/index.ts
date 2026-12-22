@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import NumberFlip from './NumberFlip';
 
 const numberFlip: GameDefinition = {
   id: 'number-flip',
@@ -22,7 +22,7 @@ const numberFlip: GameDefinition = {
     tx('Classic: the round’s lowest score wins. Shut the box and you win it outright.'),
     tx('Survival: 3 lives, the round’s highest loses one. Daily challenge: the same dice for everyone today. Time attack: 45 seconds per box.'),
   ],
-  component: NumberFlip,
+  component: lazyGame(() => import('./NumberFlip')),
 };
 
 export default numberFlip;

@@ -1,0 +1,54 @@
+/* Spoons: the spoon row, the card coming in and your hand. */
+.spn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.spn-spoons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.spn-spoon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  background: var(--surface);
+  border: 2px solid var(--line);
+}
+.spn-spoon.taken {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--chip, var(--muted));
+  border-color: transparent;
+  opacity: 0.85;
+}
+.spn-incoming {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.spn-new {
+  border-radius: 8px;
+}
+.spn-new.empty {
+  width: 64px;
+  aspect-ratio: 5 / 7;
+  border: 2px dashed var(--line);
+}
+.spn-new-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.spn-result {
+  text-align: center;
+}

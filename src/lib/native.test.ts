@@ -74,6 +74,8 @@ describe('productsFrom', () => {
     expect(native.productsFrom([{ id: 1 }])).toEqual([]);
     const ok = { id: 'sub', title: 'Premium', price: '€1' };
     expect(native.productsFrom([ok, null, 'x'])).toEqual([ok]);
+    const pack = { id: 'dice_coins_500', title: '500', price: '€0.99', coins: true };
+    expect(native.productsFrom([pack, { ...pack, coins: 'yes' }])).toEqual([pack]);
   });
 });
 
@@ -83,10 +85,11 @@ describe('links into the app', () => {
     const win = window as unknown as { __prostNative: (m: unknown) => void; location: { hash: string } };
     win.__prostNative({ type: 'route', path: '/hub/friends' });
     expect(win.location.hash).toBe('/hub/friends');
-    for (const path of ['/settings', '/hub/../x', '/hub/a/b', 42]) {
+    for (const path of ['/settings', '/hub/../x', '/hub/a/b', '/join/', '/join/AB2C/x', '/join/AB2C.x', 42]) {
       win.__prostNative({ type: 'route', path });
       expect(win.location.hash).toBe('/hub/friends');
     }
     expect(native.isLinkRoute('/hub')).toBe(true);
+    expect(native.isLinkRoute('/join/AB2C.ABCDEFGH23456789')).toBe(true);
   });
 });

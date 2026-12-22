@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520" viewBox="0 0 920 520"><rect width="100%" height="100%" fill="#fafafa"/>
+<text x="225" y="34" font-size="18" font-weight="700" text-anchor="middle" font-family="sans-serif">A. As approved: 5 cards face up on the Up Zone</text>
+<text x="30" y="70" font-size="13" font-family="sans-serif" fill="#444">Bound / Down Zone (5 across)</text>
+<rect x="30" y="80" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="52" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="86" y="80" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="108" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="142" y="80" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="164" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="198" y="80" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="220" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="254" y="80" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="276" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<text x="340" y="70" font-size="13" font-family="sans-serif" fill="#444">Up Zone</text>
+<rect x="350" y="80" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="372" y="117" font-size="15" text-anchor="middle" fill="#c92a2a" font-family="sans-serif">7♥</text>
+<rect x="350" y="148" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="372" y="185" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">Q♣</text>
+<rect x="350" y="216" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="372" y="253" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">2♠</text>
+<rect x="350" y="284" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="372" y="321" font-size="15" text-anchor="middle" fill="#c92a2a" font-family="sans-serif">J♦</text>
+<rect x="350" y="352" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="372" y="389" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">5♣</text>
+<text x="30" y="190" font-size="13" font-family="sans-serif" fill="#444">Player zones (each phone shows its own)</text>
+<text x="30" y="241" font-size="14" font-weight="700" font-family="sans-serif">P1</text>
+<rect x="60" y="205" width="44" height="62" rx="6" fill="#3b5bdb" stroke="#222" stroke-width="1.5"/><text x="82" y="242" font-size="15" text-anchor="middle" fill="#fff" font-family="sans-serif">▒</text>
+<text x="82" y="283" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face down</text>
+<rect x="120" y="205" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="142" y="242" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">?</text>
+<text x="142" y="283" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face-up pile</text>
+<text x="30" y="341" font-size="14" font-weight="700" font-family="sans-serif">P2</text>
+<rect x="60" y="305" width="44" height="62" rx="6" fill="#3b5bdb" stroke="#222" stroke-width="1.5"/><text x="82" y="342" font-size="15" text-anchor="middle" fill="#fff" font-family="sans-serif">▒</text>
+<text x="82" y="383" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face down</text>
+<rect x="120" y="305" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="142" y="342" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">?</text>
+<text x="142" y="383" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face-up pile</text>
+<line x1="460" y1="20" x2="460" y2="460" stroke="#ccc"/>
+<text x="685" y="34" font-size="18" font-weight="700" text-anchor="middle" font-family="sans-serif">B. Alternative: 5 cards face up on the Bound Zone</text>
+<text x="490" y="70" font-size="13" font-family="sans-serif" fill="#444">Bound / Down Zone (5 across)</text>
+<rect x="490" y="80" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="512" y="117" font-size="15" text-anchor="middle" fill="#c92a2a" font-family="sans-serif">7♥</text>
+<rect x="546" y="80" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="568" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">Q♣</text>
+<rect x="602" y="80" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="624" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">2♠</text>
+<rect x="658" y="80" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="680" y="117" font-size="15" text-anchor="middle" fill="#c92a2a" font-family="sans-serif">J♦</text>
+<rect x="714" y="80" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="736" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">5♣</text>
+<text x="800" y="70" font-size="13" font-family="sans-serif" fill="#444">Up Zone</text>
+<rect x="810" y="80" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="832" y="117" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="810" y="148" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="832" y="185" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="810" y="216" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="832" y="253" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="810" y="284" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="832" y="321" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<rect x="810" y="352" width="44" height="62" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="832" y="389" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif"></text>
+<text x="490" y="190" font-size="13" font-family="sans-serif" fill="#444">Player zones (each phone shows its own)</text>
+<text x="490" y="241" font-size="14" font-weight="700" font-family="sans-serif">P1</text>
+<rect x="520" y="205" width="44" height="62" rx="6" fill="#3b5bdb" stroke="#222" stroke-width="1.5"/><text x="542" y="242" font-size="15" text-anchor="middle" fill="#fff" font-family="sans-serif">▒</text>
+<text x="542" y="283" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face down</text>
+<rect x="580" y="205" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="602" y="242" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">?</text>
+<text x="602" y="283" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face-up pile</text>
+<text x="490" y="341" font-size="14" font-weight="700" font-family="sans-serif">P2</text>
+<rect x="520" y="305" width="44" height="62" rx="6" fill="#3b5bdb" stroke="#222" stroke-width="1.5"/><text x="542" y="342" font-size="15" text-anchor="middle" fill="#fff" font-family="sans-serif">▒</text>
+<text x="542" y="383" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face down</text>
+<rect x="580" y="305" width="44" height="62" rx="6" fill="#fff" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/><text x="602" y="342" font-size="15" text-anchor="middle" fill="#111" font-family="sans-serif">?</text>
+<text x="602" y="383" font-size="11" text-anchor="middle" font-family="sans-serif" fill="#444">face-up pile</text>
+<text x="20" y="480" font-size="13" font-family="sans-serif" fill="#a00">A: no Up Zone slot is empty at the start, and the rule says only Aces and Jokers go into an empty Up slot.</text>
+<text x="20" y="500" font-size="13" font-family="sans-serif" fill="#a00">B: the Up Zone starts empty for Aces and Jokers; the dealt cards start the Bound Zone columns. Example cards only.</text>
+</svg>

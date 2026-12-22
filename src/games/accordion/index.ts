@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Accordion from './Accordion';
 
 const accordion: GameDefinition = {
   id: 'accordion',
@@ -20,7 +20,7 @@ const accordion: GameDefinition = {
     tx('After a move, look again: the line got shorter and new matches can turn up. The order you choose matters.'),
     tx('Deal the whole deck. One pile left is a win, and it’s rare: the fewer piles, the better.'),
   ],
-  component: Accordion,
+  component: lazyGame(() => import('./Accordion')),
 };
 
 export default accordion;

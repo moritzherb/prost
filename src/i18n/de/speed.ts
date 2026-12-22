@@ -63,7 +63,7 @@ const speed: Record<string, string> = {
   'Hand limit': 'Handlimit',
   'Cards each': 'Karten pro Person',
   'Sudden Death always deals {n} cards each.': 'Sudden Death teilt immer je {n} Karten aus.',
-  'Team 1: {a} · Team 2: {b}': 'Team 1: {a} · Team 2: {b}',
+  'Team 1: {a}; Team 2: {b}': 'Team 1: {a}; Team 2: {b}',
   'Team {n}': 'Team {n}',
   'Game {n}': 'Spiel {n}',
   'Hand limit {n}.': 'Handlimit {n}.',

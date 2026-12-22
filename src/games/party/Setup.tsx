@@ -54,6 +54,9 @@ interface Props {
 }
 
 /** Before the game: which board, and everyone's pawn. */
+/** How long the + card shows its ring before the board editor opens. */
+export const MAKE_FLASH_MS = 120;
+
 export default function Setup({ players, boards, boardId, onBoard, pawns, onPawns, canPlay, mayBoards, mayShare, mayOpen, mayPawns, maySettings, settings, onSettings, onDeleteBoard, onDeleteDraft, onEdit, drafts, onDraft, onShared, onStart }: Props) {
   // The ⋯ menu of a board or draft of your own, and the delete it asks about.
   const [menu, setMenu] = useState<{ board?: Board; draft?: Draft } | null>(null);
@@ -91,7 +94,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                   <Glyph name={b.premium ? (b.icon ?? 'dice') : 'pencil'} />
                 </span>
                 <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-                <span className="pt-board-sub">{b.premium ? t('Board pack · {n} fields', { n: b.fields.length - 1 }) : t('Your own · {n} fields', { n: b.fields.length - 1 })}</span>
+                <span className="pt-board-sub">{b.premium ? t('Board pack, {n} fields', { n: b.fields.length - 1 }) : t('Your own, {n} fields', { n: b.fields.length - 1 })}</span>
               </Locked>
             ) : (
             <button
@@ -109,7 +112,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 <Glyph name={b.icon ?? THEME_ICON[b.theme] ?? 'dice'} />
               </span>
               <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-              <span className="pt-board-sub">{b.custom ? t('Your own · {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
+              <span className="pt-board-sub">{b.custom ? t('Your own, {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
             </button>
             )}
             {b.custom && <MoreButton name={b.name} onClick={() => setMenu({ board: b })} />}
@@ -129,7 +132,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                   <Glyph name={b.premium ? (b.icon ?? 'dice') : 'pencil'} />
                 </span>
                 <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-                <span className="pt-board-sub">{b.premium ? t('Board pack · {n} fields', { n: b.fields.length - 1 }) : t('Your own · {n} fields', { n: b.fields.length - 1 })}</span>
+                <span className="pt-board-sub">{b.premium ? t('Board pack, {n} fields', { n: b.fields.length - 1 }) : t('Your own, {n} fields', { n: b.fields.length - 1 })}</span>
               </Locked>
             ) : (
             <button
@@ -147,7 +150,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 <Glyph name={b.icon ?? THEME_ICON[b.theme] ?? 'dice'} />
               </span>
               <span className="pt-board-name">{b.custom ? b.name : t(b.name)}</span>
-              <span className="pt-board-sub">{b.custom ? t('Your own · {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
+              <span className="pt-board-sub">{b.custom ? t('Your own, {n} fields', { n: b.fields.length - 1 }) : t('{n} fields', { n: b.fields.length - 1 })}</span>
             </button>
             )}
             {b.custom && <MoreButton name={b.name} onClick={() => setMenu({ board: b })} />}
@@ -161,7 +164,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                   <Glyph name="pencil" />
                 </span>
                 <span className="pt-board-name">{d.name}</span>
-                <span className="pt-board-sub">{t('Draft · {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
+                <span className="pt-board-sub">{t('Draft, {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
               </Locked>
             ) : (
             <button
@@ -177,7 +180,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 <Glyph name="pencil" />
               </span>
               <span className="pt-board-name">{d.name}</span>
-              <span className="pt-board-sub">{t('Draft · {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
+              <span className="pt-board-sub">{t('Draft, {n} fields', { n: Math.max(0, d.spots.length - 1) })}</span>
             </button>
             )}
             <MoreButton name={d.name} onClick={() => setMenu({ draft: d })} />
@@ -192,10 +195,11 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 sfx.tick();
                 buzz(10);
                 setMaking(true);
+                // The ring is feedback for the tap, not a wait: the editor follows right after.
                 window.setTimeout(() => {
                   setMaking(false);
                   onEdit(board, true);
-                }, 260);
+                }, MAKE_FLASH_MS);
               }}
             >
               <span className="pt-board-plus" aria-hidden>

@@ -73,7 +73,7 @@ export default function RideEditor({ initial, onDone }: { initial: { id: string 
               {layout.rows.map((cards, i) => (
                 <Select
                   key={i}
-                  label={t('Row {n} · {cards}', { n: i + 1, cards: cards === 1 ? t('1 card') : t('{n} cards', { n: cards }) })}
+                  label={t('Row {n}: {cards}', { n: i + 1, cards: cards === 1 ? t('1 card') : t('{n} cards', { n: cards }) })}
                   value={layout.questions[i]}
                   options={[
                     { id: 'color', name: t('Red or black?') },

@@ -1,13 +1,15 @@
 # Native checks: Android shortcuts and widget, iOS widget and Quick Actions
 
+How to build and check the widgets and shortcuts. Everything else that needs a phone, separately for iPhone and Android, is in `docs/DEVICE_TEST_REQUIREMENTS.md`.
+
 As of 2026-12-08. Nothing here has been run on a phone, a simulator or through Xcode: this environment has no macOS, Xcode or Swift compiler.
 
 ## Android: what is built
 
 `mobile/plugins/withHubLinks.js` (a local config plugin, no new dependency) adds at `expo prebuild`:
 
-- **Static app shortcuts** (`res/xml/prost_shortcuts.xml`, linked from the launcher activity): one per Hub area, each opening `prost://hub/<area>`.
-- **A home-screen widget** `ProstHubWidget` (Kotlin `AppWidgetProvider`, 4×1 cells, min 250dp wide): a button per Hub area, each opening `prost://hub/<area>`.
+- **Static app shortcuts** (`res/xml/prost_shortcuts.xml`, linked from the launcher activity): four (Discover, Friends, Game Nights, My Profile), each opening `prost://hub/<area>`.
+- **A home-screen widget** `ProstHubWidget` (Kotlin `AppWidgetProvider`, 4×1 cells, min 250dp wide): four buttons, one per shortcut, each opening `prost://hub/<area>`.
 - English and German labels.
 
 The deep link reaches the page through `mobile/src/links.ts` (`linkRoute`), held in `App.tsx` until the page is ready, then sent as `{type: 'route', path}`. Unit-tested on both sides (`mobile/src/links.test.ts`, `src/hub/areas.test.ts`).
@@ -23,7 +25,7 @@ Needs an Expo account with access to the project. A `preview` build is an intern
    - **Pass:** the build finishes. A Kotlin or manifest error here means the plugin output must be fixed.
 2. Install the APK on an Android phone (Android 8 or newer; open the build page's link on the phone).
 3. **Shortcuts:** long-press the prost icon.
-   - Expect five shortcuts: Discover, My Profile, Friends, Game Nights, Collection & Studio (German names on a German phone).
+   - Expect four shortcuts: Discover, Friends, Game Nights, My Profile (German names on a German phone).
    - Tap each one, with the app closed and again with it open in the background. Each must open that Hub area, past the age gate if it has already been answered.
    - Drag one shortcut to the home screen and tap it.
 4. **Widget:** long-press the home screen → Widgets → prost → place the Hub widget.
@@ -32,6 +34,7 @@ Needs an Expo account with access to the project. A `preview` build is an intern
    - Resize the widget, if the launcher allows it; it must not cut a button off.
 5. **Deep links from outside:**
    - Run `adb shell am start -a android.intent.action.VIEW -d "prost://hub/friends"`, and the same for each area and for `achievements`, `pass` and `store`.
+   - The same with `prost://join/ABCD` must open the page for joining a room with that code.
    - An unknown path (`prost://hub/nope`) must open the app without an error.
 6. **First launch:** tap a shortcut on a fresh install. The age gate must come first, and the Hub area after it.
 7. Record each result in `MANUAL_PREMIUM_ACCEPTANCE_TEST_PLAN.md` §5 (cases HUB-W*).
@@ -95,8 +98,8 @@ The generated `ios/` and `android/` folders stay out of git (`mobile/.gitignore`
 ## Season sessions in the store app
 
 The store app runs the web app, so verified game sessions (`src/progress/sessions.ts`) need no native code. Two things are native-specific and belong in the device test:
-- **Backgrounding:** a game left in the background and killed by the system never sends its finish; it counts as not completed. A finish that failed while offline is sent again the next time the pass or rewards load.
-- **Signed-in only:** sessions open only when the phone already has its anonymous account (first cloud use). A fresh install that never used the cloud earns nothing until it does.
+- **Backgrounding:** a game left in the background and killed by the system never sends its finish; it counts as not completed. A finish that failed while offline is sent again with the next game, or the next time the pass, the coins or the rewards load.
+- **First game:** a fresh install gets its anonymous account with its first game (`docs/PHASE4_ACCOUNTS.md`, "The automatic guest"). Check on a device: install, play one game past its minimum length without opening the Hub, see the coins on the end screen; then once more starting in airplane mode and switching it off during the game.
 
 Verified here on 2026-12-09: `npm run test:mobile` and `npm run check` (both passed). Not tested on a simulator or a device, and no migration applied to a test project, so a session has never reached a server from a phone.
 

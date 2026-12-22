@@ -116,9 +116,11 @@ export function tick(s: ShotState, now: number, rand: () => number, newId: () =>
  * The event is closed: another one in a few minutes (`again`), or Shot-o-Clock off. For an event
  * that isn't the one showing (closed already, a message from before): nothing.
  */
-export function close(s: ShotState, eventId: string, again: boolean, now: number, rand: () => number): ShotState {
+export function close(s: ShotState, eventId: string, again: boolean, now: number, rand: () => number, range?: ShotRange): ShotState {
   if (!s.event || s.event.id !== eventId) return s;
-  return again ? { ...s, event: null, due: nextDue(now, s, rand) } : { ...s, on: false, event: null, due: null };
+  // Another one: with the earliest and latest picked as it was closed (else the same as before).
+  const r = range ? cleanRange(range) : { min: s.min, max: s.max };
+  return again ? { ...s, ...r, event: null, due: nextDue(now, r, rand) } : { ...s, on: false, event: null, due: null };
 }
 
 /** A different schedule (another night, a room): starts over, nothing of the old one kept but its range. */

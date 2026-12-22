@@ -5,7 +5,13 @@ import { t } from '../../i18n';
 import { reducedMotion } from '../../lib/cardFly';
 import { buzz, sfx } from '../../lib/fx';
 import { usePersistentState } from '../../lib/storage';
+import { ModeSeg, useMay, useStored } from '../../premium/RulesBits';
 import { cleanBottle, newBottle, spin, type Bottle } from './logic';
+import { KIND_NAME, PROMPTS } from './prompts';
+
+/** Just spin (free, the original), or the bottle gives a question, dare or task (Premium). */
+type Mode = 'spin' | 'prompts';
+const cleanMode = (raw: unknown): Mode => (raw === 'prompts' ? 'prompts' : 'spin');
 
 /** How long the bottle turns (where it stops is already drawn; this is only the show). */
 const SPIN_MS = 4200;
@@ -15,6 +21,10 @@ const SPIN_MS_CALM = 700;
 export default function SpinBottle() {
   const [b, setB] = usePersistentState<Bottle>('spin-bottle:board', newBottle(), cleanBottle);
   const [moving, setMoving] = useState(false);
+  const may = useMay();
+  const [picked, setMode] = useStored<Mode>('spin-bottle:mode', cleanMode);
+  const mode: Mode = picked === 'prompts' && may('spin-bottle.prompts') ? 'prompts' : 'spin';
+  const prompt = mode === 'prompts' && b.prompt != null ? PROMPTS[b.prompt] : undefined;
   const ms = reducedMotion() ? SPIN_MS_CALM : SPIN_MS;
   // The first picture shows where the bottle stopped (after a reload too); only spins turn it.
   const [animated, setAnimated] = useState(false);
@@ -27,7 +37,7 @@ export default function SpinBottle() {
 
   const go = () => {
     if (moving) return;
-    setB((cur) => spin(cur));
+    setB((cur) => spin(cur, undefined, mode === 'prompts' ? PROMPTS.length : 0));
     setMoving(true);
     sfx.tick();
     if (!reducedMotion()) timers.current.push(...[300, 650, 1050, 1500, 2050, 2700, 3400].map((at) => window.setTimeout(() => sfx.tick(), at)));
@@ -43,6 +53,19 @@ export default function SpinBottle() {
   return (
     <div className="bd sb">
       {b.spins > 0 && <Finished game="spin-bottle" />}
+      <ModeSeg
+        value={mode}
+        feature="spin-bottle.prompts"
+        modes={[
+          { id: 'spin', name: t('Just spin') },
+          { id: 'prompts', name: t('Things to do') },
+        ]}
+        onPick={(m) => {
+          if (moving) return;
+          setMode(m);
+          setB((cur) => ({ ...cur, prompt: null }));
+        }}
+      />
       <div className="sb-table">
         <div
           className="sb-bottle"
@@ -52,6 +75,17 @@ export default function SpinBottle() {
           <BottleArt />
         </div>
       </div>
+      {/* Room kept for the card from the start: it arriving moves nothing. */}
+      {mode === 'prompts' && (
+        <div className="sb-prompt-room" aria-live="polite">
+          {prompt && !moving && (
+            <div className={`sb-prompt sb-prompt-${prompt.kind}`}>
+              <span className="sb-prompt-kind">{t(KIND_NAME[prompt.kind])}</span>
+              <p className="sb-prompt-text">{t(prompt.text)}</p>
+            </div>
+          )}
+        </div>
+      )}
       <div className="sticky-action">
         <BigButton size="xl" disabled={moving} onClick={go}>
           {t('Spin')}

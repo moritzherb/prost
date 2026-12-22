@@ -9,7 +9,8 @@ interface Props {
   onClose: () => void;
   title: ReactNode;
   children: ReactNode;
-  closeLabel?: string;
+  /** null: no close button, the sheet's own buttons all lead on (tapping outside, Escape and pulling down still close it). */
+  closeLabel?: string | null;
   /** Always as tall as it may be (a list to search through: it doesn't shrink with fewer matches). */
   tall?: boolean;
   /** A main button above the close one, always in reach (a choice to confirm). */
@@ -289,9 +290,11 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
         {/* Always in reach: at the bottom, still while the text scrolls. */}
         <div className="sheet-foot">
           {view.action}
-          <BigButton variant="light" onClick={leaving ? undefined : onClose}>
-            {view.closeLabel}
-          </BigButton>
+          {view.closeLabel !== null && (
+            <BigButton variant="light" onClick={leaving ? undefined : onClose}>
+              {view.closeLabel}
+            </BigButton>
+          )}
         </div>
       </div>
     </div>,

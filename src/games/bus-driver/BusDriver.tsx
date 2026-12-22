@@ -76,6 +76,8 @@ export interface BusOnline {
   hostName: string;
   pyramid: (seats: Seat[], deck: Card[], onDone: (losers: Player[]) => void) => ReactNode;
   ride: (driver: Player, restart: () => void) => ReactNode;
+  /** Shown above the dealer pick: who in the room can't be dealt in (an old app). */
+  notice?: ReactNode;
 }
 
 export default function BusDriver({ players, exit, online }: GameProps & { online?: BusOnline }) {
@@ -210,10 +212,11 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
     return (
       <div className="bd">
         <div className="bd-head">
-          <span className="kicker">{t('Part 1 · Collect your cards')}</span>
+          <span className="kicker">{t('Part 1: Collect your cards')}</span>
           <h2 className="bd-title">{t('Who’s dealing?')}</h2>
           {!known && <p className="lead">{t('Play starts left of the dealer. The dealer plays too and goes last.')}</p>}
         </div>
+        {online?.notice}
 
         <div className="pick-grid">
           {players.map((p) => (
@@ -231,7 +234,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
           ))}
         </div>
         {/* Chance picks the dealer, and the cards are dealt straight away. */}
-        <button type="button" className="text-btn" disabled={!!lit} onClick={rollDealer}>
+        <button type="button" className="text-btn random-btn" disabled={!!lit} onClick={rollDealer}>
           {t('Pick a random dealer')}
         </button>
 
@@ -370,7 +373,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
           </span>
           <span>
             <strong>{first.name}</strong> {t('starts')}
-            {dealer ? ` · ${t('{name} deals', { name: dealer.name })}` : ''}
+            {dealer ? `, ${t('{name} deals', { name: dealer.name })}` : ''}
           </span>
         </div>
         {host && (
@@ -416,7 +419,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
         <span className="bd-player-text">
           <span className="bd-player-name">{seat.player.name}</span>
           <span className="bd-player-sub">
-            {isDealer ? `${t('Dealer')} · ` : ''}
+            {isDealer ? `${t('Dealer')}, ` : ''}
             {t('{n} of {total}', { n: s.turn + 1, total: s.seats.length })}
           </span>
         </span>

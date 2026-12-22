@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { StoreProduct } from '../lib/native';
-import { PaywallBody, purchaseState, type PaywallProps } from './Paywall';
+import { PaywallBody, premiumOnly, purchaseState, type PaywallProps } from './Paywall';
 import { LockBadge, Locked } from './PremiumLock';
 
 const noop = () => {};
@@ -132,5 +132,13 @@ describe('locked choice in a radiogroup', () => {
     expect(out).toContain('aria-checked="false"');
     expect(out).toContain('aria-label="Daily. Premium feature, locked. Tap to learn more."');
     expect(renderToStaticMarkup(<Locked feature="number-flip.daily" locked>x</Locked>)).not.toContain('role=');
+  });
+});
+
+describe('Dice Coin packages stay out of the Premium sheet', () => {
+  it('drops products the store app marked as coin packages', () => {
+    const pack: StoreProduct = { id: 'dice_coins_500', title: '500 Dice Coins', price: '0,99 €', coins: true };
+    expect(premiumOnly([sub, pack])).toEqual([sub]);
+    expect(premiumOnly(null)).toBeNull();
   });
 });

@@ -29,7 +29,6 @@ import {
   LIVES,
   loseLives,
   MODE_FEATURE,
-  MODES,
   oneDieAllowed,
   ranking,
   rollDie,
@@ -87,9 +86,10 @@ const CHALLENGE_SPEC = { game: 'number-flip', kind: 'challenge', data: cleanChal
 /** The square box is for exactly 4 players. */
 const squareFor = (setup: Setup, players: number) => !!setup.square && players === 4;
 
-/** The 4 players mode sits with the modes in the setup, but is a box rather than a rule set: it plays classic. */
+/** The 4 players mode sits with the modes in the setup, but is a box rather than a rule set: it plays classic.
+ *  It sits next to Classic; Survival takes its old place at the end (the owner's order). */
 type Pick = Mode | 'four';
-const PICKS: Pick[] = [...MODES, 'four'];
+const PICKS: Pick[] = ['classic', 'four', 'daily', 'time', 'challenge', 'survival'];
 
 const MODE_INFO: Record<Pick, { name: string; text: string; icon: GlyphName }> = {
   four: { name: tx('4 players'), text: tx('One square box, a row of flaps on each side. It turns to whoever is up. Lowest score wins the round.'), icon: 'group' },
@@ -720,7 +720,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain, exit }: PlayPro
 function TurnTitle({ m, who, setup }: { m: Match; who: Player; setup: Setup }) {
   const round =
     setup.mode === 'daily'
-      ? t('Daily challenge · {date}', { date: today() })
+      ? t('Daily challenge: {date}', { date: today() })
       : setup.mode === 'challenge'
         ? t('Challenge')
         : setup.mode === 'classic' && m.order.length > 1
@@ -844,7 +844,7 @@ function RoundEnd({
     <div className="bd nf-end">
       <Finished game="number-flip" players={m.order.map(byId)} end />
       <div className="bd-head center">
-        <span className="nf-end-kicker">{setup.mode === 'daily' ? t('Daily challenge · {date}', { date: today() }) : t(MODE_INFO[setup.mode].name)}</span>
+        <span className="nf-end-kicker">{setup.mode === 'daily' ? t('Daily challenge: {date}', { date: today() }) : t(MODE_INFO[setup.mode].name)}</span>
         <h2 className="bd-title big">{title}</h2>
         {!last && best.length > 0 && !solo && <p className="lead">{t('Lowest this round: {names}', { names: names(best) })}</p>}
       </div>

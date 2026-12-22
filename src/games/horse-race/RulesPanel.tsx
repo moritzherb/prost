@@ -34,7 +34,7 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
     <>
       {/* Free: the four lengths that were always there. Premium: 3 to 12 rows and fewer side cards (below). */}
       {!may('horse-race.settings') && (
-        <section className="section">
+        <section className="section" data-fold-sum={t('{n} rows', { n: shown.rows })}>
           <h3 className="section-title">{t('Track length')}</h3>
           <div className="seg">
             {ROW_OPTIONS.map((n) => (

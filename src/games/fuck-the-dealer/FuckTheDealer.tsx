@@ -18,7 +18,8 @@ import { useApp } from '../../state/AppState';
 import { CLASSIC_FTD, direction, guess, newGame, next, nextGuesser, outOf, possible, rulesOf, takeOver, VALUES, type FtdRules, type Game } from './logic';
 import { allowedFtd, cleanFtd, lives } from './premium';
 import RulesPanel, { amount, typed } from './RulesPanel';
-import { OldPhones } from '../../premium/RulesBits';
+import { OldApps, OldPhones } from '../../premium/RulesBits';
+import { BLANK, canSeal } from '../../net/table';
 import { outdated } from '../../net/protocol';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
@@ -66,6 +67,18 @@ const isMsg = (d: unknown): d is Msg => typeof d === 'object' && d !== null && (
 
 /** A saved or received game with its rules checked again (the caps hold whatever the storage or a phone says). */
 const checked = (s: Session | null): Session | null => (s?.game.rules ? { ...s, game: { ...s.game, rules: cleanFtd(s.game.rules) } } : s);
+
+/**
+ * What phone `id` is sent. Only the deck phone (the dealer peeks at it) and the table phone (it shows
+ * higher or lower) get the card in play; the rest of the deck is only a count, for every phone.
+ */
+export function sessionFor(s: Session | null, id: string, hostId: string): Session | null {
+  if (!s) return s;
+  const deckPhone = s.deckId ? s.deckId === id : id !== hostId;
+  const tablePhone = s.tableId ? s.tableId === id : id === hostId;
+  const top = deckPhone || tablePhone;
+  return { ...s, game: { ...s.game, deck: s.game.deck.map((c, i) => (i === 0 && top ? c : BLANK)) } };
+}
 
 function apply(s: Session, act: Act): Session {
   if (act.at && act.at !== stamp(s.game)) return s;
@@ -117,13 +130,13 @@ function useFtd() {
   useEffect(() => {
     if (!isHost) return;
     return onGame((data, fromId) => {
-      if (isMsg(data) && data.type === 'sync' && fromId) sendTo(fromId, { g: 'ftd', type: 'state', session: hostSession } satisfies Msg);
+      if (isMsg(data) && data.type === 'sync' && fromId) sendTo(fromId, { g: 'ftd', type: 'state', session: sessionFor(hostSession, fromId, myId) } satisfies Msg);
     });
-  }, [isHost, onGame, sendTo, hostSession]);
+  }, [isHost, onGame, sendTo, hostSession, myId]);
 
   useEffect(() => {
     if (!isHost) return;
-    for (const m of members) if (m.id !== myId && m.online) sendTo(m.id, { g: 'ftd', type: 'state', session: hostSession } satisfies Msg);
+    for (const m of members) if (m.id !== myId && m.online) sendTo(m.id, { g: 'ftd', type: 'state', session: sessionFor(hostSession, m.id, myId) } satisfies Msg);
   }, [isHost, hostSession, members, myId, sendTo]);
 
   // Deck phone: take the state, and ask again whenever an update could have been missed.
@@ -162,7 +175,8 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
   const dealerId = chosen && players.some((p) => p.id === chosen) ? chosen : (players[0]?.id ?? '');
   // Any phone can be the deck, this one too (the table then goes on another); a guest's by default.
   const online = room.members.filter((m) => m.online);
-  const guests = online.filter((m) => !m.host);
+  // Only a phone the card in play reaches sealed can be the deck or the table (an older app watches).
+  const guests = online.filter((m) => !m.host && canSeal(m));
   const [deckPick, setDeckPick] = useState<string | null>(null);
   const deck = guests.length ? (online.find((m) => m.id === deckPick) ?? guests[0]) : undefined;
   const table = deck?.host ? guests[0] : undefined;
@@ -246,11 +260,13 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
           </Tap>
         ))}
       </div>
-      <button type="button" className="text-btn" onClick={() => setDealerId(pick(players).id)}>
+      <button type="button" className="text-btn random-btn" onClick={() => setDealerId(pick(players).id)}>
         {t('Random dealer')}
       </button>
 
       <RulesPanel rules={setup.rules} presetId={setup.id} onChange={changeRules} />
+      {/* Shown only when it holds the game up: an older app still plays, it just can't be the deck. */}
+      {!decks.length && <OldApps members={online.filter((m) => !m.host)} />}
       <OldPhones members={room.members} custom={JSON.stringify(allowedFtd(setup.rules, (id) => unlocked(id, getEntitlements()))) !== JSON.stringify(CLASSIC_FTD)} />
 
       <div className="sticky-action">
@@ -418,13 +434,13 @@ function TableView({ session, onAgain }: { session: Session; onAgain?: () => voi
             <span className="bd-player-sub">
               {rulesOf(g) === CLASSIC_FTD || !g.rules
                 ? g.saved === 1
-                  ? t('Dealer · 1 sip so far')
-                  : t('Dealer · {n} sips so far', { n: g.saved })
+                  ? t('Dealer: 1 sip so far')
+                  : t('Dealer: {n} sips so far', { n: g.saved })
                 : g.rules.mode === 'survival'
                   ? t('Dealer')
                   : g.rules.mode === 'reverse'
-                    ? t('Dealer · pot: {n}', { n: g.saved })
-                    : t('Dealer · {amount} so far', { amount: amount(g.saved, g.rules.scoring) })}
+                    ? t('Dealer: pot {n}', { n: g.saved })
+                    : t('Dealer: {amount} so far', { amount: amount(g.saved, g.rules.scoring) })}
             </span>
           </span>
         </div>
@@ -544,7 +560,7 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
   return (
     <div className="ftd ftd-deckphone fill">
       <div className="ftd-deckphone-head">
-        <span className="kicker">{t('Deck · {name} deals', { name: dealer.name })}</span>
+        <span className="kicker">{t('Deck: {name} deals', { name: dealer.name })}</span>
         <span className="ftd-deckphone-ask">
           {r ? null : dir ? (
             <span className="ftd-question hint">{dir === 'higher' ? t('It’s higher') : t('It’s lower')}</span>

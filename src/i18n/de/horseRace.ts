@@ -26,6 +26,7 @@ const horseRace: Record<string, string> = {
   'Random for the rest': 'Zufällig für den Rest',
   'Track length': 'Länge der Bahn',
   rows: 'Reihen',
+  '{n} rows': '{n} Reihen',
   'And they’re off': 'Und los geht’s',
   'Everyone needs a horse': 'Jeder braucht ein Pferd',
 

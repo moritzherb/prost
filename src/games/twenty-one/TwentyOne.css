@@ -1,0 +1,64 @@
+/* 21: round wins under the seats, and the hands shown at the end of a round. */
+.tw1 {
+  display: flex;
+  flex-direction: column;
+}
+.tw1-wins {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.tw1-win {
+  flex: 1 0 0;
+  min-width: 56px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.8rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--chip) 25%, var(--surface));
+}
+.tw1-results {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tw1-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tw1-result.won {
+  box-shadow: inset 0 0 0 2px var(--good);
+}
+.tw1-result-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tw1-tag {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tw1-result-cards {
+  display: flex;
+  gap: 2px;
+}
+.tw1-result-cards .pcard {
+  --cw: 30px;
+}
+.tw1-result-total {
+  min-width: 3ch;
+  text-align: right;
+  font-weight: 800;
+}

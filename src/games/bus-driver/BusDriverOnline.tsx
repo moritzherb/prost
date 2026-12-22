@@ -7,6 +7,8 @@ import type { Card } from '../../lib/cards';
 import { buzz, sfx } from '../../lib/fx';
 import { navigate, paths } from '../../lib/router';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
+import { OldApps } from '../../premium/RulesBits';
 import type { Player } from '../../state/AppState';
 import BusDriver, { freshState, type Seat, type State } from './BusDriver';
 import BusRide, { RideRoad, roadName } from './BusRide';
@@ -14,7 +16,7 @@ import Boarding from './Boarding';
 import { recordDaily } from './daily';
 import RideFinish, { type RideStats } from './RideFinish';
 import { HandRows, PyramidCards, PyramidResult, PyramidSetup } from './Pyramid';
-import { dropSeat, guestMove, layCard, rebaseLay, leftRoom, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline } from './online-logic';
+import { dropSeat, guestMove, hideBus, layCard, rebaseLay, leftRoom, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline } from './online-logic';
 import { mostCards, rowOfFlip, rowSips } from './pyramid-logic';
 import { useApp } from '../../state/AppState';
 
@@ -28,9 +30,10 @@ const sameCard = (a: Card, b: Card) => a.value === b.value && a.suit === b.suit;
  * bus the driver drives on their phone while the others watch.
  */
 export default function BusDriverOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('bd', { main: null, pyr: null, ride: null }, undefined, undefined, guestMove, rebaseLay);
+  const { state, set, room, isHost, myId } = useShared<Shared>('bd', { main: null, pyr: null, ride: null }, undefined, undefined, guestMove, rebaseLay, hideBus);
   const players: Player[] = useMemo(
-    () => room.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, photo: m.photo })),
+    // Only phones with sealed messages: an old app's gets nothing of this game, so it isn't dealt in.
+    () => room.members.filter(canSeal).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, photo: m.photo })),
     [room.members],
   );
   const hostName = room.members.find((m) => m.host)?.name ?? t('the host');
@@ -67,6 +70,7 @@ export default function BusDriverOnline() {
         setS: setMain,
         host: isHost,
         hostName,
+        notice: <OldApps members={room.members} />,
         pyramid: (seats, deck, onDone) => (
           <PyramidRoom
             seats={seats}

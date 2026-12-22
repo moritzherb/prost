@@ -285,3 +285,21 @@ export function cleanGeo(raw: unknown): Geo | null {
   const at = Math.min(Math.max(0, g.rounds.length - 1), Math.max(0, Math.floor(Number(g.at) || 0)));
   return { ...g, at };
 }
+
+const UNKNOWN: Text = { en: '?', de: '?' };
+
+/**
+ * Rooms: the game as phone `id` gets it. While pins go in, the others' pins come only as "pinned"
+ * (no place) and the city asked about without its coordinates; rounds still to come only as
+ * placeholders. Everything shows at the reveal, as on the screen.
+ */
+export function geoFor(g: Geo, id: string): Geo {
+  const guessing = g.phase === 'guess';
+  return {
+    ...g,
+    rounds: g.rounds.map((r, i) =>
+      i > g.at ? { name: UNKNOWN } : i === g.at && guessing && r.city ? { ...r, city: { ...r.city, lat: 0, lon: 0 } } : r,
+    ),
+    guesses: guessing ? Object.fromEntries(Object.entries(g.guesses).map(([k, p]) => [k, k === id ? p : { lat: 0, lon: 0 }])) : g.guesses,
+  };
+}

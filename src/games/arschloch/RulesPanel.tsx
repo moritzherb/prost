@@ -23,10 +23,10 @@ export const cleanSetup = (raw: unknown): ArschSetup => {
 const SPEC = { game: 'arschloch', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanArsch(raw) : null) };
 const VALUES = [7, 8, 9, 10, 11, 12, 13, 14];
 
-/** "4× J" or "4× J or 4× Q": what makes the Asshole under these rules. */
+/** "4× J" or "4× J or 4× Q": what makes the Fool under these rules. */
 export const loserText = (r: ArschRules) => loserValues(r).map((v) => `${r.count}× ${rankLabel(v)}`).join(` ${t('or')} `);
 
-/** The host's Asshole rules: mode, what makes the Asshole, four of a kind, presets and looks. */
+/** The host's Fool rules: mode, what makes the Fool, four of a kind, presets and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onChange: (s: ArschSetup) => void }) {
   const may = useMay();
   const pick = (rules: typeof setup.rules, id: string) => onChange({ ...setup, rules, id });
@@ -50,7 +50,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
         />
         <p className="nf-opt-note on">
           {mode === 'double'
-            ? t('Two values make the Asshole: the one set below and the one above it (the King, with the Ace).')
+            ? t('Two values make the Fool: the one set below and the one above it (the King, with the Ace).')
             : mode === 'nomercy'
               ? t('Every card has to be said higher than the one before. After an Ace, the next player has to turn it over.')
               : t('The classic rules.')}
@@ -62,8 +62,8 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
         {may('arschloch.rules') ? (
           <>
             <div className="panel nf-opts">
-              <div className="nf-opt wrap" role="radiogroup" aria-label={t('Makes the Asshole')}>
-                <span className="nf-opt-label">{t('Makes the Asshole')}</span>
+              <div className="nf-opt wrap" role="radiogroup" aria-label={t('Makes the Fool')}>
+                <span className="nf-opt-label">{t('Makes the Fool')}</span>
                 {VALUES.map((v) => (
                   <button key={v} type="button" role="radio" aria-checked={rules.loser === v} className={`nf-pill sm${rules.loser === v ? ' on' : ''}`} onClick={() => set({ loser: v })}>
                     {rankLabel(v)}
@@ -80,7 +80,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
               </div>
               <Stepper label={t('Four of a kind hand out')} value={rules.quadSips} min={LIMITS.quadSips.min} max={LIMITS.quadSips.max} name={(n) => (n === 1 ? t('1 sip') : t('{n} sips', { n }))} onChange={(quadSips) => set({ quadSips })} />
             </div>
-            <p className="nf-opt-note on">{t('Now: {cards} make the Asshole. With your own rules, a pile taken up costs at most 10 sips.', { cards: loserText({ ...rules, mode }) })}</p>
+            <p className="nf-opt-note on">{t('Now: {cards} make the Fool. With your own rules, a pile taken up costs at most 10 sips.', { cards: loserText({ ...rules, mode }) })}</p>
             <PresetShelf
               feature="arschloch.rules"
               spec={SPEC}
@@ -99,7 +99,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
           </>
         ) : (
           <Locked feature="arschloch.rules" locked className="preset-locked">
-            <span className="preset-locked-title">{t('What makes the Asshole, what four of a kind hand out')}</span>
+            <span className="preset-locked-title">{t('What makes the Fool, what four of a kind hand out')}</span>
           </Locked>
         )}
       </section>

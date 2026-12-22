@@ -1,0 +1,61 @@
+/* King's Corner: the 3 × 3 table (sides, corners, the deck in the middle). */
+.kc2 {
+  display: flex;
+  flex-direction: column;
+}
+.kc2-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, auto);
+  gap: 8px;
+  width: min(100%, 300px);
+  margin: 10px auto 0;
+}
+.kc2-pile,
+.kc2-deck {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  padding: 6px 0;
+  border-radius: 10px;
+}
+.kc2-pile .pcard,
+.kc2-deck .pcard {
+  --cw: 46px;
+}
+.kc2-pile.corner {
+  background: var(--surface-2);
+}
+.kc2-pile.target {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.kc2-pile.from {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.kc2-under {
+  position: absolute;
+  top: 0;
+  opacity: 0.85;
+  translate: 0 -6px;
+}
+.kc2-under + .pcard {
+  translate: 0 6px;
+}
+.kc2-empty {
+  width: 46px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 2px dashed var(--line);
+  color: var(--muted);
+  font-weight: 800;
+}
+.kc2-deck-n {
+  position: absolute;
+  bottom: 2px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--muted);
+}

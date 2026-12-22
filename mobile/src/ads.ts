@@ -6,6 +6,8 @@ import mobileAds, {
   AdsConsentPrivacyOptionsRequirementStatus,
   InterstitialAd,
   MaxAdContentRating,
+  RewardedAd,
+  RewardedAdEventType,
   type AdsConsentInfo,
 } from 'react-native-google-mobile-ads';
 import { ADS } from './config';
@@ -16,7 +18,8 @@ import { ADS } from './config';
  *     under Privacy & messaging), and nothing is requested before that;
  *  2. on iPhones, Apple's tracking question (App Tracking Transparency);
  *  3. only then start the ad SDK, for grown-ups only (the app is 18+).
- * Ads only ever come at a natural pause (a game just ended), never during a game.
+ * Interstitials only ever come at a natural pause (a game just ended), never during a game. A
+ * rewarded ad only shows when the player asks for one.
  */
 
 export interface AdsState {
@@ -82,6 +85,7 @@ async function startSdk() {
 
 function loadInterstitial() {
   clearTimeout(retry);
+  if (!ADS.interstitial) return;
   const old = interstitial;
   if (old) setTimeout(() => old.destroy(), 0);
   const ad = InterstitialAd.createForAdRequest(ADS.interstitial);
@@ -112,6 +116,47 @@ export function adBreak(now = Date.now()): boolean {
     loadInterstitial();
   });
   return true;
+}
+
+export type RewardedResult = 'earned' | 'closed' | 'unavailable';
+
+/**
+ * A rewarded ad the player asked for. AdMob carries the ticket and the user to its server-side
+ * verification callback (supabase/functions/admob-ssv), which is what pays: this answer only tells
+ * the page when to ask the server. 'closed': shut before the reward; 'unavailable': no consent, no
+ * unit, no fill in time or an error.
+ */
+export function showRewarded(ticket: string, userId: string): Promise<RewardedResult> {
+  const unit = ADS.rewarded;
+  if (!canRequest || !sdkStarted || showing || !unit) return Promise.resolve('unavailable');
+  showing = true;
+  return new Promise((resolve) => {
+    let earned = false;
+    let done = false;
+    const ad = RewardedAd.createForAdRequest(unit, { serverSideVerificationOptions: { userId, customData: ticket } });
+    const finish = (result: RewardedResult) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      showing = false;
+      offs.forEach((off) => off());
+      resolve(result);
+    };
+    // No fill in this long: the player isn't kept waiting.
+    const timer = setTimeout(() => finish('unavailable'), 20_000);
+    const offs = [
+      ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+        clearTimeout(timer);
+        ad.show().catch(() => finish('unavailable'));
+      }),
+      ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
+        earned = true;
+      }),
+      ad.addAdEventListener(AdEventType.CLOSED, () => finish(earned ? 'earned' : 'closed')),
+      ad.addAdEventListener(AdEventType.ERROR, () => finish('unavailable')),
+    ];
+    ad.load();
+  });
 }
 
 /** Settings → "Privacy choices": the consent form again, to change what was chosen. */

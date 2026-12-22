@@ -31,6 +31,8 @@ interface Claim {
   owner: string;
   inst: string;
   at: number;
+  /** The host's public key (relay.ts). */
+  key?: string;
 }
 
 /** A topic we listen on (our inbox, claims). */
@@ -205,14 +207,18 @@ export class RealtimeBus {
   /** Who holds this room code now, as relay.ts reads a retained claim: the newest, or nobody (''). */
   private claimSeen(topic: string, ch: RealtimeChannel) {
     let best: Claim | null = null;
+    // Every claim there, not just the newest: two phones claiming one room (two keys) must show.
+    const owners = new Set<string>();
+    const keys = new Set<string>();
     for (const metas of Object.values(ch.presenceState())) {
       for (const m of metas as unknown as Partial<Claim>[]) {
-        if (typeof m.owner === 'string' && typeof m.inst === 'string' && typeof m.at === 'number' && (!best || m.at > best.at)) {
-          best = { owner: m.owner, inst: m.inst, at: m.at };
-        }
+        if (typeof m.owner !== 'string' || typeof m.inst !== 'string' || typeof m.at !== 'number') continue;
+        owners.add(m.owner);
+        keys.add(typeof m.key === 'string' ? m.key : '');
+        if (!best || m.at > best.at) best = { owner: m.owner, inst: m.inst, at: m.at, ...(typeof m.key === 'string' ? { key: m.key } : {}) };
       }
     }
-    this.onMessage?.(topic, best ? JSON.stringify(best) : '');
+    this.onMessage?.(topic, best ? JSON.stringify({ ...best, owners: [...owners], keys: [...keys] }) : '');
   }
 
   /* ---------- Messages to another phone ---------- */

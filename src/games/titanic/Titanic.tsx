@@ -6,9 +6,9 @@ import { t } from "../../i18n";
 import { buzz, sfx } from "../../lib/fx";
 import { useHeld } from "../../lib/hold";
 import { usePersistentState } from "../../lib/storage";
-import Sheet from "../../components/Sheet";
-import { useBarButton, useCrewButton } from "../../lib/turn";
+import { useCrewButton } from "../../lib/turn";
 import type { GameProps } from "../types";
+import { useApp } from "../../state/AppState";
 import {
   advance,
   cleanGlass,
@@ -21,6 +21,7 @@ import {
 } from "./logic";
 
 export default function Titanic({ players }: GameProps) {
+  const known = useApp().knows('titanic');
   const [g, setG] = usePersistentState<Glass>(
     "titanic:game",
     newGlass(),
@@ -34,7 +35,6 @@ export default function Titanic({ players }: GameProps) {
     last: number;
     raf: number;
   } | null>(null);
-  const [sheet, setSheet] = useState(false);
   const held = useHeld();
   useCrewButton(g.sunk ? null : "crew");
   const ids = players.map((p) => p.id);
@@ -96,18 +96,8 @@ export default function Titanic({ players }: GameProps) {
   };
 
   const level = live ?? g.level;
+  // Full glass is gone (the spec): only a game saved in it before still plays it out.
   const plain = g.mode === "glass";
-  const started = g.pours > 0 || live != null || !!g.sunk;
-  useBarButton(
-    "options",
-    started
-      ? null
-      : {
-          label: t("Mode"),
-          icon: "options",
-          run: () => setSheet(true),
-        },
-  );
   return (
     <div className="bd tt">
       {g.sunk && <Finished game="titanic" end />}
@@ -148,35 +138,16 @@ export default function Titanic({ players }: GameProps) {
                 })
             : live != null
               ? t("Pouring…")
-              : plain
+              : known
+                ? "\u00a0"
+                : plain
                 ? t("Hold to pour. Don’t spill it.")
                 : t("Hold to pour. Let go when you dare.")}
         </p>
       </div>
-      <Sheet open={sheet} onClose={() => setSheet(false)} title={t("Mode")}>
-        <div className="tt-modes" role="radiogroup" aria-label={t("Mode")}>
-          {(["shot", "glass"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={g.mode === m}
-              className={`tt-mode${g.mode === m ? " on" : ""}`}
-              onClick={() => setG(newGlass(undefined, m))}
-            >
-              {m === "shot" ? t("Small glass") : t("Full glass")}
-            </button>
-          ))}
-        </div>
-        <p className="tt-mode-note">
-          {g.mode === "glass"
-            ? t("A plain glass: pour it full, and whoever spills it loses.")
-            : t("A small glass floats in a pint: whoever sinks it loses.")}
-        </p>
-      </Sheet>
       <div className="tt-foot">
         {g.sunk ? (
-          <EndActions again={() => setG(newGlass(undefined, g.mode))} />
+          <EndActions again={() => setG(newGlass())} />
         ) : (
           <div className="sticky-action">
             <button

@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Fantasy from './Fantasy';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const spellbound: GameDefinition = {
@@ -27,7 +27,7 @@ const spellbound: GameDefinition = {
     tx('Exactly right: 20 points plus 10 per trick. Off: minus 10 per trick off.'),
     tx('Most points after the last round wins.'),
   ],
-  online: Fantasy,
+  online: lazyGame(() => import('./Fantasy')),
 };
 
 export default spellbound;

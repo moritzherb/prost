@@ -1139,7 +1139,7 @@ export class Scene {
     }
     items.sort((a, b) => b.z - a.z).forEach((it) => it.draw());
     const onField = this.pawns.find((q) => q.id === this.current)?.pos;
-    for (const [pos, sign] of signs) this.tag(sign.names.join(' · '), sign.x, sign.y - (pos === onField ? 26 : 0), false);
+    for (const [pos, sign] of signs) this.tag(sign.names.join(', '), sign.x, sign.y - (pos === onField ? 26 : 0), false);
     (tag as (() => void) | null)?.();
 
     // Far away the board fades into the dark.

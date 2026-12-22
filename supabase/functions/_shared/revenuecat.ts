@@ -1,5 +1,5 @@
 /*
- * RevenueCat to public.entitlements, shared by the webhook (revenuecat-webhook) and the app's own
+ * RevenueCat to public.entitlements and bought Dice Coins, shared by the webhook (revenuecat-webhook) and the app's own
  * request (sync-entitlements). The pure parts are tested by the app's vitest; syncUser does the
  * network: what a user owns is always read again from RevenueCat's REST API, never taken from
  * a request.
@@ -55,6 +55,60 @@ export function activeRows(body: unknown, now: Date): { id: string; expires_at: 
   return rows;
 }
 
+const PRODUCT = /^[a-z0-9._]{1,100}$/;
+const TRANSACTION = /^[A-Za-z0-9._:-]{1,128}$/;
+/** The most purchase rows one sync passes on (public.coin_purchases_record takes up to 1,000). */
+export const MAX_PURCHASE_ROWS = 1000;
+
+export interface PurchaseRow {
+  product: string;
+  transaction: string;
+  store: string | null;
+  /** RevenueCat's own environment flag; null when it is missing (the server then skips the row, E15). */
+  sandbox: boolean | null;
+  purchased_at: string | null;
+}
+
+/**
+ * One-time purchases (REST v1 `non_subscriptions`) as rows for public.coin_purchases_record. Every
+ * product goes; the server knows which ones are coin packages (E12) and pays each store
+ * transaction once. A row without the store's transaction id is skipped: RevenueCat's own id would
+ * be a second key for the same purchase.
+ */
+export function purchaseRows(body: unknown): PurchaseRow[] {
+  const all = (body as { subscriber?: { non_subscriptions?: unknown } } | null)?.subscriber?.non_subscriptions;
+  if (!all || typeof all !== 'object' || Array.isArray(all)) return [];
+  const rows: PurchaseRow[] = [];
+  for (const [product, list] of Object.entries(all as Record<string, unknown>)) {
+    if (!PRODUCT.test(product) || !Array.isArray(list)) continue;
+    for (const raw of list as Record<string, unknown>[]) {
+      const transaction = raw?.store_transaction_id;
+      if (typeof transaction !== 'string' || !TRANSACTION.test(transaction)) continue;
+      rows.push({
+        product,
+        transaction,
+        store: typeof raw.store === 'string' ? raw.store : null,
+        sandbox: typeof raw.is_sandbox === 'boolean' ? raw.is_sandbox : null,
+        purchased_at: time(raw.purchase_date)?.toISOString() ?? null,
+      });
+    }
+  }
+  return rows.slice(0, MAX_PURCHASE_ROWS);
+}
+
+/**
+ * A refund or chargeback candidate (E14): RevenueCat sends a CANCELLATION event for a refunded
+ * one-time purchase and drops it from `non_subscriptions`. The event's transaction ids are only
+ * candidates; the webhook records a refund only for one RevenueCat no longer lists.
+ */
+export function refundsOf(body: unknown): { transactions: string[]; reason: string | null } {
+  const e = (body as { event?: Record<string, unknown> } | null)?.event;
+  if (!e || e.type !== 'CANCELLATION') return { transactions: [], reason: null };
+  const ids = [e.transaction_id, e.original_transaction_id].filter((t): t is string => typeof t === 'string' && TRANSACTION.test(t));
+  const reason = typeof e.cancel_reason === 'string' && /^[A-Z_]{1,40}$/.test(e.cancel_reason) ? e.cancel_reason : null;
+  return { transactions: [...new Set(ids)], reason };
+}
+
 /** Minimal shape of the supabase-js client used here (service role). */
 export interface Db {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data?: unknown; error: unknown }>;
@@ -71,7 +125,8 @@ export const REVENUECAT_TIMEOUT_MS = 10_000;
 
 /**
  * Read the user's state from RevenueCat and store it; throws on any failure (the caller answers
- * 500). A malformed answer throws too: storing it would wipe what the user owns.
+ * 500). A malformed answer throws too: storing it would wipe what the user owns. Returns the store
+ * transactions RevenueCat lists for the user's one-time purchases.
  */
 export async function syncUser(db: Db, user: string, revenueCatSecret: string, now = new Date(), fetcher: typeof fetch = fetch) {
   if (!UUID.test(user)) throw new Error('bad user');
@@ -86,4 +141,11 @@ export async function syncUser(db: Db, user: string, revenueCatSecret: string, n
   if (!isSubscriber(body)) throw new Error('revenuecat answer malformed');
   const { error } = await db.rpc('set_entitlements', { p_user: user, p_rows: activeRows(body, now) });
   if (error) throw new Error('sync failed');
+  // Coin packages: each store transaction pays once, so the webhook and the app's sync may both pass it.
+  const purchases = purchaseRows(body);
+  if (purchases.length) {
+    const { error: coinError } = await db.rpc('coin_purchases_record', { p_user: user, p_rows: purchases });
+    if (coinError) throw new Error('sync failed');
+  }
+  return new Set(purchases.map((p) => p.transaction));
 }

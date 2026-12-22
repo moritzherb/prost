@@ -6,22 +6,22 @@ const busDriver: Record<string, string> = {
   'Pick a dealer. Play starts left of them, the dealer goes last.': 'Bestimmt einen Geber. Links von ihm geht’s los, der Geber ist als Letzter dran.',
   'Each round, everyone answers one question about the next card, then keeps that card.':
     'Jede Runde beantwortet jeder eine Frage zur nächsten Karte und behält sie danach.',
-  'Round 1 · Red or black?': 'Runde 1 · Rot oder Schwarz?',
-  'Round 2 · Higher or lower than your first card? Same value: drink double.':
-    'Runde 2 · Höher oder tiefer als deine erste Karte? Gleicher Wert: doppelt trinken.',
-  'Round 3 · Inside or outside your first two cards? Hitting one of their values: drink double.':
-    'Runde 3 · Innerhalb oder außerhalb deiner ersten beiden Karten? Triffst du genau einen ihrer Werte: doppelt trinken.',
-  'Round 4 · Will the suit be one you already have?': 'Runde 4 · Hast du das Symbol schon auf der Hand?',
-  'Risky mode adds Round 5 · Guess the exact suit.': 'Der Risiko-Modus legt Runde 5 drauf · Rate das genaue Symbol.',
+  'Round 1: Red or black?': 'Runde 1: Rot oder Schwarz?',
+  'Round 2: Higher or lower than your first card? Same value: drink double.':
+    'Runde 2: Höher oder tiefer als deine erste Karte? Gleicher Wert: doppelt trinken.',
+  'Round 3: Inside or outside your first two cards? Hitting one of their values: drink double.':
+    'Runde 3: Innerhalb oder außerhalb deiner ersten beiden Karten? Triffst du genau einen ihrer Werte: doppelt trinken.',
+  'Round 4: Will the suit be one you already have?': 'Runde 4: Hast du das Symbol schon auf der Hand?',
+  'Risky mode adds Round 5: guess the exact suit.': 'Der Risiko-Modus legt Runde 5 drauf: Rate das genaue Symbol.',
   'Right: give out as many sips as the round number. Wrong: drink them yourself.':
     'Richtig: Verteil so viele Schlucke wie die Rundennummer. Falsch: Trink sie selbst.',
-  'Part 2 · The rest of the deck becomes a pyramid (5-4-3-2-1 by default), flipped from the bottom row up.':
-    'Teil 2 · Der Rest vom Deck wird zur Pyramide (standardmäßig 5-4-3-2-1) und wird von der untersten Reihe nach oben aufgedeckt.',
+  'Part 2: The rest of the deck becomes a pyramid (5-4-3-2-1 by default), flipped from the bottom row up.':
+    'Teil 2: Der Rest vom Deck wird zur Pyramide (standardmäßig 5-4-3-2-1) und wird von der untersten Reihe nach oben aufgedeckt.',
   'Hold the same value as the flipped card? Lay it down and give out that row’s sips: 1-2-3-4-5, Tipsy ×2 (1-2-4-8-16) or Tipsy +2 (2-4-6-8-10). Two matching cards = give out twice.':
     'Du hast den Wert der aufgedeckten Karte? Leg deine Karte drauf und verteil die Schlucke der Reihe: 1-2-3-4-5, Beschwipst ×2 (1-2-4-8-16) oder Beschwipst +2 (2-4-6-8-10). Zwei passende Karten = doppelt verteilen.',
   'Whoever has the most cards left at the end drives the bus. A tie goes to a tiebreaker: everyone gets a new card, the deck is flipped, and whoever’s value shows up last drives.':
     'Wer am Ende die meisten Karten hat, fährt Bus. Bei Gleichstand gibt’s ein Stechen: Jeder bekommt eine neue Karte, der Stapel wird aufgedeckt, und wessen Wert zuletzt kommt, der fährt.',
-  'Part 3 · The bus ride, three roads to pick from:': 'Teil 3 · Die Busfahrt, drei Strecken zur Wahl:',
+  'Part 3: The bus ride, three roads to pick from:': 'Teil 3: Die Busfahrt, drei Strecken zur Wahl:',
   'Classic: all five questions (including Which suit?) on a fresh deck, all in a row.':
     'Klassisch: alle fünf Fragen (inklusive „Welches Symbol?“) mit frischem Deck, alle am Stück.',
   'Diamond 1-2-3-2-1: red or black on the bottom card, then higher or lower row by row. Follow the road: only cards touching the one you picked below.':
@@ -60,7 +60,7 @@ const busDriver: Record<string, string> = {
   Clubs: 'Kreuz',
 
   /* ---------- Part 1 ---------- */
-  'Part 1 · Collect your cards': 'Teil 1 · Karten sammeln',
+  'Part 1: Collect your cards': 'Teil 1: Karten sammeln',
   'Who’s dealing?': 'Wer gibt?',
   'Play starts left of the dealer. The dealer plays too and goes last.': 'Links vom Geber geht’s los. Der Geber spielt mit und ist als Letzter dran.',
   Dealer: 'Geber',
@@ -94,7 +94,6 @@ const busDriver: Record<string, string> = {
   'It was {card}': 'Es war {card}',
 
   /* ---------- Part 2: pyramid ---------- */
-  'Part 2 · The pyramid': 'Teil 2 · Die Pyramide',
   'Get rid of your cards.': 'Werd deine Karten los.',
   'We flip the pyramid from the bottom row up. Got the same value? Your card goes on it and you give out sips. Whoever has the most cards left at the end drives the bus.':
     'Wir decken die Pyramide von unten nach oben auf. Gleicher Wert? Deine Karte kommt drauf und du verteilst Schlucke. Wer am Ende die meisten Karten hat, fährt Bus.',
@@ -116,7 +115,6 @@ const busDriver: Record<string, string> = {
   '{names} have {n} card left each. Tiebreaker': '{names} haben noch je {n} Karte. Stechen',
   '{names} have {n} cards left each. Tiebreaker': '{names} haben noch je {n} Karten. Stechen',
   'Most cards left: {n}.': 'Die meisten Karten: {n}.',
-  '{n} left · gave {gave}': '{n} übrig · {gave} verteilt',
   'Start the tiebreaker': 'Ab ins Stechen',
   Continue: 'Weiter',
   'Flip this card': 'Diese Karte aufdecken',
@@ -135,7 +133,7 @@ const busDriver: Record<string, string> = {
 
   /* ---------- Tiebreaker ---------- */
   Tiebreaker: 'Stechen',
-  'Tiebreaker · round {n}': 'Stechen · Runde {n}',
+  'Tiebreaker, round {n}': 'Stechen, Runde {n}',
   'Whose card shows up first?': 'Wessen Karte kommt zuerst?',
   'Everyone got a new card. We flip the deck: when your value shows up, you’re safe. The last one left drives the bus.':
     'Jeder hat eine neue Karte. Wir decken den Stapel auf: Kommt dein Wert, bist du raus. Wer als Letzter übrig bleibt, fährt Bus.',
@@ -160,7 +158,7 @@ const busDriver: Record<string, string> = {
     'Eine 1-2-3-2-1-Raute. Unterste Karte: Rot oder Schwarz? Dann Reihe für Reihe höher oder tiefer, immer der Straße nach: Du darfst nur eine Karte nehmen, die die Karte darunter berührt. Falsch: Trink die Nummer der Reihe, die aufgedeckten Karten werden zugedeckt, zurück nach unten.',
   'Single cards: red or black? Pairs: pick a card, higher or lower? Wrong: drink the row number, the turned cards get covered, start again at the bottom.':
     'Einzelkarten: Rot oder Schwarz? Paare: Wähl eine Karte, höher oder tiefer? Falsch: Trink die Nummer der Reihe, die aufgedeckten Karten werden zugedeckt, zurück nach unten.',
-  'Part 3 · The bus ride': 'Teil 3 · Die Busfahrt',
+  'Part 3: The bus ride': 'Teil 3: Die Busfahrt',
   'Which road?': 'Welche Strecke?',
   'Start the ride': 'Losfahren',
   'All correct': 'Alles richtig',
@@ -226,7 +224,7 @@ const busDriver: Record<string, string> = {
   '{n} cards. Your best today: {best} cards.': '{n} Karten. Dein Bestwert heute: {best} Karten.',
   // Ride editor: a board road's question per row
   'Each row’s question, bottom first': 'Die Frage jeder Reihe, von unten nach oben',
-  'Row {n} · {cards}': 'Reihe {n} · {cards}',
+  'Row {n}: {cards}': 'Reihe {n}: {cards}',
   '1 card': '1 Karte',
   // Several phones
   'Tiebreaker on {name}’s phone…': 'Stechen läuft auf dem Handy von {name}…',

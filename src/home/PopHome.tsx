@@ -10,7 +10,7 @@ import { playIntro } from '../lib/intro';
 import { launch, lastLaunched } from '../lib/launch';
 import { lineup } from '../lib/lineup';
 import { pick } from '../lib/random';
-import { recentGames } from '../lib/recent';
+import { recentGames, suggested } from '../lib/recent';
 import { followFade, topColor, topLayer } from '../lib/themeColor';
 import { useTopTint } from '../lib/useTopTint';
 import { loadPhoto, wallpaperFor } from '../lib/wallpaper';
@@ -193,7 +193,7 @@ export default function PopHome() {
   return (
     <>
       {os === 'android' ? <Launcher {...common} favorites={ordered} date={date} /> : <Springboard {...common} games={ordered} />}
-      {searching && <Search suggestions={recent.length ? recent : favorites.slice(0, 4)} pulledBy={searching.pulledBy} onClose={closeSearch} />}
+      {searching && <Search suggestions={suggested(recent.map((g) => g.id), favorites.map((g) => g.id)).map(findGame).filter((g): g is GameDefinition => !!g)} pulledBy={searching.pulledBy} onClose={closeSearch} />}
       {removing && (
         <div ref={alert} className="sheet-backdrop os-alert-wrap" onClick={(e) => e.target === e.currentTarget && setRemoving(null)}>
           <div className="os-alert" role="alertdialog" aria-modal="true" aria-labelledby="os-alert-title">

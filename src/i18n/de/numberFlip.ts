@@ -38,7 +38,7 @@ const numberFlip: Record<string, string> = {
   '{n}, flipped': '{n}, umgelegt',
   '{n} seconds left': 'noch {n} Sekunden',
   'Round {n} of {of}': 'Runde {n} von {of}',
-  'Daily challenge · {date}': 'Tages-Challenge · {date}',
+  'Daily challenge: {date}': 'Tages-Challenge: {date}',
   '{name}’s box': '{name}s Kasten',
   'All level: nobody loses a life': 'Alle gleich: Niemand verliert ein Leben',
   '{n} left open': '{n} offen geblieben',
