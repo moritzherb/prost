@@ -231,7 +231,7 @@ onNative((msg) => {
 
 const hex = (bytes: ArrayBuffer | Uint8Array) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-/** Ask the store app for the provider's ID token. Apple gets the hash of a fresh nonce; Supabase gets the raw value. */
+/** Ask the store app for the provider's ID token (and Apple's one-time code). Apple gets the hash of a fresh nonce; Supabase gets the raw value. */
 async function providerToken(provider: Provider) {
   const raw = hex(crypto.getRandomValues(new Uint8Array(32)));
   const hashed = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)));
@@ -249,7 +249,7 @@ async function providerToken(provider: Provider) {
   });
   if (reply.result === 'cancelled') throw new AccountError('cancelled');
   if (reply.result !== 'ok' || typeof reply.token !== 'string') throw new AccountError('failed');
-  return { provider, token: reply.token, ...(provider === 'apple' ? { nonce: raw } : {}) };
+  return { credentials: { provider, token: reply.token, ...(provider === 'apple' ? { nonce: raw } : {}) }, code: reply.code };
 }
 
 /**
@@ -259,7 +259,7 @@ async function providerToken(provider: Provider) {
  * told the identity is taken.
  */
 export async function providerSignIn(provider: Provider): Promise<'linked' | 'switched'> {
-  const credentials = await providerToken(provider);
+  const { credentials } = await providerToken(provider);
   const sb = await signedIn(check);
   const user = (await sb.auth.getUser()).data.user;
   const { error } = await sb.auth.linkIdentity(credentials);
@@ -357,14 +357,15 @@ const hadPurchases = () => getEntitlements().size > 0;
  * profile, season cache, unsent sessions, the backup switch), the store app buys as the new user,
  * and the app starts again so every screen reads the new user. With `restore`, the store receipt
  * follows the guest's data to the account (RevenueCat's transfer on restore).
+ * `last`: in place of starting again, when there is something to say first.
  */
-async function userChanged(userId: string | null, restore: boolean) {
+async function userChanged(userId: string | null, restore: boolean, last = restart) {
   forgetJoined();
   forgetProgress();
   setSyncOn(false);
   if (userId) toNative({ type: 'identity', userId });
   if (restore) toNative({ type: 'restore' });
-  restart();
+  last();
 }
 
 /* ---------- Signing out, deleting ---------- */
@@ -390,11 +391,29 @@ export async function signOut(clear: boolean, storage: Storage = localStorage) {
   await userChanged((await fresh.auth.getUser()).data.user?.id ?? null, false);
 }
 
-/** Delete the account and everything in it on the server (Edge Function delete-account). What's on this phone stays. */
-export async function deleteAccount(confirm: string) {
+/**
+ * Delete the account and everything in it on the server (Edge Function delete-account). What's on
+ * this phone stays. An account with Apple's sign-in asks Apple once more first (iPhone app only): the
+ * server needs a fresh one-time code to end prost's access there. Closing Apple's sheet stops the
+ * deletion ('cancelled'); `withoutApple` then goes on without it. Anything else that fails at Apple
+ * never stops it. The app starts again at the end, except when Apple still lists prost: then the
+ * caller says so and runs the step it gets back.
+ */
+export async function deleteAccount(confirm: string, withoutApple = false): Promise<(() => void) | null> {
   const sb = await signedIn();
+  const apple = !!(await sb.auth.getUser()).data.user?.identities?.some((i) => i.provider === 'apple');
+  let code: string | undefined;
+  if (apple && offered.apple && !withoutApple) {
+    code = await providerToken('apple').then(
+      (r) => r.code,
+      (e) => {
+        if (e instanceof AccountError && e.kind === 'cancelled') throw e;
+        return undefined;
+      },
+    );
+  }
   const next = await check();
-  const { error } = await sb.functions.invoke('delete-account', { method: 'POST', body: { confirm: confirm.trim() } });
+  const { data, error } = await sb.functions.invoke('delete-account', { method: 'POST', body: { confirm: confirm.trim(), ...(code ? { apple: code } : {}) } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status === 403) throw new AccountError('mismatch');
@@ -402,7 +421,9 @@ export async function deleteAccount(confirm: string) {
   }
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
   const fresh = await signedIn(async () => next);
-  await userChanged((await fresh.auth.getUser()).data.user?.id ?? null, false);
+  const left = apple && (data as { apple?: unknown } | null)?.apple !== 'revoked';
+  await userChanged((await fresh.auth.getUser()).data.user?.id ?? null, false, left ? () => {} : restart);
+  return left ? restart : null;
 }
 
 export const accountOn = cloudOn;

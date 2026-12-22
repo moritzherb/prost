@@ -24,6 +24,7 @@ const fake = vi.hoisted(() => {
     rpcData: {} as Record<string, unknown>,
     next: { id: 'acct', is_anonymous: false, email: 'a@example.com' } as Record<string, unknown>,
     fnError: null as unknown,
+    fnData: null as unknown,
     listener: null as null | ((m: unknown) => void),
     reply: null as null | Record<string, unknown>,
     asked: [] as Record<string, unknown>[],
@@ -67,7 +68,7 @@ const fake = vi.hoisted(() => {
       },
     },
     rpc: async (fn: string, args?: object) => (s.log.push(`rpc ${fn}${args ? ' ' + JSON.stringify(args) : ''}`), { data: s.rpcData[fn] ?? null, error: s.errors[fn] ?? null }),
-    functions: { invoke: async (fn: string, o: { body: unknown }) => (s.log.push(`fn ${fn} ${JSON.stringify(o.body)}`), { data: null, error: s.fnError }) },
+    functions: { invoke: async (fn: string, o: { body: unknown }) => (s.log.push(`fn ${fn} ${JSON.stringify(o.body)}`), { data: s.fnData, error: s.fnError }) },
   };
   return { s, client };
 });
@@ -259,6 +260,60 @@ describe('an account', () => {
     await deleteAccount(' ben ');
     expect(s.log[0]).toBe('fn delete-account {"confirm":"ben"}');
     expect(s.log).toContain('native {"type":"identity","userId":"fresh"}');
+  });
+
+  describe('with Sign in with Apple', () => {
+    const appleUser = () => {
+      s.user = { id: 'acct', is_anonymous: false, identities: [{ provider: 'email' }, { provider: 'apple' }] };
+    };
+    const offer = (apple: boolean) => s.listener?.({ type: 'sign-in-options', apple, google: false });
+    beforeEach(() => {
+      appleUser();
+      offer(true);
+      s.fnData = { apple: 'revoked' };
+      s.reply = { result: 'ok', token: 'id-token', code: 'one-time' };
+    });
+
+    it('asks Apple again and hands its one-time code to the server; the app starts again', async () => {
+      expect(await deleteAccount('ben')).toBeNull();
+      expect(s.asked).toHaveLength(1);
+      expect(s.log[0]).toBe('fn delete-account {"confirm":"ben","apple":"one-time"}');
+      expect(s.log.at(-1)).toBe('restart');
+    });
+
+    it('Apple’s sheet closed: nothing is deleted; the next try goes on without Apple and says what is left', async () => {
+      s.reply = { result: 'cancelled' };
+      expect(await kind(deleteAccount('ben'))).toBe('cancelled');
+      expect(s.log).toEqual([]);
+      s.fnData = { apple: 'manual' };
+      const last = await deleteAccount('ben', true);
+      expect(s.asked).toHaveLength(1);
+      expect(s.log[0]).toBe('fn delete-account {"confirm":"ben"}');
+      expect(s.log).toContain('forgetProgress');
+      expect(s.log).not.toContain('restart');
+      last?.();
+      expect(s.log.at(-1)).toBe('restart');
+    });
+
+    it('an Apple failure, another phone or an older server never stop the deletion', async () => {
+      s.reply = { result: 'error' };
+      s.fnData = { apple: 'manual' };
+      expect(await deleteAccount('ben')).toBeTypeOf('function');
+      expect(s.log[0]).toBe('fn delete-account {"confirm":"ben"}');
+      appleUser();
+      offer(false);
+      s.asked = [];
+      s.fnData = null;
+      expect(await deleteAccount('ben')).toBeTypeOf('function');
+      expect(s.asked).toEqual([]);
+    });
+
+    it('an account without Apple is never asked', async () => {
+      s.user = { id: 'acct', is_anonymous: false, identities: [{ provider: 'google' }] };
+      s.fnData = null;
+      expect(await deleteAccount('ben')).toBeNull();
+      expect(s.asked).toEqual([]);
+    });
   });
 });
 

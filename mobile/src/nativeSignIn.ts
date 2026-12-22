@@ -28,7 +28,7 @@ export async function nativeSignIn(provider: Provider, nonce?: string): Promise<
         requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
         nonce,
       });
-      return c.identityToken ? { type: 'sign-in', provider, result: 'ok', token: c.identityToken } : reply('error');
+      return c.identityToken ? { type: 'sign-in', provider, result: 'ok', token: c.identityToken, code: c.authorizationCode ?? undefined } : reply('error');
     }
     const ids = googleIds();
     GoogleSignin.configure({ webClientId: ids.web, iosClientId: Platform.OS === 'ios' ? ids.ios : undefined });

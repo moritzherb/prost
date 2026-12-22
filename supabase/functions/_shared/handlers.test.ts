@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bearer, handleDeleteAccount, handleSync, handleWebhook, MAX_BODY_BYTES, MAX_DELETE_BODY_BYTES, MAX_USERS_PER_EVENT, type DeleteDb, type SyncDb } from './handlers';
 import { syncUser, type Db } from './revenuecat';
 
@@ -173,7 +173,7 @@ describe('sync-entitlements', () => {
 
 describe('delete-account', () => {
   /** A fake service client: who the token belongs to, what account_delete answers, whether deleteUser works. */
-  const db = (user: { id: string; is_anonymous?: boolean } | null, answer: { data?: unknown; error?: unknown } = { data: true }, deleteFails = false) => {
+  const db = (user: { id: string; is_anonymous?: boolean; identities?: { provider: string; identity_data?: Record<string, unknown> }[] } | null, answer: { data?: unknown; error?: unknown } = { data: true }, deleteFails = false) => {
     const calls: { fn: string; args: Record<string, unknown> }[] = [];
     const deleted: string[] = [];
     const client: DeleteDb = {
@@ -185,7 +185,7 @@ describe('delete-account', () => {
     };
     return { client, calls, deleted };
   };
-  const run = (req: Request, d: ReturnType<typeof db>) => handleDeleteAccount(req, { db: () => d.client });
+  const run = (req: Request, d: ReturnType<typeof db>, revoke?: (code: string, subject: string) => Promise<void>) => handleDeleteAccount(req, { db: () => d.client, revoke });
   const signed = (body: unknown) => post(body, { Authorization: `Bearer ${JWT}` });
 
   it('deletes the token’s user only, after the database confirms the typed name', async () => {
@@ -223,6 +223,41 @@ describe('delete-account', () => {
     expect((await run(signed({ confirm: 'a' }), down)).status).toBe(500);
     expect(down.deleted).toEqual([]);
     expect((await run(signed({ confirm: 'a' }), db({ id: ALICE }, { data: true }, true))).status).toBe(500);
+  });
+
+  describe('an account with Sign in with Apple', () => {
+    const apple = { id: ALICE, identities: [{ provider: 'email', identity_data: { sub: ALICE } }, { provider: 'apple', identity_data: { sub: '001.a' } }] };
+    const body = { confirm: 'a', apple: 'one-time' };
+
+    it('is revoked at Apple once the account is gone, for its own Apple user', async () => {
+      const d = db(apple);
+      const seen: unknown[] = [];
+      const res = await run(signed(body), d, async (...a) => void seen.push([...a, d.deleted.length]));
+      expect(seen).toEqual([['one-time', '001.a', 1]]);
+      expect(await res.json()).toEqual({ apple: 'revoked' });
+    });
+
+    it('is deleted all the same, and says so, without a code, without our Apple key or when Apple refuses', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const no = async () => Promise.reject(new Error('apple /auth/token 400'));
+      const cases: [unknown, typeof no | undefined][] = [[{ confirm: 'a' }, no], [{ confirm: 'a', apple: 7 }, no], [body, undefined], [body, no]];
+      for (const [b, revoke] of cases) {
+        const d = db(apple);
+        const res = await run(signed(b), d, revoke);
+        expect([res.status, await res.json()]).toEqual([200, { apple: 'manual' }]);
+        expect(d.deleted).toEqual([ALICE]);
+      }
+      expect(log.mock.calls).toEqual([['apple revocation failed:', 'apple /auth/token 400']]);
+      log.mockRestore();
+    });
+
+    it('is never revoked when nothing was deleted, nor for an account without Apple', async () => {
+      const revoke = vi.fn(async () => {});
+      await run(signed(body), db(apple, { data: false }), revoke);
+      await run(signed(body), db(apple, { data: true }, true), revoke);
+      expect(await (await run(signed(body), db({ id: ALICE, identities: [{ provider: 'google', identity_data: { sub: '1' } }] }), revoke)).text()).toBe('deleted');
+      expect(revoke).not.toHaveBeenCalled();
+    });
   });
 
   it('CORS preflight and other methods', async () => {

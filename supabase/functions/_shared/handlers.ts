@@ -139,7 +139,7 @@ export const MAX_DELETE_BODY_BYTES = 1024;
 
 export interface DeleteDb {
   auth: {
-    getUser(jwt: string): PromiseLike<{ data: { user: { id: string; is_anonymous?: boolean } | null } | null; error: unknown }>;
+    getUser(jwt: string): PromiseLike<{ data: { user: { id: string; is_anonymous?: boolean; identities?: { provider: string; identity_data?: Record<string, unknown> }[] } | null } | null; error: unknown }>;
     admin: { deleteUser(id: string): PromiseLike<{ error: unknown }> };
   };
   rpc(fn: 'account_delete', args: { p_user: string; p_confirm: string }): PromiseLike<{ data: unknown; error: unknown }>;
@@ -147,6 +147,8 @@ export interface DeleteDb {
 
 export interface DeleteDeps {
   db: () => DeleteDb;
+  /** Revokes our access to this Apple user (apple.ts); absent while Apple's key is not set up. */
+  revoke?: (code: string, subject: string) => Promise<void>;
 }
 
 /**
@@ -156,6 +158,10 @@ export interface DeleteDeps {
  * has nothing to type and uses delete_my_data instead. Subscriptions are not cancelled here (the
  * stores manage them); the app says so before asking. If deleting the auth user fails after the data
  * is gone, the answer is 500 and the same request can be sent again.
+ *
+ * An account with an Apple sign-in is also cut loose at Apple, with the one-time code the iPhone app
+ * sends (`apple`). That comes last and never stops a deletion: without a code, without our Apple key
+ * or when Apple refuses, the answer says `apple: 'manual'` and the app tells the user where to do it.
  */
 export async function handleDeleteAccount(req: Request, deps: DeleteDeps): Promise<Response> {
   if (req.method === 'OPTIONS') return reply(null, 204);
@@ -165,8 +171,9 @@ export async function handleDeleteAccount(req: Request, deps: DeleteDeps): Promi
   const text = await boundedText(req, MAX_DELETE_BODY_BYTES);
   if (text == null) return reply('too large', 413);
   let confirm: unknown;
+  let code: unknown;
   try {
-    confirm = (JSON.parse(text) as { confirm?: unknown } | null)?.confirm;
+    ({ confirm, apple: code } = (JSON.parse(text) ?? {}) as { confirm?: unknown; apple?: unknown });
   } catch {
     return reply('bad request', 400);
   }
@@ -180,5 +187,16 @@ export async function handleDeleteAccount(req: Request, deps: DeleteDeps): Promi
   if (done.error) return reply('delete failed', 500);
   if (done.data !== true) return reply('confirmation does not match', 403);
   const gone = await db.auth.admin.deleteUser(user.id);
-  return gone.error ? reply('delete failed', 500) : reply('deleted');
+  if (gone.error) return reply('delete failed', 500);
+  const subject = user.identities?.find((i) => i.provider === 'apple')?.identity_data?.sub;
+  if (typeof subject !== 'string') return reply('deleted');
+  let apple = 'manual';
+  if (deps.revoke && typeof code === 'string' && code) {
+    await deps.revoke(code, subject).then(
+      () => (apple = 'revoked'),
+      // Apple's status only: neither the code nor a token.
+      (e) => console.error('apple revocation failed:', e instanceof Error ? e.message : 'unknown'),
+    );
+  }
+  return reply(JSON.stringify({ apple }), 200, { 'Content-Type': 'application/json' });
 }

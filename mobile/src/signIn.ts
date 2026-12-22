@@ -8,7 +8,8 @@
 export type Provider = 'apple' | 'google';
 
 export type SignInReply =
-  | { type: 'sign-in'; provider: Provider; result: 'ok'; token: string }
+  /** `code` (Apple): its one-time code, for letting go of the Apple account when prost's is deleted. */
+  | { type: 'sign-in'; provider: Provider; result: 'ok'; token: string; code?: string }
   | { type: 'sign-in'; provider: Provider; result: 'cancelled' | 'error' | 'unavailable' };
 
 export const isProvider = (x: unknown): x is Provider => x === 'apple' || x === 'google';

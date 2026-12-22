@@ -54,6 +54,12 @@ const accounts: Record<string, string> = {
   'Clearing removes players, stats and settings from this phone, for a phone you share.': 'Leeren entfernt Spieler, Statistiken und Einstellungen von diesem Handy, für ein Handy, das ihr teilt.',
   'Your account, verified stats, XP, friends, shared boards and backups are deleted from the server. This can’t be undone. What’s on this phone stays.': 'Dein Konto, bestätigte Statistiken, XP, Freunde, geteilte Bretter und Backups werden vom Server gelöscht. Das lässt sich nicht rückgängig machen. Was auf diesem Handy ist, bleibt.',
   'Deleting doesn’t cancel a subscription. Cancel it in your App Store or Google Play account.': 'Löschen kündigt kein Abo. Kündige es in deinem App-Store- oder Google-Play-Konto.',
+  'Apple asks you once more, so that prost also loses access to your Apple account.': 'Apple fragt dich noch einmal, damit prost auch den Zugriff auf deinen Apple-Account verliert.',
+  'Nothing was deleted: Apple’s question was closed. Press “Delete account” again to delete without it. You then remove prost from your Apple account yourself.':
+    'Es wurde nichts gelöscht: Die Frage von Apple wurde geschlossen. Tipp noch einmal auf „Konto löschen“, um ohne sie zu löschen. Dann entfernst du prost selbst aus deinem Apple-Account.',
+  'Account deleted': 'Konto gelöscht',
+  'One step is left: Apple still lists prost under your Apple account. Remove it on your iPhone under Settings, your name, Sign in with Apple, prost, or at account.apple.com.':
+    'Ein Schritt fehlt noch: Bei Apple steht prost weiter in deinem Apple-Account. Entferne es auf deinem iPhone unter Einstellungen, dein Name, Mit Apple anmelden, prost, oder auf account.apple.com.',
   'Type {name} to confirm.': 'Gib {name} ein, um zu bestätigen.',
   'That account is already used by another prost account.': 'Dieses Konto wird schon von einem anderen prost-Konto benutzt.',
   'Connect {provider}': 'Mit {provider} verbinden',

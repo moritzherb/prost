@@ -459,15 +459,42 @@ function SignOutSheet({ open, onClose }: { open: boolean; onClose: () => void })
 
 function DeleteSheet({ open, onClose, confirm }: { open: boolean; onClose: () => void; confirm: string }) {
   const [typed, setTyped] = useState('');
+  // Apple's own sheet was closed: the next press deletes without it.
+  const [noApple, setNoApple] = useState(false);
+  // Deleted, but Apple still lists prost: said here, then the app starts again.
+  const [last, setLast] = useState<(() => void) | null>(null);
+  const apple = useAccount().providers.includes('apple');
   const close = () => {
     setTyped('');
+    setNoApple(false);
     onClose();
   };
+  if (last)
+    return (
+      <Sheet open onClose={last} title={t('Account deleted')}>
+        <p className="lead">{t('One step is left: Apple still lists prost under your Apple account. Remove it on your iPhone under Settings, your name, Sign in with Apple, prost, or at account.apple.com.')}</p>
+      </Sheet>
+    );
+  const run = () =>
+    deleteAccount(typed, noApple).then(
+      (step) => setLast(() => step),
+      (e) => {
+        if (e instanceof AccountError && e.kind === 'cancelled') setNoApple(true);
+        throw e;
+      },
+    );
   return (
     <Sheet open={open} onClose={close} title={t('Delete account')} closeLabel={t('Cancel')}>
       <p className="lead">{t('Your account, verified stats, XP, friends, shared boards and backups are deleted from the server. This can’t be undone. What’s on this phone stays.')}</p>
       <p className="fine-print">{t('Deleting doesn’t cancel a subscription. Cancel it in your App Store or Google Play account.')}</p>
-      <Step button={t('Delete account')} variant="danger" ready={typed.trim().toLowerCase() === confirm.toLowerCase() && confirm !== ''} run={() => deleteAccount(typed)}>
+      {noApple ? (
+        <p className="fine-print" role="status">
+          {t('Nothing was deleted: Apple’s question was closed. Press “Delete account” again to delete without it. You then remove prost from your Apple account yourself.')}
+        </p>
+      ) : (
+        apple && providersOffered().apple && <p className="fine-print">{t('Apple asks you once more, so that prost also loses access to your Apple account.')}</p>
+      )}
+      <Step button={t('Delete account')} variant="danger" ready={typed.trim().toLowerCase() === confirm.toLowerCase() && confirm !== ''} run={run}>
         <label className="fine-print" htmlFor="delete-confirm">
           {t('Type {name} to confirm.', { name: confirm })}
         </label>
