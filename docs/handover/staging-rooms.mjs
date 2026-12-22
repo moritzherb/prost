@@ -1,0 +1,43 @@
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { guest, t, state, save, sleep, URL_, KEY } from './staging-lib.mjs';
+const { createClient } = createRequire(process.cwd() + '/')('@supabase/supabase-js');
+const bad = (r, code) => new RegExp('^' + code).test(r.err ?? '');
+const N = ['A', 'B', 'C', 'D', 'E', 'F', 'Out', 'Late'].map((n) => 'room39-' + n);
+const g = []; for (const n of N) g.push(await guest(n));
+const [A, B, C, D, E, F, Out, Late] = g;
+t('eight new guests', new Set(g.map((x) => x.id)).size === 8);
+const open = async (h, room = true) => (await h.rpc('session_open', { p_game: 'speed', p_room: room })).data;
+const two = await open(A), four = await open(C);
+state.room39 = { two, four, ids: Object.fromEntries(N.map((n, i) => [n, g[i].id])) }; save();
+let r = [await B.rpc('session_join', { p_session: two })]; for (const x of [D, E, F]) r.push(await x.rpc('session_join', { p_session: four }));
+t('everyone joins their lobby', r.every((x) => !x.err), r.map((x) => x.err));
+r = await B.rpc('session_begin', { p_session: two }); t('only the host starts the room', bad(r, 'P0002'), r.err);
+const code = async (x, s) => (await x.rpc('session_seat', { p_session: s })).data;
+const ca = await code(A, two), cb = await code(B, two), c4 = []; for (const x of [C, D, E, F]) c4.push(await code(x, four));
+const all = [ca, cb, ...c4], ids = g.map((x) => x.id);
+t('six different seat codes, none is an account id', new Set(all).size === 6 && all.every((c) => c && !ids.includes(c)));
+t('the same seat keeps its code', (await code(A, two)) === ca);
+t('an outsider and a made-up room get no code', (await code(Out, two)) === null && (await code(A, four)) === null && (await code(A, randomUUID())) === null);
+const anon = createClient(URL_, KEY, { auth: { persistSession: false } });
+{ const q = await anon.rpc('session_seat', { p_session: two }); t('not signed in: no code', q.error?.code === '42501', q.error?.code); }
+for (const tb of ['session_seats', 'plays', 'wins', 'game_sessions']) { const q = await A.sb.schema('private').from(tb).select('*').limit(1); t(`table ${tb} closed over the API`, !!q.error, q.error?.code); }
+r = [await A.rpc('session_begin', { p_session: two }), await C.rpc('session_begin', { p_session: four })]; const at = Date.now();
+t('both rooms start', r.every((x) => !x.err), r.map((x) => x.err));
+r = await Late.rpc('session_join', { p_session: two }); t('joining after the start refused', bad(r, '55000'), r.err);
+const fake = randomUUID();
+r = [await A.rpc('session_join', { p_session: fake }), await Out.rpc('session_begin', { p_session: fake }), await Out.rpc('session_finish', { p_session: fake, p_completed: true, p_winner: null })];
+t('a forged room id refused: join, start, finish', r.every((x) => bad(x, 'P0002')), r.map((x) => x.err));
+await sleep(125 - (Date.now() - at) / 1000);
+const fin = (x, s, w) => x.rpc('session_finish', { p_session: s, p_completed: true, p_winner: w });
+r = await Out.rpc('session_finish', { p_session: two, p_completed: true, p_winner: Out.id }); t("an outsider's report counts nothing", r.data === 0, r);
+r = await Promise.all([fin(A, two, cb), fin(B, two, cb)]); t('room of two: both name B by code', r.every((x) => !x.err), r);
+// D wins: two by code, one (an older app) by account id; F sends a code of the other room.
+r = await Promise.all([fin(C, four, c4[1]), fin(D, four, c4[1]), fin(E, four, D.id), fin(F, four, cb)]); t('room of four reports', r.every((x) => !x.err), r);
+r = await fin(A, two, ca); t('a second report changes nothing', r.data === 0, r);
+const w = []; for (const x of [A, B, C, D, E, F, Out, Late]) w.push((await x.rpc('rewards_waiting')).data?.rewards);
+t('six players: one reward of 5 + 5 each; outsider and latecomer none', w.slice(0, 6).every((x) => x.length === 1 && x[0].coins === 5 && x[0].day === 5) && w.slice(6).every((x) => x.length === 0), w.map((x) => x?.length));
+r = await A.rpc('challenges_mine'); t('challenges stay off for players', !(r.data?.challenges?.length), r.data ?? r.err);
+r = await A.rpc('challenge_claim', { p_challenge: 'daily-room-1' }); t('claiming while challenges are off refused', bad(r, 'P0002'), r.err);
+r = await anon.rpc('challenge_claim', { p_challenge: 'daily-room-1' }); t('not signed in: claim refused', r.error?.code === '42501', r.error?.code);
+process.exit();
