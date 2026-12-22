@@ -44,7 +44,7 @@ jobs:
   # The database on real servers (the unit tests use one connection): races, the plan for production,
   # and the types of the Edge Functions.
   database:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
