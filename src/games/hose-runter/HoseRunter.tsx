@@ -39,7 +39,7 @@ import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
 import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
-import HoseStats from './Stats';
+import HoseStats from './HoseStatsView';
 import { recordGame } from './stats';
 import { OldApps, useStored } from '../../premium/RulesBits';
 

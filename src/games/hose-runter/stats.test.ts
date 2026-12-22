@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { FEATURES, unlocked } from '../../premium/catalog';
 import { addGame, cleanStats, EMPTY_STATS, summary } from './stats';
 import type { Seat } from './logic';
-import HoseStats from './Stats';
+import HoseStats from './HoseStatsView';
 
 const seat = (id: string, lost: number, out = true): Seat => ({ id, name: id.toUpperCase(), avatar: '', color: '', lives: out ? 0 : 1, out, lost });
 

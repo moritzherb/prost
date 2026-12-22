@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { translate } from '.';
+import { describe, expect, it, vi } from 'vitest';
+import { systemLang, translate } from '.';
 import de from './de';
 
 /** Every t('…') / tx('…') literal in the source, with the file it came from. */
@@ -36,6 +36,15 @@ describe('i18n', () => {
 
   it('falls back to English', () => {
     expect(translate('de', 'This text has no translation yet')).toBe('This text has no translation yet');
+  });
+
+  it('follows the phone: German on a German one, English on any other', () => {
+    expect(systemLang()).toBe('en'); // src/testSetup.ts, whatever the computer speaks
+    for (const [language, lang] of [['de-AT', 'de'], ['de', 'de'], ['en-US', 'en'], ['fr-FR', 'en']]) {
+      vi.stubGlobal('navigator', { language });
+      expect(systemLang()).toBe(lang);
+    }
+    vi.unstubAllGlobals();
   });
 
   it('has a German translation for every t()/tx() string', () => {
