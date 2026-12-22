@@ -2,7 +2,7 @@
 
 What has to be tried on real phones before a feature counts as finished (`docs/FEATURE_READINESS.md`). iPhone and Android are two separate tests with two separate results: a pass on one says nothing about the other.
 
-**Status: nothing here has been run. No build for a phone exists yet.**
+**Status: no result is recorded, and no staging build for a phone exists yet.** The older store builds are listed in `docs/NATIVE_RELEASE_CHECKS.md`.
 
 Rooms have their own plan with every room game: `docs/PREMIUM_ROOM_TEST_PLAN.md`. Building the app, the widgets and the shortcuts are described step by step in `docs/NATIVE_RELEASE_CHECKS.md`.
 
@@ -64,7 +64,7 @@ D17 to D25 wait for the services and server settings named in `docs/STAGING_SETU
 
 | # | Test | Expected |
 | --- | --- | --- |
-| I1 | The build compiles | First time that the widget's and the Quick Actions' Swift code meets a compiler |
+| I1 | The build compiles | First time that the Apple and Google sign-in libraries meet a compiler. The widget and the Quick Actions compiled in builds 4 to 6 |
 | I2 | Sign in with Apple as a guest, with "Hide My Email" once | The guest becomes the account and keeps its progress |
 | I3 | Sign in with the same Apple account on a second iPhone | Same account, the second guest is merged into it |
 | I4 | Delete the account: Apple's sheet appears, confirm it. Then look in the iPhone's settings, Sign in with Apple | The account is gone and prost is no longer in Apple's list |
@@ -72,7 +72,7 @@ D17 to D25 wait for the services and server settings named in `docs/STAGING_SETU
 | I6 | The same with an iPhone in airplane mode | A clear message, nothing deleted by halves |
 | I7 | Sign in again with Apple after I4 | A new, empty account |
 | I8 | Sign in with Google | As I2 |
-| I9 | Tracking question and consent form at the first advertisement | Consent first, then Apple's question; refusing both still shows ads that are not personalised |
+| I9 | Tracking question and consent form after the age gate, in English and German. Then a new install without an ad unit, and one with Premium or No Ads | Consent first, then Apple's question. Without an ad unit, with Premium or No Ads, Apple's question does not come; refusing both still shows ads that are not personalised |
 | I10 | Widget small and medium, light, dark, tinted and clear | `docs/NATIVE_RELEASE_CHECKS.md` |
 | I11 | Four Quick Actions, app closed and open, also on a fresh install | The area opens, after the age gate |
 | I12 | Swipe back from the edge on every kind of page and during a game | No page is skipped, a game asks before it ends |

@@ -2,7 +2,7 @@
 
 Every feature of Prost Hub and how far each one has been proven. As of 2026-12-22, branch `claude/dice-rewards`.
 
-**Nothing is finished yet: no feature has run on a physical phone.** The first public launch scope is not decided. It is decided after this table is green, and it only decides what the public sees first. No feature is dropped.
+**Nothing is finished yet: no feature has a recorded test on a physical phone.** The first public launch scope is not decided. It is decided after this table is green, and it only decides what the public sees first. No feature is dropped.
 
 ## Rules
 
@@ -36,7 +36,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 | Challenges, seasons, shop items | server and screens yes, content partly | Season 1 content, shop items, a way to test with time passing |
 | Purchases and Premium | yes, some Premium extras not built | RevenueCat, both stores |
 | Ads | yes | A staging AdMob unit, both platforms |
-| Widgets, shortcuts, links | yes, two widget ideas not built | A first native build: neither the Swift nor the Kotlin code was ever compiled |
+| Widgets, shortcuts, links | yes, two widget ideas not built | Phones. The Swift code compiled in iOS builds 4 to 6, the Kotlin code never did |
 
 ## Games
 
@@ -194,7 +194,7 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 
 | Feature | Built | Local | Staging | Real service | iPhone | Android | Visible, switch | Evidence and what is missing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Consent (Google's form, Apple's tracking question) | yes | part | n/a | no | no | no | store app | |
+| Consent (Google's form, Apple's tracking question) | yes | part | n/a | no | no | no | store app; Apple's question only with an ad unit and without Premium or No Ads | |
 | Advertisement after a game | yes | part | n/a | no | no | no | store app, not with Premium or No Ads | |
 | Wheel of Luck advertisement | yes | yes | part | no | no | no | off: `private.ad_rules.enabled` | The callbacks on staging were simulated |
 | Shop advertisement, 5 Dice, three a day | yes | yes | no | no | no | no | off, the same switch | |
@@ -204,9 +204,9 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 
 | Feature | Built | Local | Staging | Real service | iPhone | Android | Visible, switch | Evidence and what is missing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Hub widget, small and medium | yes | part | n/a | n/a | no | n/a | iPhone home screen | Swift never compiled |
+| Hub widget, small and medium | yes | part | n/a | n/a | no | n/a | iPhone home screen | Compiled in iOS builds 4 to 6, `docs/NATIVE_RELEASE_CHECKS.md` |
 | Hub widget with four buttons | yes | part | n/a | n/a | n/a | no | Android home screen | Kotlin never compiled |
-| Shortcuts on the app icon | yes | part | n/a | n/a | no | no | both | As above |
+| Shortcuts on the app icon | yes | part | n/a | n/a | no | no | both | iOS compiled in builds 4 to 6, Android never |
 | Links `prost://hub/...` and `prost://join/...` | yes | yes | n/a | n/a | no | no | both | |
 | Season Pass page left of the first home page | yes | yes | no | n/a | no | no | visible with a season | P6-C |
 | Menu to arrange home screen widgets (P6-A) | no | no | n/a | n/a | no | no | not in the app | Owner |

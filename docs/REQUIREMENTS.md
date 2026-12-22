@@ -246,7 +246,7 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P6-A | Widget Menu to customise the home screen | NOT STARTED | |
 | P6-B | Story widget (rings, green when unseen) | NOT STARTED | |
 | P6-C | Season Pass page left of the first home page, iOS and Android | IMPLEMENTED — NOT VERIFIED | `src/home/PassPanel.tsx`, browser runs in `docs/PHASE5_ECONOMY.md` 5.4; awaiting simulator and phone checks |
-| P6-D | Native widgets and integrations | PARTIALLY IMPLEMENTED | iOS and Android: Hub widget and shortcuts on the icon are built in code (`mobile/widgets/HubWidget.tsx`, `mobile/plugins/withHubLinks.js`). Never compiled, never on a phone. Lock Screen and Today View are not built |
+| P6-D | Native widgets and integrations | PARTIALLY IMPLEMENTED | iOS and Android: Hub widget and shortcuts on the icon are built in code (`mobile/widgets/HubWidget.tsx`, `mobile/plugins/withHubLinks.js`). iOS compiled in builds 4 to 6, Android never; no recorded test on a phone. Lock Screen and Today View are not built |
 | P6-E | Home Indicator | NOT STARTED | |
 | P6-F | Native animation and performance | PARTIALLY IMPLEMENTED | Android splash and Hub close in P2-AI |
 | P6-G | Final release readiness | NOT STARTED | |

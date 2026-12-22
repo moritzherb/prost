@@ -305,7 +305,7 @@ Model A's tracks give 34 rewards a season (list below, placeholder names only, n
 
 ## 8. iOS widget and Quick Actions
 
-See `docs/NATIVE_RELEASE_CHECKS.md`. In short: the App Group (`group.<bundle id>`) and the widget's bundle id (`<bundle id>.ExpoWidgetsTarget`) are now set explicitly from one constant in `mobile/app.config.ts`; a fresh prebuild shows the same App Group on the app and the extension, and the plugin writes the extension into the EAS config. Nothing has been compiled with Xcode, no EAS build was started, and nothing was tested on a simulator or an iPhone.
+See `docs/NATIVE_RELEASE_CHECKS.md`. In short: the App Group (`group.<bundle id>`) and the widget's bundle id (`<bundle id>.ExpoWidgetsTarget`) are now set explicitly from one constant in `mobile/app.config.ts`; a fresh prebuild shows the same App Group on the app and the extension, and the plugin writes the extension into the EAS config. iOS builds 4 to 6 compiled and signed both. Nothing was tested on a simulator or an iPhone.
 
 ## 9. Recommendation
 

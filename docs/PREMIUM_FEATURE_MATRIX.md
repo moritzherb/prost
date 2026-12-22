@@ -75,6 +75,6 @@ Rejected features (must stay absent): listed per game under "Excluded".
 
 | Item | Status |
 |---|---|
-| iOS WidgetKit (Today View, Home, Lock Screen) | Home Screen widget (small, medium) **built in code** with the official `expo-widgets` (SDK 58); Today View and Lock Screen not built. iOS Quick Actions built in `withHubLinks` (no dependency). Not compiled or device-tested yet: see `docs/NATIVE_RELEASE_CHECKS.md` |
+| iOS WidgetKit (Today View, Home, Lock Screen) | Home Screen widget (small, medium) **built in code** with the official `expo-widgets` (SDK 58); Today View and Lock Screen not built. iOS Quick Actions built in `withHubLinks` (no dependency). Compiled in iOS builds 4 to 6, not device-tested: see `docs/NATIVE_RELEASE_CHECKS.md` |
 | Android widgets + launcher shortcuts | **done in code** (`mobile/plugins/withHubLinks.js`): four static shortcuts and a Hub widget with four buttons. Checked with `expo prebuild`; not compiled here (no Android SDK); device check by the owner |
 | Deep links `prost://hub/...` | **done**: `mobile/src/links.ts`, page route guard `isLinkRoute` (`src/lib/native.ts`); tests on both sides |

@@ -135,11 +135,13 @@ function Shell({ quickAction }: { quickAction?: string }) {
   useEffect(() => {
     if (!shown || !adult || adsAsked.current) return;
     adsAsked.current = true;
-    void startAds().then((state) => {
-      setAds(state);
-      if (pageReady.current) send({ type: 'ads', privacyOptions: state.privacyOptions });
-    });
-  }, [shown, adult, send]);
+    void refreshOwned()
+      .then(() => startAds(adFree(ownedRef.current)))
+      .then((state) => {
+        setAds(state);
+        if (pageReady.current) send({ type: 'ads', privacyOptions: state.privacyOptions });
+      });
+  }, [shown, adult, send, refreshOwned]);
 
   // prost://… links (widgets, launcher shortcuts, a staging room's QR code): opened once the page is ready.
   const pendingRoute = useRef<string | null>(null);

@@ -38,7 +38,7 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 | Area | State |
 | --- | --- |
 | Code | All 49 games and most features are built. Table: `docs/FEATURE_READINESS.md` |
-| Phones | **Nothing has ever run on a physical phone.** No native build exists; the Swift and Kotlin parts were never compiled |
+| Phones | **No test on a physical phone is recorded.** Store builds exist: Android 2 to 5 and iOS 3 to 6. iOS 4 to 6 compiled the widget and the Quick Actions. Never compiled: the Kotlin widget and shortcuts, and the Apple and Google sign-in libraries. Table: `docs/NATIVE_RELEASE_CHECKS.md` |
 | Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | All 40 migrations. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
 | Production, `prost` (`tjvbycnhkilhvvgmnfki`) | Only the first migration's two tables (`boards`, `backups`), an empty migration history, no Edge Functions. Holds real rows |
 | RevenueCat, AdMob staging unit, e-mail sender, Apple and Google sign-in | Not set up. Every test of them so far used a fake |
@@ -46,7 +46,7 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 ### The approved plan
 
 1. Groundwork: done.
-2. First phone builds on staging. The two room migrations are applied and tested on staging. **Next: the owner approves the iPhone and Android builds separately.** Prepare the plan, do not start a build.
+2. First `preview` builds, on staging. The two room migrations are applied and tested on staging. **Next: the owner approves the iPhone and Android builds separately.** Prepare the plan, do not start a build.
 3. Real services on staging: e-mail, Apple, Google, RevenueCat, AdMob.
 4. Missing features and content.
 5. A complete test round on both phones.
@@ -87,7 +87,7 @@ Ordered by what they can cost. Numbers of gaps refer to "Known gaps" in `docs/FE
 
 | # | Problem | Where | What to do |
 | --- | --- | --- | --- |
-| 1 | Never compiled or run natively: widgets, shortcuts, sign-in, ads, purchases | `mobile/` | Largest unknown. Needs the approved build. Until then read the native code critically against the current Expo documentation |
+| 1 | Never tried on a phone: widgets, shortcuts, sign-in, ads, purchases. Not even compiled: the sign-in libraries and the Kotlin widget and shortcuts | `mobile/` | Largest unknown. Needs the approved build. Until then read the native code critically against the current Expo documentation |
 | 2 | **Fixed, on staging since 2026-12-22:** late purchases, refunds, sync and deletion around a merge (gap 6) | `20270110000000_late_calls.sql` | Not in production. Apply before purchases go live |
 | 3 | No single list says what the public build shows; friends, stories, usernames and sync have no switch on the server (gap 5) | app and SQL | Design it before step 6. The scope is the owner's decision |
 | 4 | Rooms whose players close the app early never settle the winner (gap 4) | `src/progress/roomSession.ts`, `session_settle` | Changes who earns what: ask the owner |

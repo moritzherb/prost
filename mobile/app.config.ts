@@ -61,9 +61,15 @@ const config: ExpoConfig = {
     blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW'],
     predictiveBackGestureEnabled: false,
   },
-  // German iOS strings (InfoPlist.strings): the Quick Action titles are looked up by their English title.
+  // German iOS strings (InfoPlist.strings): the permission texts, and the Quick Action titles are looked up by their English title.
   locales: {
-    de: { ios: { NSCameraUsageDescription: 'Mach ein Foto für dein Profil.', ...Object.fromEntries(AREAS.map((a: { en: string; de: string }) => [a.en, a.de])) } },
+    de: {
+      ios: {
+        NSCameraUsageDescription: 'Mach ein Foto für dein Profil.',
+        NSUserTrackingUsageDescription: 'Erlaube Tracking, um Werbung zu sehen, die besser zu dir passt. Die Spiele bleiben so oder so kostenlos.',
+        ...Object.fromEntries(AREAS.map((a: { en: string; de: string }) => [a.en, a.de])),
+      },
+    },
   },
   plugins: [
     // Android launcher shortcuts and the Hub widget, iOS Quick Actions (prost://hub/<area>).

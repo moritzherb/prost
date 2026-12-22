@@ -9,7 +9,7 @@ Formulare in den Stores), steht als **Du:** da.
 mobile/          Die Store-App: Expo (SDK 58) / React Native 0.88
   App.tsx        Zeigt die Web-App offline in einer WebView, dazu alles Native:
                  Werbung, Einwilligung, Haptik, Bildschirm an, Teilen, Android-Zurück, Speicher-Kopie, Splash
-  src/ads.ts     AdMob: erst Einwilligung (UMP), dann Apples Tracking-Frage (ATT), dann das SDK
+  src/ads.ts     AdMob: erst Einwilligung (UMP), dann Apples Tracking-Frage (ATT, nur wenn Werbung erscheinen kann), dann das SDK
   src/config.ts  Werbe-IDs (aus Umgebungsvariablen; ohne sie Googles Test-Anzeigen), Häufigkeit
   app.config.ts  Name, Bundle-ID, Icons, Berechtigungen, AdMob-App-IDs
   eas.json       Build-Profile für EAS (Expos Cloud-Builds: kein Mac nötig)
@@ -293,7 +293,7 @@ In der Play Console:
 | --- | --- |
 | Apple 1.4.3: kein Tabak, kein Aufruf zu übermäßigem Alkohol | In der App kein Tabak, keine Shots, kein Exen, kein Mixen; höchstens 3 Schlucke am Stück, Pyramide ohne ×2. Altersabfrage 18+ mit „jeder Schluck darf auch Wasser sein“, „Fair bleiben“-Hinweise |
 | Apple 4.2: nicht nur eine verpackte Website | Spiele offline im Paket, dazu native Haptik, Teilen, Werbung, Zurück-Taste und Bildschirm an |
-| Apple 5.1.2 / ATT | Tracking-Frage vor personalisierter Werbung, Text in `app.config.ts` |
+| Apple 5.1.2 / ATT | Tracking-Frage vor personalisierter Werbung, Text (Englisch und Deutsch) in `app.config.ts`. Sie kommt nur mit Einwilligung und Anzeigen-ID, nicht mit Premium oder No Ads. Die *IDFA-Erläuterung* in AdMob stellt dieselbe Frage aus Googles Formular heraus, auch bei Premium: vor dem Einschalten entscheiden |
 | Apple 5.1.1: Datenschutz-Link in der App | Einstellungen → Datenschutz |
 | Apple 2.5.18 / 3.2.2: Werbung | Nicht im Spiel, schließbar, als Werbung erkennbar (Google-Formate) |
 | DSGVO / UMP | Einwilligung vor der ersten Anzeigenanfrage, änderbar unter Einstellungen → Werbe-Einstellungen |

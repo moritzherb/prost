@@ -38,7 +38,7 @@ Release-blocking tests (🔴): 151 of 426. (2026-12-09: section 6 rewritten for 
 
 **Blocked at the start (92):**
 - 88 need the Supabase migrations on a test project (SB), RevenueCat, or store sandbox testers. Those are owner actions that wait for your approval.
-- 3 test features that the master specification approves but that are **not built** (Premium profile styling, Advanced Host Mode, extra cosmetic packs). iOS widgets and Quick Actions are now built in code but not yet compiled (HUB-14). See section 11.
+- 3 test features that the master specification approves but that are **not built** (Premium profile styling, Advanced Host Mode, extra cosmetic packs). iOS widgets and Quick Actions are built and compiled (iOS builds 4 to 6) but not tested (HUB-14). See section 11.
 
 ---
 
@@ -786,7 +786,7 @@ The shelf ("Rule sets", "Decks", "Your rides", "Saved quizzes", …) is the same
 
 ## 5. Global Premium Hub and social features
 
-The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My Profile, Friends, Game Nights, Collection & Studio. Friends, groups, the feed and leaderboards need the social migration `20261208000000_social.sql` on a test project (SB); without a backend the Friends area shows the phone's own friend list. **Not built:** Premium profile styling. iOS widgets and Quick Actions: built in code, first compiled by an EAS build (HUB-14).
+The Hub (spec §7–§8) opens from the dock's third app ("Hub"): Discover, My Profile, Friends, Game Nights, Collection & Studio. Friends, groups, the feed and leaderboards need the social migration `20261208000000_social.sql` on a test project (SB); without a backend the Friends area shows the phone's own friend list. **Not built:** Premium profile styling. iOS widgets and Quick Actions: built, compiled in iOS builds 4 to 6, not tested (HUB-14).
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -960,7 +960,7 @@ Until then, Premium on a test phone comes only from the DEV simulator (L and D).
 These are not missing setup: the code does not exist yet.
 - **Advanced Host Mode** (room protocol; must pass the real-device room test).
 - **Premium profile styling.**
-- **iOS widgets and Quick Actions**: built in code, not yet compiled or run (HUB-14).
+- **iOS widgets and Quick Actions**: compiled in iOS builds 4 to 6, not tested (HUB-14).
 - **Cosmetics:** app icons, avatars, frames and sound packs; achievement rewards (no content).
 
 Rows: COS-11, HUB-14, HUB-15, ROOM-11.

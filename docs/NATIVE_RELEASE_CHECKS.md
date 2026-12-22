@@ -2,7 +2,19 @@
 
 How to build and check the widgets and shortcuts. Everything else that needs a phone, separately for iPhone and Android, is in `docs/DEVICE_TEST_REQUIREMENTS.md`.
 
-As of 2026-12-08. Nothing here has been run on a phone, a simulator or through Xcode: this environment has no macOS, Xcode or Swift compiler.
+As of 2026-12-22. Nothing on this page has a recorded test on a phone.
+
+## Build history
+
+All finished builds at Expo used the `production` profile. No `preview` build exists, and no iPhone is registered for one.
+
+| Platform | Builds | Finished | Commit | What they compiled |
+|---|---|---|---|---|
+| Android | 2, 3, 4, 5 | 2026-12-01 | `770c905` (2 and 3), `d858e9c`, `b148c7d` | The app with ads. Made before the widget, the shortcuts and the purchases existed |
+| iOS | 3 | 2026-12-11 | `b148c7d` | The same code. On TestFlight it stayed on the start screen; the cause was fixed after it (pull request #259) |
+| iOS | 4, 5, 6 | 2026-12-12 | `b25f5c4`, `ae20652`, `1c7a365` (`main`) | Also the widget, the Quick Actions and the purchases. Compiled and signed for the App Store |
+
+**Still to be compiled:** on iOS `expo-apple-authentication` and `@react-native-google-signin/google-signin`, both added after build 6. Their pods install (tried on 2026-12-22 in a scratch copy, without Xcode's version check), which does not prove that they compile. On Android the same Google library, the purchases, and the Kotlin of the widget and the shortcuts.
 
 ## Android: what is built
 
@@ -14,7 +26,7 @@ As of 2026-12-08. Nothing here has been run on a phone, a simulator or through X
 
 The deep link reaches the page through `mobile/src/links.ts` (`linkRoute`), held in `App.tsx` until the page is ready, then sent as `{type: 'route', path}`. Unit-tested on both sides (`mobile/src/links.test.ts`, `src/hub/areas.test.ts`).
 
-**Verified here:** `expo prebuild` generates the files and manifest entries. **Not verified:** that the Kotlin compiles (no Android SDK in this environment), and anything on a device.
+**Verified here:** `expo prebuild` generates the files and manifest entries. **Not verified:** that the Kotlin compiles (the Android builds are older than it), and anything on a device.
 
 ## Android: build and device test (owner)
 
@@ -65,7 +77,7 @@ Needs an Expo account with access to the project. A `preview` build is an intern
 
 Before this change the plugin fell back to the same values and printed "using fallback"; its extension-id fallback is built from `ios.bundleIdentifier` without a check, so it could silently become `undefined.ExpoWidgetsTarget`. Prebuild now prints no fallback note. Overriding `IOS_BUNDLE_ID` moves all three together (checked with `IOS_BUNDLE_ID=com.example.x npx expo config`).
 
-**Provisioning (owner, Apple account).** Two App IDs (app and `.ExpoWidgetsTarget`), both with the App Groups capability and the group `group.<IOS_BUNDLE_ID>`, and one provisioning profile per App ID and build type. With EAS managed credentials, `eas build` offers to create all of this on the first iOS build; with manual credentials, create them by hand first. Deployment target: iOS 16.4 (app and extension).
+**Provisioning (owner, Apple account).** Two App IDs (app and `.ExpoWidgetsTarget`), both with the App Groups capability and the group `group.<IOS_BUNDLE_ID>`, and one provisioning profile per App ID and build type. EAS holds the App IDs and the App Store profiles since 2026-12-12; the profiles for a `preview` build are still missing, and `eas build` offers to create them; with manual credentials, create them by hand first. Deployment target: iOS 16.4 (app and extension).
 
 ### Quick Actions: own plugin, no dependency
 
@@ -89,9 +101,9 @@ Before this change the plugin fell back to the same values and printed "using fa
 | Quick Actions | Generated Info.plist items, `de.lproj/InfoPlist.strings` in the Xcode project, patched `SceneDelegate.swift` | Present |
 | Android unchanged | Generated shortcuts XML, widget receiver, manifest entries | Present |
 | JS bundles | `npm run check` (`expo export` iOS + Android) | Passed |
-| Swift compiles | – | **Not run** (no Xcode) |
-| Simulator / device | – | **Not run** |
-| EAS build | – | **Not started** (paid build resources; needs the owner's approval) |
+| Swift compiles | iOS builds 4, 5 and 6 at Expo (Xcode 27.1) | Passed for the widget and the Quick Actions |
+| Simulator / device | None | **Not run** |
+| EAS build of this branch | None | **Not started** (needs the owner's approval) |
 
 The generated `ios/` and `android/` folders stay out of git (`mobile/.gitignore`); every EAS build runs a fresh prebuild.
 
@@ -109,9 +121,9 @@ Needs the Expo account, a paid Apple Developer membership and the iPhone itself.
 
 1. From `mobile/`:
    - `npx eas-cli device:create`, and open the link on the iPhone to register it.
-   - `npx eas-cli build --platform ios --profile preview`. Sign in to Apple when asked and let EAS create the two App IDs, the App Group and both profiles.
+   - `npx eas-cli build --platform ios --profile preview`. Sign in to Apple when asked and let EAS switch on Sign in with Apple for the app's App ID and create the two test profiles. The App IDs, the App Group and the store profiles exist since 2026-12-12.
    - Open the build page's link on the iPhone to install it. iOS asks to switch on Developer Mode (Settings, Privacy & Security).
-   - **Pass:** the build finishes. An error in our Swift files means the widget or the plugin must be fixed.
+   - **Pass:** the build finishes. Look first at the two sign-in libraries: they are new since build 6. An error in our Swift files means the widget or the plugin must be fixed.
 2. **Widget:** long-press the Home Screen → + → prost → add Small and Medium.
    - Light, dark, tinted and clear Home Screens: everything readable.
    - Tap Small → Hub. Tap each Medium tile → its area; tap the title → Hub.

@@ -16,7 +16,8 @@ import { ADS } from './config';
  * Ads, in the order Google and Apple want:
  *  1. ask for consent where the law requires it (EU/UK/…: Google's UMP form, set up in AdMob
  *     under Privacy & messaging), and nothing is requested before that;
- *  2. on iPhones, Apple's tracking question (App Tracking Transparency);
+ *  2. on iPhones, Apple's tracking question (App Tracking Transparency), only when an ad can really
+ *     appear: consent given, an ad unit set, no Premium or No Ads;
  *  3. only then start the ad SDK, for grown-ups only (the app is 18+).
  * Interstitials only ever come at a natural pause (a game just ended), never during a game. A
  * rewarded ad only shows when the player asks for one.
@@ -41,9 +42,10 @@ const stateOf = (info: AdsConsentInfo | null): AdsState => ({
   privacyOptions: info?.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
 });
 
-/** Once, when the app starts. */
-export async function startAds(): Promise<AdsState> {
+/** Once, when the app starts. adFree: this player owns Premium or No Ads. */
+export async function startAds(adFree: boolean): Promise<AdsState> {
   openedAt = Date.now();
+  mayTrack = !adFree && !!(ADS.interstitial || ADS.rewarded);
   let info: AdsConsentInfo | null = null;
   try {
     info = await AdsConsent.gatherConsent();
@@ -51,24 +53,28 @@ export async function startAds(): Promise<AdsState> {
     // Offline or the form failed: what was decided last time still counts.
     info = await AdsConsent.getConsentInfo().catch(() => null);
   }
-  if (Platform.OS === 'ios') {
-    try {
-      const { status } = await getTrackingPermissionsAsync();
-      if (status === 'undetermined') await requestTrackingPermissionsAsync();
-    } catch {
-      /* not available: ads stay non-personalised */
-    }
-  }
   const state = stateOf(info);
   canRequest = state.ready;
   if (canRequest) await startSdk();
   return state;
 }
 
+let mayTrack = false;
+async function askTracking() {
+  if (!mayTrack || Platform.OS !== 'ios') return;
+  try {
+    const { status } = await getTrackingPermissionsAsync();
+    if (status === 'undetermined') await requestTrackingPermissionsAsync();
+  } catch {
+    /* not available: ads stay non-personalised */
+  }
+}
+
 let sdkStarted = false;
 async function startSdk() {
   if (sdkStarted) return;
   sdkStarted = true;
+  await askTracking();
   try {
     await mobileAds().setRequestConfiguration({
       // A drinking-games app: adults only, and no ads meant for children.
