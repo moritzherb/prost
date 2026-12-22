@@ -375,6 +375,21 @@ Not tested here: a phone, the app itself against these two migrations on staging
 
 Going back: the rollback file, newest first, then its version out of `supabase_migrations.schema_migrations`. That is a separate approval. The rollback of 37 refuses while 38 or 39 are recorded.
 
+## Fifth round: late calls (2026-12-22, 10:04 to 10:12 UTC)
+
+`20270110000000_late_calls.sql` applied unchanged in one transaction (MD5 checked by the database) as the 40th migration. Afterwards the eight functions, their rights and `private.merged_guests` matched a local database built from the files, and no existing row and no other function had changed.
+
+| What | How | Result |
+| --- | --- | --- |
+| Shop, merge ticket, sync: 20, 10 and 20 identical requests at once, 40 changes while a phone keeps pulling, retries, refusals, closed functions and table | API, ten new test users | 14 of 14 |
+| Purchase, shop purchase and refund during a merge; two syncs at once; both deletions while a game ends; retries | API clients against one SQL session that held the locks until the clients waited | All as intended, no deadlock, every wallet equals its ledger |
+
+The accounts were guests whose `is_anonymous` was switched off by SQL, and purchases and refunds were recorded by SQL as the database owner.
+
+**Not tested here:** RevenueCat and the Edge Functions, two purchase or refund reports at the same instant (one SQL session at a time from the cloud container; tested locally), a purchase for a merged guest after its account was deleted, the retry of a half-finished account deletion with the e-mail address, the rollback, a phone.
+
+Left behind: ten test users, their rows (transactions `lc40-...`) and the shop item `test-late-calls`, which is not for sale. The one old merge ticket on staging, long expired, is gone: making a ticket has always removed expired ones.
+
 ## Isolation checks (staging cannot reach production)
 
 - [x] Before and after setup and the test round, the production project is read-only checked: migration history still empty, tables still only `boards` and `backups`, no Edge Functions. (Secrets cannot be listed from here.)

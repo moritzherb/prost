@@ -83,7 +83,7 @@ The CLI applies them in file-name order, each in its own transaction. Never rena
 | 37 | `20270107000000_reward_claims.sql` | Rewards wait until collected | yes |
 | 38 | `20270108000000_session_seat_codes.sql` | A room's winner is named by a seat code. | yes |
 | 39 | `20270109000000_room_challenge_participants.sql` | Room challenges need a second player, and a claim waits for a merge. | yes |
-| 40 | `20270110000000_late_calls.sql` | Purchases reported late for a merged guest reach the account; buying, refunds, sync and deletion wait for a merge or a game that is ending. Not on staging yet. | yes |
+| 40 | `20270110000000_late_calls.sql` | Purchases reported late for a merged guest reach the account; buying, refunds, sync and deletion wait for a merge or a game that is ending. | yes |
 
 None of them changes or deletes a row in `boards`, `backups` or `auth.users`. They need no extension, no scheduled job, no storage bucket and no Realtime publication.
 
@@ -395,7 +395,7 @@ Checked once by hand on the same day, not part of the script: the dump of step 5
 
 What a local rehearsal cannot show:
 
-- Supabase's own parts: the pooler, the API's schema cache, Auth, Realtime, Edge Functions, and the event triggers that belong to Supabase. The first 39 files run on the hosted staging project, but staging was empty when it got them, and they were uploaded there in another way than with `db push`.
+- Supabase's own parts: the pooler, the API's schema cache, Auth, Realtime, Edge Functions, and the event triggers that belong to Supabase. All 40 files run on the hosted staging project, but staging was empty when it got them, and they were uploaded there in another way than with `db push`.
 - How long the push takes over a network, and phones playing during it.
 - The dump through Docker and the pooler.
 - A rollback or a restore on a hosted project.

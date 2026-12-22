@@ -39,7 +39,7 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 | --- | --- |
 | Code | All 49 games and most features are built. Table: `docs/FEATURE_READINESS.md` |
 | Phones | **Nothing has ever run on a physical phone.** No native build exists; the Swift and Kotlin parts were never compiled |
-| Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | The first 39 migrations, not `20270110000000_late_calls.sql`. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
+| Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | All 40 migrations. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
 | Production, `prost` (`tjvbycnhkilhvvgmnfki`) | Only the first migration's two tables (`boards`, `backups`), an empty migration history, no Edge Functions. Holds real rows |
 | RevenueCat, AdMob staging unit, e-mail sender, Apple and Google sign-in | Not set up. Every test of them so far used a fake |
 
@@ -88,7 +88,7 @@ Ordered by what they can cost. Numbers of gaps refer to "Known gaps" in `docs/FE
 | # | Problem | Where | What to do |
 | --- | --- | --- | --- |
 | 1 | Never compiled or run natively: widgets, shortcuts, sign-in, ads, purchases | `mobile/` | Largest unknown. Needs the approved build. Until then read the native code critically against the current Expo documentation |
-| 2 | **Fixed locally, 2026-12-22:** late purchases, refunds, sync and deletion around a merge (gap 6) | `20270110000000_late_calls.sql` | Not on staging, not in production. Apply before purchases go live |
+| 2 | **Fixed, on staging since 2026-12-22:** late purchases, refunds, sync and deletion around a merge (gap 6) | `20270110000000_late_calls.sql` | Not in production. Apply before purchases go live |
 | 3 | No single list says what the public build shows; friends, stories, usernames and sync have no switch on the server (gap 5) | app and SQL | Design it before step 6. The scope is the owner's decision |
 | 4 | Rooms whose players close the app early never settle the winner (gap 4) | `src/progress/roomSession.ts`, `session_settle` | Changes who earns what: ask the owner |
 | 5 | A room win needs three accounts that are seven days old, so two players can never win (gap 1) | `settle_win` | Owner decision |
