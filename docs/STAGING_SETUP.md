@@ -4,7 +4,7 @@ The owner decided on 2026-12-21 to run all integration and device testing of Pro
 
 ## Ground rules
 
-- The production project `prost` (ref `tjvbycnhkilhvvgmnfki`, eu-west-1, Postgres 17) is never touched: no migration, no setting, no secret, no Edge Function, no SQL. Its migration history stays empty until the production plan in `docs/PREMIUM_MIGRATION_REVIEW.md` is approved.
+- The production project `prost` (ref `tjvbycnhkilhvvgmnfki`, eu-west-1, Postgres 17) is never touched: no migration, no setting, no secret, no Edge Function, no SQL. Its migration history stays empty until the production plan in `docs/PRODUCTION_MIGRATION_PLAN.md` is approved.
 - Staging has its own project ref, database password, anon key, service role key, Edge Function secrets and Auth settings. Nothing is copied from production.
 - Every Supabase CLI command names the staging project explicitly (`--project-ref ogbcrkazhvsjiiuxuiay` or `--db-url` with the staging host). Before each command, check that the ref is not `tjvbycnhkilhvvgmnfki`. Do not run `supabase link` in a checkout that is or was linked to production.
 - Rewarded ads and Season 1 stay off in staging. Challenges are switched on there only while they are being tested, then off again (see "Decisions").
@@ -56,9 +56,9 @@ Production was read again afterwards: no migration history, only `boards` and `b
    - E-mail provider on, "Confirm email" on; the sign-up, magic link / sign-in, e-mail change and recovery templates contain `{{ .Token }}` (the app uses six-digit codes, not links).
    - "Enable manual linking" on (needed for `linkIdentity`).
    - Apple provider on, client id `com.moritzherb.prost` (native sign-in, no web flow).
-   - Google provider on, with the web client id and the iOS client id as authorized client ids, and "Skip nonce checks" on: the Google SDK in this app version sends no nonce (`docs/PHASE4_ACCOUNTS.md`, 4.3).
+   - Google provider on, with the web client id and the iOS client id as authorized client ids, and "Skip nonce check" on: the app cannot give Supabase a nonce for Google (`docs/PHASE4_ACCOUNTS.md`, 4.3).
    - Custom SMTP and the four templates: later. The owner buys a domain and sets up a transactional e-mail service before launch.
-3. **Migrations.** From a clean checkout of the integration state (`claude/integration-audit`, or main once the stack is merged):
+3. **Migrations.** From a clean checkout of `claude/dice-rewards` (or main once the stack is merged):
 
    ```bash
    supabase db push --db-url "postgresql://postgres:<staging-db-password>@db.ogbcrkazhvsjiiuxuiay.supabase.co:5432/postgres"
@@ -66,7 +66,7 @@ Production was read again afterwards: no migration history, only `boards` and `b
 
    The direct host is IPv6 only by default. On an IPv4 network, use the "Session pooler" connection string from the dashboard instead.
 
-   The CLI lists the 36 files from `20261103000000_init.sql` to `20270106000000_games_10000.sql` and applies them in that order. Running it a second time must say the database is up to date. (This repository has no `supabase/config.toml`; `supabase init` creates one locally if the CLI asks for it. Do not commit it with a project ref in it.)
+   On an empty project the CLI lists the 37 files from `20261103000000_init.sql` to `20270107000000_reward_claims.sql` and applies them in that order. Running it a second time must say the database is up to date. (This repository has no `supabase/config.toml`; `supabase init` creates one locally if the CLI asks for it. Do not commit it with a project ref in it.)
 4. **Season 1 seed.** Run `supabase/seeds/season-1.sql` once in the staging SQL editor (or with `psql` against the same URL). It inserts `s1` without `published`, so it stays unpublished. Do not run `update public.seasons set published = true`.
 5. **Staging-only database settings.**
 
@@ -116,7 +116,7 @@ Production was read again afterwards: no migration history, only `boards` and `b
 | --- | --- |
 | `VITE_SUPABASE_URL` | `https://ogbcrkazhvsjiiuxuiay.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | staging anon (publishable) key |
-| `VITE_RELAY_SERVERS` | unset (same relays as always; rooms do not use Supabase) |
+| `VITE_RELAY_SERVERS` | unset: rooms then run over the staging project's Realtime (`src/net/RoomProvider.tsx`), so "Allow public access" has to be on there |
 | `VITE_CAPTCHA_PROVIDER`, `VITE_CAPTCHA_SITE_KEY` | unset: no CAPTCHA in staging until it is tested before launch (`docs/CAPTCHA.md`) |
 
 ```bash
@@ -344,7 +344,7 @@ Only with the owner's approval for that one project, and with a backup of the `p
 - [ ] The staging build's bundled page contains the staging ref and not `tjvbycnhkilhvvgmnfki` (search `mobile/web/html.js` of that build, or the EAS build log of `build:app`).
 - [ ] The staging RevenueCat webhook URL points at the staging ref; the production RevenueCat project has no webhook to staging and staging none to production.
 - [ ] User ids differ between projects, so a staging account or purchase cannot match a production row.
-- [ ] Known limit: room links and QR codes in the store app point at the production website (`WEB_URL` in `mobile/src/config.ts`). Do not open them in a browser during staging tests: the website uses production Supabase. Test rooms inside the app between staging phones. Rooms themselves run over the relays, not Supabase.
+- [ ] Known limit: room links and QR codes in the store app point at the production website (`WEB_URL` in `mobile/src/config.ts`). Do not open them in a browser during staging tests: the website uses production Supabase. Test rooms inside the app between staging phones. Rooms run over the Realtime of the Supabase project the build was made with, so a staging phone and the production website never meet in a room.
 
 ## Decisions (owner, 2026-12-21)
 

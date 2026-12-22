@@ -88,7 +88,7 @@ It is not fixed in this batch: moving each game to `useHosted` changes its room 
 
 ## Server catalog
 
-Migration `supabase/migrations/20261216000000_phase3_hand_games.sql` adds `kings-corner` (300/720 s), `elevens` (240/600 s), `twenty-one` (300/720 s) and `gin` (240/600 s) to `private.games`, all medium length with `win = 'room'` (a room game with a winner, one player per phone). It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts` against `GAME_PROFILES`. NOT APPLIED to any database. It needs `20261210000000` to `20261215000000` applied first; rollback is a `delete` of the four ids. `docs/SEASON_ECONOMY_PROPOSAL.md` only gained four table rows; no economy number changed.
+Migration `supabase/migrations/20261216000000_phase3_hand_games.sql` adds `kings-corner` (300/720 s), `elevens` (240/600 s), `twenty-one` (300/720 s) and `gin` (240/600 s) to `private.games`, all medium length with `win = 'room'` (a room game with a winner, one player per phone). It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts` against `GAME_PROFILES`. not applied to production (on staging since 2026-12-21). It needs `20261210000000` to `20261215000000` applied first; rollback is a `delete` of the four ids. `docs/SEASON_ECONOMY_PROPOSAL.md` only gained four table rows; no economy number changed.
 
 ## German names
 

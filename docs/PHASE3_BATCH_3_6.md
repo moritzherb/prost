@@ -77,7 +77,7 @@ Speed, including Spit, is not private. Speed keeps its whole match in one state 
 
 ## Server catalog
 
-Migration `supabase/migrations/20261217000000_phase3_live_games.sql` adds `six-stack` (short, 120/300 s), `spoons` (medium, 300/720 s) and `kemps` (medium, 300/720 s) to `private.games`, all with `win = 'room'`. Spit counts as Speed, which is already in the catalog. The windows come from `GAME_PROFILES` and are marked as estimates there (no timed games yet). It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts`. NOT APPLIED to any database. It needs `20261210000000` to `20261216000000` applied first; rollback is a `delete` of the three ids. `docs/SEASON_ECONOMY_PROPOSAL.md` only gained three table rows; no economy number changed.
+Migration `supabase/migrations/20261217000000_phase3_live_games.sql` adds `six-stack` (short, 120/300 s), `spoons` (medium, 300/720 s) and `kemps` (medium, 300/720 s) to `private.games`, all with `win = 'room'`. Spit counts as Speed, which is already in the catalog. The windows come from `GAME_PROFILES` and are marked as estimates there (no timed games yet). It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts`. not applied to production (on staging since 2026-12-21). It needs `20261210000000` to `20261216000000` applied first; rollback is a `delete` of the three ids. `docs/SEASON_ECONOMY_PROPOSAL.md` only gained three table rows; no economy number changed.
 
 Kemp's has a winning team, not a single winner. The end screen records the finished game like the other room games; winner reporting to the server is not built for any room game yet, so this makes no difference today.
 

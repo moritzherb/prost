@@ -48,7 +48,7 @@ All three are free (no Premium gate), played on one phone, lazy-loaded as their 
 
 ## Server catalog
 
-Migration `supabase/migrations/20261215000000_phase3_word_party_games.sql` adds `twenty-words` (180/480 s), `reverse-charades` and `pizza-box` (300/720 s) to `private.games`, all medium length with `win = 'none'` because they are played on one phone. It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts` against `GAME_PROFILES`. NOT APPLIED to any database. It needs `20261210000000`, `20261211000000`, `20261212000000`, `20261213000000` and `20261214000000` applied first; rollback is a `delete` of the three ids. `docs/SEASON_ECONOMY_PROPOSAL.md` only gained three table rows; no economy number changed.
+Migration `supabase/migrations/20261215000000_phase3_word_party_games.sql` adds `twenty-words` (180/480 s), `reverse-charades` and `pizza-box` (300/720 s) to `private.games`, all medium length with `win = 'none'` because they are played on one phone. It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts` against `GAME_PROFILES`. not applied to production (on staging since 2026-12-21). It needs `20261210000000`, `20261211000000`, `20261212000000`, `20261213000000` and `20261214000000` applied first; rollback is a `delete` of the three ids. `docs/SEASON_ECONOMY_PROPOSAL.md` only gained three table rows; no economy number changed.
 
 ## German names
 

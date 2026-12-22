@@ -47,7 +47,7 @@ Both games are appended to the registry after Luck of the Irish (`src/games/lazy
 
 ## Server catalog
 
-Migration `supabase/migrations/20261214000000_phase3_open_card_games.sql` adds `war` and `pairs` to `private.games` (medium length, `win = 'none'` because both are played on one phone). It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts` against `GAME_PROFILES`. NOT APPLIED to any database. It needs `20261213000000_phase3_dice_games.sql` and the earlier catalog migrations applied first; rollback is a `delete` of the two ids.
+Migration `supabase/migrations/20261214000000_phase3_open_card_games.sql` adds `war` and `pairs` to `private.games` (medium length, `win = 'none'` because both are played on one phone). It is checked in PGlite by `supabase/tests/verifiedSessions.test.ts` against `GAME_PROFILES`. not applied to production (on staging since 2026-12-21). It needs `20261213000000_phase3_dice_games.sql` and the earlier catalog migrations applied first; rollback is a `delete` of the two ids.
 
 ## German names
 

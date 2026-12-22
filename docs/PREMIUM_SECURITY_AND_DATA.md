@@ -33,7 +33,7 @@
 - The webhook's secrets (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`) live only in Edge Function secrets. It never logs response bodies.
 - Shared presets are user content. Each game checks `data` with its own `importPreset` spec before use, so an unknown version, the wrong game or the wrong shape is refused with a reason. Text from shared presets must go through the store-safe rules in each game that renders it (Phase 3).
 
-## Season sessions, achievements and rewards (migration `20261210000000_verified_sessions.sql`, **not applied anywhere**)
+## Season sessions, achievements and rewards (migration `20261210000000_verified_sessions.sql`, **not applied to production**, on staging since 2026-12-21)
 
 Details, findings and residual risks: `docs/SEASON_ECONOMY_PROPOSAL.md`, part 6.
 

@@ -25,13 +25,9 @@ exist. Progress is never counted on the phone, as the requirement asks.
 
 ## What fixes it (needs approval)
 
-Apply the migrations in `supabase/migrations/` to production, in file order. This is a production
-database change, which the project rules reserve for the owner. Before it runs:
-
-1. Back up the production database (the `boards` and `backups` tables hold user data).
-2. Compare the two existing tables with `20261103000000_init.sql`, which creates them, since the
-   migration history is empty and they were probably created by hand.
-3. Apply, then sign in on a test phone, finish one game and open Achievements.
+Apply the migrations to production after `docs/PRODUCTION_MIGRATION_PLAN.md`. This is a production
+database change, which the project rules reserve for the owner. Then sign in on a test phone, finish
+one game and open Achievements.
 
 Not done in this PR.
 

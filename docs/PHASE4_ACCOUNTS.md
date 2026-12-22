@@ -164,7 +164,7 @@ These are project settings, and production settings are out of bounds here:
 
 ## 4.1 Accounts on the server
 
-Status: Implemented and tested (PGlite and unit tests). Not applied to any database, not deployed.
+Status: Implemented and tested (PGlite and unit tests). Not in production (on staging since 2026-12-21).
 
 ### What was added
 
@@ -246,13 +246,13 @@ Status: Implemented, awaiting simulator/device verification. The native modules 
 ### Limits
 
 - Nothing here ran on a phone or simulator. The Apple and Google sheets, the token audience and the Supabase provider settings can only be checked on a device build with the owner's credentials.
-- The Google SDK in this version takes no nonce, so the Google token is accepted without one (as Supabase's own React Native guide does).
+- The Google SDK in this version takes no nonce from the app, so the app cannot give Supabase one to compare. "Skip nonce check" therefore has to be **on** for the Google provider (Supabase's Google guide asks for it on iOS). It weakens the protection against a stolen token being used again. Not tried on a phone yet.
 - When linking fails because the identity has an account, the same token is used for the sign-in that follows. If Supabase ever refuses a token twice, the user would have to tap again.
 - An e-mail account linked to Apple or Google now counts as "linked" for the achievement tiers (`private.linked()` reads `auth.identities`), as it did before for any user with such an identity. An e-mail-only account still does not.
 
 ## 4.4 Profiles, friends by username, active now
 
-Status: Implemented and tested (PGlite and unit tests). The migration is not applied to any database. Not run against a real Supabase project or on a device.
+Status: Implemented and tested (PGlite and unit tests). The migration is not applied to production (on staging since 2026-12-21). Not run against a real Supabase project or on a device.
 
 ### What was added
 
@@ -283,7 +283,7 @@ Status: Implemented and tested (PGlite and unit tests). The migration is not app
 
 ## 4.5 Stories
 
-Status: Implemented and tested (PGlite and unit tests). The migration is not applied to any database. Not run against a real Supabase project or on a device. Photos are not implemented (decision D2 is open): the request fixed the ring row, not photo content, and photos would bring a storage bucket, signed URLs and image moderation that nobody has approved.
+Status: Implemented and tested (PGlite and unit tests). The migration is not applied to production (on staging since 2026-12-21). Not run against a real Supabase project or on a device. Photos are not implemented (decision D2 is open): the request fixed the ring row, not photo content, and photos would bring a storage bucket, signed URLs and image moderation that nobody has approved.
 
 ### What was added
 
@@ -311,7 +311,7 @@ Status: Implemented and tested (PGlite and unit tests). The migration is not app
 
 ## 4.6 Account sync
 
-Status: Implemented and tested (PGlite and unit tests, including two simulated phones against a fake server with the migration's rules). The migration is not applied to any database. Not run against a real Supabase project or on two real phones.
+Status: Implemented and tested (PGlite and unit tests, including two simulated phones against a fake server with the migration's rules). The migration is not applied to production (on staging since 2026-12-21). Not run against a real Supabase project or on two real phones.
 
 What changed from the plan: conflicts on lists are merged by item id instead of keeping a renamed "other phone's copy", because that keeps both phones' items without inventing names; and changes from other phones are put in place at the next app start rather than at once (below).
 
@@ -382,22 +382,22 @@ The main bundle grew from 679.45 kB before Phase 4 to 707.53 kB (gzip 219.05 kB)
 
 | Batch | Status |
 | --- | --- |
-| 4.1 Accounts on the server | Implemented and tested (PGlite); migration unapplied; `delete-account` not deployed |
+| 4.1 Accounts on the server | Implemented and tested (PGlite); migration not in production; `delete-account` not deployed |
 | 4.2 Accounts in the app | Implemented and tested (unit tests); not run against a real Auth server |
 | 4.3 Apple and Google | Implemented, awaiting simulator/device verification and the owner's provider settings |
-| 4.4 Profiles, friends by username, online status | Implemented and tested (PGlite, unit tests, Chromium with a fake backend); migration unapplied |
+| 4.4 Profiles, friends by username, online status | Implemented and tested (PGlite, unit tests, Chromium with a fake backend); migration not in production |
 | 4.5 Stories | Partially implemented: text stories done and tested; photos not implemented pending D2 |
-| 4.6 Account sync | Implemented and tested (PGlite, two simulated phones); migration unapplied; not tried on real phones |
+| 4.6 Account sync | Implemented and tested (PGlite, two simulated phones); migration not in production; not tried on real phones |
 | 4.7 Browser runs | Implemented and tested in Chromium with a fake backend |
 
-Migrations written and committed, none applied anywhere:
+Migrations written and committed, none applied to production (all are on staging since 2026-12-21):
 
 1. `20261218000000_accounts.sql`
 2. `20261219000000_social_accounts.sql`
 3. `20261220000000_stories.sql`
 4. `20261221000000_account_sync.sql`
 
-They depend on the earlier migrations in `supabase/migrations/`, which are unapplied too (a read-only check of production on 2026-12-15 found only the `boards` and `backups` tables and no migration history), and have to be applied in file order after them. Each has a rollback in `supabase/rollbacks/`.
+They depend on the earlier migrations in `supabase/migrations/`, which are not in production either (a read-only check of production on 2026-12-15 found only the `boards` and `backups` tables and no migration history), and have to be applied in file order after them. Each has a rollback in `supabase/rollbacks/`.
 
 Security, stated plainly: the tables are closed and reached only through functions that check the caller, and the PGlite tests check those rules. That is not proof the system is secure. Nothing has been tested against a real Supabase project, its Auth settings or its rate limits; e-mail sending is Supabase's default sender until a custom SMTP sender is set up; usernames, stories and reports have no moderation beyond report and block; and the online status, stories and sync trust the server's clock and the client's honesty about what it sends (sync values are the user's own data, so a modified app can only damage its own account).
 
@@ -405,7 +405,7 @@ Decisions D1, D2 and D3 were made on 2026-12-16; see 4.8.
 
 ## 4.8 The owner's decisions on D1, D2 and D3
 
-Status: Implemented and tested (PGlite, unit tests, Chromium against a fake backend in English and German). The migration is not applied anywhere.
+Status: Implemented and tested (PGlite, unit tests, Chromium against a fake backend in English and German). The migration is not applied to production (on staging since 2026-12-21).
 
 Decided on 2026-12-16:
 

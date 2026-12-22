@@ -1,6 +1,8 @@
 # Migration safety review: `20261201000000_premium.sql`
 
-Reviewed 2026-12-01. **Not applied.** Production is applied only after the owner's explicit approval.
+Reviewed 2026-12-01. Production is applied only after the owner's explicit approval.
+
+> **For applying, use `docs/PRODUCTION_MIGRATION_PLAN.md`.** It covers all 37 migrations, production's state on 2026-12-22 and the rehearsal. This file is the record of the first eight reviews (2026-12-01 to 2026-12-08). Since then all of them have been applied to staging, still none to production except `20261103000000_init.sql`, and production is no longer empty.
 
 ## The file under review
 
@@ -15,11 +17,11 @@ Before applying, check that the committed file is still this one:
 git show HEAD:supabase/migrations/20261201000000_premium.sql | sha256sum
 ```
 
-## Production as found (read-only queries, project `prost`, `tjvbycnhkilhvvgmnfki`)
+## Production as found on 2026-12-01 (read-only queries, project `prost`, `tjvbycnhkilhvvgmnfki`)
 
 - Project created 2026-12-01 10:37 UTC, Postgres 17.
-- No branches, and no separate development or staging project exists. I did not create one, because that needs authorization.
-- `public.boards`: 0 rows. `public.backups`: 0 rows. `auth.users`: 0 rows. **There is no user data yet.**
+- No branches and no staging project then (`prost-hub-staging` exists since 2026-12-21).
+- `public.boards`: 0 rows. `public.backups`: 0 rows. `auth.users`: 0 rows. There was no user data then. On 2026-12-22: 6 guests, 1 board, 0 backups.
 - **Migration history is empty.** The first migration's objects exist, so it was applied outside the CLI (SQL editor). Its functions, policies and grants match `20261103000000_init.sql`. `delete_my_data` is byte-for-byte the init version.
 - Supabase also provides `public.rls_auto_enable()`, an event-trigger function that anyone can execute according to the advisors. It is not ours, and the migration doesn't touch it.
 - Default privileges for objects created by `postgres` in `public`:
@@ -88,18 +90,19 @@ What a rollback cannot undo:
 - Rows in `shared_content` and `content_reports` are dropped **for good**. Export them first if they matter.
 - `drop schema private` fails on purpose if anything else has been put in that schema.
 
-## Applying (after approval)
+## Applying
 
-- Production has no migration history. **Do not run `supabase db push` as-is.** It would try to run `20261103000000_init.sql` again and fail on the existing tables. Use one of these:
-  - Supabase MCP `apply_migration` with this file's exact contents, name `premium`. This records only this migration.
-  - Or first `supabase migration repair --status applied 20261103000000`, then `supabase db push`.
+Follow `docs/PRODUCTION_MIGRATION_PLAN.md`: mark `20261103000000` as applied, then one `supabase db push` for all the others. Do not apply this file alone through the SQL editor or `apply_migration`: `apply_migration` records its own timestamp as the version, and a later `db push` would run the file again.
+
 - Afterwards:
   - run the security advisors. Expected: new "authenticated can execute security definer" notices for `share_content`, `unshare_content`, `report_content` and `get_content` (anon too); these are intended.
   - check `select count(*) from public.boards` and `public.backups`, which should be unchanged.
 
 ## Backup
 
-I could not confirm a database backup: the MCP tools here don't show backups or the plan's backup settings. Check under Dashboard → Database → Backups. Production holds **0 rows** in `boards`, `backups` and `auth.users` as of this review, so nothing is at risk today. Re-check the counts right before applying.
+(2026-12-01. Today production holds data: back up as in step 5 of `docs/PRODUCTION_MIGRATION_PLAN.md`.)
+
+I could not confirm a database backup: the MCP tools here don't show backups or the plan's backup settings. Check under Dashboard → Database → Backups. Production held 0 rows in `boards`, `backups` and `auth.users` as of this review. Re-check the counts right before applying.
 
 ## Remaining risks
 
@@ -110,7 +113,7 @@ I could not confirm a database backup: the MCP tools here don't show backups or 
 
 ## Phases 4–5 migrations (2026-12-08)
 
-**Not applied.** Written and tested in PGlite only (`supabase/tests/social.test.ts`, 23 tests: closed tables, every RPC's checks, rate limits, Premium checks on the server, `delete_my_data`, and the rollbacks down and forward again).
+Written and tested in PGlite only (`supabase/tests/social.test.ts`, 23 tests: closed tables, every RPC's checks, rate limits, Premium checks on the server, `delete_my_data`, and the rollbacks down and forward again).
 
 | File | sha256 |
 |---|---|
@@ -127,11 +130,11 @@ What they change, in order:
 2. **`20261208000100_backup_sync.sql`**: one function, `sync_backup(jsonb)`, which replaces the caller's own backup data under the same code. No table change.
 3. **`20261208000200_progress.sql`**: `seasons` (written only by the service role), `xp_events` (one row per event, so a repeat counts once; 60 a day), `season_claims`; functions `season_current`, `xp_game`, `season_claim` (Premium track checks `season_pass:<id>`, which Premium covers), `season_rewards`. `delete_my_data` also deletes XP and claims.
 
-Before applying, check the hashes above, then apply in this order after the batch-9 migrations. Production has no user data (see above), so nothing existing is rewritten.
+They come after the batch-9 migrations, in this order. Nothing existing is rewritten.
 
 ## Release audit: corrective migration `20261209000000_hub_hardening.sql` (2026-12-08)
 
-**Not applied.** The audit found problems in the three 2026-12-08 migrations. None of them has been applied anywhere, but they are not rewritten: the fixes are a new migration that replaces the affected functions. Tested in PGlite (`supabase/tests/social.test.ts`, describe "hardening (20261209)", plus the rollback chain down and forward again).
+The audit found problems in the three 2026-12-08 migrations. None of them had been applied anywhere, but they were not rewritten: the fixes are a new migration that replaces the affected functions. Tested in PGlite (`supabase/tests/social.test.ts`, describe "hardening (20261209)", plus the rollback chain down and forward again).
 
 | File | sha256 |
 |---|---|
@@ -151,18 +154,9 @@ What it fixes:
 
 The client maps `54000` to its "too many" message, and stops sending XP quietly when it gets one.
 
-### Full apply order (none applied anywhere yet)
+### Apply order
 
-1. `20261103000000_init.sql` (already in production)
-2. `20261201000000_premium.sql`
-3. `20261202000000_party_premium.sql`
-4. `20261203000000_sync_rate_limit.sql`
-5. `20261208000000_social.sql`
-6. `20261208000100_backup_sync.sql`
-7. `20261208000200_progress.sql`
-8. `20261209000000_hub_hardening.sql`
-
-Roll back in reverse order with the matching `supabase/rollbacks/*_down.sql`. Check every hash in this document before applying.
+All 37 files with their rollbacks are listed in `docs/PRODUCTION_MIGRATION_PLAN.md`.
 
 ### Known weaknesses that remain (documented, not fixed by a migration)
 

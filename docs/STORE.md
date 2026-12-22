@@ -144,7 +144,9 @@ nativen Build (die Module sind neu) und diese Einstellungen:
    steht in `app.config.ts`). In Supabase den Apple-Anbieter einschalten und die Bundle-ID als Client-ID eintragen.
 2. **Google**: In der Google Cloud Console OAuth-Clients anlegen: einen „Web“-Client (dessen ID prüft Supabase), einen
    iOS-Client mit der Bundle-ID und einen Android-Client mit Paketname und SHA-1 des Signaturschlüssels (EAS →
-   Credentials). In Supabase den Google-Anbieter mit der Web-Client-ID einschalten und „Skip nonce check“ aus lassen.
+   Credentials). In Supabase den Google-Anbieter mit der Web- und der iOS-Client-ID
+   einschalten und **„Skip nonce check“ einschalten**: Die App kann Supabase für Google keine Nonce mitgeben, sonst
+   kann die Anmeldung auf dem iPhone scheitern (`docs/PHASE4_ACCOUNTS.md`, 4.3; am Gerät noch nicht getestet).
 3. Variablen in Expo (Umgebung *production*, „Plain text“; es sind öffentliche Werte):
 
    | Variable | Wert |
@@ -196,9 +198,10 @@ Supabase trägt drei Dinge: die **Online-Räume** (Supabase Realtime statt öffe
 „Backup-Code“ und „Brett teilen“. Ohne Supabase läuft die App weiter, dann aber mit den öffentlichen MQTT-Servern
 für die Räume und ohne Backup und Teilen. Für die Store-Version solltest du Supabase also einrichten.
 
-1. Projekt anlegen, Region **Frankfurt (eu-central-1)**.
-2. *SQL Editor*: den Inhalt von `supabase/migrations/20261103000000_init.sql` ausführen. Alternativ mit der
-   Supabase-CLI: `supabase link` und dann `supabase db push`.
+1. Das Projekt gibt es schon: `prost`, Region **Irland (eu-west-1)**. Kein zweites anlegen.
+2. Datenbank: Schritt für Schritt nach `docs/PRODUCTION_MIGRATION_PLAN.md`, erst nach deiner Freigabe. Nichts von Hand im
+   *SQL Editor* ausführen und kein `supabase db push` ohne diesen Plan: Die erste Migration ist schon da, steht aber
+   nicht in der Migrationsliste.
 3. *Authentication → Sign In / Providers*: **„Allow anonymous sign-ins“** einschalten. CAPTCHA unter
    *Attack Protection* noch **nicht** aktivieren: Die App schickt nur dann einen Captcha-Token, wenn beim Bauen ein Anbieter
    eingetragen war, sonst käme kein neuer Gast mehr zustande. Reihenfolge für den Start: `docs/CAPTCHA.md`.

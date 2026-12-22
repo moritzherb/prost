@@ -4,7 +4,7 @@ Branch `claude/phase5-economy`, started from `claude/phase4-accounts` at d62f1d1
 
 The owner's decisions E1 to E15 came after batch 5.9 and are built on the follow-up branch `claude/phase5-corrections` (from `claude/phase5-economy` at 3cadbd1). The section "Final owner decisions" below is the latest; "Corrections" describes the step before it. Where a batch record further down describes an earlier design (ad limits, cooldowns, the next-game multiplier, the standalone coins ad, a daily coin cap, the old shop categories and product ids, sandbox coins, refunds that changed nothing), it is marked as replaced.
 
-Nothing in this phase is applied to any database, deployed, configured in RevenueCat or AdMob, or built with EAS. The production database still has only `public.boards` and `public.backups` and an empty migration history (read-only check, 2026-12-15), so none of the server code below runs anywhere yet.
+Nothing in this phase is in production, configured in RevenueCat or AdMob, or built with EAS. The production database still has only `public.boards` and `public.backups` and an empty migration history (read-only check, 2026-12-22). The server code below runs on the staging project since 2026-12-21 (`docs/STAGING_SETUP.md`). Going to production: `docs/PRODUCTION_MIGRATION_PLAN.md`.
 
 ## Collecting a game's reward (migration 20270107)
 
@@ -48,7 +48,7 @@ The green die from the app icon (`src/components/AppDie.tsx`) is the currency's 
 
 ## Final owner decisions (migration 20270101)
 
-Branch `claude/phase5-corrections`. `supabase/migrations/20270101000000_owner_decisions.sql`, with a guarded rollback (`supabase/rollbacks/20270101000000_owner_decisions_down.sql`), not applied anywhere. These decisions override everything earlier in this file. Where "Corrections" or a batch record below says something else (x1 on the wheel, 40/30/20/10 odds, no standalone ad, challenge periods by game day, provisional achievement rewards, the 100 sessions a day limit), that text is superseded.
+Branch `claude/phase5-corrections`. `supabase/migrations/20270101000000_owner_decisions.sql`, with a guarded rollback (`supabase/rollbacks/20270101000000_owner_decisions_down.sql`), not applied to production (on staging since 2026-12-21). These decisions override everything earlier in this file. Where "Corrections" or a batch record below says something else (x1 on the wheel, 40/30/20/10 odds, no standalone ad, challenge periods by game day, provisional achievement rewards, the 100 sessions a day limit), that text is superseded.
 
 ### Two rewarded-ad systems
 
@@ -167,7 +167,7 @@ Real-service and device tests have not happened: a staging Supabase project with
 
 Superseded where it differs from "Final owner decisions" above.
 
-Branch `claude/phase5-corrections`. Four migrations, each with a guarded rollback, none applied anywhere:
+Branch `claude/phase5-corrections`. Four migrations, each with a guarded rollback, not applied to production (on staging since 2026-12-21):
 
 | Migration | Decisions | Rollback |
 | --- | --- | --- |
@@ -376,7 +376,7 @@ Tests: `supabase/tests/achievementProgress.test.ts` (3: the bar follows the rule
 
 The server side was already complete: `season_current` (season, levels, the player's capped XP, bank, claims, Premium track), `season_claim` (level reached by server XP, Premium or `season_pass:<id>` checked on the server, Premium claims only while the season runs, Free claims after it, retroactive, idempotent), `season_rewards`. Season boundaries come from `private.current_season`; the daily cap and weekly limits from `private.season_rules`.
 
-What was missing is a season. `src/progress/proposal/seasonSeed.ts` writes the SQL for one from model A: 40 levels with the approved curve (120 XP, +6 a level, 9,480 in total), 10 Free rewards (rare at 16 and 24, legendary at 40) and 24 Premium rewards (8 rare, 5 legendary) as placeholders (`{ "item": "free-16", "rarity": "rare" }`), 56 days from one start time, and the `private.season_rules` row with model A's defaults. `supabase/seeds/season-1.sql` is its output with an example start (2027-01-07 10:00 UTC). It is not a migration and is not applied anywhere: running it needs the owner's dates and approval (E9).
+What was missing is a season. `src/progress/proposal/seasonSeed.ts` writes the SQL for one from model A: 40 levels with the approved curve (120 XP, +6 a level, 9,480 in total), 10 Free rewards (rare at 16 and 24, legendary at 40) and 24 Premium rewards (8 rare, 5 legendary) as placeholders (`{ "item": "free-16", "rarity": "rare" }`), 56 days from one start time, and the `private.season_rules` row with model A's defaults. `supabase/seeds/season-1.sql` is its output with an example start (2027-01-07 10:00 UTC). It is not a migration and is not applied to production (on staging since 2026-12-21): running it needs the owner's dates and approval (E9).
 
 Tests: `supabase/tests/seasonSeed.test.ts` (3: the file equals the generator, the level table and reward counts, and the seed run in PGlite gives a 56-day season with caps 1,000 / 1,800 / 600 that pays a Free claim at a reached level and refuses a Premium claim without the entitlement and an unreached level).
 
@@ -395,7 +395,7 @@ Not checked: a real iPhone or Android phone (gesture feel, WebView back button, 
 
 ## 5.5 Dice Coins
 
-Migration `supabase/migrations/20261224000000_dice_coins.sql` (rollback in `supabase/rollbacks/`), not applied anywhere.
+Migration `supabase/migrations/20261224000000_dice_coins.sql` (rollback in `supabase/rollbacks/`), not applied to production (on staging since 2026-12-21).
 
 - `private.coin_rules`: one row with the approved amounts (short 5, medium 10, long 15, first game of the day 5). Session-length games pay nothing until E5 is decided (`session_game` null) The daily cap built here (`daily_game_cap`) was removed by E7 in `20261228000000_economy_corrections.sql`.
 - `private.coin_wallets` (balance, never below zero by a check) and `private.coin_ledger` (append-only, one row per owner and source, `kind` says what paid or took the coins). `private.coin_post` is the only writer: it locks the owner's wallet row, refuses a source posted before (returns null, so retries are harmless) and refuses to go below zero (P0004).
@@ -417,7 +417,7 @@ Sizes: main web script 708.63 kB (708.19 after 5.4), page chunk 3.91 kB; store b
 
 ## 5.6 Prost Shop
 
-Migration `supabase/migrations/20261225000000_shop.sql` (rollback in `supabase/rollbacks/`), not applied anywhere.
+Migration `supabase/migrations/20261225000000_shop.sql` (rollback in `supabase/rollbacks/`), not applied to production (on staging since 2026-12-21).
 
 - `private.shop_prices`: the category prices (now the 11 of E8; `animated` and `deck_theme` were removed in the corrections). An item's price is its category's price; no item carries a price of its own.
 - `private.shop_items` (id, category, active): empty, because no shop item has been decided (E8). Adding a row puts an item on sale; setting `active` false takes it off without touching what people own.
@@ -441,7 +441,7 @@ Not checked: a real Supabase project; real shop items, since none are decided (E
 
 ## 5.7 Rewarded ads and the Wheel of Luck
 
-Migration `supabase/migrations/20261226000000_rewarded_ads.sql` (rollback in `supabase/rollbacks/`), Edge Function `supabase/functions/admob-ssv`. Neither is applied or deployed anywhere.
+Migration `supabase/migrations/20261226000000_rewarded_ads.sql` (rollback in `supabase/rollbacks/`), Edge Function `supabase/functions/admob-ssv`. Neither is in production; both are on staging since 2026-12-21.
 
 Replaced by E2 to E4 (see "Corrections"): the ad now belongs to one finished game, the wheel is rolled when its ticket opens, and there is no daily limit, cooldown, standalone coins ad or waiting multiplier. The rest of this section records the 5.7 design. At the time, everything here was off until E1 to E4 were decided. `private.ad_rules` is one row with `ad_coins` (E1), `daily_limit` and `cooldown_seconds` (E2), `wheel` (E3, off) and `multiplier_hours` (E4) all empty, so `ad_offer` offers nothing and `ad_ticket` refuses. The coins offer needs E1 and E2; the wheel needs E2, E3 and E4. `ticket_minutes` (60) is how long a ticket waits for Google's confirmation; it is a technical setting, not an economy value. Of the three wheel modes in E3 only the ad-triggered one is built: the wheel is spun when a "wheel" ad is confirmed. The other two wait for the decision.
 
@@ -477,7 +477,7 @@ Not checked: a real AdMob rewarded ad, Google's real callback and key rotation, 
 
 ## 5.8 Premium integration and coin packages
 
-Migration `supabase/migrations/20261227000000_coin_purchases.sql` (rollback in `supabase/rollbacks/`), not applied anywhere. The Edge Functions `revenuecat-webhook` and `sync-entitlements` gain coin payments; neither is deployed. Premium prices, products, entitlements and the subscription logic are unchanged, and nothing was changed in RevenueCat, App Store Connect or Google Play.
+Migration `supabase/migrations/20261227000000_coin_purchases.sql` (rollback in `supabase/rollbacks/`), not applied to production (on staging since 2026-12-21). The Edge Functions `revenuecat-webhook` and `sync-entitlements` gain coin payments; neither is deployed to production. Premium prices, products, entitlements and the subscription logic are unchanged, and nothing was changed in RevenueCat, App Store Connect or Google Play.
 
 Coin packages:
 
@@ -512,7 +512,7 @@ Not checked: RevenueCat sandbox purchases, the real `non_subscriptions` answer, 
 
 ### Migration order
 
-No migration is applied anywhere. The production audit found only the `boards` and `backups` tables and no migration history, so every migration from `20261103000000_init.sql` on is still to be applied, in file-name order: 36 files, from `20261103000000_init.sql` to `20270106000000_games_10000.sql`. Phase 5 and the owner decisions after it add the last fifteen; each needs the ones before it:
+Production has the first migration only, run by hand and without a migration history. The other 36 files, up to `20270107000000_reward_claims.sql`, are still to be applied, in file-name order and as `docs/PRODUCTION_MIGRATION_PLAN.md` describes. Staging has all 37. Phase 5 and the owner decisions after it add these fifteen; each needs the ones before it:
 
 | Migration | Needs | Rollback |
 | --- | --- | --- |

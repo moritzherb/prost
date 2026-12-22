@@ -209,7 +209,7 @@ The app has only anonymous Supabase accounts (`signInAnonymously`, `src/net/clou
 
 ## 6. Verified sessions: security review
 
-Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollback: `supabase/rollbacks/20261210000000_verified_sessions_down.sql`). **Not applied anywhere.** Tested by `supabase/tests/verifiedSessions.test.ts` (PGlite, 42 tests) and the concurrency harness `supabase/concurrency/run.sh` (6.3).
+Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollback: `supabase/rollbacks/20261210000000_verified_sessions_down.sql`). **Not applied to production** (on staging since 2026-12-21). Tested by `supabase/tests/verifiedSessions.test.ts` (PGlite, 42 tests) and the concurrency harness `supabase/concurrency/run.sh` (6.3).
 
 ### 6.1 How it works
 

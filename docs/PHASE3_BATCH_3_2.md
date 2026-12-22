@@ -77,7 +77,7 @@ Verified XP needs each game in the server catalog (`private.games`). The follow-
 
 - Migration: `supabase/migrations/20261213000000_phase3_dice_games.sql` (the four games, windows from `GAME_PROFILES`, `win = 'none'`, `on conflict (id) do nothing`). No economy number changes.
 - Tested: `supabase/tests/verifiedSessions.test.ts` runs every migration in order in a local in-memory Postgres (PGlite) and checks that the catalog equals `GAME_PROFILES` exactly. The temporary `pendingCatalog` flag is gone.
-- Status: NOT APPLIED to any database.
+- Status: not applied to production, on staging since 2026-12-21.
 - Until it is applied, the server answers `unknown game` for the four games and they earn no verified XP. Pigs dice mode is still `schweinerei`, so it counts like Pigs either way.
 
 Applying it (only after explicit approval): it needs `20261210000000_verified_sessions.sql` (creates `private.games`), `20261211000000_new_games.sql` and `20261212000000_cross_out.sql` applied first, in that order. It is idempotent, takes no locks beyond a row insert, and needs no app release: the app already sends these ids. Rollback is `delete from private.games where id in ('sevens-out','double-trouble','ready-steady-go','luck-of-the-irish')`, safe while no verified session references them.
