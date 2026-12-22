@@ -271,10 +271,16 @@ The ad callbacks were simulated: no ad was shown and AdMob signed nothing. `ad_r
 
 ### Rollback, not run on staging
 
-Rehearsed on the local copy: it pays every waiting reward and restores the old functions exactly. Risks:
+Rehearsed on the local copy: it pays every waiting reward and restores the old functions exactly.
 
-- A game that finishes while it runs can lose its reward: reproduced locally. Starting the transaction with `lock table private.plays, private.game_rewards in access exclusive mode;` closed the gap there. The file does not contain that line yet.
-- It must run in one transaction (`psql -1`), and the row `20270107000000` in `supabase_migrations.schema_migrations` must be removed by hand.
+The first version could lose the reward of a game that finished while it ran. Fixed the same day: the file now holds locks on `private.plays`, `private.coin_wallets`, `private.ad_tickets` and `private.game_rewards` from before it reads the first reward until it commits. It takes all four without waiting, or lets go and tries again for up to 10 s, because a plain `lock table` deadlocked with players' calls in the test. Regression test: `supabase/concurrency/run.sh`, scenarios 33 to 36, on a local PostgreSQL 16; the old file fails them.
+
+What remains to know:
+
+- The file opens and commits its own transaction. The row `20270107000000` in `supabase_migrations.schema_migrations` must be removed by hand afterwards.
+- A player's call that waits for the rollback and then reaches a function it removed gets an error and changes nothing; the reward was paid by the rollback. AdMob sends a confirmation that failed this way again.
+- If the tables stay busy for 10 s, it stops with "rewards are in use, nothing was changed: run this again".
+- A player who collected without the ad and whose ad is confirmed only after the rollback gets the wheel's part as well: the old rules pay it. Never more than base x multiplier.
 - Players lose the choice of the ad for the rewards it pays out. An ad already opened still pays the wheel's part when it is confirmed, so the total stays right.
 - The current app finds no `rewards_waiting` afterwards and shows no panel; games are paid at once, as before.
 

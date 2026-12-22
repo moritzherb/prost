@@ -1,5 +1,29 @@
 -- Undoes 20270107000000_reward_claims.sql: finished games pay at once again. Rewards still waiting
 -- are paid into their wallets first, so nobody loses any; the ledger is not touched otherwise.
+-- One transaction: any error, and nothing has changed. Remove the migration's history row afterwards.
+
+-- Read committed: what is read below is then what was committed before the locks were held.
+begin isolation level read committed;
+
+-- Nobody can add, collect or multiply a reward from here to the commit: finishes wait at plays, all
+-- payments at coin_wallets, and the ad's calls at ad_tickets. The functions take these locks in
+-- different orders, so waiting for one while holding another could deadlock with a player. Instead
+-- all are taken at once, or let go and tried again; after 10 s it gives up.
+do $$
+begin
+  for i in 1..100 loop
+    begin
+      lock table private.plays in share row exclusive mode nowait;
+      lock table private.coin_wallets in exclusive mode nowait;
+      lock table private.ad_tickets, private.game_rewards in access exclusive mode nowait;
+      return;
+    exception when lock_not_available then
+      perform pg_sleep(0.1);
+    end;
+  end loop;
+  raise exception 'rewards are in use, nothing was changed: run this again' using errcode = '55P03';
+end;
+$$;
 
 do $$
 declare
@@ -245,3 +269,5 @@ drop table private.game_rewards;
 update private.ad_tickets set refused = 'expired' where refused = 'collected';
 alter table private.ad_tickets drop constraint ad_tickets_refused_check;
 alter table private.ad_tickets add constraint ad_tickets_refused_check check (refused in ('expired'));
+
+commit;
