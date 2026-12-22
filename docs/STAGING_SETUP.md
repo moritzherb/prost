@@ -142,6 +142,8 @@ VITE_SUPABASE_URL=https://ogbcrkazhvsjiiuxuiay.supabase.co VITE_SUPABASE_ANON_KE
 | `IOS_BUNDLE_ID`, `ANDROID_PACKAGE` | unset (the store products and Sign in with Apple belong to `com.moritzherb.prost`) |
 | `EXPO_PUBLIC_APP_STORE_ID` | unset or the production id (only opens the store page) |
 
+No variable is needed for the room links, they follow `VITE_SUPABASE_URL`. In a staging build "Invite friends" and the link to the privacy policy show the address that does not exist; that is intended.
+
 A staging build installed on a phone replaces a store install of Prost with the same bundle id. Use test phones.
 
 ### Edge Functions (staging secrets)
@@ -150,6 +152,7 @@ A staging build installed on a phone replaces a store install of Prost with the 
 | --- | --- |
 | `REVENUECAT_WEBHOOK_AUTH` | `Bearer <new random value>`, different from any production value |
 | `REVENUECAT_SECRET_API_KEY` | staging RevenueCat secret key (v1) |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_CLIENT_ID` | only with Apple sign-in, all four or none: team id, id and text of a "Sign in with Apple" key (.p8), and `com.moritzherb.prost`. `delete-account` uses them to revoke Apple's access |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEYS` | set by Supabase, not by hand |
 
 ## Verification checklist (staging)
@@ -226,7 +229,7 @@ Each item needs a staging build on a test phone or the local staging web build. 
 **Known limits of the app, not changed**
 
 - (Changed since: the first game now makes the guest, see the second round below.)
-- Room games are reported as one-phone games on each phone (in the first round they were not reported at all, found later), so room achievements and the challenges `daily-room-1`, `weekly-room-5` and `weekly-wins-2` cannot be finished in the app. Do not switch challenges on for players before the app opens room sessions.
+- (Changed since: rooms open one session for all phones, see "Outstanding before launch".) Room games are reported as one-phone games on each phone (in the first round they were not reported at all, found later), so room achievements and the challenges `daily-room-1`, `weekly-room-5` and `weekly-wins-2` cannot be finished in the app. Do not switch challenges on for players before the app opens room sessions.
 
 **Not tested:** e-mail codes, confirmation, password reset and e-mail change (need SMTP); Apple and Google; purchases and `sync-entitlements` or `revenuecat-webhook` with a valid call (need RevenueCat); ad callback and payout; rooms between phones (the relays are not reachable from the cloud session); a real change of day or week; anything on a phone.
 
@@ -344,14 +347,14 @@ Only with the owner's approval for that one project, and with a backup of the `p
 - [ ] The staging build's bundled page contains the staging ref and not `tjvbycnhkilhvvgmnfki` (search `mobile/web/html.js` of that build, or the EAS build log of `build:app`).
 - [ ] The staging RevenueCat webhook URL points at the staging ref; the production RevenueCat project has no webhook to staging and staging none to production.
 - [ ] User ids differ between projects, so a staging account or purchase cannot match a production row.
-- [ ] Known limit: room links and QR codes in the store app point at the production website (`WEB_URL` in `mobile/src/config.ts`). Do not open them in a browser during staging tests: the website uses production Supabase. Test rooms inside the app between staging phones. Rooms run over the Realtime of the Supabase project the build was made with, so a staging phone and the production website never meet in a room.
+- [ ] Room links and QR codes of a staging build open the app (`prost://join/<code>`) and never the public website. The build takes the address of the website from the backend it is made for (`webUrl` in `vite.config.ts`): production's address only with production's Supabase, otherwise `https://staging.prost.invalid/`, which can never exist. Checked in a browser with the store app's page in English and German: no request to a production address. Scanning a code with a phone's camera is untested. The staging web build served on `localhost` links to itself.
 
 ## Decisions (owner, 2026-12-21)
 
 1. **Challenges.** Switched on in staging only, temporarily, to test claims, rewards and resets, then off again.
 2. **Rewarded ads.** Stay off until a dedicated staging AdMob ad unit is configured.
 3. **Shop.** No test item. The real inventory and artwork are reviewed separately after testing.
-4. **Room links.** Rooms are tested in the app between staging phones. Staging room links and QR codes are not opened in a browser while they lead to production.
+4. **Room links.** Rooms are tested in the app between staging phones. (Changed on 2026-12-22: staging links open the app, see above.)
 
 ## Outstanding before launch
 
@@ -366,5 +369,6 @@ Only with the owner's approval for that one project, and with a backup of the `p
   - [ ] Staging is switched off again after the tests, and that is confirmed.
 - **E-mail, once the domain and SMTP exist:** sign-up code, confirmation, password reset, e-mail change, with `{{ .Token }}` in the four templates.
 - **RevenueCat:** staging project, webhook, two secrets, products, sandbox testers, then the "Purchases" checklist. Nothing has been set up.
-- **Room sessions in the app,** before challenges are switched on for players.
+- **Room sessions:** in the app since 2026-12-22, tested locally only. Needs migration `20270108000000_session_seat_codes.sql` on staging (**not applied, needs the owner's approval**; without it everything works except naming the winner), then R1 to R11 in `docs/PREMIUM_ROOM_TEST_PLAN.md`. Before challenges are switched on for players, the server must also check that somebody else was in the room (`docs/FEATURE_READINESS.md`, Known gaps 3).
+- **`delete-account` on staging is the version from before 2026-12-22.** The app then deletes an Apple account but says that one step is left. Deploy the new one and set the four Apple secrets when Apple sign-in is set up.
 - Buying a shop item in the app, once real items exist.

@@ -158,6 +158,14 @@ nativen Build (die Module sind neu) und diese Einstellungen:
    Ohne diese Variablen bietet die App Google nicht an; Apple bleibt auf dem iPhone.
 4. In Supabase unter *Authentication* „Manual linking“ einschalten: Damit wird ein Gast zum Konto, ohne seine ID zu
    wechseln.
+5. **Konto löschen mit Apple:** Im Apple-Developer-Konto unter *Keys* einen Schlüssel für *Sign in with Apple* anlegen
+   und in Supabase bei den Edge Functions vier Secrets eintragen: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`
+   (Text der .p8-Datei) und `APPLE_CLIENT_ID` (Bundle-ID). Damit meldet die App das Konto beim Löschen auch bei Apple
+   ab (`docs/PHASE4_ACCOUNTS.md`, „Deleting an Apple account“). Noch nicht mit Apple getestet.
+
+**Adresse der Website in der App:** Raum-Links, Einladungen und der Datenschutz-Link zeigen nur dann auf
+`https://moritzherb.github.io/prost/`, wenn der Build die Produktions-Datenbank benutzt (`webUrl` in `vite.config.ts`).
+Bekommt die Produktion eine eigene Adresse, für die Website oder für Supabase, muss sie dort geändert werden.
 
 ### „prost bewerten“
 

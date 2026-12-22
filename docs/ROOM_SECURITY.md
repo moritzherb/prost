@@ -72,6 +72,10 @@ Apps from before `sealed-1` still join, the old way:
 | Geography Bee player | The question of the round being played. While pins go in: its own pin, and only that the others have pinned. The place itself, everyone's pins and the points at the reveal. Rounds still to come: nothing. |
 | Someone on the rooms server | Nothing of a sealed game; the metadata listed above. |
 
+## Room sessions
+
+The phones tell each other the id of the room's session on the server and one random code per seat (`session-1`, `src/progress/roomSession.ts`). Both are useless outside that session. Account ids are never sent: knowing one would help to attack purchases (`docs/PREMIUM_BILLING_SETUP.md`). These messages are sealed like the game's own and go only to phones whose app knows them.
+
 ## When the host goes away
 
 - **Host reloads** (phones do that in the background): the room reopens with the same code, game, member keys and lock, and the same key pair. Guests reconnect within seconds, check that it is the same key, and the game continues from the host's saved state. Tested in the browser (run H below).

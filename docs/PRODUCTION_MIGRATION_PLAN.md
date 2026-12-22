@@ -1,8 +1,10 @@
 # Production migration plan
 
-How the production Supabase project `prost` (`tjvbycnhkilhvvgmnfki`) gets from its one migration to all 37, and what else the backend needs before the website and the store apps built from this code may use it.
+How the production Supabase project `prost` (`tjvbycnhkilhvvgmnfki`) gets from its one migration to the others in this repository, 38 in all, and what else the backend needs before the website and the store apps built from this code may use it.
 
-**Status: written and rehearsed locally on 2026-12-22. Nothing here has been run against production.** Every step marked "Approval" needs the owner's explicit go-ahead at that time. This plan replaces the apply orders in `docs/PREMIUM_MIGRATION_REVIEW.md` and the "applied" or "not applied" notes in older documents: production has the first migration only, `prost-hub-staging` has all 37.
+**Status: written and rehearsed locally on 2026-12-22. Nothing here has been run against production.** Every step marked "Approval" needs the owner's explicit go-ahead at that time. This plan replaces the apply orders in `docs/PREMIUM_MIGRATION_REVIEW.md` and the "applied" or "not applied" notes in older documents: production has the first migration only, `prost-hub-staging` has the first 37. Number 38 is applied nowhere.
+
+**That all files are here does not mean that all of them go to production.** Which ones run is decided together with the scope of the public launch, with the classification below, and needs its own approval. Until then this is the complete chain, kept ready and rehearsed.
 
 ## Production today
 
@@ -29,7 +31,7 @@ Each line is a reason not to start.
 
 | | Needed | Who |
 | --- | --- | --- |
-| 1 | The scope of the first release is decided. It sets which backend steps below are needed, and hiding a feature is a code change that has to be done and tested first | Owner |
+| 1 | The scope of the first release is decided, with it which migrations run (see "What each migration is for") and which backend steps below are needed. Hiding a feature is a code change that has to be done and tested first | Owner |
 | 2 | The commit to release is fixed, CI is green on it, and it has been tried on staging on real phones | Owner, engineering |
 | 3 | `supabase/rehearsal/run.sh` passes on that commit | Engineering |
 | 4 | The backup question is settled: the free plan has no automatic backups. Either the Pro plan (daily backups) or the manual dump in step 5, which is needed in both cases | Owner |
@@ -44,7 +46,7 @@ The order is database, then functions, then settings, then website, then store a
 
 ## The migrations, in order
 
-The CLI applies them in file-name order, each in its own transaction. Never rename, edit, reorder or skip a file.
+The CLI applies them in file-name order, each in its own transaction. Never rename, edit or reorder a file, and never leave one out in the middle without the steps under "If not all of them are wanted".
 
 | # | File | Adds | Rollback file |
 | --- | --- | --- | --- |
@@ -79,8 +81,71 @@ The CLI applies them in file-name order, each in its own transaction. Never rena
 | 35 | `20270105000000_achievement_games_uncapped.sql` | Removes that cap | yes |
 | 36 | `20270106000000_games_10000.sql` | Achievement for 10,000 games | yes |
 | 37 | `20270107000000_reward_claims.sql` | Rewards wait until collected | yes |
+| 38 | `20270108000000_session_seat_codes.sql` | A room's winner is named by a seat code. **Not on staging yet** | yes |
 
 None of them changes or deletes a row in `boards`, `backups` or `auth.users`. They need no extension, no scheduled job, no storage bucket and no Realtime publication.
+
+## What each migration is for
+
+"Switch" says what keeps the feature away from players on the server although its migration is applied. "none" means that every signed-in player who calls the server directly can use it, whether the app shows it or not.
+
+| Group | Files | Needed when the launch has | Switch |
+| --- | --- | --- | --- |
+| A. Base | 1, 2 | anything of the backend beyond backups by code | |
+| Hardening | 8 | always with 5, 6 or 7, whose gaps it closes | |
+| B. Verified games and achievements | 7, 9, 22, 28, 34 to 36, 38 | achievements, XP, room results | none |
+| C. Game catalogue | 10 to 16 | the games named in them. Without its row a game is not counted and earns nothing | none |
+| D. Dice | 23, 37 | Dice from games and collecting them | none |
+| E. Shop | 24 | the shop | empty without items |
+| F. Rewarded ads | 25, 32, 33 | the wheel's or the shop's advertisement | `private.ad_rules.enabled`, off |
+| G. Bought Dice | 26, 27 | selling Dice | nothing is paid without a verified purchase |
+| H. Challenges | 30 | daily and weekly challenges | `private.challenge_rules.enabled`, off |
+| I. Seasons | 29 (7 and 9 hold the tables) | Season Pass | `public.seasons.published`, no season exists |
+| J. Premium | 2, 3, 4 | Premium, shared content, party boards. Without 4 the Edge Function `sync-entitlements` answers 503 | needs an entitlement |
+| K. Accounts | 17, 20 | accounts, merging, deletion, sync | none; an account needs a sign-in provider |
+| L. Friends and stories | 5, 18, 19, 21 | friends, groups, stories | **none.** From 21 on they need an account |
+| M. Backup kept up to date | 6 | that, not the backup by code | none |
+| Owner decisions | 31 | D, F, G and H, which it changes together | |
+
+### What depends on what
+
+Measured on 2026-12-22 on a local PostgreSQL 17: each file was left out once and all the others applied, then the files were searched for the names of each other's tables and functions. "Stops" means the later file fails to apply. "Breaks" means it applies, but its functions use something that is missing and fail when they are called.
+
+| Left out | These stop | These break |
+| --- | --- | --- |
+| 2 premium | nearly all | |
+| 5 social | 18, 19 | 7, 8, 9, 17, 20, 21, 23, 28, 34 to 36 |
+| 6 backup sync | none | 8 |
+| 7 progress, 9 verified sessions | nearly all from 9 on | |
+| 8 hub hardening | none | 17, 18, 20, 21, 23. It also closes gaps of 5 to 7 |
+| 17 accounts | 18, 28, 31, 32, 33, 37 | 20, 21, 23 |
+| 19 stories | none | 21 |
+| 20 account sync | none | 23 |
+| 23 dice | 24 to 28, 30 to 33, 37 | |
+| 24 shop, 25 ads, 26 bought Dice, 27 corrections | the later ones of 27, 31, 32, 33, 37 | |
+| 28 achievement rewards | 31, 32, 33, 37 | 34 to 36 |
+| 30 challenges, 31 owner decisions | the later ones of 31, 32, 33, 37 | |
+| 3, 4, 10 to 16, 18, 21, 22, 29, 32 to 38, each alone | none | nothing found |
+
+So the parts cannot be picked one by one:
+
+- **Collecting Dice (37) needs the files of the shop, ads, bought Dice and challenges (24 to 27, 30, 31).** Their features stay empty or switched off.
+- **Achievements and Dice need the tables of friends (5) and accounts (17),** because merging and deleting an account cover everything.
+- 34 and 35 cancel each other out. Leave both in: the chain was tested with them.
+
+### If not all of them are wanted
+
+| Launch scope | Smallest chain that applies in order | What stays reachable but unused |
+| --- | --- | --- |
+| Games only, one phone and rooms, nothing counted | 1, as production is today | The app from this branch would still ask for the rest and show errors. It needs a build without these pages first |
+| That, with counted games and achievements, no accounts and no Dice | 1 to 16, 22 | Friends and groups (5) for guests, since 21 is missing |
+| With Dice from games | 1 to 38 | Usernames, friends, stories, sync for whoever has an account |
+| Everything | 1 to 38 | |
+
+- **Recommended whatever the scope: the whole chain, once,** with every switch off and the app without the unfinished features. It is the only state that was rehearsed and that staging tests. Every shorter chain is a new state that needs its own rehearsal and its own test on staging.
+- What speaks against it is group L: friends and stories have no switch on the server. If they are not part of the launch, no account can use them as long as no sign-in provider is on. If accounts launch without them, close them with a new small migration first (`revoke execute` on their functions). It does not exist yet.
+- A shorter chain is made by moving the files that are not wanted out of a separate branch, never by pushing and rolling back. Files that come later must keep their names. If a file is added later that is older than the newest one applied, `supabase db push` refuses it unless `--include-all` is given, so this has to be rehearsed as well.
+- The second row of the table applied in order on a local database, where a guest could finish a game, get achievements and delete their data. It was not rehearsed further, and the app was not run against it.
 
 ## The steps
 
@@ -100,7 +165,7 @@ cd prost-release && git checkout <approved commit>
 ls supabase/migrations/*.sql | wc -l
 ```
 
-The last command must print 37. If the CLI asks for a `config.toml`, run `supabase init` and do not commit the result.
+With the whole chain, the last command must print 38. If the CLI asks for a `config.toml`, run `supabase init` and do not commit the result.
 
 ### 2. Set the connection
 
@@ -166,7 +231,7 @@ It creates the history table and writes one row. Without it `db push` runs the f
 supabase db push --dry-run --db-url "$PROD_DB_URL"
 ```
 
-It must list exactly the 36 files from `20261201000000_premium.sql` to `20270107000000_reward_claims.sql`. Anything else: stop.
+With the whole chain it must list exactly the 37 files from `20261201000000_premium.sql` to `20270108000000_session_seat_codes.sql`. Anything else: stop.
 
 ### 8. Apply. Approval
 
@@ -184,14 +249,16 @@ Run `supabase db push --dry-run` once more: it must say that the database is up 
 psql "$PROD_DB_URL" -X -At -f supabase/rehearsal/fingerprint.sql
 ```
 
+For the whole chain:
+
 | Kind | Objects | Checksum |
 | --- | --- | --- |
 | con | 203 | `eb4218f7d24561ae60958fb6505f18ff` |
-| fn | 124 | `5b816b2b0858802bbee19afb33d0abe8` |
+| fn | 126 | `5aabafac3daa4b71d3ccfb6d48d3d5ff` |
 | idx | 84 | `714dc699b99f695c37e5a784dc95db98` |
 | pol | 4 | `4426d3d54d32f10b4e7928bfaedb7453` |
-| rel | 52 | `8d39f003cb8daca0ce6d38d854b442c5` |
-| trg | 1 | `e2055fc569556953a801a9f9f8feb921` |
+| rel | 52 | `7c6d47ffbf262708c50bd30611bf5cfc` |
+| trg | 2 | `1511c550cc4d97fa11acdeed8659efc0` |
 
 Staging shows other checksums for `fn` and `rel`, and that is right: its newer project gives `service_role` more rights by default. What `anon` and `authenticated` may do is the same in both, object by object.
 
@@ -234,7 +301,7 @@ supabase functions deploy admob-ssv --no-verify-jwt --project-ref tjvbycnhkilhvv
 
 The last two check their caller themselves (Authorization value, Google's signature). The other two must keep the JWT check.
 
-**Secrets**, only with purchases: `REVENUECAT_WEBHOOK_AUTH` (a new random value, not the staging one) and `REVENUECAT_SECRET_API_KEY`. Enter them under Edge Functions, Secrets in the dashboard. Supabase provides the others. The RevenueCat side is in `docs/PREMIUM_BILLING_SETUP.md`.
+**Secrets**, only with purchases: `REVENUECAT_WEBHOOK_AUTH` (a new random value, not the staging one) and `REVENUECAT_SECRET_API_KEY`. Enter them under Edge Functions, Secrets in the dashboard. Supabase provides the others. Only with Apple sign-in: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` and `APPLE_CLIENT_ID` (`com.moritzherb.prost`), so that `delete-account` can revoke Apple's access (`docs/PHASE4_ACCOUNTS.md`, "Deleting an Apple account"). Without them an account is deleted all the same and the app tells the player how to remove prost at Apple. The RevenueCat side is in `docs/PREMIUM_BILLING_SETUP.md`.
 
 **Authentication:**
 
@@ -281,19 +348,27 @@ Only now. The variables of the EAS environment `production` are listed in `docs/
 | Players have progress, Dice or purchases on the new database | **No rollback.** It would delete ledgers and purchase records for good. Correct with a new migration |
 | The project itself is lost or damaged | Restore the dump of step 5, or Pro's backup, into a project. Everything after the backup is lost |
 
-The rollback files are run by hand, newest first, all the way down to `20261201000000_premium_down.sql`:
+The rollback files are run by hand, newest first, down to `20261201000000_premium_down.sql`. Right after each one its version is taken out of the history, before the next one runs: the rollback of number 37 refuses while a newer version is still recorded.
+
+```bash
+psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f supabase/rollbacks/20270108000000_session_seat_codes_down.sql
+```
+
+```bash
+supabase migration repair --status reverted 20270108000000 --db-url "$PROD_DB_URL"
+```
+
+Number 37 opens its own transaction, so it runs without `--single-transaction`:
 
 ```bash
 psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/rollbacks/20270107000000_reward_claims_down.sql
 ```
 
-This first one opens its own transaction. All others need `--single-transaction`:
-
 ```bash
-psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f supabase/rollbacks/20270106000000_games_10000_down.sql
+supabase migration repair --status reverted 20270107000000 --db-url "$PROD_DB_URL"
 ```
 
-Afterwards take the versions that were rolled back out of the history with `supabase migration repair --status reverted <version> <version> …`, those of numbers 10 to 16 included. Rolling back is deleting: it needs its own approval, a fresh backup, and has been tested locally only, never on a hosted project.
+All others as number 38. Numbers 10 to 16 have no file, only their versions are taken out. Rolling back is deleting: it needs its own approval, a fresh backup, and has been tested locally only, never on a hosted project.
 
 ## The rehearsal
 
@@ -303,11 +378,12 @@ Afterwards take the versions that were rolled back out of the history with `supa
 PG_BIN=/usr/lib/postgresql/17/bin supabase/rehearsal/run.sh
 ```
 
-Result on 2026-12-22 with PostgreSQL 17.12 and Supabase CLI 2.122.1: all checks passed.
+Result on 2026-12-22 with PostgreSQL 17.12 and Supabase CLI 2.122.1 for all 38 files: 32 of 32 checks passed.
 
 - The local starting state has the same fingerprint as production, over every table, function, grant, policy, index and constraint. The rows are invented: six guests, one board.
+- The first run with number 38 found that the rollbacks have to unmark each version at once, see "Going back". The script does it that way now.
 - Without step 6 the push is refused and changes nothing.
-- With it, the dry run lists 36 files, the push applies them in about a second, and a second push has nothing to do.
+- With it, the dry run lists 37 files, the push applies them in about a second, and a second push has nothing to do.
 - Guests and board are the same rows afterwards.
 - An old guest can save and load a backup, finish a game, collect the reward (twice, paid once) and delete their data. Their old board opens with Premium only.
 - A push that breaks off at number 23 leaves the first 22 complete and nothing of the broken file. The next push finishes with the same result as an undisturbed one.
@@ -317,7 +393,7 @@ Checked once by hand on the same day, not part of the script: the dump of step 5
 
 What a local rehearsal cannot show:
 
-- Supabase's own parts: the pooler, the API's schema cache, Auth, Realtime, Edge Functions, and the event triggers that belong to Supabase. All 37 files run on the hosted staging project, but staging was empty when it got them, and they were uploaded there in another way than with `db push`.
+- Supabase's own parts: the pooler, the API's schema cache, Auth, Realtime, Edge Functions, and the event triggers that belong to Supabase. The first 37 files run on the hosted staging project, but staging was empty when it got them, and they were uploaded there in another way than with `db push`.
 - How long the push takes over a network, and phones playing during it.
 - The dump through Docker and the pooler.
 - A rollback or a restore on a hosted project.

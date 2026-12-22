@@ -47,9 +47,9 @@ Supabase supports exactly two: Cloudflare Turnstile and hCaptcha. The app suppor
 1. Create an account with the provider and one widget (site) for Prost Hub.
    - Turnstile: widget mode "Managed", "Non-interactive" or "Invisible".
    - hCaptcha: a site key; the app uses it as an invisible widget.
-2. Allowed hostname: `moritzherb.github.io`. The store app shows its page under the same address, so it needs no second entry. If the website moves to its own domain, add it here and check `WEB_URL` in `mobile/App.tsx`.
+2. Allowed hostname: `moritzherb.github.io`. The store app shows its page under the same address, so it needs no second entry. If the website moves to its own domain, add it here and check `webUrl` in `vite.config.ts`.
 3. The site key is public and goes into the build variables. The secret key goes into the Supabase dashboard only: never into the repository, GitHub, EAS or a chat.
-4. For staging, make a second widget with the hostnames `localhost` and `moritzherb.github.io`, or use the test keys the provider publishes. Test keys let everybody through and must never be used in production.
+4. For staging, make a second widget with the hostnames `localhost` and `staging.prost.invalid` (the address of a staging app's page; if the provider refuses a name that cannot exist, choose another one in `webUrl` first), or use the test keys the provider publishes. Test keys let everybody through and must never be used in production.
 
 ## Launch activation
 

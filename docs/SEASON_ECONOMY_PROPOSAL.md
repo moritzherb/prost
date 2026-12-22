@@ -223,7 +223,7 @@ Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollb
 
 **A season earns XP only with a rules row** (`private.season_rules`, defaults = model A). A season row without rules earns nothing and cannot be claimed from. Season 1 has neither.
 
-**On the phone** (`src/progress/sessions.ts`): a game opens a session when it starts, and the first game makes this phone's guest if it has none (`docs/PHASE4_ACCOUNTS.md`, "The automatic guest"). A running game's session is never opened again for a new round. The end screen finishes it, and the report is always sent before the next session is opened, because opening one abandons an unfinished one; leaving a game without an end screen reports it as not completed. A finish that fails (offline) is kept and sent again on the next season or reward load; a finish the server no longer knows (`P0002`) is dropped and the player is told. **Room games are reported as one-phone sessions on each phone for now:** the room session calls (`join`, `begin`) are built and tested on the server, but the app uses them only after the real-device room test (`shortcut:` comment in `sessions.ts`). So room achievements and win bonuses are not reachable from the app yet.
+**On the phone** (`src/progress/sessions.ts`): a game opens a session when it starts, and the first game makes this phone's guest if it has none (`docs/PHASE4_ACCOUNTS.md`, "The automatic guest"). A running game's session is never opened again for a new round. The end screen finishes it, and the report is always sent before the next session is opened, because opening one abandons an unfinished one; leaving a game without an end screen reports it as not completed. A finish that fails (offline) is kept and sent again on the next season or reward load; a finish the server no longer knows (`P0002`) is dropped and the player is told. **In a room** the host opens one session, tells the other phones its id, begins it and sends the seats (`src/progress/roomSession.ts`, `useRoomSession.ts`); every phone reports its own finish. The winner is named by a random code per seat, so that no account id travels between phones (`20270108000000_session_seat_codes.sql`, applied nowhere yet). A phone that cannot take a seat reports a one-phone session. Limits: `docs/FEATURE_READINESS.md`, "Known gaps".
 
 ### 6.2 Findings
 
@@ -232,6 +232,7 @@ Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollb
 | Replay, double finish | Closed | One report per seat (`finished_at is null`); unique `(owner, source)` in the ledger; one play per `(owner, session)` |
 | Invented sessions | Closed | Ids come only from `session_open`; only seats can report |
 | Client XP, timestamps, durations, counts | Closed | `session_finish` takes no XP, time or count; the old `xp_game` is dropped (a call fails with 42883); all times are `now()` on the server |
+| "Room" without others | **Open** | The challenge counter for rooms trusts `private.plays.room` and does not look for a second participant. Fix before challenges are switched on |
 | Late join | Closed | `session_join` refuses a started room (55000); counted seats must have joined before the start |
 | Overlapping seats (two games at once) | Closed | Opening or joining leaves every other open seat (`leave_open_seats`) |
 | Session spam | Changed | The 100 opens a day limit was removed by owner decision (migration 20270101). One open session per account, the minimum length and verified plays remain. |
@@ -811,7 +812,7 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 **Open, for the owner:**
 1. Apple and Google account linking (needed for the three strong-tier achievements, which stay locked until then).
 2. The Auth per-IP limit for anonymous sign-ins, and CAPTCHA (part 5).
-3. When the app may open room sessions (after the real-device room test).
+3. ~~When the app may open room sessions.~~ In the app since 2026-12-22, by the owner's order for Step 1. The test on real phones is still to come.
 4. The season artwork (34 slots) and the Season shelf.
 
 **Production steps (none done, each needs approval):** apply the migration to a preview branch and run the harness there (billed); apply it to production; create Season 1 with dates exactly 56 days apart (`ends_at = starts_at + 56 days`; the database does not enforce the length), levels and rewards plus its `private.season_rules` row; publish rewards.

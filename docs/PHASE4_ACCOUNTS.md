@@ -57,7 +57,7 @@ Owner decision, 2026-12-21: the first game makes the guest. Nothing is shown and
 - **What can still make a second one.** Signing out of an account (the phone goes on as a new guest, which merges into the next account that signs in), deleting the app or the browser data, a browser that blocks storage, and an answer lost on the way after the server had already made the user. The last one leaves an empty guest for the cleanup.
 - **If signing in fails at the start of a game,** the phone tries again after 5, 10, 20, 40 and then every 60 seconds while the game runs. The server's clock starts when it succeeds. The phone's own time is never sent, so nobody can claim time the server did not see.
 - **One session per game.** While a game runs, its session is never opened a second time. Before, a game with round screens (Pub Quiz, Quiz Board, 5000 and others) could open a new one for each round, which gave up the time already played.
-- **Rooms.** Each phone makes its own guest and reports its own one-phone session. Before, phones in a room reported nothing.
+- **Rooms.** Each phone makes its own guest and reports its own finish. Since 2026-12-22 the phones of a room share one session (`src/progress/roomSession.ts`); a phone that cannot take a seat in it falls back to a one-phone session.
 - **If the game ends without having counted,** because there was no connection or the rest was shorter than the minimum, the app says so in a short note. A finished game whose report cannot be sent stays on the phone and is sent later; no new session is opened before that, because opening one would abandon the finished game. The report is also sent before signing out or moving to another account, and a backup no longer carries or overwrites it.
 - **Upgrade.** Unchanged: e-mail, Apple and Google are added to the same user (`updateUser`, `linkIdentity`), so the id and all progress stay. Signing in to an account that already exists merges the guest into it.
 
@@ -100,7 +100,7 @@ If a deleted guest's phone comes back, its sign-in is refused and the next game 
 - **Apple and Google.** Native sign-in in the store app (`expo-apple-authentication`, Google Sign-In for Android and iOS), returning an ID token over the bridge; the page links it (`linkIdentity`) or signs in with it (`signInWithIdToken`). Google refuses its sign-in page inside a WebView, so a web OAuth redirect is not an option in the store app. On iOS, Sign in with Apple is required by App Review once Google is offered. On the website (no store app) only e-mail is offered. The native modules need a new native build, which is out of scope here: the code is written and unit tested, the native part needs device verification.
 - **Usernames.** Chosen once the account is permanent: 3 to 20 characters, letters, digits, `_` and `.`, unique without regard to case, a short reserved list (admin, prost, support, …), changeable at most once every 30 days. Stored in `public.account_profiles` (closed to phones, reached through functions). The friend code stays as a second way to add a friend.
 - **Logout.** Signing out of a permanent account starts a fresh anonymous session on the phone. Before that the app syncs, then asks whether to keep this phone's local data (it stays, and later merges into whatever account signs in) or to clear it (a phone that was shared). Purchases go with the account: the store app is told the new anonymous id.
-- **Deletion.** A new Edge Function `delete-account` (service role) deletes the user's rows (`delete_my_data`, extended) and then the auth user, after the user confirms by typing their username. Active subscriptions are not cancelled by deleting an account (stores don't allow it); the screen says so and links to the store's subscription page, as the existing Manage button does.
+- **Deletion.** A new Edge Function `delete-account` (service role) deletes the user's rows (`delete_my_data`, extended) and then the auth user, after the user confirms by typing their username. An Apple account is also let go of at Apple, see "Deleting an Apple account". Active subscriptions are not cancelled by deleting an account (stores don't allow it); the screen says so and links to the store's subscription page, as the existing Manage button does.
 
 ### Profiles and statistics (P4-C)
 
@@ -140,7 +140,7 @@ These are project settings, and production settings are out of bounds here:
 2. Authentication: "Enable manual linking" on (needed for `linkIdentity`).
 3. Apple and Google providers with the app's client ids (the Google web client id and the iOS client id; the Apple service id and bundle id).
 4. A custom SMTP sender before launch (Supabase's built-in sender is rate limited to a few e-mails an hour).
-5. Edge Function `delete-account` deployed with the service role key (it is in the repository only).
+5. Edge Function `delete-account` deployed with the service role key, and with Apple sign-in its four Apple secrets ("Deleting an Apple account").
 
 ### Batches
 
@@ -204,7 +204,7 @@ Status: Implemented and tested with unit tests against a fake backend. Not run a
   - The merge: the ticket is made while the phone is still the guest. If that fails (offline), the sign-in does not happen, so a guest's data is never stranded. After the sign-in the ticket is redeemed; if that call fails, the ticket is kept in `prost:merge-pending` (phone-only, never backed up) and retried on the next start while it is valid.
   - After moving to another user (sign-in to an existing account, sign-out, deletion): the joined friend profile, season cache and unsent sessions are forgotten, the backup switch goes off, the store app is told the new user id, and the app restarts. A merge from a guest that owned something also asks the store app to restore, so the receipt follows the data to the account (RevenueCat's transfer on restore; no RevenueCat setting changed).
   - `signOut(clear)`: signs out on this phone only (`scope: 'local'`), continues as a new guest; with `clear`, every `prost:` key is removed.
-  - `deleteAccount(confirm)`: calls `delete-account`; a 403 is shown as "doesn't match".
+  - `deleteAccount(confirm)`: calls `delete-account`; a 403 is shown as "doesn't match". For an Apple account see "Deleting an Apple account".
 - `src/components/AccountSection.tsx` in Settings, above "New phone?", only when the backend is configured. A guest sees one row; an account sees username, password, sign out and delete. Every error kind has its own sentence (English and German, `src/i18n/de/accounts.ts`).
 
 ### Tests
@@ -434,10 +434,20 @@ Identities are never merged on an e-mail address alone. A guest joins an existin
 - Fixtures in `accounts.test.ts`, `socialAccounts.test.ts` and `stories.test.ts` that befriended guests now use accounts, or write the old friendships directly where a test is about merging them. No assertion was removed.
 - Chromium against a fake backend, English and German: a guest on Friends sees the account card, no friend code, no Stories, Decline without Accept, and no stories request; the button opens Settings; sign-up by e-mail code then asks for a password, sends it, and goes on to the username sheet. 9 of 10 checks passed in each language; the failure was the check itself (it counted the Groups name field as an add-friend field; the screenshot shows no add field).
 
+## Deleting an Apple account
+
+Added on 2026-12-22. Apple asks apps to revoke its tokens when an account is deleted ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
+
+- **How.** Nothing from Apple is stored, no migration is needed. On the iPhone, deleting shows Apple's sheet once more. The one-time code from it goes to `delete-account`, which first deletes the account and then exchanges the code for a token and revokes that ([generate and validate](https://developer.apple.com/documentation/signinwithapplerestapi/generate-and-validate-tokens), [revoke](https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens)). The code counts only if it belongs to the Apple account that is being deleted.
+- **It never blocks a deletion.** If Apple cannot be asked (another phone, the website, secrets missing, Apple does not answer), the account is deleted and the app says how to remove prost in the Apple account by hand.
+- **Closing Apple's sheet** deletes nothing the first time. Pressing "Delete account" again deletes without Apple.
+- **Secrets of the function:** `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (the text of the .p8 file) and `APPLE_CLIENT_ID` (the bundle id). All four or none. The key is made in the Apple developer account under Keys with "Sign in with Apple" ([client secret](https://developer.apple.com/documentation/accountorganizationaldatasharing/creating-a-client-secret)). Enter them in the Supabase dashboard, never in the repository or a chat.
+- **Tested:** the signature, both requests, a foreign code, refusals and a timeout with a fake Apple; the whole way in a browser with a fake phone, English and German. **Not tested:** real Apple servers, a phone, and whether the wording for the manual way matches the menus of the current iOS.
+
 ### Release verification still open (Phase 4)
 
-- Apple sign-in and Google sign-in on real devices.
-- The Deno checks of the Edge Functions (Deno is not installed here).
+- Apple sign-in and Google sign-in on real devices, and deleting an Apple account with the real Apple servers.
+- The Edge Functions running on Supabase (the Deno type check passes).
 - Applying the migrations to a Supabase staging project and checking the security rules there.
 - Sync conflicts and deletions on two real phones.
 - Account linking and recovery against the real Auth server, including the same e-mail reached through different providers.

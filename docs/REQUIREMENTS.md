@@ -14,6 +14,8 @@ keyboard feel, Android animations) are IMPLEMENTED — NOT VERIFIED until someon
 
 Commits are on `claude/phase2-game-fixes` unless a PR is named.
 
+How far each feature is on the way to a release, with the results on iPhone and Android, is in `docs/FEATURE_READINESS.md`.
+
 ## Phase 1: foundation, renames, terminology, shared UI
 
 Open, unmerged stack: [moritzherb/prost#263](https://github.com/moritzherb/prost/pull/263) ← [moritzherb/prost#264](https://github.com/moritzherb/prost/pull/264) ← [moritzherb/prost#265](https://github.com/moritzherb/prost/pull/265). Not redone in Phase 2.
@@ -244,7 +246,7 @@ Plan: `docs/PHASE3_PLAN.md`. Approved so far: 3.0 (code splitting) and 3.1 (Prem
 | P6-A | Widget Menu to customise the home screen | NOT STARTED | |
 | P6-B | Story widget (rings, green when unseen) | NOT STARTED | |
 | P6-C | Season Pass page left of the first home page, iOS and Android | IMPLEMENTED — NOT VERIFIED | `src/home/PassPanel.tsx`, browser runs in `docs/PHASE5_ECONOMY.md` 5.4; awaiting simulator and phone checks |
-| P6-D | Native widgets and integrations | PARTIALLY IMPLEMENTED | iOS Hub widget and Quick Actions exist; no Android widget |
+| P6-D | Native widgets and integrations | PARTIALLY IMPLEMENTED | iOS and Android: Hub widget and shortcuts on the icon are built in code (`mobile/widgets/HubWidget.tsx`, `mobile/plugins/withHubLinks.js`). Never compiled, never on a phone. Lock Screen and Today View are not built |
 | P6-E | Home Indicator | NOT STARTED | |
 | P6-F | Native animation and performance | PARTIALLY IMPLEMENTED | Android splash and Hub close in P2-AI |
 | P6-G | Final release readiness | NOT STARTED | |
