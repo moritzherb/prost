@@ -196,6 +196,8 @@ Each item needs a staging build on a test phone or the local staging web build. 
 
 **Still off**
 
+- [ ] Once `20270107000000_reward_claims.sql` is approved for staging: finish a game, leave it, collect on the home screen (wallet up once, `play:` row there); close the panel and restart the app (the reward is back); collect on two phones of one account at once (paid once); finish offline, reconnect, collect.
+- [ ] With the staging ad unit, on both phones: wheel, ad to the end, total paid by AdMob's real callback; ad closed early; no ad available; app sent to the background and restarted during the ad; Collect while the callback is on its way.
 - [ ] No rewarded ad offer, no wheel, no standalone ad in the shop (`ad_rules.enabled = false`).
 - [ ] No Season Pass screen with an active season (`s1` unpublished, `season_current` returns nothing).
 

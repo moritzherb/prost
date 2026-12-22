@@ -27,7 +27,7 @@ Tracking: purchases are **not used for tracking**. The tracking answers for AdMo
 |---|---|---|---|---|---|
 | Purchases | Purchase History | yes | yes (via the random user id) | no | App Functionality |
 | Identifiers | User ID | yes | yes | no | App Functionality |
-| Usage Data | Product Interaction (which games were finished and when, Dice Coins, XP, achievements; from the first game on) | yes | yes (via the random user id) | no | App Functionality |
+| Usage Data | Product Interaction (which games were finished and when, Dice, XP, achievements; from the first game on) | yes | yes (via the random user id) | no | App Functionality |
 | User Content | Other User Content (shared presets and boards, backups; only when the user uses them) | yes | yes | no | App Functionality |
 | Diagnostics / Device ID † | whatever RevenueCat's guide lists for the SDK | check † | check † | no | App Functionality |
 
@@ -42,13 +42,13 @@ Also:
 | Financial info | Purchase history | yes | no (RevenueCat is a service provider) | no, for buyers | App functionality |
 | App info and performance / Device or other IDs † | per RevenueCat's guide | check † | no | no | App functionality |
 | Personal info | User IDs (random, no name or e-mail) | yes | no | no | App functionality |
-| App activity | App interactions (games finished, coins, XP, achievements) | yes | no | no | App functionality |
+| App activity | App interactions (games finished, Dice, XP, achievements) | yes | no | no | App functionality |
 | Messages / other user-generated content | Shared presets, boards, backups, reports | yes | no | yes | App functionality |
 
 Also:
 - **Encrypted in transit:** yes. Every call uses TLS.
 - **Deletion:**
-  - "Settings → Delete my data on the server" deletes the game history, Dice Coins and what they bought, XP, achievements, backups, shared boards and presets, and reports.
+  - "Settings → Delete my data on the server" deletes the game history, Dice and what they bought, XP, achievements, backups, shared boards and presets, and reports.
   - Purchase entitlements are kept, because the user would otherwise lose what they bought; they are deleted on request.
   - Owner decision: confirm whether Play's account-deletion requirement applies to anonymous accounts created automatically. If it does, publish a deletion request link.
 

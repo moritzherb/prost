@@ -6,6 +6,46 @@ The owner's decisions E1 to E15 came after batch 5.9 and are built on the follow
 
 Nothing in this phase is applied to any database, deployed, configured in RevenueCat or AdMob, or built with EAS. The production database still has only `public.boards` and `public.backups` and an empty migration history (read-only check, 2026-12-15), so none of the server code below runs anywhere yet.
 
+## Collecting a game's reward (migration 20270107)
+
+Branch `claude/dice-rewards`. `supabase/migrations/20270107000000_reward_claims.sql`, rollback `supabase/rollbacks/20270107000000_reward_claims_down.sql`. Applied to no hosted project, staging included. Where a text below says that a game's coins are paid when it finishes, or that the ad is offered on the end screen, this section replaces it. Amounts, odds and limits are unchanged.
+
+### Why the database had to change
+
+Until now `coins_for_play` paid the ledger the moment the server took a finish. A Collect button would have collected nothing, and the ad could only add to a payment already made. The reward now waits on the server until one of two things pays it.
+
+### What it does
+
+1. A finished game puts its reward aside in `private.game_rewards` (owner and session are the key: one reward per player and game). The amount and the first-game-of-the-day bonus are fixed then. Nothing is in the wallet yet, and phones cannot read or write the table.
+2. The home screen asks `public.rewards_waiting()` and opens the panel (`src/economy/Rewards.tsx`, `RewardPanel.tsx`) when something waits: after leaving a game, after a finish that got through late, once the connection is back, and at every start.
+3. **Collect** calls `public.rewards_collect(p_sessions)`. It pays the waiting ones among them (`play:` and `day:` ledger rows as before), deletes them and answers with what it paid and the balance. A reward already gone adds nothing, so repeating the call is safe.
+4. **Watch ad** calls `public.ad_ticket(p_session)`: the server spins (x2 50 %, x3 30 %, x5 20 %, no x1) and stores the result before any ad. The wheel turns to it, then the store app plays the ad with that ticket. Asking again gives the same ticket and result, also after a restart. The reward keeps waiting all that time.
+5. AdMob's signed callback reaches `public.ad_reward` through `admob-ssv` as before. It pays the reward and `wheel:<ticket>` = base x (multiplier - 1) in one transaction, so 10 with x3 is 30 in total. The day bonus is paid with it and never multiplied.
+
+Collect and the callback both take the player's wallet lock first, and whoever finds the reward still waiting pays it. A callback after Collect is recorded on the ticket as `collected` and pays nothing. A callback after the ticket ran out is recorded as `expired`, and the reward can still be collected. A closed, skipped, failed or unconfirmed ad changes nothing on the server.
+
+One ad belongs to one finished game. If several wait, Collect takes them all, and the ad multiplies the newest one only; the others stay.
+
+Merging a guest into an account pays both sides' waiting rewards to the account; deleting an account deletes them. The cleanup of abandoned guests treats a waiting reward as progress and keeps the guest.
+
+### Putting it live, and back
+
+- Order: migration first, then the app that has the panel, close together. An app without the panel keeps counting games on the new server, but its players cannot collect until they update: the rewards wait. The new app on a server without the migration shows no panel, and that server still pays at the finish.
+- Before the store release: an older store build that players already have would earn rewards it cannot collect. None is published today.
+- Back: run the rollback. It first pays every waiting reward to its owner, then restores the earlier functions. No ledger row is touched.
+- Rewarded ads stay off (`ad_rules.enabled` false). Until they are switched on, the panel shows Collect only.
+
+### Tests (local, and what each kind proves)
+
+- Database rules in PGlite, `supabase/tests/rewardClaims.test.ts`: paid once by either way, totals for x2, x3 and x5, 20,000 spins without x1, expired and repeated callbacks, merge, deletion, rollback and applying it again.
+- Races on a real local PostgreSQL 16, `supabase/concurrency/run.sh`, scenarios 29 to 32: 20 collects at once pay once; collecting against the callback on 12 rewards gives 12 payments; merge, collect and callback at once; six games at once give one day bonus.
+- Unit tests: `src/components/Dice.test.tsx`, `src/economy/ads.test.ts`, `src/hub/Coins.test.tsx`.
+- Not proven by any of these: a real AdMob callback, the store app on a phone or simulator, and the migration on hosted Supabase.
+
+### How amounts look
+
+The green die from the app icon (`src/components/AppDie.tsx`) is the currency's sign. Every amount in the app is `<Dice n={…} />` (`src/components/Dice.tsx`): the number, then the die, sized in em by the stylesheet (compact, normal, large). `<Die />` is the sign alone, `fill()` puts either into a translated sentence. Screen readers hear "10 Dice". Names in the database, the ledger and the code stay as they are.
+
 ## Final owner decisions (migration 20270101)
 
 Branch `claude/phase5-corrections`. `supabase/migrations/20270101000000_owner_decisions.sql`, with a guarded rollback (`supabase/rollbacks/20270101000000_owner_decisions_down.sql`), not applied anywhere. These decisions override everything earlier in this file. Where "Corrections" or a batch record below says something else (x1 on the wheel, 40/30/20/10 odds, no standalone ad, challenge periods by game day, provisional achievement rewards, the 100 sessions a day limit), that text is superseded.
@@ -14,7 +54,7 @@ Branch `claude/phase5-corrections`. `supabase/migrations/20270101000000_owner_de
 
 | | Post-game Wheel of Luck | Standalone "Watch an ad for coins" |
 | --- | --- | --- |
-| Where | The end screen of a finished game, store app only | The shop, store app only |
+| Where | The reward panel on the home screen after a finished game, store app only (20270107; the end screen before) | The shop, store app only |
 | Who | Every player, guests included | Verified accounts only: a permanent account signed in with Apple or Google, or with a confirmed email address (`private.verified`, the same test as the All Set! achievement; owner decision, `20270103000000_standalone_ad_verified.sql`). Guests and unconfirmed email accounts see "Only for verified accounts" with how to qualify, cannot open a ticket (P0003), and a callback for their ticket answers `unverified`, pays nothing and uses none of the day's 3 |
 | Limit | None: no daily limit, no cooldown | 3 paid ads per account and UTC day (`ad_rules.standalone_daily`), new ones from 00:00 UTC |
 | Reward | Base x (multiplier - 1) on top of the base the game already paid, so base x multiplier in total 5 Dice Coins per verified ad (owner decision, `ad_rules.standalone_coins`, set by `20270102000000_standalone_ad_reward.sql`), so at most 15 a UTC day. Each ticket stores the amount when it opens and the callback pays exactly that; the app only shows what the server sends |

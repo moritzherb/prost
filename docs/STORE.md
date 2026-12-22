@@ -97,7 +97,7 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
 1. In AdMob **zwei Apps** anlegen, je eine für iOS und Android. Zuerst gibst du an, dass sie noch nicht im Store
    sind. Notiere die **App-IDs** (`ca-app-pub-…~…`).
 2. Je App einen **Anzeigenblock** anlegen (*Interstitial*; Banner gibt es nicht). Notiere die **Block-IDs**
-   (`ca-app-pub-…/…`). Für das freiwillige Werbevideo nach einem Spiel (mehr Dice Coins über das Glücksrad) je App
+   (`ca-app-pub-…/…`). Für das freiwillige Werbevideo nach einem Spiel (mehr Dice über das Glücksrad) je App
    zusätzlich einen Block *Mit Prämie* (Rewarded) anlegen und darin die **serverseitige Überprüfung (SSV)** mit der
    Callback-URL `https://<projekt>.supabase.co/functions/v1/admob-ssv` einschalten. Die Prämie in AdMob ist egal: Wie
    viele Coins es gibt, entscheidet der Server. Es gibt zwei getrennte Angebote mit eigenen Tickets und eigener
@@ -108,7 +108,7 @@ Testen am eigenen iPhone fragt EAS beim ersten iOS-Build nach deinem Apple-Konto
    - **Werbevideo für Coins im Shop:** nur für bestätigte Konten (Apple, Google oder bestätigte E-Mail-Adresse);
      Gäste bekommen darüber keine Coins (`20270103000000_standalone_ad_verified.sql`). Höchstens 3 bestätigte
      Videos pro Spieler und UTC-Tag, neu ab 00:00 UTC.
-     Abgebrochene oder nicht bestätigte Videos zählen nicht. Jedes bestätigte Video bringt 5 Dice Coins, also höchstens
+     Abgebrochene oder nicht bestätigte Videos zählen nicht. Jedes bestätigte Video bringt 5 Dice, also höchstens
      15 am Tag (`private.ad_rules.standalone_coins`, gesetzt in `20270102000000_standalone_ad_reward.sql`).
    Der Server bietet beide Videos erst an, wenn `private.ad_rules.enabled` auf `true` steht; das ist eine Freigabe für
    ein Release und bleibt bis dahin aus.
