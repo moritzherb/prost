@@ -56,7 +56,7 @@ export default function Hub({ area, still }: { area?: string; still?: boolean })
         return <Store />;
       case 'coins':
         return (
-          <Suspense fallback={<HubPage title={t('Dice Coins')}>{null}</HubPage>}>
+          <Suspense fallback={<HubPage title={t('Wallet')}>{null}</HubPage>}>
             <CoinsPage nameOf={(id) => findGame(id)?.name} />
           </Suspense>
         );

@@ -1,17 +1,18 @@
 import { native, onNative, toNative } from '../lib/native';
-import { CloudError, cloudFail, cloudUserId, signedIn } from '../net/cloud';
+import { alreadySignedIn, CloudError, cloudFail, cloudUserId, signedIn } from '../net/cloud';
 
 /*
- * The post-game rewarded ad and the Wheel of Luck (docs/PHASE5_ECONOMY.md, "Corrections",
- * supabase/migrations/20261228000000_economy_corrections.sql). A finished game has paid its coins
- * already. If the player chooses the ad, the server opens a ticket for that game and rolls the
- * wheel right then; the page turns the wheel to that result, the store app shows the ad with the
- * ticket, and AdMob's signed callback to the server pays the game's coins x (multiplier - 1) on
- * top. This side never picks a result and never pays anything. The wheel holds x2, x3 and x5
- * only (supabase/migrations/20270101000000_owner_decisions.sql); a ticket or odd below x2 is refused.
+ * Collecting a finished game's reward, its optional ad and the Wheel of Luck
+ * (docs/PHASE5_ECONOMY.md, "Collecting a game's reward", supabase/migrations/
+ * 20270107000000_reward_claims.sql). A finished game's reward waits on the server until it is
+ * collected as it is, or until AdMob's signed callback for the game's ad pays it multiplied:
+ * whichever comes first, once. Choosing the ad opens a ticket and the server rolls the wheel right
+ * then; the page turns the wheel to that result and the store app shows the ad with the ticket.
+ * This side never picks a result and never pays anything. The wheel holds x2, x3 and x5 only
+ * (supabase/migrations/20270101000000_owner_decisions.sql); a ticket or odd below x2 is refused.
  *
- * The standalone "watch an ad for coins" offer in the shop is a separate system with its own
- * tickets (ad_coins_*): at most the server's daily number of paid ads per account and UTC day.
+ * The standalone "watch an ad" offer in the shop is a separate system with its own tickets
+ * (ad_coins_*): at most the server's daily number of paid ads per account and UTC day.
  */
 
 export interface WheelOdd {
@@ -26,15 +27,17 @@ export interface AdTicket {
   /** What a confirmed ad adds to the game's coins: base x (multiplier - 1). */
   bonus: number;
   confirmed: boolean;
-  /** 'expired': AdMob confirmed too late, nothing was added. */
+  /** 'expired': AdMob confirmed too late, the reward still waits. 'collected': it was collected before. */
   refused: string | null;
   balance: number;
 }
-/** What a finished game paid, and whether its ad can be offered. */
+/** What a finished game earned, and whether its ad can be offered. */
 export interface GameReward {
   coins: number;
-  /** The first-game-of-the-day bonus paid with it. */
+  /** The first-game-of-the-day bonus that comes with it, never multiplied. */
   day: number | null;
+  /** Not collected yet. */
+  waiting: boolean;
   ads: boolean;
   odds: WheelOdd[];
   ticket: AdTicket | null;
@@ -57,11 +60,13 @@ export function cleanReward(raw: unknown): GameReward | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const coins = int(r.coins);
-  if (coins === null || coins <= 0) return null;
   const day = int(r.day);
+  // (A game without a price of its own can still bring the day's bonus.)
+  if (coins === null || coins < 0 || coins + Math.max(day ?? 0, 0) <= 0) return null;
   return {
     coins,
     day: day !== null && day > 0 ? day : null,
+    waiting: r.waiting === true,
     ads: r.ads === true,
     odds: (Array.isArray(r.odds) ? r.odds : []).flatMap((o) => {
       const x = (o ?? {}) as Record<string, unknown>;
@@ -76,18 +81,60 @@ export function cleanReward(raw: unknown): GameReward | null {
 /** Whether this phone can show a rewarded ad at all (the store app, a version that has them). */
 export const adsHere = () => native?.rewarded === true;
 
-/** What this finished game paid; null when it paid nothing (or the server doesn't know it). */
+/** What this finished game earned; null when it earned nothing (or the server doesn't know it). */
 export async function fetchGameReward(session: string): Promise<GameReward | null> {
   const { data, error } = await (await signedIn()).rpc('game_reward', { p_session: session });
   if (error) cloudFail(error);
   return cleanReward(data);
 }
 
+/** One finished game's reward, waiting to be collected. */
+export interface WaitingReward extends GameReward {
+  session: string;
+}
+export interface Waiting {
+  balance: number;
+  rewards: WaitingReward[];
+}
+
+export function cleanWaiting(raw: unknown): Waiting | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const balance = int(r.balance);
+  if (balance === null || !Array.isArray(r.rewards)) return null;
+  return {
+    balance,
+    rewards: r.rewards.flatMap((x) => {
+      const reward = cleanReward(x);
+      const session = (x as { session?: unknown } | null)?.session;
+      return reward && typeof session === 'string' && UUID.test(session) ? [{ ...reward, session }] : [];
+    }),
+  };
+}
+
+/** The rewards waiting for this player, newest first; null without a sign-in (none is made for this) or from a server without them. */
+export async function fetchWaiting(): Promise<Waiting | null> {
+  const sb = await alreadySignedIn();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('rewards_waiting');
+  if (error) cloudFail(error);
+  return cleanWaiting(data);
+}
+
+/** Collects these rewards as they are. `paid`: what this added, 0 when they were collected before. */
+export async function collectRewards(sessions: string[]): Promise<{ paid: number; balance: number }> {
+  const { data, error } = await (await signedIn()).rpc('rewards_collect', { p_sessions: sessions });
+  if (error) cloudFail(error);
+  const paid = int(data?.paid);
+  const balance = int(data?.balance);
+  if (paid === null || balance === null) throw new CloudError('failed');
+  return { paid, balance };
+}
+
 /** Opens this game's ad: the server rolls the wheel now, once. Asking again gives the same ticket. */
 export async function openTicket(session: string): Promise<AdTicket> {
   const { data, error } = await (await signedIn()).rpc('ad_ticket', { p_session: session });
   if (error) {
-    // The post-game ad is off, or the game paid no coins.
+    // The post-game ad is off, or the reward was collected already.
     if (error.code === '55000' || error.code === 'P0002') throw new CloudError('limit');
     cloudFail(error);
   }

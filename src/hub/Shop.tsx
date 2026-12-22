@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import BigButton from '../components/BigButton';
+import Dice, { Die, fill } from '../components/Dice';
 import Sheet from '../components/Sheet';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
 import CoinsAd from '../economy/CoinsAd';
 import { fetchCoins } from '../economy/coins';
 import { buyItem, fetchCatalog, type Catalog, type ShopItem } from '../economy/shop';
 import { captchaProblem } from '../components/CloudBits';
-import { getLang, t, tx } from '../i18n';
+import { t, tx } from '../i18n';
 import { navigate, paths } from '../lib/router';
 import { CloudError, cloudOn } from '../net/cloud';
 import { lookPreview } from '../premium/Collection';
@@ -42,9 +43,7 @@ export function offers(catalog: Catalog): { id: string; name: string; offers: Of
   return SHOP_CATEGORIES.map((c) => ({ ...c, offers: all.filter((o) => o.category === c.id) })).filter((c) => c.offers.length);
 }
 
-const coins = (n: number) => t('{n} Dice Coins', { n: n.toLocaleString(getLang()) });
-
-/** #/hub/shop: looks for Dice Coins. Prices and ownership are the server's; Premium does not include them. */
+/** #/hub/shop: looks for the game's currency. Prices and ownership are the server's; Premium does not include them. */
 export default function ShopPage() {
   const owned = useEntitlements();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -85,7 +84,7 @@ export default function ShopPage() {
         ok: false,
         text:
           kind === 'coins'
-            ? t('Not enough Dice Coins for this one yet.')
+            ? t('Your balance isn’t enough for this one yet.')
             : kind === 'not-found'
               ? t('This look isn’t for sale any more.')
               : kind === 'offline'
@@ -99,7 +98,7 @@ export default function ShopPage() {
 
   const groups = catalog ? offers(catalog) : [];
   return (
-    <HubPage title={t('Prost Shop')} lead={t('Looks for your Dice Coins. Only the look changes, never the game. Premium doesn’t include shop looks.')}>
+    <HubPage title={t('Prost Shop')} lead={fill(t('Looks for your {dice}. Only the look changes, never the game. Premium doesn’t include shop looks.'), { dice: <Die /> })}>
       {!cloudOn && <p className="lead">{t('The shop needs the prost server, which this copy of the app isn’t connected to.')}</p>}
       {cloudOn && error && (
         <>
@@ -118,7 +117,7 @@ export default function ShopPage() {
       {catalog && balance !== null && (
         <>
           <button type="button" className="hub-card shop-wallet" onClick={() => navigate(paths.hub('coins'), paths.hub('shop'))}>
-            <span className="stat-num">{balance.toLocaleString(getLang())}</span> {t('Dice Coins')}
+            <Dice n={balance} size="large" />
           </button>
           {notice && (
             <p className={`notice ${notice.ok ? 'good' : 'bad'}`} role="status">
@@ -126,7 +125,7 @@ export default function ShopPage() {
             </p>
           )}
           <CoinsAd onBalance={setBalance} />
-          {!groups.length && <p className="lead">{t('No looks for sale yet. New ones come with updates; your coins wait for them.')}</p>}
+          {!groups.length && <p className="lead">{t('No looks for sale yet. New ones come with updates; your balance waits for them.')}</p>}
           {groups.map((g) => (
             <HubSection key={g.id} title={t(g.name)}>
               <div className="shop-grid">
@@ -143,7 +142,7 @@ export default function ShopPage() {
                         </button>
                       ) : (
                         <button type="button" className="shop-action buy" onClick={() => (setNotice(null), setPick(o))}>
-                          {coins(o.price)}
+                          <Dice n={o.price} />
                         </button>
                       )}
                     </div>
@@ -158,15 +157,15 @@ export default function ShopPage() {
         {pick && balance !== null && (
           <div className="shop-confirm">
             <span className="shop-preview big">{lookPreview(pick.look)}</span>
-            <p className="lead">{t('Buy this look for {price}?', { price: coins(pick.price) })}</p>
+            <p className="lead">{fill(t('Buy this look for {price}?'), { price: <Dice n={pick.price} /> })}</p>
             <p className="fine-print">
               {balance >= pick.price
-                ? t('You have {have}; {left} left after.', { have: coins(balance), left: coins(balance - pick.price) })
-                : t('You have {have}; {need} more needed.', { have: coins(balance), need: coins(pick.price - balance) })}
+                ? fill(t('You have {have}; {left} left after.'), { have: <Dice n={balance} />, left: <Dice n={balance - pick.price} /> })
+                : fill(t('You have {have}; {need} more needed.'), { have: <Dice n={balance} />, need: <Dice n={pick.price - balance} /> })}
             </p>
             {notice && !notice.ok && <p className="notice bad">{notice.text}</p>}
             <BigButton busy={busy} disabled={balance < pick.price} onClick={() => void buy(pick)}>
-              {t('Buy for {price}', { price: coins(pick.price) })}
+              {fill(t('Buy for {price}'), { price: <Dice n={pick.price} /> })}
             </BigButton>
           </div>
         )}

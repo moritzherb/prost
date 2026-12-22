@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import Dice, { fill } from '../components/Dice';
 import Glyph from '../components/Glyph';
 import Sheet from '../components/Sheet';
 import { GAMES } from '../games/registry';
@@ -36,9 +37,9 @@ export function useAchievements() {
 /** The title worn (an achievement id), kept on this phone. */
 export const useTitle = () => usePersistentState<string | null>('title', null, (raw) => (typeof raw === 'string' ? raw : null));
 
-/** "+75 XP", "+100 Dice Coins" or both. */
+/** "+75 XP", "+100" and the die, or both. */
 const rewardText = (r: { xp: number | null; coins: number | null }) =>
-  [r.xp ? t('+{n} XP', { n: r.xp }) : null, r.coins ? t('+{n} Dice Coins', { n: r.coins }) : null].filter(Boolean).join(' · ');
+  fill([r.xp && '{xp}', r.coins && '{dice}'].filter(Boolean).join(' · '), { xp: t('+{n} XP', { n: r.xp ?? 0 }), dice: <Dice n={r.coins ?? 0} sign size="compact" /> });
 
 function Badge({ a }: { a: AchievementState }) {
   return (

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import BigButton from '../components/BigButton';
+import Dice, { Die, fill } from '../components/Dice';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
 import { claimChallenge, fetchChallenges, type Challenge } from '../economy/challenges';
 import { COIN_PAGE, fetchCoins, type CoinEntry, type Coins } from '../economy/coins';
@@ -21,25 +22,23 @@ export function coinLabel(e: CoinEntry, nameOf: NameOf) {
   if (e.kind === 'day') return t('First game of the day');
   if (e.kind === 'wheel') return t('Wheel of Luck bonus');
   if (e.kind === 'refund') return t('Refund');
-  if (e.kind === 'iap') return t('Dice Coins bought');
+  if (e.kind === 'iap') return t('Bought');
   if (e.kind === 'revoke') return t('Refunded purchase');
   if (e.kind === 'achievement') return t('Achievement');
   if (e.kind === 'challenge') return t('Challenge');
   if (e.kind === 'ad') return t('Ad watched');
   if (e.kind === 'reconcile') return t('Duplicate challenge reward taken back');
-  return e.amount > 0 ? t('Coins received') : t('Coins spent');
+  return e.amount > 0 ? t('Received') : t('Spent');
 }
-
-const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 /** The wallet's head: the balance, as the server has it. */
 export function Balance({ coins }: { coins: Coins }) {
   return (
     <section className="hub-card coins-head">
       <p className="coins-balance">
-        <span className="stat-num">{coins.balance.toLocaleString(getLang())}</span> {t('Dice Coins')}
+        <Dice n={coins.balance} size="large" />
       </p>
-      <p className="fine-print">{t('Coins are kept on the server with your account, on every phone you sign in on.')}</p>
+      <p className="fine-print">{t('Your balance is kept on the server with your account, on every phone you sign in on.')}</p>
     </section>
   );
 }
@@ -58,10 +57,10 @@ export function Earn({ coins }: { coins: Coins }) {
   return (
     <HubSection
       title={t('How to earn')}
-      note={t('Games count when you finish them while connected. After a game in the app you can choose to watch an ad: the Wheel of Luck then multiplies that game’s coins. Premium adds no coins.')}
+      note={t('Games count when you finish them while connected. You collect the reward on the home screen. When the app offers an ad there, the Wheel of Luck can multiply it. Premium doesn’t change rewards.')}
     >
       {rows.map(([label, n]) => (
-        <HubRow key={label} icon="coins" label={label} trailing={<span className="coins-amount up">{signed(n)}</span>} />
+        <HubRow key={label} icon="play" label={label} trailing={<span className="coins-amount up"><Dice n={n} sign /></span>} />
       ))}
     </HubSection>
   );
@@ -94,7 +93,7 @@ export function Challenges({ list, busy, onClaim }: { list: Challenge[]; busy: s
             label={t((c.target === 1 && GOAL_ONE[c.metric]) || GOAL[c.metric], { n: c.target })}
             hint={`${c.period === 'daily' ? t('Today') : t('This week')} · ${c.claimed ? t('Claimed') : t('{n} of {all}', { n: c.progress, all: c.target })}`}
             onClick={done && !c.claimed && !busy ? () => onClaim(c) : undefined}
-            trailing={<span className={`coins-amount${c.claimed ? '' : ' up'}`}>{busy === c.id ? '…' : done && !c.claimed ? t('Claim +{n}', { n: c.coins }) : `+${c.coins}`}</span>}
+            trailing={<span className={`coins-amount${c.claimed ? '' : ' up'}`}>{busy === c.id ? '…' : fill(done && !c.claimed ? t('Claim {amount}') : '{amount}', { amount: <Dice n={c.coins} sign /> })}</span>}
           />
         );
       })}
@@ -107,14 +106,14 @@ export function Packs({ packs, busy, onBuy }: { packs: Pack[]; busy: string | nu
   if (!packs.length) return null;
   return (
     <HubSection
-      title={t('Buy Dice Coins')}
-      note={t('Payment goes through your App Store or Google Play account. Coins never turn into XP. You can ask Apple or Google for a refund under their refund policies; if they grant it, the coins from that purchase that are still unspent are taken back.')}
+      title={fill(t('Buy {dice}'), { dice: <Die /> })}
+      note={t('Payment goes through your App Store or Google Play account. What you buy never turns into XP. You can ask Apple or Google for a refund under their refund policies; if they grant it, what is still unspent from that purchase is taken back.')}
     >
       {packs.map((p) => (
         <HubRow
           key={p.product}
-          icon="coins"
-          label={t('{n} Dice Coins', { n: p.coins.toLocaleString(getLang()) })}
+          icon="cart"
+          label={<Dice n={p.coins} />}
           hint={busy === p.product ? t('Waiting for the store…') : undefined}
           onClick={busy ? undefined : () => onBuy(p)}
           trailing={<span className="coins-price">{p.price}</span>}
@@ -124,13 +123,13 @@ export function Packs({ packs, busy, onBuy }: { packs: Pack[]; busy: string | nu
   );
 }
 
-/** #/hub/coins: the Dice Coins wallet, how coins are earned, and every change. */
+/** #/hub/coins: the wallet, how its currency is earned, and every change. */
 export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   const [coins, setCoins] = useState<Coins | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: ReactNode } | null>(null);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [buying, setBuying] = useState<string | null>(null);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -156,7 +155,7 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
       await claimChallenge(c.id);
       setCoins(await fetchCoins());
       setChallenges(await fetchChallenges());
-      setNotice({ ok: true, text: t('{n} Dice Coins added.', { n: c.coins.toLocaleString(getLang()) }) });
+      setNotice({ ok: true, text: fill(t('{amount} added.'), { amount: <Dice n={c.coins} sign /> }) });
     } catch {
       setNotice({ ok: false, text: t('That didn’t work. Try again.') });
     }
@@ -169,7 +168,7 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
     setNotice(null);
     const result = await buyPack(pack.product);
     if (result === 'cancelled') setNotice({ ok: false, text: t('Purchase cancelled. Nothing was charged.') });
-    else if (result === 'pending') setNotice({ ok: false, text: t('The store still has to approve this purchase. The coins come once it does.') });
+    else if (result === 'pending') setNotice({ ok: false, text: t('The store still has to approve this purchase. It is added to your balance once it does.') });
     else if (result !== 'ok') setNotice({ ok: false, text: t('The purchase didn’t go through. Check your connection and try again.') });
     else {
       // The server pays once RevenueCat has the purchase (its webhook, or the sync the app asks for).
@@ -182,8 +181,8 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
       }
       setNotice(
         arrived
-          ? { ok: true, text: t('{n} Dice Coins added.', { n: pack.coins.toLocaleString(getLang()) }) }
-          : { ok: true, text: t('Bought. The coins show up here as soon as the store confirms the purchase.') },
+          ? { ok: true, text: fill(t('{amount} added.'), { amount: <Dice n={pack.coins} sign /> }) }
+          : { ok: true, text: t('Bought. It shows up here as soon as the store confirms the purchase.') },
       );
     }
     setBuying(null);
@@ -207,8 +206,8 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   };
 
   return (
-    <HubPage title={t('Dice Coins')} lead={t('Coins for the games you finish. Spend them on looks in the shop.')}>
-      {!cloudOn && <p className="lead">{t('Dice Coins need the prost server, which this copy of the app isn’t connected to.')}</p>}
+    <HubPage title={t('Wallet')} lead={t('Rewards for the games you finish. Spend them on looks in the shop.')}>
+      {!cloudOn && <p className="lead">{t('The wallet needs the prost server, which this copy of the app isn’t connected to.')}</p>}
       {cloudOn && error && (
         <>
           <p className="notice bad">{error}</p>
@@ -235,14 +234,14 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
           <Challenges list={challenges} busy={claiming} onClaim={(c) => void claim(c)} />
           <Packs packs={packs} busy={buying} onBuy={(p) => void buy(p)} />
           <Earn coins={coins} />
-          <HubSection title={t('History')} note={coins.history.length ? undefined : t('Nothing yet. Finish a game to earn your first coins.')}>
+          <HubSection title={t('History')} note={coins.history.length ? undefined : t('Nothing yet. Finish a game for your first reward.')}>
             {coins.history.map((e) => (
               <HubRow
                 key={e.id}
-                icon={e.kind === 'game' ? 'dice' : 'coins'}
+                icon={e.kind === 'game' ? 'play' : <Die />}
                 label={coinLabel(e, nameOf)}
                 hint={new Date(e.at).toLocaleString(getLang(), { dateStyle: 'medium', timeStyle: 'short' })}
-                trailing={<span className={`coins-amount ${e.amount > 0 ? 'up' : 'down'}`}>{signed(e.amount)}</span>}
+                trailing={<span className={`coins-amount ${e.amount > 0 ? 'up' : 'down'}`}><Dice n={e.amount} sign /></span>}
               />
             ))}
           </HubSection>

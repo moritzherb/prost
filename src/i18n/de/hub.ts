@@ -266,7 +266,6 @@ const hub: Record<string, string> = {
   "No group with that code.": "Keine Gruppe hat diesen Code.",
   "{n} packs": "{n} Pakete",
   "+{n} XP": "+{n} XP",
-  "+{n} Dice Coins": "+{n} Dice Coins",
   "Finish 500 games.": "Beende 500 Spiele.",
   "Regular Player": "Stammspieler",
   "Finish 1,000 games.": "Beende 1.000 Spiele.",

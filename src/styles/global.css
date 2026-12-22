@@ -22715,19 +22715,72 @@ html.kb-open .sheet-body {
   height: 40vh;
 }
 
-/* ---------- Dice Coins (#/hub/coins) ---------- */
+/* ---------- The currency: an amount and the green die (components/Dice.tsx) ----------
+   Every size is in em, so the die follows the text it stands in; it never makes its line taller.
+   Centred on the digits: a digit is about 0.7em high, so a die of 0.9em starts 0.1em below them. */
 
-.coins-balance {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-weight: 700;
+.dice {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.coins-balance .stat-num {
+.die {
+  position: relative;
+  white-space: nowrap;
+}
+
+.die svg {
+  display: inline-block;
+  width: auto;
+  height: 0.9em;
+  aspect-ratio: 312 / 328;
+  margin: 0;
+  font-size: inherit;
+  vertical-align: -0.1em;
+}
+
+.dice .die {
+  margin-inline-start: 0.2em;
+}
+
+.dice-compact .die {
+  margin-inline-start: 0.15em;
+}
+
+.dice-compact .die svg {
+  height: 0.8em;
+  vertical-align: -0.05em;
+}
+
+.dice-large {
   font-size: 2.25rem;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Beside big digits a smaller die is enough: the number leads. */
+.dice-large .die svg {
+  height: 0.75em;
+  vertical-align: -0.025em;
+}
+
+/* A grid keeps the baseline of its first row, the amount. */
+.dice-count {
+  display: inline-grid;
+  justify-items: end;
+}
+
+.dice-count::after {
+  content: attr(data-final);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* ---------- Wallet (#/hub/coins) ---------- */
+
+.coins-balance {
+  margin: 0;
 }
 
 .coins-amount {
@@ -22749,18 +22802,11 @@ html.kb-open .sheet-body {
 .shop-wallet {
   flex-direction: row;
   align-items: baseline;
-  gap: 8px;
   width: 100%;
   border: 0;
   font: inherit;
-  font-weight: 700;
   text-align: left;
   color: var(--ink);
-}
-
-.shop-wallet .stat-num {
-  font-size: 1.75rem;
-  font-variant-numeric: tabular-nums;
 }
 
 .shop-grid {
@@ -22840,7 +22886,7 @@ html.kb-open .sheet-body {
   width: 100%;
 }
 
-/* ---------- Post-game Dice Coins and the Wheel of Luck (end screen) ---------- */
+/* ---------- A finished game's reward: on its end screen, then the panel on the home screen ---------- */
 
 .game-reward {
   display: grid;
@@ -22856,21 +22902,64 @@ html.kb-open .sheet-body {
   font-variant-numeric: tabular-nums;
 }
 
-.game-reward .big-btn {
+.reward-panel {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.reward-panel p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.reward-amount {
+  padding: 8px 0 4px;
+  color: var(--ink);
+  animation: reward-in 0.45s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+/* Long amounts stay on one line on the narrowest phone. */
+.reward-amount .dice-large {
+  font-size: clamp(2.5rem, 14vw, 4rem);
+  font-weight: 800;
+}
+
+@keyframes reward-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.reward-say {
+  display: grid;
+  gap: 8px;
   width: 100%;
 }
 
+.reward-say:empty {
+  display: none;
+}
 
-.wheel-result {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-  text-align: center;
+/* The ad is the other choice, not the first one: its own colour, and what it is for under it. */
+.big-btn.reward-ad {
+  --accent: var(--c-yellow);
+  --on-accent: var(--on-color);
+  flex-direction: column;
+  gap: 0;
+}
+
+.reward-ad-why {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .wheel {
   position: relative;
-  width: min(72vw, 260px);
+  width: min(56vw, 220px, 30dvh);
   aspect-ratio: 1;
 }
 
@@ -22927,9 +23016,13 @@ html.kb-open .sheet-body {
   .wheel-disc {
     transition: none;
   }
+
+  .reward-amount {
+    animation: none;
+  }
 }
 
-/* Dice Coin packages: the store's price at the end of the row. */
+/* Packages: the store's price at the end of the row. */
 .coins-price {
   font-weight: 700;
   font-variant-numeric: tabular-nums;

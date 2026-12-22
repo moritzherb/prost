@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanCoinOffer, cleanCoinTicket, cleanReward, cleanTicket, oddsText, wheelAngle } from './ads';
+import { cleanCoinOffer, cleanCoinTicket, cleanReward, cleanTicket, cleanWaiting, oddsText, wheelAngle } from './ads';
 
 const ODDS = [
   { multiplier: 2, weight: 50 },
@@ -11,7 +11,8 @@ const T = '11111111-1111-4111-8111-111111111111';
 
 describe('cleanReward', () => {
   it('reads what a game paid, the ad switch, the odds and its ticket', () => {
-    expect(cleanReward({ session: T, coins: 10, day: 5, ads: true, odds: ODDS, ticket: null })).toEqual({ coins: 10, day: 5, ads: true, odds: ODDS, ticket: null });
+    expect(cleanReward({ session: T, coins: 10, day: 5, ads: true, odds: ODDS, ticket: null })).toEqual({ coins: 10, day: 5, waiting: false, ads: true, odds: ODDS, ticket: null });
+    expect(cleanReward({ coins: 0, day: 5, waiting: true })).toEqual({ coins: 0, day: 5, waiting: true, ads: false, odds: [], ticket: null });
     expect(cleanReward({ coins: 10, day: null, ads: true, odds: ODDS, ticket: { ticket: T, base: 10, multiplier: 3, bonus: 20, confirmed: true, refused: null, balance: 35 } })?.ticket).toEqual({
       ticket: T, base: 10, multiplier: 3, bonus: 20, confirmed: true, refused: null, balance: 35,
     });
@@ -20,11 +21,23 @@ describe('cleanReward', () => {
   it('gives nothing for a game that paid nothing, and drops what is broken', () => {
     expect(cleanReward(null)).toBeNull();
     expect(cleanReward({ coins: 0, ads: true })).toBeNull();
-    expect(cleanReward({ coins: 5, day: -1, ads: 'yes', odds: [{ multiplier: 0, weight: 1 }, 7], ticket: { ticket: 'x' } })).toEqual({ coins: 5, day: null, ads: false, odds: [], ticket: null });
+    expect(cleanReward({ coins: 5, day: -1, ads: 'yes', odds: [{ multiplier: 0, weight: 1 }, 7], ticket: { ticket: 'x' } })).toEqual({ coins: 5, day: null, waiting: false, ads: false, odds: [], ticket: null });
   });
 
   it('never shows an x1 slice, even if a server sent one', () => {
     expect(cleanReward({ coins: 10, ads: true, odds: [{ multiplier: 1, weight: 40 }, ...ODDS] })?.odds).toEqual(ODDS);
+  });
+});
+
+describe('cleanWaiting', () => {
+  it('reads the balance and the rewards, and drops broken ones', () => {
+    const w = cleanWaiting({ balance: 40, rewards: [{ session: T, coins: 10, day: null, waiting: true, ads: false, odds: [], ticket: null }, { session: 'x', coins: 10 }, { session: T, coins: 0 }, null] });
+    expect(w).toEqual({ balance: 40, rewards: [{ session: T, coins: 10, day: null, waiting: true, ads: false, odds: [], ticket: null }] });
+  });
+  it('is nothing for an answer that is none', () => {
+    expect(cleanWaiting(null)).toBeNull();
+    expect(cleanWaiting({ rewards: [] })).toBeNull();
+    expect(cleanWaiting({ balance: 1 })).toBeNull();
   });
 });
 

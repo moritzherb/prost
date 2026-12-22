@@ -8,7 +8,7 @@ import { backTo, navigate, paths } from '../lib/router';
 import { LockBadge } from '../premium/PremiumLock';
 
 /** One Hub area's page: back to the Hub, its title, what it's for, then its sections. */
-export function HubPage({ title, lead, className = '', children }: { title: string; lead?: string; className?: string; children: ReactNode }) {
+export function HubPage({ title, lead, className = '', children }: { title: string; lead?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <main className={`screen hub-page ${className}`.trim()}>
       <div className="screen-head">
@@ -34,8 +34,9 @@ export function HubRow({
   trailing,
 }: {
   icon: GlyphName | ReactNode;
-  label: string;
-  hint?: string;
+  /** Plain text when `locked` (it goes into the row's spoken label). */
+  label: ReactNode;
+  hint?: ReactNode;
   onClick?: () => void;
   locked?: boolean;
   trailing?: ReactNode;
@@ -75,7 +76,7 @@ export function HubRow({
 }
 
 /** A titled group of rows. */
-export function HubSection({ title, children, note }: { title?: string; children: ReactNode; note?: ReactNode }) {
+export function HubSection({ title, children, note }: { title?: ReactNode; children: ReactNode; note?: ReactNode }) {
   return (
     <section className="section hub-section">
       {title && <h2 className="section-title">{title}</h2>}

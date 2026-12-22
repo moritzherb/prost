@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import Dice, { Die, fill } from '../components/Dice';
 import { getLang, t } from '../i18n';
 import { CloudError } from '../net/cloud';
 import { HubRow, HubSection } from '../hub/HubPage';
@@ -48,33 +49,33 @@ export default function CoinsAd({ onBalance }: { onBalance: (n: number) => void 
   };
 
   const none = t('Failed, closed and unconfirmed ads don’t count.');
-  const note: Partial<Record<Phase, { ok: boolean; text: string }>> = {
-    done: { ok: true, text: t('+{n} Dice Coins added.', { n: paid }) },
+  const note: Partial<Record<Phase, { ok: boolean; text: ReactNode }>> = {
+    done: { ok: true, text: fill(t('{amount} added.'), { amount: <Dice n={paid} sign /> }) },
     closed: { ok: false, text: `${t('The ad was closed before the end, so nothing was added.')} ${none}` },
     unavailable: { ok: false, text: `${t('No ad is available right now.')} ${none}` },
-    timeout: { ok: false, text: t('The ad network hasn’t confirmed the ad yet. If it does, the coins show up in your Dice Coins.') },
+    timeout: { ok: false, text: t('The ad network hasn’t confirmed the ad yet. If it does, the reward goes to your wallet.') },
     limit: { ok: false, text: t('Today’s ads were already used up, so nothing was added.') },
     late: { ok: false, text: t('The confirmation came too late, so nothing was added.') },
-    account: { ok: false, text: t('Ads for coins are only for verified accounts, so nothing was added.') },
+    account: { ok: false, text: t('These ads are only for verified accounts, so nothing was added.') },
     error: { ok: false, text: t('That didn’t work.') },
   };
   const n = note[phase];
 
   return (
     <>
-      <HubSection title={t('Watch an ad for coins')} note={t('Optional. Separate from the Wheel of Luck after games, which has no limit.')}>
+      <HubSection title={fill(t('Watch an ad for {dice}'), { dice: <Die /> })} note={t('Optional. Separate from the Wheel of Luck after games, which has no limit.')}>
         {!offer.verified ? (
-          <HubRow icon="coins" label={t('Only for verified accounts')} hint={t('Sign in with Apple or Google, or confirm your email address.')} />
+          <HubRow icon={<Die />} label={t('Only for verified accounts')} hint={t('Sign in with Apple or Google, or confirm your email address.')} />
         ) : offer.left > 0 ? (
           <HubRow
-            icon="coins"
-            label={t('Watch an ad for {n} Dice Coins', { n: offer.coins })}
+            icon={<Die />}
+            label={fill(t('Watch an ad for {dice}'), { dice: <Dice n={offer.coins} /> })}
             hint={t('{left} of {limit} ads left today.', { left: offer.left, limit: offer.limit })}
             onClick={phase === 'busy' ? undefined : () => void watch()}
-            trailing={<span className="coins-amount up">{phase === 'busy' ? '…' : `+${offer.coins}`}</span>}
+            trailing={phase === 'busy' ? <span className="coins-amount">…</span> : undefined}
           />
         ) : (
-          <HubRow icon="coins" label={t('No ads left today.')} hint={t('New ones from {time} (00:00 UTC).', { time: resetTime(offer.resetsAt) })} />
+          <HubRow icon={<Die />} label={t('No ads left today.')} hint={t('New ones from {time} (00:00 UTC).', { time: resetTime(offer.resetsAt) })} />
         )}
       </HubSection>
       {n && (
