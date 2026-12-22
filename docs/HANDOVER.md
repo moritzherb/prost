@@ -13,19 +13,20 @@ This does not lift the rules in section 4. Defects may be fixed on the working b
 
 ## 2. Start here
 
-**A new session starts on `main`, which is more than 150 commits behind the work.** Choose the branch `claude/dice-rewards` when creating the session, or run:
+**A new session starts on `main`, which is more than 150 commits behind the work.** The newest work is on `claude/gallant-volta-mdhzp5`, which continues `claude/dice-rewards`. Choose it when creating the session, or run:
 
 ```bash
-git fetch origin claude/dice-rewards && git checkout claude/dice-rewards && npm ci && (cd mobile && npm ci)
+git fetch origin claude/gallant-volta-mdhzp5 && git checkout claude/gallant-volta-mdhzp5 && npm ci && (cd mobile && npm ci)
 ```
 
-If the new session has been given another branch name to push to, start that branch from `claude/dice-rewards`, never from `main`.
+If the new session has been given another branch name to push to, start that branch from `claude/gallant-volta-mdhzp5`, never from `main`.
 
-Then check that the base is healthy: `npx tsc --noEmit -p .`, `npx vitest run`, `npm run test:mobile`. Expected on this branch: 1,823 and 29 tests passed.
+Then check that the base is healthy: `npx tsc --noEmit -p .`, `npx vitest run`, `npm run test:mobile`. Expected: everything passes (1,831 and 29 tests on 2026-12-22).
 
 | Branch or pull request | What it is |
 | --- | --- |
-| `claude/dice-rewards` | **All current work.** Contains every branch below |
+| `claude/gallant-volta-mdhzp5` | **All current work.** Contains every branch below |
+| `claude/dice-rewards` | The state before the review of 2026-12-22 |
 | [Pull request 267](https://github.com/moritzherb/prost/pull/267) | Draft, only so that CI runs. **Do not merge** |
 | Pull requests 263 to 266 | Earlier parts of the same work, stacked on each other, still open. Not to be closed or changed without the owner |
 | `main` | What the public website shows. **Every push to `main` publishes the website** (`.github/workflows/deploy.yml`) |
@@ -38,7 +39,7 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 | --- | --- |
 | Code | All 49 games and most features are built. Table: `docs/FEATURE_READINESS.md` |
 | Phones | **Nothing has ever run on a physical phone.** No native build exists; the Swift and Kotlin parts were never compiled |
-| Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | All 39 migrations. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
+| Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | The first 39 migrations, not `20270110000000_late_calls.sql`. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
 | Production, `prost` (`tjvbycnhkilhvvgmnfki`) | Only the first migration's two tables (`boards`, `backups`), an empty migration history, no Edge Functions. Holds real rows |
 | RevenueCat, AdMob staging unit, e-mail sender, Apple and Google sign-in | Not set up. Every test of them so far used a fake |
 
@@ -93,9 +94,9 @@ Ordered by what they can cost. Numbers of gaps refer to "Known gaps" in `docs/FE
 | 5 | A room win needs three accounts that are seven days old, so two players can never win (gap 1) | `settle_win` | Owner decision |
 | 6 | One person with two phones counts as a room of two | `real_participants` | Owner decision |
 | 7 | A guest who merges a third time in one period after repeated claims is refused with `23505` as a whole. Only a changed app can get there; it pays nothing extra | `account_merge` | Low. A clear error would be better |
-| 8 | `npm audit` for `mobile/` reports 17 advisories (13 high, 4 moderate), mostly from Expo's build tools. The root has none | `mobile/package-lock.json` | Check whether any of them reaches the shipped app. Its own proposal downgrades Expo by several versions: do not run `npm audit fix --force` |
+| 8 | `npm audit` for `mobile/` reports 17 advisories (13 high, 4 moderate), mostly from Expo's build tools. The root has none | `mobile/package-lock.json` | Checked on 2026-12-22 by their dependency paths: all come from build and developer tools (Expo CLI, Metro, React Native's developer server), none is imported by the app. Update with Expo. The proposal of `npm audit` downgrades Expo by several versions: do not run `npm audit fix --force` |
 | 9 | Several packages are behind, among them Vite, Vitest, TypeScript and PGlite | `package.json` | One at a time with the full test run |
-| 10 | `src/components/Stories.tsx` shows fixed sample stories and nothing imports it. The real one is `src/hub/Stories.tsx`. `src/components/Friends.tsx` keeps friends only on the phone and is imported by `src/hub/FriendsArea.tsx` | `src/components/` | Check whether they are remains, then remove or connect them |
+| 10 | `src/components/Stories.tsx` shows fixed sample stories and nothing imports it. The real one is `src/hub/Stories.tsx`. `src/components/Friends.tsx` keeps friends only on the phone and is imported by `src/hub/FriendsArea.tsx` | `src/components/` | Checked: `Friends.tsx` is the page of a build without a backend. `Stories.tsx` is unused but marked "kept for later": the owner decides |
 | 11 | The store app trusts any player id that the page sends | `mobile/App.tsx`, comment `shortcut:` | Reviewed as low while the page shows no foreign HTML. Check again before purchases |
 | 12 | The newer `delete-account` function is not deployed on staging | `supabase/functions/delete-account` | Separate approval |
 | 13 | RevenueCat's fields and prices were never compared with its current documentation (the host was blocked) | `docs/PREMIUM_BILLING_SETUP.md` | Before billing |
@@ -107,13 +108,13 @@ Open owner decisions are listed at the end of `docs/FEATURE_READINESS.md`.
 
 Weak points of the work so far, most useful first.
 
-1. **There is no `CLAUDE.md`.** The rules lived in one very long conversation. Put section 4, the commands of section 7 and the coding conventions into a short `CLAUDE.md`, so that every session starts with them. Do this first.
+1. **`CLAUDE.md`: done on 2026-12-22.** Change a rule there and in section 4 together.
 2. **Too many documents.** 43 files and about 8,700 lines in `docs/`, several of them replaced by later ones. The same fact, such as the number of migrations, stands in up to eight files and had to be corrected in all of them. Aim for one place per fact, move finished plans to an archive folder, and keep numbers out of prose.
-3. **CI checks too little.** It runs unit tests, the build and the Expo export. It does not run the race tests on a real PostgreSQL, the migration rehearsal, the Deno checks of the Edge Functions, a linter or any browser test.
+3. **CI has no linter and no browser test.** Since 2026-12-22 the job `database` runs the races, the rehearsal and the Deno checks. Its steps were tried in a container; GitHub runs it with the next pull request.
 4. **Browser tests were thrown away.** They were written for one task and lived outside the repository. The most useful ones are now in `docs/handover/`. Turn them into a real end-to-end suite, first for room games, the reward panel and sign-in.
 5. **One pull request of 600 files** cannot be reviewed. Propose to the owner how the stack gets to `main`, given that every merge publishes the website.
 6. **Preparation is repeated in every session:** PostgreSQL 17 and the Supabase CLI are fetched by hand. A setup script for the cloud environment would save that.
-7. **Test runs must not compete.** Three parallel Vitest runs caused 14 false time-outs on 4 cores. Run the full suite alone; it takes about 110 seconds.
+7. **Test runs must not compete.** Three parallel Vitest runs caused 14 false time-outs on 4 cores. The limits are higher now (`vite.config.ts`), but run the full suite alone; it takes about two minutes, most of it starting databases.
 8. **Long sessions lose detail.** One task per session, with the state written into the repository at the end.
 9. **Skills give contradictory instructions** on length, tests and process. Agree with the owner on the few that should stay switched on.
 
@@ -159,7 +160,7 @@ The old container is deleted some time after the session ends. Not in the reposi
 ## 9. First message for the new session
 
 ```text
-Read docs/HANDOVER.md on the branch claude/dice-rewards completely before anything else. Work from that branch, not from main.
+Read docs/HANDOVER.md on the branch claude/gallant-volta-mdhzp5 completely before anything else. Work from that branch, not from main.
 
 Your task: improve our workflow and the system so that the output gets better, and find and fix every problem you can.
 

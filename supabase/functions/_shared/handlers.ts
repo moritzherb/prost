@@ -157,7 +157,7 @@ export interface DeleteDeps {
  * public.account_delete checks that and removes every row, then the auth user is deleted. A guest
  * has nothing to type and uses delete_my_data instead. Subscriptions are not cancelled here (the
  * stores manage them); the app says so before asking. If deleting the auth user fails after the data
- * is gone, the answer is 500 and the same request can be sent again.
+ * is gone, the answer is 500 and the next one takes the e-mail (the username is gone too).
  *
  * An account with an Apple sign-in is also cut loose at Apple, with the one-time code the iPhone app
  * sends (`apple`). That comes last and never stops a deletion: without a code, without our Apple key

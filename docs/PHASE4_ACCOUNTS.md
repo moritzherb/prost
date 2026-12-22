@@ -177,7 +177,7 @@ Status: Implemented and tested (PGlite and unit tests). Not in production (on st
   - `account_merge_ticket()` and `account_merge(ticket)`, with the per-table rules above. Both sides' XP locks are taken in a fixed order. The ticket is deleted as it is redeemed, so it works once. Rate-limit counters (lookups, friend requests) move with the data, so a merge never resets them.
   - `private.delete_data(user)`: the old `delete_my_data` body for any user id, plus usernames, tickets and lookup counters. `delete_my_data()` now calls it.
   - `account_delete(user, confirm)`: service role only. Returns false unless `confirm` equals the username (or the e-mail if no username was set), ignoring case and outer spaces.
-- `supabase/functions/delete-account/index.ts`, handled by `handleDeleteAccount` in `supabase/functions/_shared/handlers.ts`: the user comes from the verified token only; a guest token is refused (403); body at most 1 KB; a wrong confirmation is 403; a failure after the data is gone is 500 and the same request can be repeated.
+- `supabase/functions/delete-account/index.ts`, handled by `handleDeleteAccount` in `supabase/functions/_shared/handlers.ts`: the user comes from the verified token only; a guest token is refused (403); body at most 1 KB; a wrong confirmation is 403; a failure after the data is gone is 500. The username is gone too then, so the next request has to carry the e-mail; the app asks for it.
 
 ### Tests
 
