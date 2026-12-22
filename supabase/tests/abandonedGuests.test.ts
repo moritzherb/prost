@@ -41,11 +41,16 @@ describe('abandoned guests', () => {
       active: await guest('400 days', '7 days'),
       account: await h.user({ age: '900 days' }),
     };
-    // One verified game: coins, XP and an achievement come with it.
+    // One verified game: coins, XP and an achievement come with it. One guest collected the coins,
+    // the other's still wait.
+    keep.waiting = await guest();
     keep.played = await guest();
-    const s = await h.one<string>(keep.played, `select public.session_open('trash', false)`);
-    await h.admin(`update private.game_sessions set started_at = now() - interval '1 hour' where id = $1`, [s]);
-    await h.one(keep.played, `select public.session_finish($1, true)`, [s]);
+    for (const id of [keep.waiting, keep.played]) {
+      const s = await h.one<string>(id, `select public.session_open('trash', false)`);
+      await h.admin(`update private.game_sessions set started_at = now() - interval '1 hour' where id = $1`, [s]);
+      await h.one(id, `select public.session_finish($1, true)`, [s]);
+      if (id === keep.played) await h.one(id, `select public.rewards_collect($1)`, [[s]]);
+    }
     keep.backup = await guest();
     await h.one(keep.backup, `select public.save_backup('{"prost:players":"[]"}'::jsonb)`);
     keep.buyer = await guest();

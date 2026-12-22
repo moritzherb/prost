@@ -4,7 +4,8 @@
 # (20261226000000_rewarded_ads.sql), coin purchases (20261227000000_coin_purchases.sql), the
 # economy corrections (20261228000000), achievement rewards (20261229000000), challenges
 # (20261231000000), the final owner decisions (20270101000000), the 5-coin standalone ad
-# (20270102000000) and the verified-only standalone ad (20270103000000) on a REAL PostgreSQL with many
+# (20270102000000), the verified-only standalone ad (20270103000000) and collecting a game's
+# reward (20270107000000) on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
 #
@@ -49,6 +50,8 @@ veteran() {
      )
      insert into private.plays (owner, session, game, room, full_length, solved, game_day, at)
      select '$id', s.id, 'trash', false, true, false, private.game_day(now()) - 20, now() - interval '20 days' from s" >/dev/null
+  # Their coins are not part of any count below.
+  q "delete from private.game_rewards where owner = '$id'" >/dev/null
   echo "$id"
 }
 # A veteran signed in with Google: verified, so the standalone shop ad is open to it.
@@ -82,7 +85,7 @@ args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.session_fi
 parallel "$TMP/dup" "${args[@]}"
 check "20 identical reports: one ledger row" 1 "$(q "select count(*) from private.xp_ledger where source = 'game:$s'")"
 check "20 identical reports: 150 XP paid in total" 150 "$(cat "$TMP"/dup/*.out | grep -E '^[0-9]+$' | paste -sd+ | bc)"
-check "20 identical reports: one coin row for the game" 1 "$(q "select count(*) from private.coin_ledger where source = 'play:$s'")"
+check "20 identical reports: one reward waiting for the game" 1 "$(q "select count(*) from private.game_rewards where session = '$s'")"
 
 # 2. One account finishing 20 sessions at once (set up directly): the repeat rule still sees every
 #    earlier finish, because the account's writes are serialized; the daily cap holds on reading.
@@ -124,7 +127,7 @@ check "8 reports at once: one win row" 1 "$(q "select count(*) from private.xp_l
 check "8 reports at once: the win went to the named winner" "${p[3]}" "$(q "select owner from private.xp_ledger where source = 'win:$s'")"
 check "8 reports at once: eight game rows" 8 "$(q "select count(*) from private.xp_ledger where source = 'game:$s'")"
 check "8 reports at once: no errors (deadlocks, serialization)" 0 "$(cat "$TMP"/room/*.err | grep -c . || true)"
-check "8 reports at once: eight coin rows for the game" 8 "$(q "select count(*) from private.coin_ledger where source = 'play:$s'")"
+check "8 reports at once: eight rewards waiting for the game" 8 "$(q "select count(*) from private.game_rewards where session = '$s'")"
 
 # 6. One account opening 20 sessions at once: one stays open, one open seat.
 u=$(veteran); args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.session_open('speed', false)")"); done
@@ -203,7 +206,7 @@ check "five items at once from 750: two bought" 2 "$(q "select count(*) from pri
 check "five items at once from 750: 150 left" 150 "$(q "select balance from private.coin_wallets where owner = '$u'")"
 check "five items at once from 750: three refused for lack of coins" 3 "$(grep -l 'not enough coins' "$TMP"/buy5/*.err | wc -l | tr -d ' ')"
 
-# A verified game that paid its coins: a session finished through session_finish. Prints the session.
+# A verified game whose coins wait to be collected: a session finished through session_finish. Prints the session.
 finished() { # uid game
   local s; s=$(q "$(as_user "$1" "select public.session_open('$2', false)")" | tail -1)
   q "update private.game_sessions set started_at = now() - interval '30 minutes', opened_at = opened_at - interval '30 minutes' where id = '$s';
@@ -298,7 +301,7 @@ check "20 checks of a verified account at once: one coin row" 1 "$(q "select cou
 check "20 checks of a verified account at once: no errors" 0 "$(cat "$TMP"/verified/*.err | grep -c . || true)"
 
 # 22. More than 100 Dice Coins earned in one day (E7, no daily cap).
-u=$(veteran); for _ in $(seq 12); do finished "$u" spellbound >/dev/null; done
+u=$(veteran); for _ in $(seq 12); do s=$(finished "$u" spellbound); q "$(as_user "$u" "select public.rewards_collect(array['$s']::uuid[])")" >/dev/null; done
 check "12 games in one day: more than 100 coins, no cap" t "$(q "select sum(amount) > 100 from private.coin_ledger where owner = '$u' and game_day = private.game_day(now())")"
 
 # 23. Standalone ads (owner decisions): ten tickets of one account confirmed at once, each with
@@ -395,6 +398,60 @@ args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select public.session_op
 parallel "$TMP/nocap" "${args[@]}"
 check "20 opens after 150 today: no refusals" 0 "$(cat "$TMP"/nocap/*.err | grep -c . || true)"
 check "20 opens after 150 today: one open session" 1 "$(q "select count(*) from private.game_sessions where host = '$u' and not abandoned and finished_at is null")"
+
+# 29. One waiting reward collected 20 times at once (taps, two phones): paid once.
+u=$(veteran); s=$(finished "$u" trash)
+args=(); for _ in $(seq 20); do args+=("$(as_user "$u" "select 'paid ' || (public.rewards_collect(array['$s']::uuid[])->>'paid')")"); done
+parallel "$TMP/collect" "${args[@]}"
+check "one reward collected 20 times at once: one answer with the coins" 1 "$(cat "$TMP"/collect/*.out | grep -c '^paid 15$' || true)"
+check "one reward collected 20 times at once: 19 answers with nothing" 19 "$(cat "$TMP"/collect/*.out | grep -c '^paid 0$' || true)"
+check "one reward collected 20 times at once: 15 in the wallet" 15 "$(q "select balance from private.coin_wallets where owner = '$u'")"
+
+# 30. Collect against AdMob's callback for the same reward, 12 rewards of 12 players, 3 of each at
+#     once: every reward is paid by one of the two, 15 (collected) or 35 (10 x3 and the day's 5).
+q "delete from private.wheel_odds; insert into private.wheel_odds values (3, 1)" >/dev/null
+own=''; args=()
+for i in $(seq 12); do
+  u=$(veteran); own+=",'$u'"; s=$(finished "$u" trash)
+  t=$(psql -X -Atq -c "$(as_user "$u" "select public.ad_ticket('$s')->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+  for k in 1 2 3; do args+=("select public.ad_reward('$t', '$u', 'both-$i-$k')" "$(as_user "$u" "select 'paid ' || (public.rewards_collect(array['$s']::uuid[])->>'paid')")"); done
+done
+parallel "$TMP/both" "${args[@]}"
+own=${own#,}
+won=$(cat "$TMP"/both/*.out | grep -c '^rewarded$' || true); took=$(cat "$TMP"/both/*.out | grep -c '^paid 15$' || true)
+echo "      (the ad won $won of 12 races, collecting won $took)"
+check "collect against the ad: 12 rewards, 12 payments" 12 $((won + took))
+check "collect against the ad: every wallet at 15 or 35" 12 "$(q "select count(*) from private.coin_wallets where owner in ($own) and balance in (15, 35)")"
+check "collect against the ad: the wallets hold exactly the winners' coins" $((won * 35 + took * 15)) "$(q "select sum(balance) from private.coin_wallets where owner in ($own)")"
+check "collect against the ad: nothing left waiting" 0 "$(q "select count(*) from private.game_rewards where owner in ($own)")"
+check "collect against the ad: no errors" 0 "$(cat "$TMP"/both/*.err | grep -c . || true)"
+
+# 31. A guest signs in to an account while both collect and the guest's ad is confirmed: nothing
+#     is lost, nothing paid twice (two games at 10, two day bonuses, 20 more only if the ad won).
+g=$(q "select gen_random_uuid()"); a=$(veteran)
+q "insert into auth.users (id, is_anonymous, created_at) values ('$g', true, now() - interval '2 days')" >/dev/null
+s=$(finished "$g" trash); b=$(finished "$a" trash)
+t=$(psql -X -Atq -c "$(as_user "$g" "select public.ad_ticket('$s')->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1)
+secret=$(psql -X -Atq -c "$(as_user "$g" "select public.account_merge_ticket()")" | grep -vE '^(BEGIN|COMMIT|SET|)$' | tail -1)
+args=("$(as_user "$a" "select public.account_merge('$secret') is not null")")
+for k in 1 2 3 4; do args+=("$(as_user "$g" "select public.rewards_collect(array['$s']::uuid[])")" "$(as_user "$a" "select public.rewards_collect(array['$b']::uuid[])")" "select public.ad_reward('$t', '$g', 'merge-$k')"); done
+parallel "$TMP/mergecollect" "${args[@]}"
+won=$(cat "$TMP"/mergecollect/*.out | grep -c '^rewarded$' || true)
+check "merge, collect and ad at once: one merge" 1 "$(cat "$TMP/mergecollect/1.out" | grep -c '^t$' || true)"
+check "merge, collect and ad at once: every coin once" $((30 + won * 20)) "$(q "select sum(balance) from private.coin_wallets where owner in ('$g', '$a')")"
+check "merge, collect and ad at once: nothing left waiting" 0 "$(q "select count(*) from private.game_rewards where owner in ('$g', '$a')")"
+check "merge, collect and ad at once: no deadlock or other error" 0 "$(cat "$TMP"/mergecollect/*.err | grep -c . || true)"
+
+# 32. Six games of one day reported at once while everything waiting is collected: one day bonus.
+u=$(veteran); args=()
+for _ in $(seq 6); do
+  s=$(q "insert into private.game_sessions (host, season, game, room, started_at) values ('$u', 's1', 'trash', false, now() - interval '30 minutes') returning id" | tail -1)
+  q "insert into private.session_seats (session, account, joined_at) values ('$s', '$u', now() - interval '30 minutes')" >/dev/null
+  args+=("$(as_user "$u" "select public.session_finish('$s', true)")" "$(as_user "$u" "select public.rewards_collect(array['$s']::uuid[])")")
+done
+parallel "$TMP/daybonus" "${args[@]}"
+check "six games at once: one day bonus, waiting or paid" 1 "$(q "select (select count(*) from private.game_rewards where owner = '$u' and day > 0) + (select count(*) from private.coin_ledger where owner = '$u' and kind = 'day')")"
+check "six games at once: six games' coins, waiting or paid" 60 "$(q "select (select coalesce(sum(coins), 0) from private.game_rewards where owner = '$u') + (select coalesce(sum(amount), 0) from private.coin_ledger where owner = '$u' and kind = 'game')")"
 
 # Every wallet equals the sum of its ledger rows after all of the above.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"
