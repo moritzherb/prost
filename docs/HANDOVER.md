@@ -46,7 +46,7 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 ### The approved plan
 
 1. Groundwork: done.
-2. First `preview` builds, on staging. The two room migrations are applied and tested on staging. **Next: the owner approves the iPhone and Android builds separately.** Prepare the plan, do not start a build.
+2. First phone builds on staging: iPhone through TestFlight (profile `testflight`), Android as an APK (`preview`). The two room migrations are applied and tested on staging. **Next: the owner approves the iPhone and Android builds separately.** Prepare the plan, do not start a build.
 3. Real services on staging: e-mail, Apple, Google, RevenueCat, AdMob.
 4. Missing features and content.
 5. A complete test round on both phones.

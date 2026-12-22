@@ -19,7 +19,7 @@ Rooms have their own plan with every room game: `docs/PREMIUM_ROOM_TEST_PLAN.md`
 | | iPhone | Android |
 | --- | --- | --- |
 | Phones | One small and one with the Dynamic Island, on the newest iOS; if possible one on iOS 16.4, the oldest the app supports | One Google Pixel and one Samsung on a current Android; if possible one cheap or older phone |
-| How the build gets there | EAS `preview` build with the phone registered in the Apple developer account, or TestFlight | EAS `preview` build: an APK, opened on the phone |
+| How the build gets there | TestFlight, EAS `testflight` build (staging). The phone needs no registration | EAS `preview` build: an APK, opened on the phone |
 | Paid account needed | Apple Developer Program | None for the APK. Google Play Console for purchases |
 | Purchases | An Apple sandbox tester | A Google licence tester, and the app on a Play test track |
 | Advertisements | The staging AdMob unit for iOS and the phone registered as a test device | The same for Android |

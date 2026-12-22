@@ -4,7 +4,7 @@ import { previewProblems } from '../../vite.config';
 import eas from '../../mobile/eas.json';
 
 /*
- * The test app for phones (EAS profile `preview`) may only ever talk to staging, and has to stop
+ * The test app for phones (EAS profiles `preview` and `testflight`) may only ever talk to staging, and has to stop
  * when it is set up wrong: without the check it was built without a backend, or on production.
  */
 const good = eas.build.preview.env as Record<string, string | undefined>;
@@ -62,6 +62,18 @@ describe('which builds are checked', () => {
     await expect(config({ EAS_BUILD_PROFILE: 'preview' })).rejects.toThrow(/Preview build stopped/);
     await expect(config({ PROST_BUILD: 'preview', ...live })).rejects.toThrow(/Preview build stopped/);
     await expect(config({ EAS_BUILD_PROFILE: 'preview', ...good })).resolves.toBeTruthy();
+  });
+
+  it('the TestFlight build is the preview build for the store, with a build number of its own', () => {
+    // Nothing else set here: the staging address, the key and the mark come from `preview`.
+    expect(eas.build.testflight).toEqual({ extends: 'preview', distribution: 'store', autoIncrement: true });
+  });
+
+  it.each(['preview', 'testflight', 'a-new-profile', 'Production'])('the profile %s only builds on staging, even without the mark', async (profile) => {
+    const { PROST_BUILD: _mark, ...staging } = good;
+    await expect(config({ EAS_BUILD_PROFILE: profile })).rejects.toThrow(/Preview build stopped/);
+    await expect(config({ EAS_BUILD_PROFILE: profile, ...live })).rejects.toThrow(/Preview build stopped/);
+    await expect(config({ EAS_BUILD_PROFILE: profile, ...staging })).resolves.toBeTruthy();
   });
 
   it('no other build is', async () => {

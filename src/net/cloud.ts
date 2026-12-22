@@ -27,8 +27,12 @@ export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | u
 
 export const cloudOn = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
-/** Where the sign-in is kept (not part of a backup: the new phone signs in on its own). */
-const AUTH_KEY = 'prost:cloud-auth';
+/**
+ * Where the sign-in is kept (not part of a backup: the new phone signs in on its own). Staging has its
+ * own place: its app replaces the store app on a phone, or the other way round, and finds its data.
+ */
+const AUTH_KEYS = { store: 'prost:cloud-auth', staging: 'prost:cloud-auth-staging' };
+const AUTH_KEY = SUPABASE_URL === 'https://ogbcrkazhvsjiiuxuiay.supabase.co' ? AUTH_KEYS.staging : AUTH_KEYS.store;
 
 let client: SupabaseClient | null = null;
 function db() {
@@ -46,7 +50,7 @@ export class CloudError extends Error {
 /** Whether this phone is signed in. A kept sign-in that just can't be refreshed now throws: it must never be replaced by a new guest. */
 async function hasSession(sb: SupabaseClient) {
   const { data, error } = await sb.auth.getSession();
-  if (!data.session && error && load<unknown>('cloud-auth', null) !== null) throw new CloudError(navigator.onLine === false ? 'offline' : 'failed');
+  if (!data.session && error && load<unknown>(AUTH_KEY.slice('prost:'.length), null) !== null) throw new CloudError(navigator.onLine === false ? 'offline' : 'failed');
   return !!data.session;
 }
 
@@ -197,7 +201,7 @@ export async function reportContent(code: string, reason: string) {
  * and an account merge still to finish.
  * Another phone is another user on the server; these would point it at the old one's data.
  */
-export const PHONE_ONLY = new Set([AUTH_KEY, 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:session-finish', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored']);
+export const PHONE_ONLY = new Set([...Object.values(AUTH_KEYS), 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:session-finish', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored']);
 
 /** Everything the app keeps on this phone, except what belongs to its sign-in. */
 export function collectBackup(storage: Storage = localStorage): Record<string, string> {

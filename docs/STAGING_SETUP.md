@@ -130,6 +130,10 @@ VITE_SUPABASE_URL=https://ogbcrkazhvsjiiuxuiay.supabase.co VITE_SUPABASE_ANON_KE
 
 **`preview` is the test app for both phones.** `mobile/eas.json` holds its address and public key, and they win over values stored at Expo. `vite.config.ts` (`previewProblems`) stops the build if they are not staging's, or if any other `VITE_*`, `EXPO_PUBLIC_*` or `ADMOB_*` value is set: CAPTCHA, other room servers, advertisements and RevenueCat too. When the staging RevenueCat project exists, its two keys have to be allowed there first. The table is for `development`, which is not checked.
 
+**`testflight` is the same test app for TestFlight** (iPhone only). It extends `preview`, so it has the same address, key and check; only the way to the phone and its own build number differ. The check covers every EAS profile except `production` and `development`, also one that is added later.
+
+**Sign-ins stay apart.** The staging app replaces the store app on a phone and may find its data, or the other way round. Staging keeps its sign-in in `prost:cloud-auth-staging`, production in `prost:cloud-auth`, and neither goes into a backup or the account sync (`src/net/stagingSession.test.ts`). Players, settings and local stats are not kept apart.
+
 | Variable | Staging value |
 | --- | --- |
 | `VITE_SUPABASE_URL` | `https://ogbcrkazhvsjiiuxuiay.supabase.co` |

@@ -19,6 +19,11 @@
       },
       "android": { "buildType": "apk" }
     },
+    "testflight": {
+      "extends": "preview",
+      "distribution": "store",
+      "autoIncrement": true
+    },
     "production": {
       "environment": "production",
       "autoIncrement": true

@@ -149,7 +149,7 @@ type Env = Record<string, string | undefined>;
 const STAGING_URL = 'https://ogbcrkazhvsjiiuxuiay.supabase.co';
 
 /**
- * What stops a preview build, the test app for phones: anything but staging, and any live service.
+ * What stops a preview or TestFlight build, the test app for phones: anything but staging, and any live service.
  * Names only, never values: this ends up in a build log. RevenueCat's staging keys are refused too
  * until that project exists; allow them here then.
  */
@@ -163,11 +163,11 @@ export function previewProblems(env: Env): string[] {
   return problems;
 }
 
-/** Only for the EAS profile `preview` (or one that extends it: PROST_BUILD in mobile/eas.json); every other build passes. */
+/** For every EAS profile but `production` and `development`, so a new one is checked too, and for any build with PROST_BUILD (mobile/eas.json). */
 function checkPreview(mode: string) {
   // The page reads the .env files here, the native side those in mobile/.
   const env: Env = { ...loadEnv('production', 'mobile', ''), ...loadEnv(mode, '.', '') };
-  if (env.EAS_BUILD_PROFILE !== 'preview' && env.PROST_BUILD !== 'preview') return;
+  if (env.PROST_BUILD !== 'preview' && [undefined, '', 'production', 'development'].includes(env.EAS_BUILD_PROFILE)) return;
   const problems = previewProblems(env);
   if (problems.length) throw new Error(`Preview build stopped: ${problems.join('; ')}.`);
 }

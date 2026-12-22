@@ -77,7 +77,7 @@ Needs an Expo account with access to the project. A `preview` build is an intern
 
 Before this change the plugin fell back to the same values and printed "using fallback"; its extension-id fallback is built from `ios.bundleIdentifier` without a check, so it could silently become `undefined.ExpoWidgetsTarget`. Prebuild now prints no fallback note. Overriding `IOS_BUNDLE_ID` moves all three together (checked with `IOS_BUNDLE_ID=com.example.x npx expo config`).
 
-**Provisioning (owner, Apple account).** Two App IDs (app and `.ExpoWidgetsTarget`), both with the App Groups capability and the group `group.<IOS_BUNDLE_ID>`, and one provisioning profile per App ID and build type. EAS holds the App IDs and the App Store profiles since 2026-12-12; the profiles for a `preview` build are still missing, and `eas build` offers to create them; with manual credentials, create them by hand first. Deployment target: iOS 16.4 (app and extension).
+**Provisioning (owner, Apple account).** Two App IDs (app and `.ExpoWidgetsTarget`), both with the App Groups capability and the group `group.<IOS_BUNDLE_ID>`, and one provisioning profile per App ID and build type. EAS holds the App IDs and the App Store profiles since 2026-12-12; a `testflight` build uses the same kind, a `preview` build needs its own and a registered iPhone, and `eas build` offers to create them; with manual credentials, create them by hand first. Deployment target: iOS 16.4 (app and extension).
 
 ### Quick Actions: own plugin, no dependency
 
@@ -117,12 +117,13 @@ Verified here on 2026-12-09: `npm run test:mobile` and `npm run check` (both pas
 
 ## iOS: build and device test (owner)
 
-Needs the Expo account, a paid Apple Developer membership and the iPhone itself. The same `preview` profile as Android: the staging address and key are fixed in `mobile/eas.json`, and the build stops if anything else is set (`docs/STAGING_SETUP.md`). Not the `development` profile: that app loads its page from a computer and is not checked.
+Needs the Expo account, a paid Apple Developer membership and the iPhone itself. The `testflight` profile: `preview` as on Android, but for the store, so no iPhone has to be registered. The staging address and key are fixed in `mobile/eas.json`, and the build stops if anything else is set (`docs/STAGING_SETUP.md`). Not the `development` profile: that app loads its page from a computer and is not checked.
 
 1. From `mobile/`:
-   - `npx eas-cli device:create`, and open the link on the iPhone to register it.
-   - `npx eas-cli build --platform ios --profile preview`. Sign in to Apple when asked and let EAS switch on Sign in with Apple for the app's App ID and create the two test profiles. The App IDs, the App Group and the store profiles exist since 2026-12-12.
-   - Open the build page's link on the iPhone to install it. iOS asks to switch on Developer Mode (Settings, Privacy & Security).
+   - `npx eas-cli build --platform ios --profile testflight`, without `--auto-submit`. Sign in to Apple when asked and let EAS switch on Sign in with Apple for the app's App ID and renew its store profile. The App IDs, the App Group and the store profiles exist since 2026-12-12. The build number is the next one after the last at Expo (6 on 2026-12-22, so 7).
+   - Before the upload: the page inside the finished app holds the staging ref and not production's (`docs/STAGING_SETUP.md`, "Isolation checks").
+   - Upload it, after the owner's approval: `npx eas-cli submit --platform ios --id <build id> --what-to-test "STAGING"`. This only puts it on TestFlight. Never submit a staging build for the App Store: it stands in the same list as the release builds.
+   - Install it with the TestFlight app. It replaces the version on the phone; delete that one first, which also deletes its players and stats.
    - **Pass:** the build finishes. Look first at the two sign-in libraries: they are new since build 6. An error in our Swift files means the widget or the plugin must be fixed.
 2. **Widget:** long-press the Home Screen → + → prost → add Small and Medium.
    - Light, dark, tinted and clear Home Screens: everything readable.
