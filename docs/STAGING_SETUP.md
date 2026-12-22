@@ -271,18 +271,72 @@ The ad callbacks were simulated: no ad was shown and AdMob signed nothing. `ad_r
 
 ### Rollback, not run on staging
 
-Rehearsed on the local copy: it pays every waiting reward and restores the old functions exactly.
+The first version of the file was rehearsed on the local copy of staging: it paid the 35 rewards waiting there and restored the old functions exactly, but it could lose the reward of a game that finished while it ran. The file has changed twice since. The present version has run on local test databases only (PostgreSQL 16 and 17), not on a copy of staging's data.
 
-The first version could lose the reward of a game that finished while it ran. Fixed the same day: the file now holds locks on `private.plays`, `private.coin_wallets`, `private.ad_tickets` and `private.game_rewards` from before it reads the first reward until it commits. It takes all four without waiting, or lets go and tries again for up to 10 s, because a plain `lock table` deadlocked with players' calls in the test. Regression test: `supabase/concurrency/run.sh`, scenarios 33 to 36, on a local PostgreSQL 16; the old file fails them.
+What it does now:
 
-What remains to know:
+- It takes its locks on `private.plays`, `coin_wallets`, `coin_ledger`, `ad_tickets` and `game_rewards` before it reads the first reward. It takes all five without waiting, or lets go and tries again for up to 10 s, because a plain `lock table` deadlocked with players' calls in the test.
+- After that every step has a limit, 2 s for any other lock and 5 s for any statement, because the API ends a player's call after 8 s. 20,000 rewards of 5,000 players took about 2 s on a local server; 100,000 went over the limit, and nothing was changed.
+- It refuses (55000) while `supabase_migrations.schema_migrations` holds a newer version. A change made outside the migrations is not noticed, and a database without that table only gets a notice.
+- Any error undoes everything.
 
-- The file opens and commits its own transaction. The row `20270107000000` in `supabase_migrations.schema_migrations` must be removed by hand afterwards.
-- A player's call that waits for the rollback and then reaches a function it removed gets an error and changes nothing; the reward was paid by the rollback. AdMob sends a confirmation that failed this way again.
-- If the tables stay busy for 10 s, it stops with "rewards are in use, nothing was changed: run this again".
+What it does not bring back: a ticket refused as `collected` becomes `expired` (staging has seven), because the old rules do not know the first word. The rewards themselves become ledger rows and are not offered again if the migration is applied once more.
+
+What players notice:
+
+- A finish, sign-in merge, deletion or purchase that arrives meanwhile waits and then goes through. The app keeps a finish that failed and sends it again.
+- A collect that arrives meanwhile gets an error; the rollback has already paid that reward.
+- An ad confirmation that arrives meanwhile fails and is answered with 500. Google documents up to five more tries, one second apart. If none of them gets through, the player keeps the game's coins and loses the wheel's part.
 - A player who collected without the ad and whose ad is confirmed only after the rollback gets the wheel's part as well: the old rules pay it. Never more than base x multiplier.
-- Players lose the choice of the ad for the rewards it pays out. An ad already opened still pays the wheel's part when it is confirmed, so the total stays right.
-- The current app finds no `rewards_waiting` afterwards and shows no panel; games are paid at once, as before.
+- Afterwards the current app finds no `rewards_waiting` and shows no panel; games are paid at once, as before.
+- Games that were collected together before the rollback keep one common time in the ledger, so `game_reward` can show one day bonus for several of them. That comes from the migration, not from the rollback, and no balance is affected.
+
+Regression tests: `supabase/concurrency/run.sh`, scenarios 33 to 39. The first version fails scenario 33. The second (`679a042`) fails 33 for the day bonus shown and 37 because it waited for `coin_ledger` while it held the other locks.
+
+### Running the reward claims rollback
+
+Only with the owner's approval for that one project, and with a backup of the `private` tables that has been restored somewhere and compared.
+
+1. Check the project ref in the connection against the approved one. Put the connection in a `pg_service.conf` entry or type the password when asked; never write it into a command. Use a direct or session mode connection (port 5432) as `postgres`, the owner of the tables.
+
+2. If ads are on, switch `private.ad_rules.enabled` off and wait `ticket_minutes`: no confirmation is then under way.
+
+3. Look first. `waiting` should be well below 20,000 (above that, ask for a maintenance window and a higher limit in the file), `newer` must be 0:
+
+   ```sql
+   select (select count(*) from private.game_rewards) as waiting,
+          (select coalesce(sum(coins + day), 0) from private.game_rewards) as coins_waiting,
+          (select coalesce(sum(balance), 0) from private.coin_wallets) as coins_in_wallets,
+          (select count(*) from supabase_migrations.schema_migrations where version > '20270107000000') as newer;
+   ```
+
+4. Run the file. `ON_ERROR_STOP` matters: without it `psql` ends with exit code 0 even when the rollback failed.
+
+   ```bash
+   psql "service=<the approved project>" -X -v ON_ERROR_STOP=1 -f supabase/rollbacks/20270107000000_reward_claims_down.sql && echo "rollback committed"
+   ```
+
+   Without the last line it did not happen and nothing has changed. "rewards are in use" or a timeout: run it again, at a quieter time. If the connection broke, step 5 tells whether it was committed.
+
+5. Verify before touching the history. `rolled_back` must be true, `uneven` 0, and `coins_in_wallets` the two sums from step 3 together, plus what players earned and minus what they spent since:
+
+   ```sql
+   select to_regclass('private.game_rewards') is null and to_regprocedure('public.rewards_collect(uuid[])') is null as rolled_back,
+          (select coalesce(sum(balance), 0) from private.coin_wallets) as coins_in_wallets,
+          (select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)) as uneven;
+   ```
+
+6. Decide what `supabase db push` should do next, then remove the history row. It removes nothing while the rollback has not happened, and must answer `DELETE 1`:
+
+   ```sql
+   delete from supabase_migrations.schema_migrations where version = '20270107000000' and to_regclass('private.game_rewards') is null;
+   ```
+
+   - Row removed, migration file still in `supabase/migrations`: the next `supabase db push` applies the migration again and rewards wait again. To stay rolled back, take the file out of the branch that is pushed first.
+   - Row kept: `supabase db push` reports the database as up to date although the migration is undone, and later migrations build on something that is not there.
+   - Row removed before a successful rollback: the next push tries the migration again and stops at the table that already exists. The condition above prevents this.
+
+7. Supabase tells its API about dropped functions by itself. If calls still fail after a minute, run `notify pgrst, 'reload schema';`. Switch ads on again if step 2 switched them off.
 
 ## Isolation checks (staging cannot reach production)
 

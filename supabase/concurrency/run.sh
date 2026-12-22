@@ -21,7 +21,7 @@ esac
 DB="prost_concurrency_$$"
 export PGDATABASE="$DB"
 psql -d postgres -qc "create database $DB" >/dev/null
-drop() { local d; for d in "$DB" "$DB"_down "$DB"_down_{open,1,2,3,late,busy}; do psql -d postgres -qc "drop database if exists $d with (force)" >/dev/null 2>&1; done; }
+drop() { local d; for d in $(psql -d postgres -XAtqc "select datname from pg_database where datname = '$DB' or starts_with(datname, '${DB}_')"); do psql -d postgres -qc "drop database if exists $d with (force)" >/dev/null 2>&1; done; }
 trap drop EXIT
 
 q() { psql -X -Atq -v ON_ERROR_STOP=1 -c "$1"; }
@@ -33,11 +33,15 @@ check() { # name expected actual
 # Schema: every migration in order. Games, rules and achievements come seeded by the migration;
 # only a running season with model A's default rules is added.
 psql -X -q -v ON_ERROR_STOP=1 -f concurrency/bootstrap.sql >/dev/null
+# Migrations and the rollback run as the schema's owner, which is no superuser, as on Supabase.
+owner() { PGOPTIONS='-c role=prost_owner' "$@"; }
+q "create schema supabase_migrations authorization prost_owner; create table supabase_migrations.schema_migrations (version text primary key); alter table supabase_migrations.schema_migrations owner to prost_owner" >/dev/null
 # Every table, function, constraint and grant, to compare a rollback with the database before.
 schema() { pg_dump --schema-only | grep -vE '^\\(un)?restrict '; }
 for m in migrations/*.sql; do
   [ "$m" = migrations/20270107000000_reward_claims.sql ] && before=$(schema)
-  psql -X -q -v ON_ERROR_STOP=1 -f "$m" >/dev/null
+  owner psql -X -q -v ON_ERROR_STOP=1 -f "$m" >/dev/null
+  v=${m##*/}; q "insert into supabase_migrations.schema_migrations values ('${v%%_*}')" >/dev/null
   # Kept as it is here, for the rollback at the end: later migrations would have to go first.
   [ "$m" != migrations/20270107000000_reward_claims.sql ] || psql -d postgres -qc "create database ${DB}_down template $DB" >/dev/null
 done
@@ -468,103 +472,193 @@ check "six games at once: six games' coins, waiting or paid" 60 "$(q "select (se
 # Every wallet equals the sum of its ledger rows after all of the above.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"
 
-# 33 to 36: the rollback of 20270107000000_reward_claims.sql while players use the rewards, on copies
-# of the database as that migration left it. Trash pays 10 and the day's 5; the wheel only has x3.
+# 33 to 39: the rollback of 20270107000000_reward_claims.sql while players use the rewards, on copies
+# of the database as that migration left it. Overlaps are arranged, not timed: a "gate" (an advisory
+# lock) holds transactions open, and the next step starts once pg_stat_activity shows them waiting.
 DOWN=rollbacks/20270107000000_reward_claims_down.sql
 export PGDATABASE="${DB}_down"
-q "update private.ad_rules set enabled = true; delete from private.wheel_odds; insert into private.wheel_odds values (3, 1)" >/dev/null
-ticket() { psql -X -Atq -c "$(as_user "$1" "select public.ad_ticket('$2')->>'ticket'")" | grep -E '^[0-9a-f-]{36}$' | tail -1; }
-declare -A S T
+odds() { q "delete from private.wheel_odds; insert into private.wheel_odds values ($1, 1)" >/dev/null; }
+last() { grep -vE '^(BEGIN|COMMIT|SET|)$' | tail -1; }
+waiting_game() { q "with s as (insert into private.game_sessions (host, game, room, opened_at, started_at, finished_at) values ('$1', 'trash', false, now(), now(), now()) returning id)
+  insert into private.plays (owner, session, game, room, full_length, solved, game_day) select '$1', id, 'trash', false, true, false, private.game_day(now()) - $2 from s" >/dev/null; }
+q "update private.ad_rules set enabled = true; insert into private.shop_items (id, category) values ('race-a', 'card_back')" >/dev/null
+# Trash pays 10 and the day's 5. F: 8 players about to finish. C: 8 with 15 waiting. A: 8 with 15
+# waiting and an ad ticket, x2, x3 and x5 in turn.
+declare -A S T; X=(0 2 3 5 2 3 5 2 3)
 for k in 1 2 3 4 5 6 7 8; do
   u=$(veteran); F[k]=$u; S[f$k]=$(ready "$u" trash)
   u=$(veteran); C[k]=$u; S[c$k]=$(finished "$u" trash)
-  u=$(veteran); A[k]=$u; S[a$k]=$(finished "$u" trash); T[$k]=$(ticket "$u" "${S[a$k]}")
+  odds "${X[k]}"; u=$(veteran); A[k]=$u; S[a$k]=$(finished "$u" trash)
+  T[$k]=$(q "$(as_user "$u" "select public.ad_ticket('${S[a$k]}')->>'ticket'")" | last)
 done
-copy() { export PGDATABASE=postgres; q "create database ${DB}_down_$1 template ${DB}_down" >/dev/null; export PGDATABASE="${DB}_down_$1"; }
+# A guest G about to sign in to B, a player D about to delete their data, a buyer P with 1000 coins,
+# each with 15 waiting. M: three games today and one yesterday, so 4 x 10 and two day bonuses.
+G=$(q "select gen_random_uuid()"); q "insert into auth.users (id, is_anonymous, created_at) values ('$G', true, now() - interval '2 days')" >/dev/null
+B=$(veteran); D=$(veteran); P=$(veteran); M=$(veteran)
+for u in "$G" "$B" "$D" "$P" "$M" "$M" "$M"; do finished "$u" trash >/dev/null; done
+waiting_game "$M" 1
+q "select private.coin_post('$P', 'day:seed-1000', 'day', 1000)" >/dev/null
+secret=$(q "$(as_user "$G" "select public.account_merge_ticket()")" | last)
+price=$(q "select p.price from private.shop_items i join private.shop_prices p using (category) where i.id = 'race-a'")
+games=$(q "select count(*) from private.plays where at > now() - interval '1 day'")
+# What each of M's games earned: its coins and, for the first of a day, the bonus.
+earned=$(q "select string_agg(session || ' ' || coins || ' ' || nullif(day, 0), ',' order by session) || ' / ' || string_agg(session || ' ' || coins, ',' order by session) from private.game_rewards where owner = '$M'")
+
+copy() { export PGDATABASE=postgres; q "create database ${DB}_down_$1 template ${DB}_down" >/dev/null; export PGDATABASE="${DB}_down_$1"; mkdir -p "$TMP/down_$1"; OUT="$TMP/down_$1"; pids=(); }
 balance() { q "select balance from private.coin_wallets where owner = '$1'"; }
+in_list() { printf "'%s'," "$@" | sed 's/,$//'; }
 # Today's games that do not have exactly one payment, and wallets that differ from their ledger.
 unpaid() { q "select count(*) from private.plays p where at > now() - interval '1 day' and (select count(*) from private.coin_ledger l where l.owner = p.owner and l.source = 'play:' || p.session) <> 1"; }
-changed() { diff <(echo "$before") <(echo "$(schema)") | head -20 || true; }
 uneven() { q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)"; }
-hold() { echo "${1% commit;} select pg_sleep(2); commit;"; } # the same transaction, open for 2 s
+# Tickets that did not pay exactly what they owe: base x multiplier in all once confirmed, the base
+# alone otherwise, and the day's 5 in the wallet with it.
+inexact() { q "select count(*) from (select t.*, case when t.rewarded_at is not null and t.refused is null then t.base * (t.multiplier - 1) else 0 end as owed from private.ad_tickets t) t
+  where coalesce((select sum(amount) from private.coin_ledger where source = 'wheel:' || t.id), 0) <> t.owed
+     or coalesce((select sum(amount) from private.coin_ledger where owner = t.owner and source = 'play:' || t.session), 0) <> t.base
+     or (select balance from private.coin_wallets where owner = t.owner) is distinct from t.base + t.owed + 5"; }
+changed() { diff <(echo "$before") <(echo "$(schema)") | head -20 || true; }
+# Schema and every row; sequences may move on in a transaction that is undone.
+state() { pg_dump | grep -vE '^\\(un)?restrict |setval' | md5sum; }
+until_is() { local i; for i in $(seq 200); do [ "$(q "$1")" = "$2" ] && { echo yes; return; }; sleep 0.03; done; echo "no: $(q "$1")"; }
+seen() { echo "select count(*) from pg_stat_activity where datname = current_database() and application_name = '$1' and wait_event = '$2'"; }
+shut_gate() { PGAPPNAME=gate psql -X -Atq -c "select pg_advisory_lock(77)" -c "select pg_sleep(100)" >/dev/null 2>&1 & until_is "$(seen gate PgSleep)" 1 >/dev/null; }
+open_gate() { q "select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and application_name = 'gate'" >/dev/null; }
+at_gate() { echo "${1% commit;} select pg_advisory_xact_lock_shared(77); commit;"; } # the same transaction, held open
+call() { PGAPPNAME=call psql -X -Atq -v ON_ERROR_STOP=1 -c "$2" >"$OUT/$1.out" 2>"$OUT/$1.err" & pids+=($!); }
+down() { PGAPPNAME=down owner psql -X -q -v ON_ERROR_STOP=1 -f "${1:-$DOWN}" >/dev/null 2>"$OUT/down.err" & pids+=($!); }
+altered() { sed "$1" "$DOWN" >"$OUT/down.sql"; cmp -s "$OUT/down.sql" "$DOWN" && echo "FAIL  no such line in $DOWN: $1" >&2 && exit 1; down "$OUT/down.sql"; } # with one line changed by sed
+settle() { local p; for p in "${pids[@]}"; do wait "$p" || true; done; pids=(); }
+errors() { local n; for n in "$@"; do cat "$OUT/$n.err"; done | grep -c . || true; }
+finish1=$(as_user "${F[1]}" "select public.session_finish('${S[f1]}', true)")
+collect1=$(as_user "${C[1]}" "select public.rewards_collect(array['${S[c1]}']::uuid[])")
+confirm1="begin; select public.ad_reward('${T[1]}', '${A[1]}', 'txn-1'); commit;"
+merge1=$(as_user "$B" "select public.account_merge('$secret')")
+delete1=$(as_user "$D" "select public.delete_my_data()")
+buy1=$(as_user "$P" "select public.shop_buy('race-a')")
+traces() { q "select (select count(*) from private.plays where owner = '$1') + (select count(*) from private.coin_wallets where owner = '$1') + (select count(*) from private.coin_ledger where owner = '$1')"; }
+accounts() { # the same outcome whichever way the calls met the rollback
+  check "$1: merge, 15 and 15 on the account and nothing left on the guest" "30 0" "$(balance "$B") $(traces "$G")"
+  check "$1: deletion, nothing left" 0 "$(traces "$D")"
+  check "$1: purchase, paid once and the waiting 15 added" "$((1015 - price)) 1" "$(balance "$P") $(q "select count(*) from private.shop_owned where owner = '$P'")"
+  check "$1: four waiting games of one player, 50" 50 "$(balance "$M")"
+  check "$1: every game paid exactly once, wallets equal ledgers, tickets exact" "0 0 0" "$(unpaid) $(uneven) $(inexact)"
+  check "$1: schema, functions, constraints and grants as before the migration" "" "$(changed)"
+}
 
-# 33. The rollback starts while a finish, a collect and an ad's confirmation are not committed yet.
-copy open; mkdir "$TMP/downopen"; pids=()
-i=0; for sql in "$(hold "$(as_user "${F[1]}" "select public.session_finish('${S[f1]}', true)")")" \
-  "$(hold "$(as_user "${C[1]}" "select public.rewards_collect(array['${S[c1]}']::uuid[])")")" \
-  "$(hold "begin; select public.ad_reward('${T[1]}', '${A[1]}', 'open-1'); commit;")"; do
-  i=$((i + 1)); psql -X -Atq -v ON_ERROR_STOP=1 -c "$sql" >/dev/null 2>"$TMP/downopen/$i.err" & pids+=($!)
-done
-sleep 0.7; psql -X -q -v ON_ERROR_STOP=1 -f "$DOWN" >/dev/null 2>"$TMP/downopen/down.err" || true
-for p in "${pids[@]}"; do wait "$p" || true; done
-check "rollback during open calls: no errors" 0 "$(cat "$TMP"/downopen/*.err | grep -c . || true)"
-check "rollback during an open finish: its reward is paid" 15 "$(balance "${F[1]}")"
-check "rollback during an open collect: paid once" 15 "$(balance "${C[1]}")"
-check "rollback during an open confirmation: 10 x3 and the day's 5" 35 "$(balance "${A[1]}")"
-check "rollback: a reward nobody touched is paid" 15 "$(balance "${C[2]}")"
-check "rollback: schema, functions, constraints and grants as before the migration" "" "$(changed)"
+# 33. The rollback starts while a finish, a collect, a confirmation, a merge, a deletion and a
+#     purchase are done but not committed: it retries until they are, and holds nobody up meanwhile.
+copy open; shut_gate
+call finish "$(at_gate "$finish1")"; call collect "$(at_gate "$collect1")"; call confirm "$(at_gate "$confirm1")"
+call merge "$(at_gate "$merge1")"; call delete "$(at_gate "$delete1")"; call buy "$(at_gate "$buy1")"
+check "rollback during open calls: all six open" yes "$(until_is "$(seen call advisory)" 6)"
+down
+check "rollback during open calls: it retries while they are open" yes "$(until_is "$(seen down PgSleep)" 1)"
+open_gate; settle
+check "rollback during open calls: no errors" 0 "$(errors finish collect confirm merge delete buy down)"
+check "rollback during open calls: finish 15, collect 15, confirmed x2 25, untouched 15" "15 15 25 15" "$(balance "${F[1]}") $(balance "${C[1]}") $(balance "${A[1]}") $(balance "${C[2]}")"
+accounts "rollback during open calls"
+after=$(q "$(as_user "$M" "select string_agg(r->>'session' || ' ' || (r->>'coins') || ' ' || (r->>'day'), ',' order by r->>'session') || ' / ' || string_agg(r->>'session' || ' ' || (r->>'coins'), ',' order by r->>'session')
+  from unnest(array[$(q "select string_agg(quote_literal(session), ',') from private.plays where owner = '$M' and at > now() - interval '1 day'")]::uuid[]) s, lateral (select public.game_reward(s) as r) x")" | last)
+check "rollback: each of four games still shows its own coins and day bonus" "$earned" "$after"
 q "$(as_user "${F[2]}" "select public.session_finish('${S[f2]}', true)")" >/dev/null
 check "after the rollback: a game pays when it ends" 15 "$(balance "${F[2]}")"
 q "select public.ad_reward('${T[2]}', '${A[2]}', 'after-1'); select public.ad_reward('${T[2]}', '${A[2]}', 'after-2')" >/dev/null
-check "after the rollback: an ad opened before it adds its part once" 35 "$(balance "${A[2]}")"
-check "after the rollback: every game paid exactly once" 0 "$(unpaid)"
-check "after the rollback: every wallet equals its ledger" 0 "$(uneven)"
+check "after the rollback: an ad opened before it adds its part once, x3" "35 0" "$(balance "${A[2]}") $(inexact)"
 
-# 34. The rollback in the middle of 8 finishes, 16 collects and 8 confirmations against collects,
-#     spread over 0.3 s, three times. A call that reaches a function after the rollback removed it
-#     fails and changes nothing; AdMob sends such a confirmation again.
+# 34. Calls that arrive while the rollback holds its locks: they wait, all of them. Finish, merge,
+#     deletion and purchase go through by the restored rules; the collect and the confirmation reach
+#     what is gone, fail and change nothing. AdMob's next try adds the wheel's part.
+copy late; q "$(as_user "${A[3]}" "select public.rewards_collect(array['${S[a3]}']::uuid[])")" >/dev/null
+shut_gate
+altered 's/^commit;/set local lock_timeout = 0; set local statement_timeout = 0; select pg_advisory_xact_lock_shared(77); commit;/'
+check "calls during the rollback: it holds its locks" yes "$(until_is "$(seen down advisory)" 1)"
+call finish "$finish1"; call collect "$collect1"; call confirm "$confirm1"; call merge "$merge1"; call delete "$delete1"; call buy "$buy1"
+check "calls during the rollback: all six wait for its locks" yes "$(until_is "$(seen call relation)" 6)"
+open_gate; settle
+check "calls during the rollback: only collect and confirmation fail" 0 "$(errors finish merge delete buy down)"
+check "calls during the rollback: those two reach what is gone" 2 "$(cat "$OUT"/{collect,confirm}.err | grep -c 'ERROR.*does not exist' || true)"
+check "calls during the rollback: finish, collect and confirmation have the 15" "15 15 15" "$(balance "${F[1]}") $(balance "${C[1]}") $(balance "${A[1]}")"
+accounts "calls during the rollback"
+q "$confirm1 $confirm1" >/dev/null
+check "calls during the rollback: the confirmation sent again adds its part once, x2" "25 0" "$(balance "${A[1]}") $(inexact)"
+q "select public.ad_reward('${T[3]}', '${A[3]}', 'late-3')" >/dev/null
+check "collected before the rollback, ad confirmed after it: base x5 in all, not more" "55 0" "$(balance "${A[3]}") $(inexact)"
+
+# 35. The rollback in the middle of 8 finishes, 16 collects and 8 confirmations against collects,
+#     spread over 0.5 s, three times: it starts when the first of them has been paid. Then AdMob
+#     sends every confirmation again.
+first="do \$\$ begin while not exists (select 1 from private.coin_ledger where kind = 'game') loop perform pg_sleep(0.01); end loop; end \$\$;"
 for round in 1 2 3; do
-  copy "$round"; args=("$(cat "$DOWN")")
+  copy "$round"; args=("$first set role prost_owner; $(cat "$DOWN")")
   for k in 1 2 3 4 5 6 7 8; do
-    nap="select pg_sleep($(((k * 5 + round * 3) % 8)) * 0.04);"
+    nap="select pg_sleep($(((k * 5 + round * 3) % 8)) * 0.07);"
     args+=("$nap $(as_user "${F[k]}" "select public.session_finish('${S[f$k]}', true)")")
     for _ in 1 2; do args+=("$nap $(as_user "${C[k]}" "select public.rewards_collect(array['${S[c$k]}']::uuid[])")"); done
-    args+=("$nap select public.ad_reward('${T[$k]}', '${A[k]}', 'storm-$k')" "$nap $(as_user "${A[k]}" "select public.rewards_collect(array['${S[a$k]}']::uuid[])")")
+    args+=("$nap select 'ad ' || public.ad_reward('${T[$k]}', '${A[k]}', 'storm-$k')" "$nap $(as_user "${A[k]}" "select public.rewards_collect(array['${S[a$k]}']::uuid[])")")
   done
-  parallel "$TMP/storm$round" "${args[@]}"
-  gone=$(cat "$TMP/storm$round"/*.err | grep -c 'ERROR.*does not exist' || true)
-  echo "      (round $round: $gone of 40 calls came after the rollback)"
+  parallel "$OUT" "${args[@]}"
+  gone=$(cat "$OUT"/*.err | grep -c 'ERROR.*does not exist' || true)
+  check "rollback under load $round: collects and confirmations both before and after it ($gone of 32 after)" t "$([ "$gone" -gt 0 ] && [ "$gone" -lt 32 ] && echo t || echo "no overlap, run again")"
+  late=$(cat "$OUT"/*.out | grep -c '^ad collected$' || true)
   for k in 1 2 3 4 5 6 7 8; do q "select public.ad_reward('${T[$k]}', '${A[k]}', 'storm-$k')" >/dev/null; done
-  check "rollback under load $round: it went through" "" "$(cat "$TMP/storm$round/1.err")"
-  check "rollback under load $round: no deadlock, nothing but calls to what it removed failed" 0 "$(cat "$TMP/storm$round"/*.err | grep ERROR | grep -vc 'does not exist' || true)"
-  check "rollback under load $round: every game counted and paid exactly once" "24 0" "$(q "select count(*) from private.plays where at > now() - interval '1 day'") $(unpaid)"
-  check "rollback under load $round: 16 players at 15, the ad's 8 at 15 or 35" "16 8" "$(q "select count(*) filter (where not ad and balance = 15) || ' ' || count(*) filter (where ad and balance in (15, 35)) from (select w.balance, exists (select 1 from private.ad_tickets t where t.owner = w.owner) as ad from private.coin_wallets w) x")"
-  check "rollback under load $round: every wallet equals its ledger" 0 "$(uneven)"
+  check "rollback under load $round: it went through" "" "$(cat "$OUT/1.err")"
+  check "rollback under load $round: no deadlock, nothing but calls to what it removed failed" 0 "$(cat "$OUT"/*.err | grep ERROR | grep -vc 'does not exist' || true)"
+  check "rollback under load $round: every game counted and paid exactly once, wallets equal ledgers" "$((games + 8)) 0 0" "$(q "select count(*) from private.plays where at > now() - interval '1 day'") $(unpaid) $(uneven)"
+  check "rollback under load $round: the 16 players without an ad at 15" 16 "$(q "select count(*) from private.coin_wallets where balance = 15 and owner in ($(in_list "${F[@]}" "${C[@]}"))")"
+  check "rollback under load $round: 8 tickets confirmed, each paid exactly its multiplier ($late were collected first)" "8 $late 0" "$(q "select count(rewarded_at) || ' ' || count(refused) from private.ad_tickets") $(inexact)"
   check "rollback under load $round: schema as before the migration" "" "$(changed)"
 done
 
-# 35. Calls that arrive while the rollback holds its locks (kept open for 2 s here): they wait. The
-#     finish is paid by the restored rules; the collect and the confirmation reach what is gone, fail
-#     and change nothing, and the confirmation AdMob sends again adds the wheel's part.
-copy late; mkdir "$TMP/downlate"; pids=()
-q "$(as_user "${A[3]}" "select public.rewards_collect(array['${S[a3]}']::uuid[])")" >/dev/null
-sed 's/^commit;/select pg_sleep(2); commit;/' "$DOWN" | psql -X -q -v ON_ERROR_STOP=1 >/dev/null 2>"$TMP/downlate/down.err" & pids+=($!)
-sleep 0.7; i=0
-for sql in "$(as_user "${F[1]}" "select public.session_finish('${S[f1]}', true)")" \
-  "$(as_user "${C[1]}" "select public.rewards_collect(array['${S[c1]}']::uuid[])")" \
-  "select public.ad_reward('${T[1]}', '${A[1]}', 'late-1')"; do
-  i=$((i + 1)); psql -X -Atq -v ON_ERROR_STOP=1 -c "$sql" >/dev/null 2>"$TMP/downlate/$i.err" & pids+=($!)
-done
-for p in "${pids[@]}"; do wait "$p" || true; done
-check "calls during the rollback: the rollback and the finish go through" 0 "$(cat "$TMP"/downlate/{down,1}.err | grep -c . || true)"
-check "calls during the rollback: collect and confirmation fail, without a deadlock" 2 "$(cat "$TMP"/downlate/{2,3}.err | grep -c 'ERROR.*does not exist' || true)"
-check "calls during the rollback: finish, collect and confirmation paid once" "15 15 15" "$(balance "${F[1]}") $(balance "${C[1]}") $(balance "${A[1]}")"
-q "select public.ad_reward('${T[1]}', '${A[1]}', 'late-1'); select public.ad_reward('${T[1]}', '${A[1]}', 'late-1')" >/dev/null
-check "calls during the rollback: the confirmation sent again adds its part once" 35 "$(balance "${A[1]}")"
-q "select public.ad_reward('${T[3]}', '${A[3]}', 'late-3')" >/dev/null
-check "collected before the rollback, ad confirmed after it: base x multiplier, not more" 35 "$(balance "${A[3]}")"
-check "calls during the rollback: every game paid exactly once, wallets equal ledgers" "0 0" "$(unpaid) $(uneven)"
+# 36. A call that stays open longer than the rollback tries: it gives up and has changed nothing. It
+#     runs on in the background while 37 to 39 do theirs.
+copy busy; BUSY=$PGDATABASE; shut_gate
+call open "$(at_gate "begin; update private.plays set at = at; commit;")"
+until_is "$(seen call advisory)" 1 >/dev/null; was=$(state)
+PGAPPNAME=down owner psql -X -q -f "$DOWN" >"$OUT/down.out" 2>"$OUT/down.err" & busy=$!; BUSY_OUT=$OUT
+check "rollback on a busy table: it retries" yes "$(until_is "$(seen down PgSleep)" 1)"
 
-# 36. A call that stays open longer than the rollback tries: it gives up and has changed nothing,
-#     and other players never waited for it.
-copy busy; was=$(schema | md5sum); rows=$(q "select count(*) from private.game_rewards")
-psql -X -Atq -c "begin; update private.plays set at = at; select pg_sleep(13); rollback;" >/dev/null & held=$!
-sleep 0.5; psql -X -q -f "$DOWN" >/dev/null 2>"$TMP/downbusy.err" & down=$!
-sleep 2; t0=$(date +%s%N); q "$(as_user "${C[1]}" "select public.rewards_collect(array['${S[c1]}']::uuid[])")" >/dev/null; took=$((($(date +%s%N) - t0) / 1000000))
-wait "$down" || true
-check "rollback on a busy table: gives up" 1 "$(grep -c 'rewards are in use' "$TMP/downbusy.err" || true)"
-check "rollback on a busy table: nothing changed, only the player's own collect" "$was $((rows - 1)) 15" "$(schema | md5sum) $(q "select count(*) from private.game_rewards") $(q "select sum(balance) from private.coin_wallets")"
-check "rollback on a busy table: the player's collect did not wait (under 1 s)" t "$([ "$took" -lt 1000 ] && echo t || echo "$took ms")"
-wait "$held" || true
+# 37. The same with coin_ledger, as building an index locks it: a player's ad ticket, which needs the
+#     wallets and tickets but no ledger row, does not wait. Once the ledger is free, it goes through.
+copy ledger; shut_gate
+call open "$(at_gate "begin; lock table private.coin_ledger in share mode; commit;")"
+until_is "$(seen call advisory)" 1 >/dev/null
+down
+check "rollback on a busy ledger: it retries" yes "$(until_is "$(seen down PgSleep)" 1)"
+t0=$(date +%s%N); q "$(as_user "${C[1]}" "select public.ad_ticket('${S[c1]}')")" >/dev/null; took=$((($(date +%s%N) - t0) / 1000000))
+check "rollback on a busy ledger: a player's call did not wait (under 1 s)" t "$([ "$took" -lt 1000 ] && echo t || echo "$took ms")"
+check "rollback on a busy ledger: it still retries after that call" yes "$(until_is "$(seen down PgSleep)" 1)"
+open_gate; settle
+check "rollback on a busy ledger: goes through once it is free" "0 0 0" "$(errors down) $(unpaid) $(uneven)"
+
+# 38. It fails after the rewards were paid, is stopped by its own time limit, or finds a newer
+#     migration: nothing has changed, not one row. The history row is only removed after a success.
+copy fail; clean=$(state)
+forget="delete from supabase_migrations.schema_migrations where version = '20270107000000' and to_regclass('private.game_rewards') is null"
+altered 's/^commit;/select 1 \/ 0; commit;/'; settle
+check "rollback fails at the end: the error, and nothing changed" "1 $clean" "$(grep -c 'division by zero' "$OUT/down.err" || true) $(state)"
+altered 's/^drop function public.rewards_waiting();/select pg_sleep(20);/'; settle
+check "rollback takes too long after paying: stopped, and nothing changed" "1 $clean" "$(grep -c 'statement timeout' "$OUT/down.err" || true) $(state)"
+q "$forget" >/dev/null
+check "history row before a success: stays" 1 "$(q "select count(*) from supabase_migrations.schema_migrations where version = '20270107000000'")"
+q "insert into supabase_migrations.schema_migrations values ('20270108000000')" >/dev/null; newer=$(state)
+down; settle
+check "rollback with a newer migration: refused, and nothing changed" "1 $newer" "$(grep -c 'newer migrations first: 20270108000000' "$OUT/down.err" || true) $(state)"
+q "delete from supabase_migrations.schema_migrations where version = '20270108000000'" >/dev/null
+down; settle; q "$forget" >/dev/null
+check "history row after a success: removed, no other" "0 20270106000000" "$(errors down) $(q "select max(version) from supabase_migrations.schema_migrations where version <= '20270107000000'")"
+
+# 39. 20,000 rewards of 5,000 players waiting: paid within the rollback's own limit of 5 s.
+copy many
+q "insert into private.game_rewards (owner, session, game, coins, day, game_day, at) select o, gen_random_uuid(), 'trash', 10, 5, private.game_day(now()) - n, now() - n * interval '1 day' from (select gen_random_uuid() o from generate_series(1, 5000)) p, generate_series(0, 3) n" >/dev/null
+t0=$(date +%s%N); down; settle; took=$((($(date +%s%N) - t0) / 1000000))
+echo "      (20,000 more rewards: $took ms)"
+check "20,000 more rewards waiting: all paid, wallets equal ledgers" "0 5000 0" "$(errors down) $(q "select count(*) from private.coin_wallets where balance = 60 and owner not in (select owner from private.plays)") $(uneven)"
+
+# 36, continued.
+export PGDATABASE=$BUSY
+wait "$busy" || true
+check "rollback on a busy table: gives up" 1 "$(grep -c 'rewards are in use' "$BUSY_OUT/down.err" || true)"
+check "rollback on a busy table: nothing changed" "$was" "$(state)"
+open_gate
 
 exit $fail

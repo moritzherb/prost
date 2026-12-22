@@ -246,16 +246,37 @@ it('the rollback pays what still waits, then games pay at once again', async () 
   const old = await database();
   const o = helpers(old);
   const me = await o.user();
-  await play(me, 'trash', o);
-  await play(me, 'speed', o);
+  const first = await play(me, 'trash', o);
+  const second = await play(me, 'speed', o);
+  const times = await o.admin(`select session, at from private.game_rewards order by at`);
   await old.exec(rollback(FILE));
   const bal = async () => (await o.one<{ balance: number }>(me, 'select public.coins_mine()')).balance;
   expect(await bal()).toBe(20);
+  // Each game keeps its own time and only the first shows the day bonus, as if paid at the finish.
+  expect(await o.admin(`select substr(source, 6)::uuid as session, at from private.coin_ledger where kind = 'game' order by at`)).toEqual(times);
+  expect(await o.one(me, 'select public.game_reward($1)', [first])).toMatchObject({ coins: 10, day: 5 });
+  expect(await o.one(me, 'select public.game_reward($1)', [second])).toMatchObject({ coins: 5, day: null });
   await play(me, 'trash', o);
   expect(await bal()).toBe(30);
   // Applied again: what was paid before the migration is not offered a second time.
   await old.exec(migration(FILE));
   expect(await o.one(me, 'select public.rewards_waiting()')).toEqual({ balance: 30, rewards: [] });
   expect(await inconsistent(o)).toEqual([]);
+  await old.close();
+});
+
+it('the rollback refuses while a newer migration is on record, and changes nothing', async () => {
+  const old = await database();
+  const o = helpers(old);
+  const me = await o.user();
+  await play(me, 'trash', o);
+  await old.exec(`create schema supabase_migrations; create table supabase_migrations.schema_migrations (version text primary key);
+    insert into supabase_migrations.schema_migrations values ('20270107000000'), ('20270108000000')`);
+  expect(await o.fails(old.exec(rollback(FILE)))).toBe('55000');
+  await old.exec('rollback');
+  expect(await o.one(me, 'select public.rewards_waiting()')).toMatchObject({ balance: 0, rewards: [{ coins: 10, day: 5 }] });
+  await old.exec(`delete from supabase_migrations.schema_migrations where version = '20270108000000'`);
+  await old.exec(rollback(FILE));
+  expect((await o.one<{ balance: number }>(me, 'select public.coins_mine()')).balance).toBe(15);
   await old.close();
 });

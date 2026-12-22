@@ -1,20 +1,24 @@
 -- Undoes 20270107000000_reward_claims.sql: finished games pay at once again. Rewards still waiting
--- are paid into their wallets first, so nobody loses any; the ledger is not touched otherwise.
--- One transaction: any error, and nothing has changed. Remove the migration's history row afterwards.
+-- are paid into their wallets first, so nobody loses any; earlier ledger rows are not touched.
+-- One transaction: any error, and nothing has changed. How to run and check it, and what to do with
+-- the migration's history row: docs/STAGING_SETUP.md, "Running the reward claims rollback".
 
 -- Read committed: what is read below is then what was committed before the locks were held.
 begin isolation level read committed;
+-- For every other lock below (the drops): give up rather than keep players waiting.
+set local lock_timeout = '2s';
 
 -- Nobody can add, collect or multiply a reward from here to the commit: finishes wait at plays, all
--- payments at coin_wallets, and the ad's calls at ad_tickets. The functions take these locks in
--- different orders, so waiting for one while holding another could deadlock with a player. Instead
--- all are taken at once, or let go and tried again; after 10 s it gives up.
+-- payments at coin_wallets and coin_ledger, and the ad's calls at ad_tickets. The functions take
+-- these locks in different orders, so waiting for one while holding another could deadlock with a
+-- player. Instead all are taken at once, or let go and tried again; after 10 s it gives up.
 do $$
 begin
   for i in 1..100 loop
     begin
       lock table private.plays in share row exclusive mode nowait;
       lock table private.coin_wallets in exclusive mode nowait;
+      lock table private.coin_ledger in share row exclusive mode nowait;
       lock table private.ad_tickets, private.game_rewards in access exclusive mode nowait;
       return;
     exception when lock_not_available then
@@ -25,15 +29,37 @@ begin
 end;
 $$;
 
+-- Players wait from here on, and the API ends their calls after 8 s.
+set local statement_timeout = '5s';
+
+-- A newer migration may use what is dropped here, or have replaced a function restored here.
 do $$
 declare
-  w record;
+  newer text;
 begin
-  for w in select owner, session from private.game_rewards order by owner, at loop
-    perform private.reward_pay(w.owner, w.session);
-  end loop;
+  if to_regclass('supabase_migrations.schema_migrations') is null then
+    raise notice 'no migration history in this database: make sure that nothing newer was applied';
+    return;
+  end if;
+  select string_agg(version, ', ' order by version) into newer from supabase_migrations.schema_migrations where version > '20270107000000';
+  if newer is not null then raise exception 'roll back the newer migrations first: %', newer using errcode = '55000'; end if;
 end;
 $$;
+
+-- What reward_pay does, for all at once: the same ledger rows, once each, and their sum in the wallet.
+-- Dated when the game ended, as the finish would have: game_reward finds a game's day bonus by its time.
+with paid as (
+  insert into private.coin_ledger (owner, source, kind, amount, game_day, at)
+    select w.owner, p.source, p.kind, p.amount, w.game_day, w.at
+    from private.game_rewards w,
+      lateral (values ('play:' || w.session::text, 'game', w.coins), ('day:' || w.game_day::text, 'day', w.day)) p (source, kind, amount)
+    where p.amount > 0
+    order by w.at, w.session, p.kind desc
+    on conflict (owner, source) do nothing
+    returning owner, amount
+)
+insert into private.coin_wallets as c (owner, balance) select owner, sum(amount) from paid group by owner
+  on conflict (owner) do update set balance = c.balance + excluded.balance, updated_at = now();
 
 drop function public.rewards_waiting();
 drop function public.rewards_collect(uuid[]);
