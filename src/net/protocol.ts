@@ -25,7 +25,9 @@ export const ROOM_CAPS = { trash: 'rules-trash-1', 'rat-screw': 'rules-ers-1', '
  * off a phone whose link to it isn't sealed (an old app, or no encryption there).
  */
 export const SEALED_CAP = 'sealed-1';
-export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS), SEALED_CAP];
+/** Shares one verified session with the room (progress/roomSession.ts). */
+export const SESSION_CAP = 'session-1';
+export const CAPS = [RULES_CAP, ...Object.values(ROOM_CAPS), SEALED_CAP, SESSION_CAP];
 /** What this phone says it can do: without encryption here, no sealed games. */
 export const capsWith = (canSeal: boolean) => (canSeal ? CAPS : CAPS.filter((c) => c !== SEALED_CAP));
 

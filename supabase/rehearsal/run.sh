@@ -99,15 +99,14 @@ check "the next push finishes the rest" "$total $last" "$(versions broken)"
 check "with the same result as in one go" "$after" "$(print broken)"
 
 echo "== All the way back (no players' data yet)"
-undone=()
 for f in $(ls -r "$here"/../migrations/*.sql); do
   n=$(basename "$f" .sql); v=${n%%_*}; [ "$v" = 20261103000000 ] && break
   down="$here/../rollbacks/${n}_down.sql"
   # (A file with its own transaction runs without --single-transaction.)
   if [ -f "$down" ]; then PGUSER=postgres psql -X -q -v ON_ERROR_STOP=1 $(grep -qi '^begin' "$down" || echo --single-transaction) -d broken -f "$down" >"$tmp/down" 2>&1 || { check "rollback $n" ok "$(tail -3 "$tmp/down")"; break; }; fi
-  undone+=("$v")
+  # Each one is unmarked before the next: a rollback may refuse while a newer version is recorded (reward_claims does).
+  cli migration repair --status reverted "$v" --workdir "$tmp/all" --db-url "$(url broken)" >/dev/null
 done
-cli migration repair --status reverted "${undone[@]}" --workdir "$tmp/all" --db-url "$(url broken)" >/dev/null
 check "only the first migration is still marked as applied" "1 20261103000000" "$(versions broken)"
 check "the schema is the starting one" "$before" "$(print broken)"
 check "guests, board and backups are unchanged" "$data" "$(rows broken)"

@@ -11,13 +11,14 @@ import { GameLoadBoundary, GameLoading } from '../games/lazy';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
-import { CrewButtonContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { CrewButtonContext, EndedContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
 import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useWakeLock } from '../lib/wakeLock';
 import { useRoom } from '../net/RoomProvider';
 import { useGameSession } from '../progress/useGameSession';
+import { useRoomSession } from '../progress/useRoomSession';
 import { useApp } from '../state/AppState';
 
 /** Shell for games played with every phone: same escape and rules buttons as offline games. */
@@ -33,6 +34,8 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
   // Whether the game is past its setup screen (a game that doesn't say: always).
   const [said, setPlaying] = useState<boolean | null>(null);
+  // Whether the game shows its end screen: the next session starts once it's gone.
+  const [ended, setEnded] = useState(false);
   const screen = useRef<HTMLElement>(null);
   const playing = usePlayingScreen(screen, said);
   const scrolls = usePageScrolls(screen);
@@ -52,7 +55,9 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   useEffect(() => {
     if (Game && inRoom) markPlayed(game.id);
   }, [Game, inRoom, game.id]);
-  useGameSession(game.id, !!Game && inRoom, said);
+  useRoomSession(game.id);
+  // The host's setup menu (whoever joins during it still gets a seat) and the end screen aren't the game.
+  useGameSession(game.id, !!Game && inRoom && !ended, isHost && crewButton === 'room' ? false : said);
 
   if (!Game) return null;
 
@@ -83,11 +88,13 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
         <TurnContext.Provider value={setTurn}>
           <PlayingContext.Provider value={setPlaying}>
             <CrewButtonContext.Provider value={setCrewButton}>
-              <GameLoadBoundary onBack={() => navigate(paths.home)}>
-                <Suspense fallback={<GameLoading />}>
-                  <Game />
-                </Suspense>
-              </GameLoadBoundary>
+              <EndedContext.Provider value={setEnded}>
+                <GameLoadBoundary onBack={() => navigate(paths.home)}>
+                  <Suspense fallback={<GameLoading />}>
+                    <Game />
+                  </Suspense>
+                </GameLoadBoundary>
+              </EndedContext.Provider>
             </CrewButtonContext.Provider>
           </PlayingContext.Provider>
         </TurnContext.Provider>

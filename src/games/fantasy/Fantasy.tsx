@@ -3,7 +3,7 @@ import { useCrewButton, useYourTurn } from '../../lib/turn';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
-import { EndMark } from '../../components/Finished';
+import Finished from '../../components/Finished';
 import HandFan from '../../components/HandFan';
 import Tap from '../../components/Tap';
 import { t, tx } from '../../i18n';
@@ -392,7 +392,7 @@ function Table({
     const order = seats.map((s, i) => ({ s, i })).sort((a, b) => (g.phase === 'over' ? g.scores[b.i] - g.scores[a.i] : 0));
     return (
       <div className="bd">
-        {g.phase === 'over' && <EndMark />}
+        {g.phase === 'over' && <Finished game="spellbound" end winner={g.rules?.teams || g.scores[order[1]?.i] === g.scores[order[0].i] ? null : order[0].s.id} />}
         <div className="bd-head center">
           <span className="kicker">{t('Round {n} of {m}', { n: g.round, m: g.rounds })}</span>
           <h2 className="bd-title big">{g.phase === 'over' ? (g.rules?.teams ? t('{name} wins', { name: teamOf(order[0].i)! }) : t('{name} wins', { name: name(order[0].i) })) : t('Round over')}</h2>

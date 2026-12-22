@@ -287,7 +287,7 @@ export function FiveThousandTable({
         </span>
       </div>
 
-      {g.phase === 'over' && <Finished game="five-thousand" end={won} />}
+      {won && <Finished game="five-thousand" end winner={g.side ? null : me.id} />}
       <Table
         key={`${g.current}-${turn.rolls}-${g.phase === 'roll' ? 'cup' : 'dice'}`}
         roll={g.phase === 'roll' || shaking ? EMPTY : turn.roll}

@@ -429,7 +429,7 @@ function End({ b, again, exit }: { b: Board; again?: () => void; exit?: () => vo
   }, []);
   return (
     <div className="bd">
-      <Finished game="quiz-board" end />
+      <Finished game="quiz-board" end winner={winners.length === 1 ? winners[0].id : null} />
       <div className="bd-head center">
         <span className="kicker">{Object.keys(b.done).length >= b.clues.length ? t('Board cleared') : t('Game over')}</span>
         <h2 className="bd-title big">{winners.length ? t('{name} wins', { name: winners.map((p) => p.name).join(' & ') }) : t('Game over')}</h2>

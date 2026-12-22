@@ -86,7 +86,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
   if (v.phase === 'over') {
     return (
       <div className="bd six">
-        <Finished game="six-stack" end />
+        <Finished game="six-stack" end winner={v.seats[v.winner!].id} />
         <div className="bd-head center">
           <span className="kicker">{t('Six Stack!')}</span>
           <h2 className="bd-title big">{won ? t('You win') : t('{name} wins', { name: name(v.winner!) })}</h2>

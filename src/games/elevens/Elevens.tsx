@@ -80,7 +80,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
     const w = v.winners!;
     return (
       <div className="bd el">
-        <Finished game="elevens" end />
+        <Finished game="elevens" end winner={w.length === 1 ? v.seats[w[0]].id : null} />
         <div className="bd-head center">
           <span className="kicker">{t('Most cards wins')}</span>
           <h2 className="bd-title big">{w.length !== 1 ? t('{names} win', { names: w.map(name).join(', ') }) : w[0] === v.me ? t('You win') : t('{name} wins', { name: name(w[0]) })}</h2>

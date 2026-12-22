@@ -491,7 +491,7 @@ function End({ g, again }: { g: Game; again?: () => void }) {
   }, []);
   return (
     <div className="bd">
-      <Finished game="cross-out" end />
+      <Finished game="cross-out" end winner={winners.length === 1 ? winners[0].id : null} />
       <div className="bd-head center">
         <span className="kicker">{winners.some((p) => p.crossed.length >= g.setup.tiles) ? t('Grid crossed out') : t('The board ran out')}</span>
         <h2 className="bd-title big">{t('{name} wins', { name: winners.map((p) => p.name).join(' & ') })}</h2>

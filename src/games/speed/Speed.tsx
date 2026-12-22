@@ -444,7 +444,7 @@ export default function Speed() {
     };
     return (
       <div className="bd">
-        <Finished game="speed" end={!after || champ != null} />
+        <Finished game="speed" end={!after || champ != null} winner={match.teams ? null : match.seats[g.winner ?? 0].id} />
         <div className="bd-head center">
           <span className="kicker">{after ? t('Game {n}', { n: after.duel }) : t('Game over')}</span>
           <h2 className="bd-title big">{won ? t('You win') : t('{name} wins', { name: match.seats[g.winner ?? 0].name })}</h2>

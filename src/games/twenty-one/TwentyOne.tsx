@@ -88,7 +88,7 @@ function Table({ v, isHost, waiting, known, act }: { v: View; isHost: boolean; w
 
       {v.champions ? (
         <>
-          <Finished game="twenty-one" end />
+          <Finished game="twenty-one" end winner={v.champions.length === 1 ? v.seats[v.champions[0]].id : null} />
           <EndActions again={isHost ? () => act({ k: 'again' }) : undefined} />
         </>
       ) : over ? (

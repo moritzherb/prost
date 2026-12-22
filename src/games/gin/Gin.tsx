@@ -71,7 +71,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
   if (over) {
     return (
       <div className="bd gin">
-        <Finished game="gin" end />
+        <Finished game="gin" end winner={v.seats[v.winner!].id} />
         <div className="bd-head center">
           <span className="kicker">{t('Gin!')}</span>
           <h2 className="bd-title big">{won ? t('You win') : t('{name} wins', { name: name(v.winner!) })}</h2>

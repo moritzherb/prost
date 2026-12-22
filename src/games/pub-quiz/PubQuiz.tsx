@@ -474,7 +474,7 @@ export function End({ q, onNew }: { q: Quiz; onNew?: () => void }) {
   const winners = order.filter((s) => q.scores[s.id] === top);
   return (
     <div className="bd">
-      <Finished game="pub-quiz" end />
+      <Finished game="pub-quiz" end winner={winners.length === 1 && winners[0].members.length === 1 ? winners[0].members[0] : null} />
       <div className="bd-head center">
         <span className="kicker">{t('Quiz over')}</span>
         <h2 className="bd-title big">{t('{name} wins', { name: winners.map((s) => s.name).join(' & ') })}</h2>

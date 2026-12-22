@@ -1,5 +1,6 @@
 import { load, save } from '../lib/storage';
 import { alreadySignedIn, CloudError, cloudOn, signedIn } from '../net/cloud';
+import { enterRoom, forgetRoom, inRoom, seatOf } from './roomSession';
 
 /*
  * Verified game sessions (supabase/migrations/20261210000000_verified_sessions.sql). The server
@@ -11,8 +12,7 @@ import { alreadySignedIn, CloudError, cloudOn, signedIn } from '../net/cloud';
  * connection at the start the phone keeps trying while the game runs, and the server counts from
  * then on; a finished game it could not count is said so (components/UncountedToast.tsx).
  *
- * shortcut: room games open a one-phone session on each phone; room sessions (session_join,
- * session_begin, a shared session id in the room state) wait for the real-device room test.
+ * In a room the phones share one session (roomSession.ts); where that fails, each has its own.
  */
 
 /** Finish reports not yet delivered (the app closed or the network dropped right at the end). */
@@ -25,6 +25,8 @@ interface Pending {
   game?: string;
   /** The session came well after the game's start, so the server may find it too short. */
   late?: boolean;
+  /** A room game: the winner's seat code. */
+  winner?: string;
 }
 
 /** A finish the server took: the end screen shows what it paid (economy/GameReward.tsx). */
@@ -63,6 +65,10 @@ interface Run {
   unknown: boolean;
   /** Opened when the last game ended: starting that game again starts its clock again. */
   next: boolean;
+  /** A session the room's host offered. */
+  offer: string | null;
+  /** The room is asked once: a session shared later would start everyone's clock over. */
+  asked: boolean;
   opening: Promise<void>;
 }
 /** The game being played on this phone. */
@@ -81,8 +87,17 @@ const pending = () =>
  */
 export function startGame(game: string, next = false) {
   if (!cloudOn || (live?.game === game && !live.next && !next)) return;
+  start(game, next, null);
+}
+
+/** The room's host offers its session: from now on this phone plays in that one. */
+export function joinRoomGame(game: string, id: string) {
+  if (cloudOn && !(live?.offer === id)) start(game, false, id);
+}
+
+function start(game: string, next: boolean, offer: string | null) {
   reached = null;
-  const run: Run = { game, at: Date.now(), id: null, late: false, why: 'server', unknown: false, next, opening: Promise.resolve() };
+  const run: Run = { game, at: Date.now(), id: null, late: false, why: 'server', unknown: false, next, offer, asked: false, opening: Promise.resolve() };
   live = latest = run;
   run.opening = open(run, RETRY_MS);
 }
@@ -95,6 +110,16 @@ async function open(run: Run, wait: number) {
     await flushFinishes();
     if (run !== latest) return;
     if (!pending().length) {
+      if (!run.asked && inRoom()) {
+        run.asked = true;
+        const shared = await enterRoom(sb, run.offer, () => run === latest);
+        if (run !== latest) return;
+        if (shared) {
+          run.id = shared;
+          return;
+        }
+      }
+      forgetRoom();
       const { data, error } = await sb.rpc('session_open', { p_game: run.game, p_room: false });
       if (!error && typeof data === 'string') {
         run.id = data;
@@ -115,18 +140,23 @@ async function open(run: Run, wait: number) {
 
 /**
  * The game reached its normal end on this phone. The session is reported (kept until delivered),
- * and the next round gets a session of its own.
+ * and the next round gets a session of its own: at once on one phone, in a room when it starts
+ * (useGameSession). `winner`: the member id of a room game's winner.
  */
-export async function finishGame(game: string, solved = false, next = true) {
+export async function finishGame(game: string, solved = false, next = true, winner: string | null = null) {
   reached = null;
   const run = live;
   if (!run || run.game !== game) return;
   live = null;
   await run.opening;
-  if (run.id) save(PENDING, [...pending(), { id: run.id, solved, game, ...(run.late ? { late: true } : {}) }].slice(-PENDING_MAX));
+  if (run.id) {
+    const seat = seatOf(run.id, winner);
+    save(PENDING, [...pending(), { id: run.id, solved, game, ...(run.late ? { late: true } : {}), ...(seat ? { winner: seat } : {}) }].slice(-PENDING_MAX));
+    if (run === latest) forgetRoom();
+  }
   else if (!run.unknown) lost(run.why);
   // (Unless another game was started meanwhile.)
-  if (next && run === latest) startGame(game, true);
+  if (next && run === latest && !inRoom()) startGame(game, true);
   await flushFinishes();
 }
 
@@ -151,9 +181,9 @@ export function flushFinishes(): Promise<void> {
       const sent = new Set<string>();
       // Read again each time: a report saved while an earlier one is on its way goes too.
       for (let p; (p = pending().find((q) => !sent.has(q.id))); ) {
-        const { id, solved, game, late } = p;
+        const { id, solved, game, late, winner } = p;
         sent.add(id);
-        const { error } = await sb.rpc('session_finish', { p_session: id, p_completed: true, p_winner: null, p_solved: solved });
+        const { error } = await sb.rpc('session_finish', { p_session: id, p_completed: true, p_winner: typeof winner === 'string' ? winner : null, p_solved: solved });
         // Delivered, or the server can't take it (abandoned, deleted): off the list. A network
         // error keeps it for the next start.
         if (error && error.code !== 'P0002' && error.code !== '22P02') return;
@@ -180,5 +210,6 @@ export function flushFinishes(): Promise<void> {
 /** The server forgot this user's sessions (Delete my data): so does this phone. */
 export function forgetSessions() {
   live = null;
+  forgetRoom();
   save(PENDING, []);
 }

@@ -80,7 +80,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
 
   return (
     <div className="bd kc2">
-      {over && <Finished game="kings-corner" end />}
+      {over && <Finished game="kings-corner" end winner={v.seats[v.winner!].id} />}
       <Seats seats={v.seats} me={v.me} turn={over ? -1 : v.turn} sub={(i) => t('{n} cards', { n: v.cards[i] })} />
       {over && (
         <div className="bd-head center">
