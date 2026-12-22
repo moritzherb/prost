@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { build } from 'vite';
+import { build, parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest';
  * Build 3 of the iOS app sat on the start-up die for good: Vite's placeholder for a dynamic import's
  * dependency list (__VITE_PRELOAD__) was left in the script, and the first import() of the
  * 3D figures (run while the script starts) threw a ReferenceError before anything was drawn.
+ * Build 7 stopped on a SyntaxError: a newer Vite adds a hash to the placeholder, and only its first
+ * part was replaced (`void 06ac2…`). So the script is parsed here, not only searched for known text.
  */
 describe('store app page', () => {
-  it('has no unreplaced Vite placeholders in its script', async () => {
+  it('is a script a phone can read, with no Vite placeholder left in it', async () => {
     const out = await build({ mode: 'app', logLevel: 'silent', build: { write: false } });
     const files = (Array.isArray(out) ? out : [out]).flatMap((o) => ('output' in o ? o.output : []));
     const page = files.find((f) => f.fileName === 'index.html');
@@ -18,6 +20,7 @@ describe('store app page', () => {
     const html = String((page as { source: string | Uint8Array }).source);
     expect(html).toContain('<script type="module">');
     expect(html.match(/__VITE_[A-Z_]+__/g) ?? []).toEqual([]);
+    expect(() => parseAst(html.match(/<script type="module">([\s\S]*?)<\/script>/)![1])).not.toThrow();
     // Still the one page: the script is inside it, no file beside it.
     expect(files.map((f) => f.fileName).sort()).toEqual(['html.d.ts', 'html.js', 'index.html']);
     // Several seconds on a busy machine: it bundles the whole app.

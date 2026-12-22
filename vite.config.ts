@@ -105,33 +105,36 @@ function singleFile(site: string): Plugin {
     transformIndexHtml(html) {
       return html.replace(/\s*<link rel="(icon|apple-touch-icon|apple-touch-startup-image|manifest)"[^>]*>/g, '').replace(/\s*<meta name="(apple-mobile-web-app-[a-z-]+|mobile-web-app-capable)"[^>]*>/g, '');
     },
-    generateBundle(_options, bundle) {
-      const page = bundle['index.html'];
-      if (!page || page.type !== 'asset') throw new Error('single-file: no index.html');
-      let html = String(page.source);
-      for (const [name, file] of Object.entries(bundle)) {
-        const tag = (attr: 'src' | 'href') => new RegExp(`<(script|link)[^>]*${attr}="\\./${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>(</script>)?`);
-        if (file.type === 'chunk') {
-          if (!file.isEntry) throw new Error(`single-file: a second script chunk (${name})`);
-          // Vite swaps the placeholder of each import() (__VITE_PRELOAD__, its list of files to
-          // load first) after this plugin, which takes the chunk away before: left in, the first
-          // import() throws a ReferenceError (the iOS app never got past its start-up screen). With one
-          // script there is nothing to load first: what Vite writes then.
-          const code = file.code.replace(/__VITE_PRELOAD__/g, 'void 0').replace(/<\/(script)/gi, '<\\/$1');
-          if (/__VITE_[A-Z_]+__/.test(code)) throw new Error('single-file: a Vite placeholder is left in the script');
-          html = html.replace(tag('src'), () => `<script type="module">${code}</script>`);
-          delete bundle[name];
-        } else if (name.endsWith('.css')) {
-          html = html.replace(tag('href'), () => `<style>${String(file.source)}</style>`);
-          delete bundle[name];
+    // 'post': after Vite has swapped its own placeholder for each import() (__VITE_PRELOAD__ and a hash).
+    // Taking the script before that left them in, and the app never got past its start-up screen.
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const page = bundle['index.html'];
+        if (!page || page.type !== 'asset') throw new Error('single-file: no index.html');
+        let html = String(page.source);
+        for (const [name, file] of Object.entries(bundle)) {
+          const tag = (attr: 'src' | 'href') => new RegExp(`<(script|link)[^>]*${attr}="\\./${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>(</script>)?`);
+          if (file.type === 'chunk') {
+            if (!file.isEntry) throw new Error(`single-file: a second script chunk (${name})`);
+            const code = file.code.replace(/<\/(script)/gi, '<\\/$1');
+            if (/__VITE_[A-Z_]+__/.test(code)) throw new Error('single-file: a Vite placeholder is left in the script');
+            // Stops the build at a script no phone can read: nothing else would before the app opens.
+            this.parse(code);
+            html = html.replace(tag('src'), () => `<script type="module">${code}</script>`);
+            delete bundle[name];
+          } else if (name.endsWith('.css')) {
+            html = html.replace(tag('href'), () => `<style>${String(file.source)}</style>`);
+            delete bundle[name];
+          }
         }
-      }
-      const left = Object.keys(bundle).filter((n) => n !== 'index.html');
-      if (left.length) throw new Error(`single-file: files left outside the page: ${left.join(', ')}`);
-      if (/<(script|link)[^>]+(src|href)="\.\//.test(html)) throw new Error('single-file: the page still points at a file');
-      page.source = html;
-      this.emitFile({ type: 'asset', fileName: 'html.js', source: `// Made by \`npm run build:app\` (vite.config.ts). Don't edit.\nexport default ${JSON.stringify(html)};\nexport const webUrl = ${JSON.stringify(site)};\n` });
-      this.emitFile({ type: 'asset', fileName: 'html.d.ts', source: 'declare const html: string;\nexport default html;\nexport declare const webUrl: string;\n' });
+        const left = Object.keys(bundle).filter((n) => n !== 'index.html');
+        if (left.length) throw new Error(`single-file: files left outside the page: ${left.join(', ')}`);
+        if (/<(script|link)[^>]+(src|href)="\.\//.test(html)) throw new Error('single-file: the page still points at a file');
+        page.source = html;
+        this.emitFile({ type: 'asset', fileName: 'html.js', source: `// Made by \`npm run build:app\` (vite.config.ts). Don't edit.\nexport default ${JSON.stringify(html)};\nexport const webUrl = ${JSON.stringify(site)};\n` });
+        this.emitFile({ type: 'asset', fileName: 'html.d.ts', source: 'declare const html: string;\nexport default html;\nexport declare const webUrl: string;\n' });
+      },
     },
   };
 }
