@@ -2,7 +2,7 @@
 
 Reviewed 2026-12-01. Production is applied only after the owner's explicit approval.
 
-> **For applying, use `docs/PRODUCTION_MIGRATION_PLAN.md`.** It covers all 37 migrations, production's state on 2026-12-22 and the rehearsal. This file is the record of the first eight reviews (2026-12-01 to 2026-12-08). Since then all of them have been applied to staging, still none to production except `20261103000000_init.sql`, and production is no longer empty.
+> **For applying, use `docs/PRODUCTION_MIGRATION_PLAN.md`.** It covers all 39 migrations, production's state on 2026-12-22 and the rehearsal. This file is the record of the first eight reviews (2026-12-01 to 2026-12-08). Since then all of them have been applied to staging, still none to production except `20261103000000_init.sql`, and production is no longer empty.
 
 ## The file under review
 

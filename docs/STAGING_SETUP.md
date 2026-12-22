@@ -21,6 +21,7 @@ The apply procedure was rehearsed on a throwaway local PostgreSQL database with 
 
 Done in staging, setup steps 1, 3, 4, 7 and the first statement of step 5:
 
+- `20270108000000_session_seat_codes.sql` and `20270109000000_room_challenge_participants.sql` on 2026-12-22, the 38th and 39th migration, see "Fourth round".
 - `20270107000000_reward_claims.sql` on 2026-12-22, the 37th migration, applied unchanged in one transaction (MD5 checked by the database) after a backup that was restored and compared locally.
 - The first 36 migrations, recorded under their file versions. The files were uploaded unchanged and applied in file-name order in one transaction, after the database had checked their MD5 sums, because the cloud session cannot open a Postgres connection for `supabase db push`. Tables, columns, constraints, indexes, policies, functions and grants match a local database built with `supabase db push`. The only difference is `public.rls_auto_enable()` and its event trigger, which Supabase adds when "automatic RLS" is chosen for a new project.
 - Season 1 seed, unpublished. Rewarded ads and challenges are off.
@@ -341,9 +342,9 @@ Only with the owner's approval for that one project, and with a backup of the `p
 
 7. Supabase tells its API about dropped functions by itself. If calls still fail after a minute, run `notify pgrst, 'reload schema';`. Switch ads on again if step 2 switched them off.
 
-## Room sessions and room challenges, prepared (not applied)
+## Fourth round: room sessions and room challenges (2026-12-22, 08:45 to 08:58 UTC)
 
-Migrations `20270108000000_session_seat_codes.sql` (38) and `20270109000000_room_challenge_participants.sql` (39). Written 2026-12-22, tested on local databases only. **Every step below needs the owner's approval first.** Stop at the first result that is not as written.
+Migrations `20270108000000_session_seat_codes.sql` (38) and `20270109000000_room_challenge_participants.sql` (39). Applied with the owner's approval for staging only.
 
 | | 38 | 39 |
 | --- | --- | --- |
@@ -355,17 +356,24 @@ Migrations `20270108000000_session_seat_codes.sql` (38) and `20270109000000_room
 
 MD5 sums of the files: 38 `21e8b5634ebbc712d46af3a7a013179d`, rollback `f0a816a8769fa89a6d0c14997b3b1988`; 39 `07d066554a3b69715a2fc7d1cec0dbe1`, rollback `dd5bcabd3d47164beaa1c581422485b3`.
 
-1. Check that the project ref is `ogbcrkazhvsjiiuxuiay`, before this and every later step.
-2. Read only: 37 migrations, the newest `20270107000000`; ads and challenges off; environment `staging`; wallets equal their ledgers; count of `session_seats`, `wins`, `plays`, `coin_ledger`. Compare the present `challenge_progress`, `challenge_claim` and `session_finish` with the repository.
-3. Export `private.session_seats`, `private.wins` and the two functions. More is not touched.
-4. Apply 38 in one transaction with a `lock_timeout` of 2 s, after the database has checked the file's MD5 sum, and record it as version `20270108000000`.
-5. Check: 38 migrations; the column, the two functions and the trigger exist; `session_seat` is closed to `anon` and open to `authenticated`; every seat has a code and no two are equal; the other columns are as exported.
-6. Apply 39 the same way, version `20270109000000`. Check: 39 migrations; both functions as in the repository; `challenge_progress` closed to players; ads and challenges still off; the counts of step 2 unchanged.
-7. Test through the API with new test guests: a room of two and one of four that name a winner by code; an outsider, a late join, a forged id. Whoever is new has no established account, so no win is paid: the seats must hold the winner's account.
-8. Room challenges, in one transaction that is rolled back at the end: challenges on, a room of one is refused, a room of two pays each 15 once, a merge leaves one reward. So nobody else ever sees challenges switched on. Then confirm `challenge_rules.enabled = false`.
-9. Security advisors: one new entry for `session_seat` is expected, like every function of the app.
+Before: 37 migrations, all 123 functions identical to the repository, ads, challenges and Season 1 off, wallets equal to their ledgers. The 54 seats and the two functions that change were exported; the copy's checksum matches the server's.
 
-If something is wrong after step 4 or 6: the rollback file, newest first, then its version out of `supabase_migrations.schema_migrations`. That is a separate approval. The rollback of 37 refuses while 38 or 39 are recorded.
+Each file was applied unchanged in one transaction that first checked the environment, the switches, the migration history and the file's MD5 sum. After 38: 125 functions as in the repository, 54 different codes, every other column of the seats unchanged. After 39: the two functions as in the repository, nothing else. Old seats, games and the ledger have the same checksums before and after everything below.
+
+| Check | How | Result |
+| --- | --- | --- |
+| A room of two and one of four, 125 s of real time, winner named by code | API, eight new test guests | 22 of 22. The five seats that named the winner hold the winner's account, one of them sent the account id as an older app does. The sixth sent a code of the other room, which names nobody |
+| Outsider, late join, forged room id, tables over the API, not signed in | The same | Refused, no game, no reward |
+| Challenges for players | The same | Empty list, claim refused |
+| Real room of two claims 15 each, once; weekly refused after one room; outsider and latecomer refused; five rooms alone count as games but not as room games; guest and account that both claimed keep one reward after the merge; a room with one's own guest stops counting | SQL with the players' database role, in one transaction that ends in an error on purpose | 19 of 19. The same test without 39 fails for the rooms alone and for the own guest (local) |
+| Nothing kept from that transaction | Read afterwards | Challenges off, the same nine challenges active, no ledger row, no user |
+| Security advisors | | One new entry, `session_seat`, for signed-in players, as for every function of the app |
+
+Challenges were on only inside that transaction, so no player could see them. In it, the games' start was set 20 minutes back. No win was paid: that needs three accounts that are at least seven days old. Test data left behind: eight guests, two rooms with six seats, six games, six waiting rewards of 10 Dice.
+
+Not tested here: a phone, the app itself against these two migrations on staging, and claims and merges at the same moment (locally only, `supabase/concurrency/run.sh`).
+
+Going back: the rollback file, newest first, then its version out of `supabase_migrations.schema_migrations`. That is a separate approval. The rollback of 37 refuses while 38 or 39 are recorded.
 
 ## Isolation checks (staging cannot reach production)
 
@@ -395,6 +403,6 @@ If something is wrong after step 4 or 6: the rollback file, newest first, then i
   - [ ] Staging is switched off again after the tests, and that is confirmed.
 - **E-mail, once the domain and SMTP exist:** sign-up code, confirmation, password reset, e-mail change, with `{{ .Token }}` in the four templates.
 - **RevenueCat:** staging project, webhook, two secrets, products, sandbox testers, then the "Purchases" checklist. Nothing has been set up.
-- **Room sessions:** in the app since 2026-12-22, tested locally only. Needs migration `20270108000000_session_seat_codes.sql` on staging (**not applied, needs the owner's approval**; without it everything works except naming the winner), then R1 to R11 in `docs/PREMIUM_ROOM_TEST_PLAN.md`. The room challenges need `20270109000000_room_challenge_participants.sql` as well (**not applied either**). Steps for both: "Room sessions and room challenges, prepared".
+- **Room sessions:** both migrations are on staging and tested over the API. Still to do with phones: R1 to R12 in `docs/PREMIUM_ROOM_TEST_PLAN.md`.
 - **`delete-account` on staging is the version from before 2026-12-22.** The app then deletes an Apple account but says that one step is left. Deploy the new one and set the four Apple secrets when Apple sign-in is set up.
 - Buying a shop item in the app, once real items exist.
