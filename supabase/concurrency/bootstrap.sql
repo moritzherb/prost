@@ -6,6 +6,7 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
   -- Owns the schema, as Supabase's postgres role does: no superuser.
   if not exists (select 1 from pg_roles where rolname = 'prost_owner') then create role prost_owner nologin bypassrls; end if;
+exception when duplicate_object or unique_violation then null; -- run.sh's other part has just made the same four roles, in one transaction
 end $$;
 create schema auth;
 create table auth.users (id uuid primary key, created_at timestamptz not null default now(), is_anonymous boolean not null default false, email text, email_confirmed_at timestamptz);
