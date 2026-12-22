@@ -1,6 +1,6 @@
 # Production migration plan
 
-How the production Supabase project `prost` (`tjvbycnhkilhvvgmnfki`) gets from its one migration to the others in this repository, 38 in all, and what else the backend needs before the website and the store apps built from this code may use it.
+How the production Supabase project `prost` (`tjvbycnhkilhvvgmnfki`) gets from its one migration to the others in this repository, 39 in all, and what else the backend needs before the website and the store apps built from this code may use it.
 
 **Status: written and rehearsed locally on 2026-12-22. Nothing here has been run against production.** Every step marked "Approval" needs the owner's explicit go-ahead at that time. This plan replaces the apply orders in `docs/PREMIUM_MIGRATION_REVIEW.md` and the "applied" or "not applied" notes in older documents: production has the first migration only, `prost-hub-staging` has the first 37. Number 38 is applied nowhere.
 
@@ -82,6 +82,7 @@ The CLI applies them in file-name order, each in its own transaction. Never rena
 | 36 | `20270106000000_games_10000.sql` | Achievement for 10,000 games | yes |
 | 37 | `20270107000000_reward_claims.sql` | Rewards wait until collected | yes |
 | 38 | `20270108000000_session_seat_codes.sql` | A room's winner is named by a seat code. **Not on staging yet** | yes |
+| 39 | `20270109000000_room_challenge_participants.sql` | Room challenges need a second player, and a claim waits for a merge. **Not on staging yet** | yes |
 
 None of them changes or deletes a row in `boards`, `backups` or `auth.users`. They need no extension, no scheduled job, no storage bucket and no Realtime publication.
 
@@ -99,7 +100,7 @@ None of them changes or deletes a row in `boards`, `backups` or `auth.users`. Th
 | E. Shop | 24 | the shop | empty without items |
 | F. Rewarded ads | 25, 32, 33 | the wheel's or the shop's advertisement | `private.ad_rules.enabled`, off |
 | G. Bought Dice | 26, 27 | selling Dice | nothing is paid without a verified purchase |
-| H. Challenges | 30 | daily and weekly challenges | `private.challenge_rules.enabled`, off |
+| H. Challenges | 30, 39 | daily and weekly challenges | `private.challenge_rules.enabled`, off |
 | I. Seasons | 29 (7 and 9 hold the tables) | Season Pass | `public.seasons.published`, no season exists |
 | J. Premium | 2, 3, 4 | Premium, shared content, party boards. Without 4 the Edge Function `sync-entitlements` answers 503 | needs an entitlement |
 | K. Accounts | 17, 20 | accounts, merging, deletion, sync | none; an account needs a sign-in provider |
@@ -125,7 +126,7 @@ Measured on 2026-12-22 on a local PostgreSQL 17: each file was left out once and
 | 24 shop, 25 ads, 26 bought Dice, 27 corrections | the later ones of 27, 31, 32, 33, 37 | |
 | 28 achievement rewards | 31, 32, 33, 37 | 34 to 36 |
 | 30 challenges, 31 owner decisions | the later ones of 31, 32, 33, 37 | |
-| 3, 4, 10 to 16, 18, 21, 22, 29, 32 to 38, each alone | none | nothing found |
+| 3, 4, 10 to 16, 18, 21, 22, 29, 32 to 39, each alone | none | nothing found |
 
 So the parts cannot be picked one by one:
 
@@ -139,8 +140,8 @@ So the parts cannot be picked one by one:
 | --- | --- | --- |
 | Games only, one phone and rooms, nothing counted | 1, as production is today | The app from this branch would still ask for the rest and show errors. It needs a build without these pages first |
 | That, with counted games and achievements, no accounts and no Dice | 1 to 16, 22 | Friends and groups (5) for guests, since 21 is missing |
-| With Dice from games | 1 to 38 | Usernames, friends, stories, sync for whoever has an account |
-| Everything | 1 to 38 | |
+| With Dice from games | 1 to 39 | Usernames, friends, stories, sync for whoever has an account |
+| Everything | 1 to 39 | |
 
 - **Recommended whatever the scope: the whole chain, once,** with every switch off and the app without the unfinished features. It is the only state that was rehearsed and that staging tests. Every shorter chain is a new state that needs its own rehearsal and its own test on staging.
 - What speaks against it is group L: friends and stories have no switch on the server. If they are not part of the launch, no account can use them as long as no sign-in provider is on. If accounts launch without them, close them with a new small migration first (`revoke execute` on their functions). It does not exist yet.
@@ -165,7 +166,7 @@ cd prost-release && git checkout <approved commit>
 ls supabase/migrations/*.sql | wc -l
 ```
 
-With the whole chain, the last command must print 38. If the CLI asks for a `config.toml`, run `supabase init` and do not commit the result.
+With the whole chain, the last command must print 39. If the CLI asks for a `config.toml`, run `supabase init` and do not commit the result.
 
 ### 2. Set the connection
 
@@ -231,7 +232,7 @@ It creates the history table and writes one row. Without it `db push` runs the f
 supabase db push --dry-run --db-url "$PROD_DB_URL"
 ```
 
-With the whole chain it must list exactly the 37 files from `20261201000000_premium.sql` to `20270108000000_session_seat_codes.sql`. Anything else: stop.
+With the whole chain it must list exactly the 38 files from `20261201000000_premium.sql` to `20270109000000_room_challenge_participants.sql`. Anything else: stop.
 
 ### 8. Apply. Approval
 
@@ -254,7 +255,7 @@ For the whole chain:
 | Kind | Objects | Checksum |
 | --- | --- | --- |
 | con | 203 | `eb4218f7d24561ae60958fb6505f18ff` |
-| fn | 126 | `5aabafac3daa4b71d3ccfb6d48d3d5ff` |
+| fn | 126 | `47379b4cf856b3cbfccbedb7990340f7` |
 | idx | 84 | `714dc699b99f695c37e5a784dc95db98` |
 | pol | 4 | `4426d3d54d32f10b4e7928bfaedb7453` |
 | rel | 52 | `7c6d47ffbf262708c50bd30611bf5cfc` |
@@ -351,14 +352,14 @@ Only now. The variables of the EAS environment `production` are listed in `docs/
 The rollback files are run by hand, newest first, down to `20261201000000_premium_down.sql`. Right after each one its version is taken out of the history, before the next one runs: the rollback of number 37 refuses while a newer version is still recorded.
 
 ```bash
-psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f supabase/rollbacks/20270108000000_session_seat_codes_down.sql
+psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/rollbacks/20270109000000_room_challenge_participants_down.sql
 ```
 
 ```bash
-supabase migration repair --status reverted 20270108000000 --db-url "$PROD_DB_URL"
+supabase migration repair --status reverted 20270109000000 --db-url "$PROD_DB_URL"
 ```
 
-Number 37 opens its own transaction, so it runs without `--single-transaction`:
+Numbers 39, 38 and 37 open their own transaction. Number 38 the same way with `20270108000000_session_seat_codes_down.sql` and its version, then number 37:
 
 ```bash
 psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/rollbacks/20270107000000_reward_claims_down.sql
@@ -368,7 +369,7 @@ psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/rollbacks/20270107000000_r
 supabase migration repair --status reverted 20270107000000 --db-url "$PROD_DB_URL"
 ```
 
-All others as number 38. Numbers 10 to 16 have no file, only their versions are taken out. Rolling back is deleting: it needs its own approval, a fresh backup, and has been tested locally only, never on a hosted project.
+The older ones the same way; a file without its own `begin` also gets `--single-transaction`. Numbers 10 to 16 have no file, only their versions are taken out. Rolling back is deleting: it needs its own approval, a fresh backup, and has been tested locally only, never on a hosted project.
 
 ## The rehearsal
 
@@ -378,12 +379,12 @@ All others as number 38. Numbers 10 to 16 have no file, only their versions are 
 PG_BIN=/usr/lib/postgresql/17/bin supabase/rehearsal/run.sh
 ```
 
-Result on 2026-12-22 with PostgreSQL 17.12 and Supabase CLI 2.122.1 for all 38 files: 32 of 32 checks passed.
+Result on 2026-12-22 with PostgreSQL 17.12 and Supabase CLI 2.122.1 for all 39 files: 32 of 32 checks passed.
 
 - The local starting state has the same fingerprint as production, over every table, function, grant, policy, index and constraint. The rows are invented: six guests, one board.
 - The first run with number 38 found that the rollbacks have to unmark each version at once, see "Going back". The script does it that way now.
 - Without step 6 the push is refused and changes nothing.
-- With it, the dry run lists 37 files, the push applies them in about a second, and a second push has nothing to do.
+- With it, the dry run lists 38 files, the push applies them in about a second, and a second push has nothing to do.
 - Guests and board are the same rows afterwards.
 - An old guest can save and load a backup, finish a game, collect the reward (twice, paid once) and delete their data. Their old board opens with Premium only.
 - A push that breaks off at number 23 leaves the first 22 complete and nothing of the broken file. The next push finishes with the same result as an undisturbed one.

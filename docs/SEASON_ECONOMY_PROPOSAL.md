@@ -232,7 +232,7 @@ Implemented in `supabase/migrations/20261210000000_verified_sessions.sql` (rollb
 | Replay, double finish | Closed | One report per seat (`finished_at is null`); unique `(owner, source)` in the ledger; one play per `(owner, session)` |
 | Invented sessions | Closed | Ids come only from `session_open`; only seats can report |
 | Client XP, timestamps, durations, counts | Closed | `session_finish` takes no XP, time or count; the old `xp_game` is dropped (a call fails with 42883); all times are `now()` on the server |
-| "Room" without others | **Open** | The challenge counter for rooms trusts `private.plays.room` and does not look for a second participant. Fix before challenges are switched on |
+| "Room" without others | Closed by `20270109000000_room_challenge_participants.sql`, which is not applied anywhere yet | The challenge counter for rooms asks `private.real_participants` for a second account, as the room achievements do |
 | Late join | Closed | `session_join` refuses a started room (55000); counted seats must have joined before the start |
 | Overlapping seats (two games at once) | Closed | Opening or joining leaves every other open seat (`leave_open_seats`) |
 | Session spam | Changed | The 100 opens a day limit was removed by owner decision (migration 20270101). One open session per account, the minimum length and verified plays remain. |

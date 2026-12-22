@@ -341,6 +341,32 @@ Only with the owner's approval for that one project, and with a backup of the `p
 
 7. Supabase tells its API about dropped functions by itself. If calls still fail after a minute, run `notify pgrst, 'reload schema';`. Switch ads on again if step 2 switched them off.
 
+## Room sessions and room challenges, prepared (not applied)
+
+Migrations `20270108000000_session_seat_codes.sql` (38) and `20270109000000_room_challenge_participants.sql` (39). Written 2026-12-22, tested on local databases only. **Every step below needs the owner's approval first.** Stop at the first result that is not as written.
+
+| | 38 | 39 |
+| --- | --- | --- |
+| Does | Adds a random code to every seat, `public.session_seat` and a trigger that turns a code into its account | Replaces `private.challenge_progress` (only the room metric changes) and `public.challenge_claim` (one line: it takes the player's lock) |
+| Needs | 9 (`session_seats`) | 9 (`real_participants`) and 31 (the present challenge functions). Not 38 |
+| Changes rows | Fills the new column of `private.session_seats` | None |
+| Locks | `private.session_seats` for the moment of the change | None that players notice |
+| Rollback | Removes the three things again. Winners already stored are accounts and stay. The app then names no winner | Brings back the earlier two functions. No data. Challenges must stay off afterwards |
+
+MD5 sums of the files: 38 `21e8b5634ebbc712d46af3a7a013179d`, rollback `f0a816a8769fa89a6d0c14997b3b1988`; 39 `07d066554a3b69715a2fc7d1cec0dbe1`, rollback `dd5bcabd3d47164beaa1c581422485b3`.
+
+1. Check that the project ref is `ogbcrkazhvsjiiuxuiay`, before this and every later step.
+2. Read only: 37 migrations, the newest `20270107000000`; ads and challenges off; environment `staging`; wallets equal their ledgers; count of `session_seats`, `wins`, `plays`, `coin_ledger`. Compare the present `challenge_progress`, `challenge_claim` and `session_finish` with the repository.
+3. Export `private.session_seats`, `private.wins` and the two functions. More is not touched.
+4. Apply 38 in one transaction with a `lock_timeout` of 2 s, after the database has checked the file's MD5 sum, and record it as version `20270108000000`.
+5. Check: 38 migrations; the column, the two functions and the trigger exist; `session_seat` is closed to `anon` and open to `authenticated`; every seat has a code and no two are equal; the other columns are as exported.
+6. Apply 39 the same way, version `20270109000000`. Check: 39 migrations; both functions as in the repository; `challenge_progress` closed to players; ads and challenges still off; the counts of step 2 unchanged.
+7. Test through the API with new test guests: a room of two and one of four that name a winner by code; an outsider, a late join, a forged id. Whoever is new has no established account, so no win is paid: the seats must hold the winner's account.
+8. Room challenges, in one transaction that is rolled back at the end: challenges on, a room of one is refused, a room of two pays each 15 once, a merge leaves one reward. So nobody else ever sees challenges switched on. Then confirm `challenge_rules.enabled = false`.
+9. Security advisors: one new entry for `session_seat` is expected, like every function of the app.
+
+If something is wrong after step 4 or 6: the rollback file, newest first, then its version out of `supabase_migrations.schema_migrations`. That is a separate approval. The rollback of 37 refuses while 38 or 39 are recorded.
+
 ## Isolation checks (staging cannot reach production)
 
 - [x] Before and after setup and the test round, the production project is read-only checked: migration history still empty, tables still only `boards` and `backups`, no Edge Functions. (Secrets cannot be listed from here.)
@@ -369,6 +395,6 @@ Only with the owner's approval for that one project, and with a backup of the `p
   - [ ] Staging is switched off again after the tests, and that is confirmed.
 - **E-mail, once the domain and SMTP exist:** sign-up code, confirmation, password reset, e-mail change, with `{{ .Token }}` in the four templates.
 - **RevenueCat:** staging project, webhook, two secrets, products, sandbox testers, then the "Purchases" checklist. Nothing has been set up.
-- **Room sessions:** in the app since 2026-12-22, tested locally only. Needs migration `20270108000000_session_seat_codes.sql` on staging (**not applied, needs the owner's approval**; without it everything works except naming the winner), then R1 to R11 in `docs/PREMIUM_ROOM_TEST_PLAN.md`. Before challenges are switched on for players, the server must also check that somebody else was in the room (`docs/FEATURE_READINESS.md`, Known gaps 3).
+- **Room sessions:** in the app since 2026-12-22, tested locally only. Needs migration `20270108000000_session_seat_codes.sql` on staging (**not applied, needs the owner's approval**; without it everything works except naming the winner), then R1 to R11 in `docs/PREMIUM_ROOM_TEST_PLAN.md`. The room challenges need `20270109000000_room_challenge_participants.sql` as well (**not applied either**). Steps for both: "Room sessions and room challenges, prepared".
 - **`delete-account` on staging is the version from before 2026-12-22.** The app then deletes an Apple account but says that one step is left. Deploy the new one and set the four Apple secrets when Apple sign-in is set up.
 - Buying a shop item in the app, once real items exist.

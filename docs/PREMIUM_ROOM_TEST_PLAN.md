@@ -98,6 +98,7 @@ Needs the staging build, and for R4 migration `20270108000000_session_seat_codes
 | R9 | The host leaves in the middle | No Dice for a game that was not finished, in 5000 too. No session stays open for the next game |
 | R10 | Three phones whose accounts are at least seven days old with five counted games each; one wins | `win-1` for the winner only. With two phones there is no win, that is the server's rule |
 | R11 | Six established accounts in one room | `crew-6` for all of them |
+| R12 | Challenges on in staging for this test only, a room challenge of the period: play one room alone if the app allows it, then one with a second phone | Nothing counted while only one phone has finished. Then 1 on both, 15 or 50 Dice each, once. Needs migration `20270109000000_room_challenge_participants.sql`. Challenges off again afterwards, and checked |
 
 ## B. Per game
 

@@ -172,7 +172,7 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Winning achievements (`win-1`, `wins-10`, `wins-50`) | yes | yes | no | n/a | no | no | visible | Needs migration 38 and three established accounts in one room, see Known gaps. `wins-50` also needs an Apple or Google sign-in |
 | Dice wallet, history, account bonus | yes | yes | yes | n/a | no | no | visible | |
 | Collecting a game's reward | yes | yes | yes | n/a | no | no | visible | `docs/STAGING_SETUP.md`, third round |
-| Daily and weekly challenges | yes | yes | part | n/a | no | no | off: `private.challenge_rules.enabled` | Daily claim real, weekly with invented rows. A real change of day and week is untested |
+| Daily and weekly challenges | yes | yes | part | n/a | no | no | off: `private.challenge_rules.enabled` | Daily claim real, weekly with invented rows. A real change of day and week is untested. Room challenges need migration `20270109000000_room_challenge_participants.sql`, see Known gaps |
 | Seasons and Season Pass | part | yes | no | no | no | no | off: no published season | Season 1's artwork and rewards are missing |
 | Shop | part | yes | part | n/a | no | no | visible, empty | Items and artwork are missing |
 
@@ -215,13 +215,14 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 
 ## Known gaps
 
-Found or confirmed while room sessions were connected. None of them was changed, because the first four change who earns what.
+Found or confirmed while room sessions were connected. Only number 3 has been changed since; 1, 2 and 4 would change who earns what.
 
 1. **A win needs three established accounts.** The server counts a win only when more than half of at least three accounts, each seven days old with five verified games, name the same winner. So two-player games never count towards `win-1`, `wins-10`, `wins-50` or `weekly-wins-2`.
 2. **Some results name no winner:** team games, ties, Fool (only a loser) and President (open-ended). Players still get the game itself.
-3. **The room challenges trust the word "room".** `daily-room-1` and `weekly-room-5` count a game marked as a room even when nobody else was in it. A changed app could use that. Fix it on the server before challenges are switched on.
+3. **The room challenges trusted the word "room".** Fixed in `20270109000000_room_challenge_participants.sql`, tested locally, **not applied anywhere**: without it `daily-room-1` and `weekly-room-5` count a room nobody else was in. Do not switch challenges on where it is missing. What stays: one person with two phones and two guests is a room of two for the server, as for the room achievements. If the other player deletes their account before you claim, that room no longer counts.
 4. **Phones that never report.** If half of a room closes the app before the end screen, nobody settles the win. The server has a call for it (`session_settle`), the app does not use it.
 5. **One list for the public build does not exist yet.** Hiding a feature that is not finished (button, page and link) is a change in the code, to be made when the launch scope is decided. Friends, stories, usernames and sync have no switch on the server either, see `docs/PRODUCTION_MIGRATION_PLAN.md`.
+6. **Paying a guest in the very moment of its sign-in merge.** A shop purchase, a store purchase or an achievement reward that the guest's phone sends while its data moves into an account can end up as a ledger row without a wallet. No Dice are paid twice, but the row is stranded; a store purchase in that moment would have to be credited by hand. Challenges had the same gap, closed in `20270109000000_room_challenge_participants.sql`. Close it for the others before the shop and purchases are switched on.
 
 ## Decisions that are open
 

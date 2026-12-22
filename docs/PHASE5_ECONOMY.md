@@ -82,11 +82,11 @@ The pool is provisional, for review after testing:
 | `daily-games-3` | daily | Finish 3 games | verified plays that day | 15 |
 | `daily-tried-2` | daily | Finish 2 different games | distinct games in verified plays that day | 15 |
 | `daily-long-1` | daily | Finish 1 long game at its full length | verified plays of a `long` game with `full_length` | 15 |
-| `daily-room-1` | daily | Finish 1 room game | verified plays in a room | 15 |
+| `daily-room-1` | daily | Finish 1 room game | verified plays in a room that another account finished too | 15 |
 | `weekly-games-15` | weekly | Finish 15 games | verified plays that week | 50 |
 | `weekly-tried-5` | weekly | Finish 5 different games | distinct games that week | 50 |
 | `weekly-long-3` | weekly | Finish 3 long games at their full length | as daily-long | 50 |
-| `weekly-room-5` | weekly | Finish 5 room games | verified room plays that week | 50 |
+| `weekly-room-5` | weekly | Finish 5 room games | the same, that week | 50 |
 | `weekly-wins-2` | weekly | Win 2 room games | settled room wins (`private.wins`) that week | 50 |
 
 Gameplay, variety (tried), progression (long games) and social play (rooms, wins) are each covered. A fake or unfinished session never counts: a play row needs a session the server opened, the minimum length and a normal end. Wins need a room majority, so a lone player cannot win alone. Rotation: daily index = days since 2027-01-01, weekly index = weeks since Monday 2026-12-28, each modulo the number of active challenges of that period; turning one off changes the rotation from the next period on.

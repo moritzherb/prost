@@ -156,7 +156,7 @@ The client maps `54000` to its "too many" message, and stops sending XP quietly 
 
 ### Apply order
 
-All 37 files with their rollbacks are listed in `docs/PRODUCTION_MIGRATION_PLAN.md`.
+All 39 files with their rollbacks are listed in `docs/PRODUCTION_MIGRATION_PLAN.md`.
 
 ### Known weaknesses that remain (documented, not fixed by a migration)
 
