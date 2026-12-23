@@ -28,7 +28,7 @@ beforeEach(() => {
 
 describe('the way back', () => {
   it('from a game opened in the list of all games: the list, in its category, then where the list was opened', async () => {
-    navigate(paths.games(), paths.hub('discover'));
+    navigate(paths.games(), paths.hub('store'));
     // Another category is the same screen: its way back stays.
     navigate(paths.games('dice'));
     const ui = await show(<Library category="dice" />);
@@ -39,7 +39,7 @@ describe('the way back', () => {
     back();
     expect(at()).toBe(paths.games('dice'));
     back();
-    expect(at()).toBe(paths.hub('discover'));
+    expect(at()).toBe(paths.hub('store'));
   });
 
   it('from the profile: where it was opened (a room to join, with its code)', async () => {

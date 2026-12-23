@@ -69,7 +69,7 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
    - Create the project and add the iOS and Android apps.
    - Create the entitlements with the identifiers in the table above, and attach the products.
    - Create a **current** offering. Its packages become the paywall's list, in that order.
-   - Create a second offering with the identifier **`coins`** holding the four coin packages, attached to no entitlement. The store app marks its products as coin packages; the Premium sheet leaves them out and the Dice Coins page sells them. Do not put coin packages in the current offering.
+   - Create a second offering with the identifier **`coins`** holding the four coin packages, attached to no entitlement. The store app marks its products as coin packages; the Premium sheet leaves them out and the Store's wallet sells them. Do not put coin packages in the current offering.
 4. **EAS environment variables** (public SDK keys; never the secret key):
    - `EXPO_PUBLIC_REVENUECAT_IOS_KEY`
    - `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`

@@ -22998,93 +22998,519 @@ html.kb-open .sheet-body {
   color: var(--bad-ink);
 }
 
-/* ---------- Prost Shop (#/hub/shop) ---------- */
+/* ---------- The Store (#/hub/store) and the wallet over it ----------
+   A world of its own, the same in light and dark: slate blue with the logo's die pressed into it, red
+   ribbons over shelves of big, bevelled cards, white lettering with a dark line round it. */
 
-.shop-wallet {
-  flex-direction: row;
-  align-items: baseline;
-  width: 100%;
-  border: 0;
-  font: inherit;
-  text-align: left;
+.shop,
+.sheet:has(.wallet),
+.sheet:has(.shop-confirm) {
+  --shop-line: #1b2738;
+  --bg: #3a4d66;
+  --surface: #46607f;
+  --surface-2: #55708f;
+  --ink: #ffffff;
+  --ink-2: #d5e0f3;
+  --muted: #d5e0f3;
+  --line: rgba(255, 255, 255, 0.18);
+  --fill-2: rgba(255, 255, 255, 0.4);
+  --accent-ink: #ffffff;
   color: var(--ink);
 }
 
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 12px;
+.shop {
+  isolation: isolate;
+  gap: 26px;
 }
 
-.shop-tile {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  justify-items: center;
+.shop::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76'%3E%3Cg transform='rotate(45 38 38)'%3E%3Crect x='14' y='14' width='48' height='48' rx='11' fill='%23fff' fill-opacity='.035' stroke='%23000' stroke-opacity='.1' stroke-width='2'/%3E%3Cg fill='%23000' fill-opacity='.1'%3E%3Ccircle cx='26' cy='26' r='4'/%3E%3Ccircle cx='50' cy='26' r='4'/%3E%3Ccircle cx='38' cy='38' r='4'/%3E%3Ccircle cx='26' cy='50' r='4'/%3E%3Ccircle cx='50' cy='50' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")
+      center top,
+    linear-gradient(#3a4d66, #2a3a50);
+}
+
+/* White letters with a dark line round them, on whatever they lie. */
+.shop-card-name,
+.shop-card-foot,
+.shop-ribbon,
+.shop-star b,
+.shop-xp b,
+.shop-dice,
+.wallet-title,
+.wallet-balance {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--shop-line);
+  paint-order: stroke fill;
+}
+
+/* ---------- The row on top: back, the player, the level, the Dice ---------- */
+
+.top-bar.shop-top {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 12px 8px 10px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  text-align: center;
 }
 
-.shop-preview {
+.shop-top button {
+  touch-action: manipulation;
+  transition: transform 0.12s var(--ease-out);
+}
+
+.shop-top button:active {
+  transform: scale(0.96);
+}
+
+.shop .shop-top .round-btn {
+  background: #2a3a50;
+  color: #fff;
+}
+
+.shop-me {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--shop-line), 0 0 0 4px #b8f01e;
+}
+
+.shop-me > * {
+  width: 100%;
+  height: 100%;
+}
+
+.shop-level {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin-left: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.shop-star {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  margin-right: -14px;
   display: grid;
   place-items: center;
-  min-height: 92px;
 }
 
-.shop-preview.big {
-  min-height: 140px;
-  transform: scale(1.4);
-  transform-origin: center;
-  margin: 16px 0;
-}
-
-.shop-name {
-  font-weight: 600;
-  font-size: 0.875rem;
-  line-height: 1.25;
-}
-
-.shop-action {
+.shop-star svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  min-height: 44px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.875rem;
+  height: 100%;
+  fill: #58b9ff;
+  stroke: var(--shop-line);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.shop-star b {
+  position: relative;
+  padding-top: 3px;
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+.shop-xp {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 4px 0 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #223044;
+  box-shadow: inset 0 0 0 2px var(--shop-line);
+}
+
+.shop-xp i {
+  position: absolute;
+  inset: 2px;
+  border-radius: 5px;
+  transform-origin: left;
+  background: linear-gradient(#7fd0ff 0 45%, #46abf5 46%);
+  transition: transform 0.5s var(--ease-out);
+}
+
+.shop-xp b {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.shop-dice {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+}
+
+.shop-plus {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(#6fe06a, #37b238);
+  box-shadow: 0 0 0 2px var(--shop-line), inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 #23852a;
+}
+
+.shop-plus svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 4;
+}
+
+/* Narrow phones and large text: the level gets a row of its own. (A container, because its rem follows the text size.) */
+.shop > .screen-head {
+  container-type: inline-size;
+}
+
+@container (max-width: 22.4rem) {
+  .top-bar.shop-top {
+    flex-wrap: wrap;
+  }
+
+  .shop-dice {
+    margin-left: auto;
+  }
+
+  .shop-level {
+    order: 1;
+    flex-basis: 100%;
+    height: 44px;
+  }
+}
+
+/* ---------- A shelf: its ribbon and its cards ---------- */
+
+.shop-section {
+  display: grid;
+  gap: 16px;
+}
+
+.shop-ribbon {
+  position: relative;
+  margin: 0 calc(6px - var(--gutter));
+  min-height: 46px;
+  padding: 6px 20px 8px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  background: linear-gradient(#ff3f6d, #ee1248 55%, #cf0a3b);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+}
+
+/* The ends go round the shelf and under it. */
+.shop-ribbon::before,
+.shop-ribbon::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 10px;
+  height: 9px;
+  background: #86072a;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.shop-ribbon::after {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.shop-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+
+.shop-shelf.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.shop-card {
+  --card: #b4c5ee;
+  --card-2: #95a9db;
+  --card-edge: #6d80b3;
+  position: relative;
+  min-width: 0;
+  padding: 9px 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: #14202f;
+  border-radius: 14px;
+  background: linear-gradient(var(--card), var(--card-2));
+  box-shadow: 0 0 0 2px var(--shop-line), inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -5px 0 var(--card-edge), 0 5px 0 2px rgba(0, 0, 0, 0.22);
+}
+
+button.shop-card {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  transition: transform 0.12s var(--ease-out);
 }
 
-.shop-action.buy {
-  background: var(--c-yellow);
-  color: var(--on-color);
+button.shop-card:active {
+  transform: scale(0.96);
 }
 
-.shop-action:disabled {
-  opacity: 0.6;
+.shop-card-name {
+  width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
-.shop-action:active:not(:disabled) {
-  transform: scale(0.97);
+.shop-card-kind {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* The picture, in a dark frame. The frame is as high on every card of a shelf's row. */
+.shop-card-art {
+  width: 100%;
+  height: 104px;
+  margin: auto 0 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 35%, #51698a, #2c3d54);
+  box-shadow: inset 0 0 0 2px var(--shop-line), inset 0 4px 8px rgba(0, 0, 0, 0.35);
+}
+
+.shop-card > :has(+ .shop-card-art) {
+  margin-bottom: 6px;
+}
+
+/* The reveals move in a window as high as the frame. */
+.shop-card-art > .cos-reveal {
+  height: 100%;
+  min-width: 0;
+}
+
+.shop-card-foot {
+  min-height: 24px;
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 1.1875rem;
+  line-height: 1.1;
+}
+
+.shop-card-foot .glyph,
+.shop-premium .glyph {
+  flex: none;
+  stroke-width: 2.5;
+}
+
+.shop-premium {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9375rem;
+  color: #ffe06b;
+}
+
+.shop-premium .glyph {
+  color: #14202f;
+}
+
+.shop-card.owned {
+  --card: #a9dfb4;
+  --card-2: #7fc48e;
+  --card-edge: #4f9762;
+}
+
+/* A game's own drawing, on its colour. */
+.shop-card.mode .shop-card-art {
+  font-size: 3.25rem;
+}
+
+/* Across the shelf: the picture left, the words beside it. */
+.shop-card.wide {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template: 'art name' 1fr 'art kind' auto 'art foot' 1fr / 88px 1fr;
+  justify-items: start;
+  align-content: center;
+  column-gap: 14px;
+  padding: 10px 12px 14px 10px;
+  text-align: left;
+}
+
+.shop-card.wide .shop-card-name {
+  grid-area: name;
+  align-self: end;
+  font-size: 1.375rem;
+}
+
+.shop-card.wide .shop-card-kind {
+  grid-area: kind;
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+}
+
+.shop-card.wide .shop-card-art {
+  grid-area: art;
+  align-self: center;
+  margin: 0;
+  height: 82px;
+  font-size: 2.75rem;
+}
+
+.shop-card.wide .shop-card-foot {
+  grid-area: foot;
+  text-align: left;
+}
+
+.shop-card.gold {
+  --card: #ffe07a;
+  --card-2: #f7b733;
+  --card-edge: #c07f12;
+}
+
+.shop-card.gold .shop-card-art {
+  color: #ffe06b;
+}
+
+.shop-card.red .shop-card-art {
+  color: #ff6b8c;
+}
+
+.shop-card.green .shop-card-art {
+  color: #b8f01e;
+}
+
+/* ---------- The buy window and the wallet: sheets in the same world ---------- */
+
+.sheet.sheet:has(.wallet),
+.sheet.sheet:has(.shop-confirm) {
+  background: var(--bg);
+  box-shadow: 0 0 0 3px var(--shop-line), 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.shop-confirm,
+.wallet {
+  display: grid;
+  gap: 14px;
 }
 
 .shop-confirm {
-  display: grid;
   justify-items: center;
-  gap: 12px;
   text-align: center;
 }
 
-.shop-confirm .big-btn {
+.shop-confirm .shop-card-art {
+  width: 180px;
+  height: 180px;
+  border-radius: 16px;
+}
+
+.shop-confirm .shop-card-art > * {
+  scale: 1.6;
+}
+
+/* Green like the plus: on the app's lime the die in the price can't be seen. */
+.sheet .shop-confirm .big-btn {
   width: 100%;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  -webkit-text-stroke: 3px var(--shop-line);
+  paint-order: stroke fill;
+  background: linear-gradient(#6fe06a, #37b238);
+  box-shadow: 0 0 0 2px var(--shop-line), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -4px 0 #23852a;
+}
+
+.wallet {
+  /* Room for the cards' own outline: the sheet's body cuts off what stands out. */
+  padding: 2px 3px 6px;
+}
+
+.wallet-balance {
+  justify-self: center;
+  text-align: center;
+}
+
+.wallet-title {
+  margin-top: 4px;
+  font-size: 1.25rem;
+}
+
+/* Low cards: the wallet lies over the Store and doesn't fill the screen. */
+.sheet.sheet:has(.wallet) {
+  max-height: min(84dvh, 730px);
+}
+
+.wallet .shop-card .shop-card-name {
+  font-size: 1.125rem;
+}
+
+.wallet .shop-card .shop-card-art {
+  height: 76px;
+}
+
+/* One line, so the card doesn't grow while the store answers. */
+.shop-card-foot small {
+  font-size: 0.75rem;
+}
+
+.dice-pile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* One in the middle, the others beside, behind and on top of it. */
+.dice-pile svg {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  translate: -50% 0;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
+}
+
+.dice-pile svg:nth-child(1) { margin-left: -18px; rotate: -8deg; }
+.dice-pile svg:nth-child(2) { margin-left: 18px; rotate: 7deg; }
+.dice-pile svg:nth-child(3) { bottom: 38px; rotate: 14deg; }
+.dice-pile svg:nth-child(4) { margin-left: -54px; bottom: 7px; rotate: 11deg; }
+.dice-pile svg:nth-child(5) { margin-left: 54px; bottom: 7px; rotate: -13deg; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-xp i {
+    transition: none;
+  }
 }
 
 /* ---------- A finished game's reward: on its end screen, then the panel on the home screen ---------- */
@@ -23221,11 +23647,4 @@ html.kb-open .sheet-body {
   .reward-amount {
     animation: none;
   }
-}
-
-/* Packages: the store's price at the end of the row. */
-.coins-price {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }

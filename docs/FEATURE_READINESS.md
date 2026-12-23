@@ -157,7 +157,6 @@ All 46 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Leaderboards, head to head, group statistics | yes | yes | no | n/a | no | no | Premium | |
 | Text stories with a game, 24 hours, report and block | yes | yes | no | n/a | no | no | accounts only | Nobody is named yet who reads the reports |
 | Photo stories | no | no | no | no | no | no | not in the app | Waits for the owner (decision D2) |
-| Discover events | no | no | no | n/a | no | no | not in the app | None planned in detail |
 
 ## Progress and Dice
 
@@ -171,7 +170,7 @@ All 46 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Collecting a game's reward | yes | yes | yes | n/a | no | no | visible | `docs/STAGING_SETUP.md`, third round |
 | Daily and weekly challenges | yes | yes | part | n/a | no | no | off: `private.challenge_rules.enabled` | Daily claim real, weekly with invented rows. A real change of day and week is untested. Room challenges need migration `20270109000000_room_challenge_participants.sql`, see Known gaps |
 | Seasons and Season Pass | part | yes | no | no | no | no | off: no published season | Season 1's artwork and rewards are missing |
-| Shop | part | yes | part | n/a | no | no | visible, empty | Items and artwork are missing |
+| Store and wallet | part | yes | part | n/a | no | no | visible | Looks and modes show as Premium. Nothing is for sale for Dice yet: `private.shop_items` is empty |
 
 ## Premium and purchases
 
@@ -194,7 +193,7 @@ All 46 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Consent (Google's form, Apple's tracking question) | yes | part | n/a | no | no | no | store app; Apple's question only with an ad unit and without Premium or No Ads | |
 | Advertisement after a game | yes | part | n/a | no | no | no | store app, not with Premium or No Ads | |
 | Wheel of Luck advertisement | yes | yes | part | no | no | no | off: `private.ad_rules.enabled` | The callbacks on staging were simulated |
-| Shop advertisement, 5 Dice, three a day | yes | yes | no | no | no | no | off, the same switch | |
+| Wallet advertisement, 5 Dice, three a day | yes | yes | no | no | no | no | off, the same switch | |
 | Google's signed callback (`admob-ssv`) | yes | yes | part | no | n/a | n/a | server | A forged one was refused. A real one never arrived |
 
 ## Phone features
