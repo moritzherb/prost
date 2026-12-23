@@ -12090,6 +12090,11 @@ html:not([data-table]) .play-screen:has(.kl) {
   gap: 10px;
 }
 
+/* Three tiles (no favourite game yet): the first takes the whole row, so none stands alone. */
+.stat-tile:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+}
+
 .stat-tile {
   display: flex;
   flex-direction: column;
@@ -22200,8 +22205,8 @@ html.sheet-open body {
   --pass-node: 34px;
   --pass-pipe: 14px;
   --pass-gap: 8px;
-  --pass-free: #2fbf5b;
-  --pass-free-top: #7ee89a;
+  --pass-free: var(--accent);
+  --pass-free-top: color-mix(in oklab, var(--accent) 60%, white);
   --pass-gold: #f2b705;
   --pass-gold-top: #ffe27a;
   margin-block: 16px;
@@ -22229,7 +22234,7 @@ html.sheet-open body {
 
 .pass-col-name.free {
   justify-content: flex-end;
-  color: var(--pass-free);
+  color: var(--accent-ink);
 }
 
 .pass-col-name.premium {
@@ -22375,14 +22380,14 @@ html.sheet-open body {
 @keyframes pass-lit {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(47, 191, 91, 0.6);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
   }
   40% {
     transform: scale(1.18);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 12px rgba(47, 191, 91, 0);
+    box-shadow: 0 0 0 12px transparent;
   }
 }
 
@@ -22929,7 +22934,7 @@ html.sheet-open body {
 }
 
 .coins-amount.up {
-  color: var(--good-ink);
+  color: var(--accent-ink);
 }
 
 .coins-amount.down {
@@ -23153,11 +23158,27 @@ button.shop-card:active {
 
 .shop-crown {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
   color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: 1.0625rem;
+}
+
+/* A shelf stands still, so each card reveal is a pose of its move: turned, in the air, still small.
+   It moves in Collection & Studio. */
+.shop-shelf .cos-reveal > i {
+  animation: none;
+}
+
+.shop-shelf .cos-reveal-spin > i {
+  transform: rotate(-24deg) rotateY(38deg);
+}
+
+.shop-shelf .cos-reveal-drop > i {
+  transform: translateY(-12px);
+  box-shadow: 0 26px 7px -9px rgba(0, 0, 0, 0.55);
+}
+
+.shop-shelf .cos-reveal-zoom > i {
+  transform: scale(0.6);
 }
 
 /* ---------- A shelf: its title and its cards ---------- */

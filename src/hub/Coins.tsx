@@ -154,7 +154,7 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   };
 
   return (
-    <HubPage title={t('Wallet')} lead={t('Rewards for the games you finish. Spend them on looks in the shop.')}>
+    <HubPage title={t('Wallet')} lead={t('Rewards for the games you finish. Spend them on looks in the Store.')}>
       {!cloudOn && <p className="lead">{t('The wallet needs the prost server, which this copy of the app isn’t connected to.')}</p>}
       {cloudOn && error && (
         <>

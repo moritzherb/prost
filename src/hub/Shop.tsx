@@ -68,7 +68,7 @@ export function premiumByGame() {
 const PremiumFoot = () => (
   <span className="shop-crown">
     <Glyph name="crown" />
-    {t('Premium')}
+    <span className="sr-only">{t('Premium')}</span>
   </span>
 );
 
@@ -153,13 +153,13 @@ export default function ShopPage() {
     setBusy(false);
   };
 
-  const lookCard = ({ look, price }: Good) => {
+  const lookCard = ({ look, price }: Good, shelf: string) => {
     const mine = owns(look, owned);
     const inUse = mine && selectedCosmetic(look.category, owned) === look.id;
     const kind = LOOKS[look.category];
     const foot: ReactNode = inUse ? t('In use') : mine ? t('Use') : price === undefined ? <PremiumFoot /> : <Dice n={price} />;
     const tap = mine ? () => use(look) : price === undefined ? () => openPaywall(kind.feature) : () => (setProblem(null), setPick({ look, price }));
-    return <ShopCard key={`${look.category}.${look.id}`} name={t(look.name)} kind={t(kind.title)} art={lookPreview(look)} foot={foot} owned={inUse} onClick={inUse ? undefined : tap} />;
+    return <ShopCard key={`${look.category}.${look.id}`} name={t(look.name)} kind={kind.title === shelf ? undefined : t(kind.title)} art={lookPreview(look)} foot={foot} owned={inUse} onClick={inUse ? undefined : tap} />;
   };
 
   const premium = owned.has('premium');
@@ -202,7 +202,7 @@ export default function ShopPage() {
       </div>
       <h1 className="large-title">{t('Store')}</h1>
 
-      {!cloudOn && <p className="notice">{t('The shop needs the prost server, which this copy of the app isn’t connected to.')}</p>}
+      {!cloudOn && <p className="notice">{t('The Store needs the prost server, which this copy of the app isn’t connected to.')}</p>}
       {error && (
         <>
           <p className="notice bad" role="status">
@@ -235,7 +235,7 @@ export default function ShopPage() {
       {SECTIONS.map((s) => (
         <section key={s.title} className="shop-section">
           <h2 className="section-title">{t(s.title)}</h2>
-          <div className="shop-shelf">{goods(s.looks, catalog, owned).map(lookCard)}</div>
+          <div className="shop-shelf">{goods(s.looks, catalog, owned).map((g) => lookCard(g, s.title))}</div>
         </section>
       ))}
 

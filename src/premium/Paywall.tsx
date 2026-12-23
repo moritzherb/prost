@@ -49,11 +49,12 @@ export function periodText(period: string | undefined) {
   return { day: t('every {n} days', { n }), week: t('every {n} weeks', { n }), month: t('every {n} months', { n }), year: t('every {n} years', { n }) }[unit];
 }
 
-/** What Premium unlocks today, from the catalog: never more than the app has. */
+/** What Premium unlocks today, from the catalog: never more than the app has. The Store names each game and look, so one line each does here and the prices stay in sight. */
 function benefits() {
-  const games = [...new Set(Object.values(FEATURES).map((f) => f.area))].filter((a) => findGame(a));
-  const other = Object.values(FEATURES).filter((f) => !findGame(f.area));
-  return [t('No ads'), ...games.map((a) => t('Premium modes in {game}', { game: t(findGame(a)!.name) })), ...other.map((f) => t(f.name))];
+  const all = Object.values(FEATURES);
+  const games = new Set(all.map((f) => f.area).filter((a) => findGame(a)));
+  const other = all.filter((f) => !findGame(f.area) && f.area !== 'collection');
+  return [t('No ads'), t('Premium modes in {n} games', { n: games.size }), t('Premium looks for cards, dice, boards and more'), ...other.map((f) => t(f.name))];
 }
 
 const STATUS: Partial<Record<PaywallState, string>> = {

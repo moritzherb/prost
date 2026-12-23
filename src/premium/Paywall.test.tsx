@@ -23,6 +23,16 @@ describe('paywall', () => {
     expect(out).toContain('3 lives each.');
   });
 
+  it('names the games with Premium modes and the looks in one line each, so the prices are not far below', () => {
+    const lines = html({ products: [sub] }).match(/<li/g)!.length;
+    expect(html({})).toMatch(/Premium modes in \d\d games/);
+    expect(html({})).not.toContain('Bus Driver');
+    expect(html({})).toContain('Premium looks for cards, dice, boards and more');
+    expect(html({})).not.toContain('Premium card backs');
+    expect(html({})).toContain('Game Night Planner');
+    expect(lines).toBeLessThanOrEqual(8);
+  });
+
   it('shows the store’s own price and period', () => {
     const out = html({ products: [sub] });
     expect(out).toContain('4,99 €');

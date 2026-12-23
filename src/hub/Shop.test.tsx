@@ -189,6 +189,22 @@ describe('the Store', () => {
     await s.close();
   });
 
+  it('names the kind of a look only where the shelf’s title doesn’t', async () => {
+    const s = await open();
+    const card = (name: string) => [...s.box.querySelectorAll('.shop-card')].find((c) => c.querySelector('.shop-card-name')!.textContent === name)!;
+    expect(!!card('Ruby').querySelector('.shop-card-kind')).toBe(false);
+    expect(card('Ebony').querySelector('.shop-card-kind')!.textContent).toBe('Box');
+    await s.close();
+  });
+
+  it('shows Premium as the crown alone; only a screen reader gets the word', async () => {
+    const s = await open();
+    const crowns = [...s.box.querySelectorAll('.shop-crown')];
+    expect(crowns.length).toBeGreaterThan(20);
+    expect(crowns.every((c) => c.querySelector('.sr-only')?.textContent === 'Premium' && c.textContent === 'Premium')).toBe(true);
+    await s.close();
+  });
+
   it('a look gone from the shop is not charged, and says so', async () => {
     server.items = [{ id: 'card-back.gold', category: 'card_back', price: 300 }];
     const s = await open();
