@@ -29,7 +29,6 @@ import {
   LIVES,
   loseLives,
   MODE_FEATURE,
-  MODES,
   oneDieAllowed,
   ranking,
   rollDie,
@@ -87,16 +86,17 @@ const CHALLENGE_SPEC = { game: 'number-flip', kind: 'challenge', data: cleanChal
 /** The square box is for exactly 4 players. */
 const squareFor = (setup: Setup, players: number) => !!setup.square && players === 4;
 
-/** The 4 players mode sits with the modes in the setup, but is a box rather than a rule set: it plays classic. */
+/** The 4 players mode sits with the modes in the setup, but is a box rather than a rule set: it plays classic.
+ *  It sits next to Classic; Survival takes its old place at the end (the owner's order). */
 type Pick = Mode | 'four';
-const PICKS: Pick[] = [...MODES, 'four'];
+const PICKS: Pick[] = ['classic', 'four', 'daily', 'time', 'challenge', 'survival'];
 
 const MODE_INFO: Record<Pick, { name: string; text: string; icon: GlyphName }> = {
   four: { name: tx('4 players'), text: tx('One square box, a row of flaps on each side. It turns to whoever is up. Lowest score wins the round.'), icon: 'group' },
   classic: { name: tx('Classic'), text: tx('Everyone plays one box a round. Lowest score wins the round.'), icon: 'dice' },
   survival: { name: tx('Survival'), text: tx('3 lives each. The highest score of a round loses one. Last one standing wins.'), icon: 'heart' },
   daily: { name: tx('Daily challenge'), text: tx('Today’s dice, the same for everyone who plays today. One box each: beat the others, and your best.'), icon: 'calendar' },
-  time: { name: tx('Time attack'), text: tx('45 seconds for your whole box. Whatever is still open when time runs out counts.'), icon: 'timer' },
+  time: { name: tx('Time attack'), text: tx('{n} seconds for your whole box. Whatever is still open when time runs out counts.'), icon: 'timer' },
   challenge: { name: tx('Challenges'), text: tx('Your own row of dice: everyone plays the same rolls. Make one, or load one a friend shared.'), icon: 'target' },
 };
 
@@ -147,7 +147,7 @@ const SHIVER_STAGGER = 40;
 
 export default function NumberFlip({ players, exit }: GameProps) {
   const known = useApp().knows('number-flip');
-  const [setup, setSetup] = useState<Setup>(() => load<Setup>('number-flip-setup', { mode: 'classic', size: 9, level: 'normal' }));
+  const [setup, setSetup] = useState<Setup>(() => load<Setup | null>('number-flip-setup', null) ?? { mode: 'classic', size: 9, level: 'normal' });
   const [m, setM] = useState<Match | null>(null);
   const byId = (id: string) => players.find((p) => p.id === id)!;
   const solo = players.length < 2;
@@ -254,7 +254,7 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
             const on = id === 'solo' ? solo && allowed === 'survival' : id === picked && !(solo && allowed === 'survival');
             return (
               <p key={id} className={`nf-mode-text${on ? ' on' : ''}`} aria-hidden={!on}>
-                {id === 'solo' ? t('Survival needs 2 or more players.') : t(MODE_INFO[id].text)}
+                {id === 'solo' ? t('Survival needs 2 or more players.') : t(MODE_INFO[id].text, { n: shown.timeLimit ?? FREE_TIME })}
               </p>
             );
           })}
@@ -424,7 +424,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain, exit }: PlayPro
     sfx.boo();
     buzz([40, 60, 40]);
     update((x) => ({ ...x, box: { ...x.box, rolling: false, over: true } }));
-    window.setTimeout(() => update((x) => (x.phase === 'turn' ? endTurn(x) : x)), SHIVER_MS + SHIVER_STAGGER * Math.max(0, open - 1) + 350);
+    window.setTimeout(() => update((x) => (x.phase === 'turn' && x.box.over ? endTurn(x) : x)), SHIVER_MS + SHIVER_STAGGER * Math.max(0, open - 1) + 350);
   };
 
   const roll = () => {
@@ -720,7 +720,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain, exit }: PlayPro
 function TurnTitle({ m, who, setup }: { m: Match; who: Player; setup: Setup }) {
   const round =
     setup.mode === 'daily'
-      ? t('Daily challenge · {date}', { date: today() })
+      ? t('Daily challenge: {date}', { date: today() })
       : setup.mode === 'challenge'
         ? t('Challenge')
         : setup.mode === 'classic' && m.order.length > 1
@@ -834,7 +834,9 @@ function RoundEnd({
     ? final && final.best.length === 1
       ? solo
         ? t('{n} left open', { n: scores[final.best[0]] })
-        : t('{name} wins', { name: winnerName(final.best[0]) })
+        : teams
+          ? t('{names} win', { names: winnerName(final.best[0]) })
+          : t('{name} wins', { name: winnerName(final.best[0]) })
       : t('A tie')
     : tour
       ? t('Round {n} of {total}', { n: m.round, total: rounds })
@@ -844,7 +846,7 @@ function RoundEnd({
     <div className="bd nf-end">
       <Finished game="number-flip" players={m.order.map(byId)} end />
       <div className="bd-head center">
-        <span className="nf-end-kicker">{setup.mode === 'daily' ? t('Daily challenge · {date}', { date: today() }) : t(MODE_INFO[setup.mode].name)}</span>
+        <span className="nf-end-kicker">{setup.mode === 'daily' ? t('Daily challenge: {date}', { date: today() }) : t(MODE_INFO[setup.mode].name)}</span>
         <h2 className="bd-title big">{title}</h2>
         {!last && best.length > 0 && !solo && <p className="lead">{t('Lowest this round: {names}', { names: names(best) })}</p>}
       </div>

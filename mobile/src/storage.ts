@@ -1,12 +1,16 @@
 import { File, Paths } from 'expo-file-system';
+import { webUrl } from '../web/html';
 
 /*
  * A copy of the web app's localStorage (players, settings, boards, stats…) in a file of the app's
  * own. The WebView keeps its storage itself; the copy is there for when it doesn't (the system
  * cleared website data, a WebView update lost it): then the page gets it back before it starts.
+ * The staging app has a file of its own: it and the store app replace each other on a phone, and a
+ * page finds nothing of the other's in its own storage, so it would be given the other's sign-in.
  */
 
-const file = new File(Paths.document, 'web-storage.json');
+const staging = webUrl.endsWith('.invalid/');
+const file = new File(Paths.document, staging ? 'web-storage-staging.json' : 'web-storage.json');
 let items: Record<string, string> = {};
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -22,6 +26,8 @@ export function loadSaved(): Record<string, string> {
       if (parsed && typeof parsed === 'object') {
         items = Object.fromEntries(Object.entries(parsed).filter(([, v]) => typeof v === 'string')) as Record<string, string>;
       }
+      // Staging apps before this one wrote into the store app's file.
+      if (!staging && 'prost:cloud-auth-staging' in items) items = {};
     }
   } catch {
     items = {};

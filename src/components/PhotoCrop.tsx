@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { t } from '../i18n';
 import { buzz } from '../lib/fx';
+import { useLayer } from '../lib/layers';
 import { useTopTint } from '../lib/useTopTint';
 import { cropPhoto, cropPhotoHd } from '../lib/photo';
 import BigButton from './BigButton';
+import { CloseIcon } from './Icons';
 
 /** How far in you may zoom (1: the photo just covers the circle). */
 const MAX_ZOOM = 4;
@@ -15,19 +17,41 @@ interface View {
   y: number;
 }
 
+/** The part of the photo picked, in its own pixels. */
+export interface CropArea {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
 /**
  * Pick the part of a photo for the round profile picture: drag it around, zoom with two fingers or
- * the slider. The circle shows what the others will see.
+ * the slider. The circle shows what the others will see. With `wallpaper`: the frame has the
+ * screen's shape and no circle, `onArea` gets the part picked, and an X goes back to the photos.
  */
-export default function PhotoCrop({ img, onDone, onCancel }: { img: HTMLImageElement; onDone: (photo: string, hd: string) => void; onCancel: () => void }) {
+export default function PhotoCrop({
+  img,
+  onDone,
+  onCancel,
+  wallpaper,
+}: {
+  img: HTMLImageElement;
+  onDone?: (photo: string, hd: string) => void;
+  onCancel: () => void;
+  wallpaper?: { aspect: number; onArea: (area: CropArea) => void; onBack: () => void };
+}) {
   const backdrop = useRef<HTMLDivElement>(null);
   useTopTint(backdrop);
+  useLayer(true, onCancel, backdrop);
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(260);
+  /** The frame's height: as wide as high, or the screen's shape for a wallpaper. */
+  const tall = wallpaper ? size / wallpaper.aspect : size;
   const w = img.naturalWidth;
   const h = img.naturalHeight;
-  /** Scale at zoom 1: the photo's short side fills the frame. */
-  const base = size / Math.min(w, h);
+  /** Scale at zoom 1: the photo just covers the frame. */
+  const base = Math.max(size / w, tall / h);
 
   const clamp = (v: View): View => {
     const zoom = Math.min(MAX_ZOOM, Math.max(1, v.zoom));
@@ -35,10 +59,10 @@ export default function PhotoCrop({ img, onDone, onCancel }: { img: HTMLImageEle
     return {
       zoom,
       x: Math.min(0, Math.max(size - w * s, v.x)),
-      y: Math.min(0, Math.max(size - h * s, v.y)),
+      y: Math.min(0, Math.max(tall - h * s, v.y)),
     };
   };
-  const centred = (): View => clamp({ zoom: 1, x: (size - w * base) / 2, y: (size - h * base) / 2 });
+  const centred = (): View => clamp({ zoom: 1, x: (size - w * base) / 2, y: (tall - h * base) / 2 });
   const [view, setView] = useState<View>(centred);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -56,7 +80,7 @@ export default function PhotoCrop({ img, onDone, onCancel }: { img: HTMLImageEle
   }, [size]);
 
   /** Zoom to `zoom`, keeping the point at (fx, fy) in the frame where it is. */
-  const zoomTo = (zoom: number, fx = size / 2, fy = size / 2) => {
+  const zoomTo = (zoom: number, fx = size / 2, fy = tall / 2) => {
     const v = viewRef.current;
     const s = base * v.zoom;
     const px = (fx - v.x) / s;
@@ -101,19 +125,26 @@ export default function PhotoCrop({ img, onDone, onCancel }: { img: HTMLImageEle
 
   const done = () => {
     const s = base * view.zoom;
-    onDone(cropPhoto(img, -view.x / s, -view.y / s, size / s), cropPhotoHd(img, -view.x / s, -view.y / s, size / s));
+    if (wallpaper) wallpaper.onArea({ sx: -view.x / s, sy: -view.y / s, sw: size / s, sh: tall / s });
+    else onDone?.(cropPhoto(img, -view.x / s, -view.y / s, size / s), cropPhotoHd(img, -view.x / s, -view.y / s, size / s));
     buzz(15);
   };
 
   const s = base * view.zoom;
   return (
     <div className="crop-backdrop" ref={backdrop}>
-      <div className="crop" role="dialog" aria-modal aria-label={t('Move and zoom')}>
+      <div className={`crop${wallpaper ? ' wall' : ''}`} role="dialog" aria-modal aria-label={t('Move and zoom')}>
+        {wallpaper && (
+          <button type="button" className="round-btn crop-back" aria-label={t('Choose another photo')} onClick={wallpaper.onBack}>
+            <CloseIcon />
+          </button>
+        )}
         <h2 className="sheet-title">{t('Move and zoom')}</h2>
-        <p className="crop-hint">{t('Drag the photo, pinch or slide to zoom. The circle is what the others see.')}</p>
+        <p className="crop-hint">{wallpaper ? t('Drag the photo, pinch or slide to zoom. The frame is your home screen.') : t('Drag the photo, pinch or slide to zoom. The circle is what the others see.')}</p>
         <div
           ref={frame}
           className="crop-frame"
+          style={wallpaper ? { aspectRatio: String(wallpaper.aspect), width: `min(62vw, calc(50dvh * ${wallpaper.aspect.toFixed(3)}), 320px)` } : undefined}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -127,7 +158,7 @@ export default function PhotoCrop({ img, onDone, onCancel }: { img: HTMLImageEle
             draggable={false}
             style={{ width: w * s, height: h * s, transform: `translate3d(${view.x}px, ${view.y}px, 0)` }}
           />
-          <span className="crop-mask" aria-hidden />
+          {!wallpaper && <span className="crop-mask" aria-hidden />}
         </div>
         <input
           className="crop-zoom"

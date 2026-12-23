@@ -82,12 +82,16 @@ export default function HorseRace({ players, exit }: GameProps) {
   const held = useHeld();
 
   // Auto play: one card after the other, with a longer pause when someone gives out sips.
+  // Timed from the last card only: other redraws (the commentary, a resize) don't push the next card back.
   useEffect(() => {
     if (!auto || !race || race.winner || held) return;
-    const sideWithBackers = race.last?.kind === 'side' && players.some((p) => bets[p.id] === (race.last as { by: Suit }).by);
+    // A side card just turned over: a longer pause while its backers give out sips.
+    const turned = race.last?.kind === 'side' && (!!race.pending || race.last.effect === 'still');
+    const sideWithBackers = turned && players.some((p) => bets[p.id] === (race.last as { by: Suit }).by);
     const id = window.setTimeout(() => go(), sideWithBackers || race.note === 'through' ? AUTO_MS * 2.5 : AUTO_MS);
     return () => window.clearTimeout(id);
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, race, held]);
 
   // Let the winner cross the line on the track first, then show the result.
   const winner = race?.winner;
@@ -165,7 +169,7 @@ export default function HorseRace({ players, exit }: GameProps) {
         </div>
         <button
           type="button"
-          className="text-btn"
+          className="text-btn random-btn"
           onClick={() => setBets(Object.fromEntries(players.map((p) => [p.id, bets[p.id] ?? pick(SUITS)])))}
         >
           {t('Random for the rest')}
@@ -198,7 +202,8 @@ export default function HorseRace({ players, exit }: GameProps) {
   function go() {
     if (!race || race.winner) return;
     const next = step(race);
-    if (next.last?.kind === 'side' || next.note === 'through') {
+    // The pop for the side card being turned over (not again when its Ace moves).
+    if ((next.last?.kind === 'side' && next.last !== race.last) || next.note === 'through') {
       sfx.pop();
       buzz([30, 30, 30]);
     } else {
@@ -371,9 +376,23 @@ export default function HorseRace({ players, exit }: GameProps) {
 
       <div className="sticky-action hs-actions">
         <BigButton size="xl" onClick={go} disabled={!!race.winner}>
-          {race.queue.length ? t('Turn the side card') : t('Next card')}
+          {race.pending
+            ? t(race.pending.effect ? EFFECT_TEXT[race.pending.effect] : '{suit} moves up', { suit: t(SUIT_NAME[race.pending.suit]) })
+            : race.queue.length
+              ? t('Turn the side card')
+              : t('Next card')}
         </BigButton>
-        <button type="button" role="switch" aria-checked={auto} className={`hs-auto${auto ? ' on' : ''}`} onClick={() => setAuto(!auto)}>
+        {/* Switched on, it plays the next card at once; off, it stops before the next one. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={auto}
+          className={`hs-auto${auto ? ' on' : ''}`}
+          onClick={() => {
+            if (!auto && !held) go();
+            setAuto(!auto);
+          }}
+        >
           <Glyph name={auto ? 'pause' : 'play'} />
           {t('Auto')}
         </button>

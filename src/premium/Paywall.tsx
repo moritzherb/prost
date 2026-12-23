@@ -6,13 +6,16 @@ import { findGame } from '../games/registry';
 import { t, tx } from '../i18n';
 import { cloudOn, cloudUserId } from '../net/cloud';
 import { openLegal } from '../lib/legal';
-import { canManage, isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
+import { canManage, isCoinPack, isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { FEATURES, type FeatureId } from './catalog';
 import { closePaywall, usePaywall } from './paywallStore';
 import { setDevEntitlements, useEntitlements } from './store';
 
 /** The store's answer, and two the page works out after a restore: it failed, or found nothing. */
-export type PaywallState = 'idle' | 'loading' | 'busy' | PurchaseResult | 'restore-error' | 'restored-none';
+export type PaywallState = 'idle' | 'loading' | 'no-answer' | 'busy' | PurchaseResult | 'restore-error' | 'restored-none';
+
+/** How long the store and the server may take before the sheet stops waiting for them (ms). */
+const PATIENCE = 10_000;
 
 /** What to tell the user after the store answered a purchase or a restore (owned: undefined if unknown). */
 export function purchaseState(result: PurchaseResult, action: 'buy' | 'restore', owned: number | undefined): PaywallState {
@@ -55,6 +58,7 @@ function benefits() {
 
 const STATUS: Partial<Record<PaywallState, string>> = {
   loading: tx('Asking the store…'),
+  'no-answer': tx('The store isn’t answering. Check your connection, then open this again.'),
   busy: tx('One moment…'),
   pending: tx('Your purchase is waiting for the store. Premium turns on once it’s through.'),
   ok: tx('Premium is on.'),
@@ -109,7 +113,7 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
                 <Skeleton className="paywall-product-skel" />
               </div>
             ) : (
-              <p className="paywall-note">{t('Not available yet. Premium is coming to the store soon.')}</p>
+              state !== 'no-answer' && <p className="paywall-note">{t('Not available yet. Premium is coming to the store soon.')}</p>
             )
           ) : (
             <div className="paywall-products">
@@ -151,10 +155,12 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
   );
 }
 
+export const premiumOnly = (items: StoreProduct[] | null) => items && items.filter((p) => !p.coins);
+
 /** The Premium sheet, mounted once (App.tsx); openPaywall() shows it. */
 export default function Paywall() {
   const { open, feature } = usePaywall();
-  const [products, setProducts] = useState<StoreProduct[] | null>(storeProducts ?? null);
+  const [products, setProducts] = useState<StoreProduct[] | null>(premiumOnly(storeProducts ?? null));
   const [state, setState] = useState<PaywallState>('idle');
   const [manage, setManage] = useState(canManage);
   // Which the store's next `purchase` answer is for (a restore's failure reads differently).
@@ -168,10 +174,11 @@ export default function Paywall() {
     if (!isNative) return;
     return onNative((msg) => {
       if (msg.type === 'products') {
-        setProducts(productsFrom(msg.items));
-        setState((s) => (s === 'loading' ? 'idle' : s));
+        // Dice Coin packages are sold on the Dice Coins page, never as part of Premium.
+        setProducts(premiumOnly(productsFrom(msg.items)));
+        setState((s) => (s === 'loading' || s === 'no-answer' ? 'idle' : s));
       }
-      if (msg.type === 'purchase') setState(purchaseState(msg.result, action.current, msg.owned));
+      if (msg.type === 'purchase' && !isCoinPack(msg.product)) setState(purchaseState(msg.result, action.current, msg.owned));
       if (msg.type === 'manage') setManage(msg.available === true);
     });
   }, []);
@@ -188,6 +195,18 @@ export default function Paywall() {
       if (userId) toNative({ type: 'identity', userId });
       setLinked(true);
     });
+    const late = window.setTimeout(() => {
+      setLinked(true);
+      setState((s) => (s === 'loading' ? 'no-answer' : s));
+    }, PATIENCE);
+    return () => window.clearTimeout(late);
+  }, [open]);
+
+  // Mounted over every screen: when another one shows (swiped back under it), the sheet goes too.
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener('hashchange', closePaywall);
+    return () => window.removeEventListener('hashchange', closePaywall);
   }, [open]);
 
   return (

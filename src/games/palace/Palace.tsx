@@ -10,13 +10,14 @@ import { buzz, celebrate, sfx } from '../../lib/fx';
 import { randomInt } from '../../lib/random';
 import { load, save } from '../../lib/storage';
 import { useRoom } from '../../net/RoomProvider';
+import { canSeal } from '../../net/table';
 import { useChanged, useFreshMoves, useMoveNumbers, useResync } from '../../net/sync';
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
 import { apply, deal, fits, MAX_PLAYERS, MIN_PLAYERS, same, TABLE, viewFor, type Act, type Entry, type Game, type Need, type View } from './logic';
 import { allowedPalace, CLASSIC_PALACE, cleanPalace, isClassic, type PalaceRules } from './premium';
 import RulesPanel, { cleanSetup, rulesText } from './RulesPanel';
-import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { outdated } from '../../net/protocol';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
@@ -220,7 +221,8 @@ export default function Palace() {
     // With a table phone the host's phone lies in the middle and everyone else plays.
     // Without one the host plays too, and every phone shows the stock and the pile.
     // Everyone in the room: a phone that's locked for a moment still plays.
-    const people = room.members.filter((m) => tableless || !m.host);
+    // Hands go only to phones with sealed messages (an old app's gets none, so it isn't dealt in).
+    const people = room.members.filter((m) => (tableless || !m.host) && canSeal(m));
     const ready = people.slice(0, MAX_PLAYERS);
     return (
       <div className="pl">
@@ -261,6 +263,7 @@ export default function Palace() {
         </div>
         <RulesPanel setup={setup} onChange={setSetup} />
         <OldPhones members={room.members} custom={!isClassic(allowedPalace(setup.rules, may))} />
+        <OldApps members={room.members} />
         {people.length > MAX_PLAYERS && <p className="notice">{t('Max {max} players. The first {max} play.', { max: MAX_PLAYERS })}</p>}
         {!known && <p className="fine-print">{t('Turn order is the order above. A random player deals first.')}</p>}
         <div className="sticky-action">
@@ -464,6 +467,7 @@ function Palace3({
               <button
                 type="button"
                 className={`pl-slot-up${selected?.(u) ? ' selected' : ''}${leaving?.(u) ? ' leaving' : ''}`}
+                aria-pressed={selected?.(u)}
                 disabled={pick !== 'up'}
                 onClick={() => onUp?.(u)}
                 aria-label={cardName(u)}
@@ -616,13 +620,13 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
           </span>
           <span className="pl-status-need">
             {needText(view.need)}
-            <small>{t('Stock · {n}', { n: view.stock })}</small>
+            <small>{t('Stock: {n}', { n: view.stock })}</small>
           </span>
         </div>
         {view.rules && (
           <span className="pl-status-sub pl-rules">
             {rulesText(view.rules)}
-            {view.rules.mode === 'chaos' && ` · ${view.dir === -1 ? t('Direction turned round') : t('Direction as dealt')}`}
+            {view.rules.mode === 'chaos' && `. ${view.dir === -1 ? t('Direction turned round') : t('Direction as dealt')}`}
           </span>
         )}
         <span className="pl-status-text">{headline}</span>
@@ -676,7 +680,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
             )}
             {/* Risking is always allowed while the stock lasts: keep your good cards. */}
             {zone === 'hand' && view.stock > 0 && view.rules?.mode !== 'hardcore' && (
-              <BigButton variant="light" className="pl-risk" disabled={leaving.length > 0} onClick={() => send({ t: 'risk' })}>
+              <BigButton variant="light" className="pl-risk" disabled={leaving.length > 0} onClick={() => send({ t: 'risk', at: view.stock })}>
                 {t('Risk it')}
               </BigButton>
             )}
@@ -886,6 +890,7 @@ export function HandSpread({
             // Covered on its right by the next card: its bottom corner (that would peek out under
             // the next card's rounded corner) isn't drawn.
             className={`pl-card${sel ? ' selected' : ''}${isDim?.(c) ? ' dim' : ''}${col < inRow - 1 && step < cw * 0.92 ? ' covered' : ''}`}
+            aria-pressed={sel}
             style={
               {
                 '--cw': `${cw}px`,
@@ -957,7 +962,7 @@ function Over({ view, isHost, onNewGame }: { view: PhoneView; isHost: boolean; o
     <div className="pl-over">
       <div className="pl-over-card">
         <span className="kicker">{t('Game over')}</span>
-      <Finished game="palace" end />
+      <Finished game="palace" end winner={view.seats[w].id} />
         <h2 className="bd-title big">{w === view.me ? t('You win') : t('{name} wins', { name: nameOf(view, w) })}</h2>
         <ul className="pl-over-list">
           {order.map(({ s, i, left }) => (

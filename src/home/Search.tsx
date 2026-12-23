@@ -3,6 +3,7 @@ import { SearchIcon } from '../components/Icons';
 import { GAMES } from '../games/registry';
 import { CATEGORIES, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
+import { useLayer } from '../lib/layers';
 import { SETTLE, tween } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp } from './AppIcon';
@@ -70,10 +71,8 @@ export default function Search({ suggestions, pulledBy, onClose }: { suggestions
   useEffect(() => {
     // Without scrolling: an iPhone would push the page up to show the field (it's at the top anyway).
     input.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+  }, []);
+  useLayer(true, close, root);
 
   // Pushed up with the finger: it follows, and fades; let go far (or fast) enough, it's put away.
   // Not while the results still scroll down (then it's their scroll); nothing scrolls behind it.

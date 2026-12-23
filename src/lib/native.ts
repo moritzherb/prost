@@ -1,4 +1,5 @@
 import { applyNative } from '../premium/store';
+import { closeTop } from './layers';
 
 /*
  * The store app (mobile/, React Native) shows this same web app in a WebView. Before the page loads
@@ -15,6 +16,8 @@ export interface NativeInfo {
   version: string;
   /** Leave out what the app stores don't take (tobacco). */
   storeSafe: boolean;
+  /** The app can show a rewarded ad (older store apps leave it out). */
+  rewarded?: boolean;
 }
 
 export type ToNative =
@@ -52,7 +55,11 @@ export type ToNative =
   /** Open the store's subscription management. */
   | { type: 'manage' }
   /** Who buys: this phone's backend user id, so purchases reach the server under it. */
-  | { type: 'identity'; userId: string };
+  | { type: 'identity'; userId: string }
+  /** A rewarded ad the player asked for, for this server ticket (answered with `rewarded`). */
+  | { type: 'rewarded'; ticket: string; userId: string }
+  /** Sign in with Apple or Google (answered with `sign-in`). Apple's `nonce` is the SHA-256 (hex) of the page's own random value. */
+  | { type: 'sign-in'; provider: 'apple' | 'google'; nonce?: string };
 
 /** A product as the store describes it: its price and period are the store's, never ours. */
 export interface StoreProduct {
@@ -62,12 +69,23 @@ export interface StoreProduct {
   price: string;
   /** ISO 8601 for subscriptions ("P1M"), absent for one-time purchases. */
   period?: string;
+  /** A Dice Coin package: sold on the Dice Coins page, never in the Premium sheet. */
+  coins?: true;
 }
 
 const isProduct = (x: unknown): x is StoreProduct => {
   const p = x as StoreProduct | null;
-  return !!p && typeof p === 'object' && [p.id, p.title, p.price].every((v) => typeof v === 'string') && (p.period === undefined || typeof p.period === 'string');
+  return (
+    !!p &&
+    typeof p === 'object' &&
+    [p.id, p.title, p.price].every((v) => typeof v === 'string') &&
+    (p.period === undefined || typeof p.period === 'string') &&
+    (p.coins === undefined || p.coins === true)
+  );
 };
+
+/** Whether a store product id is a Dice Coin package, as far as the store app said so. */
+export const isCoinPack = (id: string | null) => !!id && !!storeProducts?.some((p) => p.id === id && p.coins);
 
 /** The `products` message's items, checked: a list of well-formed products, else null (none). */
 export const productsFrom = (items: unknown): StoreProduct[] | null => (Array.isArray(items) ? items.filter(isProduct) : null);
@@ -89,7 +107,13 @@ export type FromNative =
   /** Whether "Manage subscription" has somewhere to go (a store page for this user's subscription). */
   | { type: 'manage'; available: boolean }
   /** A prost:// link opened the app (widget, launcher shortcut): its page route. */
-  | { type: 'route'; path: string };
+  | { type: 'route'; path: string }
+  /** Which sign-in providers the store app offers on this phone. */
+  | { type: 'sign-in-options'; apple: boolean; google: boolean }
+  /** How a rewarded ad ended. Paying is the server's, after AdMob's own callback. */
+  | { type: 'rewarded'; ticket: string; result: 'earned' | 'closed' | 'unavailable' }
+  /** The provider's ID token (only with result 'ok'), for the page to give Supabase; Apple's one-time `code`, for deleting the account. */
+  | { type: 'sign-in'; provider: 'apple' | 'google'; result: 'ok' | 'cancelled' | 'error' | 'unavailable'; token?: string; code?: string };
 
 declare global {
   interface Window {
@@ -130,10 +154,14 @@ export let privacyOptions = false;
  * the app.
  */
 export function goBack(home: boolean) {
-  if (document.querySelector('.sheet-backdrop, .crop-backdrop')) {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    return 'sheet';
+  // Shot-o-Clock holds everything under it (shot/ShotOClock.tsx): only its own way out counts, if it has one.
+  const shot = document.querySelector('.shot, .shot-wait');
+  if (shot) {
+    (shot.querySelector<HTMLElement>('.shot-ask .quiet') ?? shot.querySelector<HTMLElement>('.shot-x'))?.click();
+    return 'shot';
   }
+  // Sheets, alerts, home's own layers: the one on top (lib/layers.ts).
+  if (closeTop()) return 'sheet';
   const escape = document.querySelector<HTMLButtonElement>('.top-bar .top-bar-side:not(.right) .round-btn');
   if (escape) {
     escape.click();
@@ -173,8 +201,8 @@ if (isNative) {
   document.documentElement.classList.add('native', `native-${native!.platform}`);
 }
 
-/** Routes a prost:// link may open: the Hub and its pages (the Hub shows itself for an unknown one). */
-export const isLinkRoute = (path: unknown): path is string => typeof path === 'string' && /^\/hub(\/[a-z-]{1,24})?$/.test(path);
+/** Routes a prost:// link may open: the Hub and its pages (the Hub shows itself for an unknown one), and a room's join screen. */
+export const isLinkRoute = (path: unknown): path is string => typeof path === 'string' && /^\/(hub(\/[a-z-]{1,24})?|join\/[A-Za-z0-9]{4}(\.[A-Za-z0-9]{16})?)$/.test(path);
 
 const playing = (hash: string) => /^#\/(play|online)\//.test(hash);
 

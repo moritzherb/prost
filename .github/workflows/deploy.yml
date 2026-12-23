@@ -33,6 +33,9 @@ jobs:
           # variables → Actions → Variables. Without them the website works as before, without those.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          # The CAPTCHA (docs/CAPTCHA.md): off while these two are not set.
+          VITE_CAPTCHA_PROVIDER: ${{ vars.VITE_CAPTCHA_PROVIDER }}
+          VITE_CAPTCHA_SITE_KEY: ${{ vars.VITE_CAPTCHA_SITE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

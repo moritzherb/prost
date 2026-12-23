@@ -486,11 +486,21 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
         </BigButton>
         {/* Unfinished: kept as a draft (to go on with later); finished: a board to play. */}
         <BigButton size="md" onClick={() => setNaming(true)} disabled={!drawn}>
-          {blocker ? t('Save draft') : t('Save · {n} fields', { n: spots.length - 1 })}
+          {blocker ? t('Save draft') : t('Save ({n} fields)', { n: spots.length - 1 })}
         </BigButton>
       </div>
 
-      <Sheet open={naming} onClose={() => setNaming(false)} title={t('Name your board')} closeLabel={t('Cancel')}>
+      <Sheet
+        open={naming}
+        onClose={() => setNaming(false)}
+        title={t('Name your board')}
+        closeLabel={t('Cancel')}
+        action={
+          <BigButton size="xl" onClick={save}>
+            {blocker ? t('Save draft') : t('Save board ({n} fields)', { n: spots.length - 1 })}
+          </BigButton>
+        }
+      >
         <input
           type="search"
           className="add-player-input"
@@ -503,9 +513,6 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && save()}
         />
-        <BigButton size="xl" onClick={save}>
-          {blocker ? t('Save draft') : t('Save board · {n} fields', { n: spots.length - 1 })}
-        </BigButton>
       </Sheet>
 
       {/* One step each (Undo brings back what goes). */}
@@ -562,6 +569,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
               <button
                 type="button"
                 className={`pt-kind pt-kind-goal${f?.kind === 'goal' ? ' on' : ''}`}
+                aria-pressed={f?.kind === 'goal'}
                 style={{ '--field': FIELDS.goal.color } as CSSProperties}
                 onClick={() => {
                   setKind(editing, field('goal'));
@@ -584,7 +592,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
                 </span>
                 <div className="pt-param-values">
                   {FIELDS[f.kind].param!.values.map((v) => (
-                    <button key={v} type="button" className={`pt-param-btn${param(f) === v ? ' on' : ''}`} onClick={() => setKind(editing, field(f.kind, v))}>
+                    <button key={v} type="button" className={`pt-param-btn${param(f) === v ? ' on' : ''}`} aria-pressed={param(f) === v} onClick={() => setKind(editing, field(f.kind, v))}>
                       {FIELDS[f.kind].param!.label(v)}
                     </button>
                   ))}
@@ -616,6 +624,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
                         key={k}
                         type="button"
                         className={`pt-kind${f?.kind === k ? ' on' : ''}`}
+                        aria-pressed={f?.kind === k}
                         style={{ '--field': FIELDS[k].color } as CSSProperties}
                         disabled={jump && to == null}
                         onClick={() => setKind(editing, field(k as FieldKind, f?.kind === k ? f.n : undefined))}

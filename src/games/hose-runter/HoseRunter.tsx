@@ -12,6 +12,7 @@ import { flyCopy } from '../../lib/cardFly';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { load, save } from '../../lib/storage';
 import { useRoom } from '../../net/RoomProvider';
+import { canSeal } from '../../net/table';
 import { useChanged, useFreshMoves, useMoveNumbers, useResync } from '../../net/sync';
 import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
@@ -38,7 +39,9 @@ import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
 import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
-import { useStored } from '../../premium/RulesBits';
+import HoseStats from './HoseStatsView';
+import { recordGame } from './stats';
+import { OldApps, useStored } from '../../premium/RulesBits';
 
 /* ---------------- Messages between phones ---------------- */
 
@@ -192,13 +195,15 @@ export default function HoseRunter() {
             <h2 className="bd-title">{t('Pants Down')}</h2>
             <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
           </div>
+          <HoseStats myId={myId} />
         </div>
       );
     }
     // With a table phone the host's phone lies in the middle and everyone else plays.
     // Without one the host plays too, and every phone shows the middle cards.
     // Everyone in the room: a phone that's locked for a moment still plays.
-    const people = room.members.filter((m) => tableless || !m.host);
+    // Hands go only to phones with sealed messages (an old app's gets none, so it isn't dealt in).
+    const people = room.members.filter((m) => (tableless || !m.host) && canSeal(m));
     const ready = people.slice(0, MAX_PLAYERS);
     // Everyone's row stays put when the switch below is flipped (the host's says whether it's the
     // table), so nothing on the screen jumps.
@@ -238,6 +243,7 @@ export default function HoseRunter() {
             );
           })}
         </ul>
+        <OldApps members={room.members} />
         {people.length > MAX_PLAYERS && <p className="notice">{t('Max {max} players. The first {max} play.', { max: MAX_PLAYERS })}</p>}
         {!known && <p className="fine-print">{t('Turn order is the order above. A random player deals first.')}</p>}
         <div className="panel nf-opts">
@@ -269,6 +275,7 @@ export default function HoseRunter() {
             </span>
           </Tap>
         </div>
+        <HoseStats myId={myId} />
         <div className="sticky-action">
           <BigButton
             size="xl"
@@ -404,7 +411,7 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
       <div className={`hr-status${myTurn ? ' mine' : ''}`}>
         {/* STOP sits next to the round, so the line never pushes the table down. */}
         <div className="hr-status-top">
-          <span className="hr-status-round">{t('Round {round} · {name} deals', { round: view.round, name: dealer?.name ?? '' })}</span>
+          <span className="hr-status-round">{t('Round {round}: {name} deals', { round: view.round, name: dealer?.name ?? '' })}</span>
           {stopper && (
             <span className="hr-stop-banner">
             <Glyph name="hand" /> {stopper.id === myId ? t('You said STOP') : t('{name} said STOP', { name: stopper.name })}</span>
@@ -483,7 +490,7 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
               />
               <span className="hr-hand-label">
                 {t('Your cards')}
-                {score && <strong> · {t('{points} points', { points: formatPoints(score.points) })}</strong>}
+                {score && <strong>, {t('{points} points', { points: formatPoints(score.points) })}</strong>}
                 {score && score.kind !== 'suit' && <ScoreBadge score={score} />}
                 {/* Picked up: put them down again (here, under the cards, never over them). */}
                 {fanOpen && (
@@ -711,6 +718,12 @@ function LastMove({ log, seats, myId }: { log: LogEntry[]; seats: Seat[]; myId: 
 
 function Reveal({ view, myId, isHost, onNext, onNewGame }: { view: PlayerView; myId: string; isHost: boolean; onNext: () => void; onNewGame: () => void }) {
   const r = view.result;
+  // Counted once per game: the last round's cards tell this game from the next one in the same room.
+  const code = useRoom().code;
+  const gameKey = view.phase === 'over' && r ? `${code}:${JSON.stringify(r.hands)}` : null;
+  useEffect(() => {
+    if (gameKey) recordGame(view.seats, view.winnerId, myId, gameKey);
+  }, [gameKey]);
   if (!r) return null;
   const order = Object.keys(r.scores).sort((a, b) => r.scores[b].points - r.scores[a].points);
   const name = (id: string | null) => (id === myId ? t('You') : view.seats.find((s) => s.id === id)?.name ?? '');
@@ -747,7 +760,7 @@ function Reveal({ view, myId, isHost, onNext, onNewGame }: { view: PlayerView; m
   return (
     <div className="hr hr-reveal fill">
       <Seats view={view} myId={myId} />
-      {over && <Finished game="hose-runter" end />}
+      {over && <Finished game="hose-runter" end winner={view.winnerId} />}
       <div className="bd-head center">
         <span className="kicker">{over ? t('Game over') : t('Round {round}', { round: view.round })}</span>
         <h2 className="bd-title big">{title}</h2>

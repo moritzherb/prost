@@ -264,8 +264,6 @@ function slide(from: string, to: string, show: () => void): boolean {
   const v = veil();
   const bare = ground();
   let strip = topLayer(topColor());
-  /** What the top of the screen under the veil shows (its own colour, or the ground). */
-  let under = strip.under();
   let phase: 'out' | 'drawn' | 'in' = 'out';
   let shown = false;
   let frame = 0;
@@ -288,7 +286,9 @@ function slide(from: string, to: string, show: () => void): boolean {
   const draw = () => {
     const k = coverAt(at);
     v.style.opacity = String(k);
-    strip.set(mix(under, bare, coverAt(at + STRIP_LAG)));
+    // Under it, what the top of the screen shows now (its own colour, or the ground): asked each frame,
+    // as a screen can fade its own colour in under the veil (the Hub's dim, coming as the veil goes).
+    strip.set(mix(strip.under(), bare, coverAt(at + STRIP_LAG)));
   };
   const showNext = () => {
     if (shown) return;
@@ -303,7 +303,6 @@ function slide(from: string, to: string, show: () => void): boolean {
     // over it, and comes to it as the veil goes.
     strip.release();
     strip = topLayer(topColor());
-    under = strip.under();
   };
   const stop = (andShow: boolean) => {
     cancelAnimationFrame(frame);
@@ -399,10 +398,21 @@ const pathKey = (hash: string) => hash.replace(/^#/, '').split('?')[0] || '/';
 /** The screen to go back to from the one on show: the one it was opened from (see navigate), else `fallback`. */
 export const backTo = (fallback: string) => returns.get(pathKey(window.location.hash)) ?? fallback;
 
-/** Opens `to`; `from` is the screen its back button leads to (omit it for the screen's usual parent). */
+/** Whether `to` is the screen `from`, or one that its back buttons lead to. */
+function onTheWayBack(to: string, from: string): boolean {
+  const before = returns.get(pathKey(from));
+  return pathKey(from) === pathKey(to) || (before !== undefined && onTheWayBack(to, before));
+}
+
+/**
+ * Opens `to`; `from` is the screen its back button leads to (omit it for the screen's usual parent).
+ * Going back, the screen keeps its own way back: two screens never lead to each other in a circle.
+ */
 export function navigate(to: string, from?: string) {
-  if (from) returns.set(pathKey(to), from);
-  else returns.delete(pathKey(to));
+  if (!onTheWayBack(to, from ?? window.location.hash)) {
+    if (from) returns.set(pathKey(to), from);
+    else returns.delete(pathKey(to));
+  }
   step(to);
 }
 
@@ -656,7 +666,14 @@ export const paths = {
   join: (code: string) => `/join/${code}`,
 };
 
-/** Link that opens the app straight on the join screen for this room. */
-export function joinLink(code: string) {
-  return `${window.location.origin}${window.location.pathname}#${paths.join(code)}`;
+/**
+ * Link that opens the app straight on the join screen for this room. `fp`: the host's key
+ * fingerprint, after a dot (net/seal.ts): the joining phone then only accepts that host. An app
+ * from before reads the code alone (it keeps the first four letters and digits). A staging build of
+ * the store app has no website (webUrl in vite.config.ts): its links open the app itself.
+ */
+export function joinLink(code: string, fp?: string | null) {
+  const path = paths.join(fp ? `${code}.${fp}` : code);
+  if (window.location.hostname.endsWith('.invalid')) return `prost:/${path}`;
+  return `${window.location.origin}${window.location.pathname}#${path}`;
 }

@@ -13,3 +13,11 @@ export function recentGames(): string[] {
 export function markPlayed(id: string) {
   save(KEY, [id, ...recentGames().filter((x) => x !== id)].slice(0, KEEP));
 }
+
+/** How many games the search suggests before anything is typed: a full row. */
+export const SUGGESTED = 4;
+
+/** The games the search suggests: the ones played last, then the others in their order, a full row. */
+export function suggested(recent: string[], others: string[]): string[] {
+  return [...new Set([...recent, ...others])].slice(0, SUGGESTED);
+}

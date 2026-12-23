@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import Sheet from '../components/Sheet';
 import { t, tx } from '../i18n';
 import type { FeatureId } from './catalog';
+import type { Entitlement } from './entitlements';
 import { BOX_WOODS, COSMETICS, DICE_LOOKS, PARTY_WORLDS, RACE_FIGURES, owns, selectCosmetic, selectedCosmetic, type Cosmetic, type CosmeticCategory } from './cosmetics';
 import RaceFigure from '../games/horse-race/RaceFigures';
 import Pig from '../games/schweinerei/Pigs';
@@ -9,6 +10,13 @@ import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
 
 const rgb = (c: number[]) => `rgb(${c.join(',')})`;
+
+/** A look's little preview, as the Collection shows it. */
+export const lookPreview = (c: Cosmetic) => SECTIONS[c.category].preview(c);
+
+/** The looks a gallery lists. A shop look shows once bought; the shop is where it is for sale. */
+export const galleryLooks = (cat: CosmeticCategory, owned: ReadonlySet<Entitlement>) =>
+  COSMETICS.filter((c) => c.category === cat && !(c.requires?.startsWith('shop_item:') && !owns(c, owned)));
 
 const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; preview: (c: Cosmetic) => ReactNode }> = {
   'card-back': {
@@ -122,7 +130,7 @@ export default function Collection({ open, onClose, categories, title }: { open:
           <section key={cat} className="cos-section">
             {categories.length > 1 && <h3 className="section-title">{t(section.title)}</h3>}
             <div className="cos-grid" role="radiogroup" aria-label={t(section.title)}>
-              {COSMETICS.filter((c) => c.category === cat).map((c) => {
+              {galleryLooks(cat, owned).map((c) => {
                 const inner = (
                   <>
                     {section.preview(c)}

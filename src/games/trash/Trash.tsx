@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
 import BackToNight from '../../components/BackToNight';
+import { pickedOf } from '../../components/PickTwo';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -12,7 +13,8 @@ import { pick } from '../../lib/random';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
-import { draw, fitsDown, newGame, nextRound, place, slotFor, swapsJack, takeDiscard, toss, usable, type Game, type Who } from './logic';
+import DealerPick from './DealerPick';
+import { applyMove, fitsDown, newGame, place, slotFor, swapsJack, takeDiscard, usable, type Game, type Move, type Who } from './logic';
 import { allowedTrash, CLASSIC_TRASH, isClassic, type TrashRules } from './premium';
 import RulesPanel, { cleanSetup } from './RulesPanel';
 import { useStored } from '../../premium/RulesBits';
@@ -48,7 +50,7 @@ export default function Trash({ players, exit }: GameProps) {
   const [dealer, setDealer] = useState<Who>(() => pick([0, 1] as Who[]));
   const [g, setG] = useState<Game | null>(null);
   const [setup, setSetup] = useStored('trash:setup', cleanSetup);
-  const two = pair.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p);
+  const two = pickedOf(players, pair);
   useCrewButton(!g || two.length < 2 ? 'crew' : null);
 
   /* ---------- Setup ---------- */
@@ -80,14 +82,7 @@ export default function Trash({ players, exit }: GameProps) {
         {(players.length > 2 || two.length === 2) && (
           <div className="trash-deal" style={two.length === 2 ? undefined : { visibility: 'hidden' }} aria-hidden={two.length !== 2}>
             {players.length > 2 && <h3 className="section-title">{t('Who deals first?')}</h3>}
-            <div className="seg two">
-              {(two.length === 2 ? two : players.slice(0, 2)).map((p, i) => (
-                <button key={p.id} type="button" tabIndex={two.length === 2 ? undefined : -1} className={`seg-btn${dealer === i ? ' active' : ''}`} onClick={() => setDealer(i as Who)}>
-                  <span className="seg-main">{p.name}</span>
-                  <span className="seg-sub">{dealer === i ? 'Dealer' : t('starts')}</span>
-                </button>
-              ))}
-            </div>
+            <DealerPick two={two.length === 2 ? two : players.slice(0, 2)} dealer={dealer} onPick={setDealer} />
           </div>
         )}
         <RulesPanel setup={setup} onChange={setSetup} />
@@ -107,7 +102,8 @@ export default function Trash({ players, exit }: GameProps) {
   return (
     <TrashTable
       g={g}
-      setG={setG}
+      // On the game as it is by then: a card gliding off by itself lands after a move made meanwhile.
+      move={(m) => setG((cur) => cur && applyMove(cur, m))}
       two={two}
       known={known}
       onAgain={() => setG(null)}
@@ -131,7 +127,7 @@ export function startMatch(rules: TrashRules, dealer: Who, members: Pick<Member,
  */
 export function TrashTable({
   g,
-  setG,
+  move,
   two,
   me,
   known,
@@ -139,7 +135,8 @@ export function TrashTable({
   exit,
 }: {
   g: Game;
-  setG: (g: Game) => void;
+  /** A move of the player whose turn it is (on two phones: sent to the host, which makes it). */
+  move: (m: Move) => void;
   two: Player[];
   me?: Who | null;
   known: boolean;
@@ -183,9 +180,9 @@ export function TrashTable({
   // A move on this phone: the card glides from where it was touched. A move from the other phone:
   // work out where the card in play came from (the stock, the discard pile or a slot).
   const own = useRef(false);
-  const play = (next: Game) => {
+  const play = (m: Move) => {
     own.current = true;
-    setG(next);
+    move(m);
   };
   const [seen, setSeen] = useState(g);
   if (seen !== g) {
@@ -202,7 +199,7 @@ export function TrashTable({
     sfx.tick();
     buzz(10);
     from(el);
-    play(draw(g));
+    play({ k: 'draw' });
   };
   const tapDiscard = (el: Element) => {
     if (!mine) return;
@@ -220,7 +217,7 @@ export function TrashTable({
     }
     sfx.tick();
     from(el);
-    play(next);
+    play({ k: 'take' });
   };
   const miss = (text: string) => {
     buzz([30, 30, 30]);
@@ -231,7 +228,7 @@ export function TrashTable({
    * The held card dropped (or tapped) onto a slot. Returns whether it went in. `base` is the game to
    * play on: a card dragged straight from the discard pile is taken first.
    */
-  const dropOnSlot = (who: Who, i: number, el: Element | null, base: Game = g) => {
+  const dropOnSlot = (who: Who, i: number, el: Element | null, base: Game = g, take = false) => {
     const card = base.hand;
     const k = kindOf(base);
     if (base.phase !== 'place' || !card || !mine) return false;
@@ -248,7 +245,7 @@ export function TrashTable({
     // The card that lay there comes up into the hand spot: turning over, or the swapped-out Jack.
     from(el);
     setMsg(null);
-    play(next);
+    play({ k: 'place', at: i, take });
     return true;
   };
   /** The top of the discard pile dragged straight onto a slot: taken and played in one go. */
@@ -258,7 +255,7 @@ export function TrashTable({
     const taken = takeDiscard(g);
     if (taken === g) return miss(t('You can only take it if you can use it'));
     const [, who, i] = (drop.dataset.drop ?? '').split(':');
-    return dropOnSlot(Number(who) as Who, Number(i), drop, taken);
+    return dropOnSlot(Number(who) as Who, Number(i), drop, taken, true);
   };
   const dropOnDiscard = () => {
     if (g.phase !== 'place' || !hand || !mine) return false;
@@ -267,7 +264,7 @@ export function TrashTable({
     buzz([40, 30, 40]);
     setFly(null);
     setMsg(null);
-    play(toss(g));
+    play({ k: 'toss' });
     return true;
   };
 
@@ -348,7 +345,7 @@ export function TrashTable({
           <span className="tr-status-name" style={{ color: player.color }}>
             <Avatar name={player.name} color={player.color} photo={player.photo} />
           </span>
-          <span className="tr-status-text">{status}</span>
+          <span className={`tr-status-text${mine && g.phase === 'place' && kind === 'toss' ? ' toss' : ''}`}>{status}</span>
           {msg ? (
             <span key={msg} className="tr-status-hint tr-warn">
               {msg}
@@ -371,14 +368,14 @@ export function TrashTable({
             g.rules.kings === 'wild' ? t('Kings wild') : null,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join(', ')}
         </p>
       )}
       <Board g={g} who={bottom} player={two[bottom]} hint={mine} onSlot={(i, el) => dropOnSlot(bottom, i, el)} />
 
       {over && g.winner != null && (
         <div className="tr-over">
-            {g.phase === 'game-over' && <Finished game="trash" players={two} end />}
+            {g.phase === 'game-over' && <Finished game="trash" players={two} end winner={two[g.winner].id} />}
           <div className="tr-over-card">
             <span className="kicker">{g.phase === 'game-over' ? t('Game over') : t('Round {n}', { n: g.round })}</span>
             <h2 className="bd-title big">
@@ -396,7 +393,7 @@ export function TrashTable({
             )}
             {g.phase === 'round-over' ? (
               local || me != null ? (
-                <BigButton size="xl" onClick={() => play(nextRound(g))}>
+                <BigButton size="xl" onClick={() => play({ k: 'next' })}>
                   {t('Next round')}
                 </BigButton>
               ) : null

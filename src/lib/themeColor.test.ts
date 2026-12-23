@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { lightIconsOn, parseColor, tone } from './themeColor';
+import { followFade, lightIconsOn, parseColor, tone } from './themeColor';
 
 describe('the strip under the clock', () => {
   it('reads the colours the browser gives back', () => {
@@ -47,11 +47,11 @@ describe('what the store app is told about the edges', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   /** The page as the app's WebView has it, with `--bg` as given; returns what was posted to the app. */
-  async function inApp(bg: string) {
+  async function inApp(bg: string, platform = 'ios') {
     vi.resetModules();
     const posted: unknown[] = [];
     vi.stubGlobal('window', {
-      __PROST_NATIVE__: { platform: 'ios', version: '1.0.0', storeSafe: true },
+      __PROST_NATIVE__: { platform, version: '1.0.0', storeSafe: true },
       ReactNativeWebView: { postMessage: (m: string) => posted.push(JSON.parse(m)) },
       addEventListener: () => {},
     });
@@ -77,6 +77,40 @@ describe('what the store app is told about the edges', () => {
     expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
   });
 
+  it('goes by the ground on Android: the app paints it behind the clock there, whatever lies over the page', async () => {
+    const { theme, posted } = await inApp('#f2f2f7', 'android');
+    // The Hub's dim over a light home screen: a light clock was drawn on the light bar.
+    const dim = theme.topLayer('rgba(12, 12, 14, 0.55)');
+    dim.set('#20211c');
+    expect(posted).toEqual([{ type: 'bars', dark: false, ground: '#f2f2f7' }]);
+  });
+
+  it('keeps the clock as it was while a splash passes over (no white, black, white flip)', async () => {
+    const { theme, posted } = await inApp('#262624');
+    theme.coverTop('#20211c');
+    theme.coverTop(null);
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+    const icons = theme.holdIcons();
+    const splash = theme.topLayer('#d2fa4c');
+    splash.set('#ffd23f');
+    expect(posted.every((m) => (m as { dark: boolean }).dark)).toBe(true);
+    // Let go while the light colour is still up: the clock follows the top again.
+    icons();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: false, ground: '#262624' });
+    splash.release();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+    // Two holds at once: the clock follows again only after both let go.
+    const a = theme.holdIcons();
+    const b = theme.holdIcons();
+    const lime = theme.topLayer('#d2fa4c');
+    a();
+    a();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+    b();
+    expect(posted.at(-1)).toEqual({ type: 'bars', dark: false, ground: '#262624' });
+    lime.release();
+  });
+
   it('sends the ground as #rrggbb, whatever the page writes it as, and nothing it can not read', async () => {
     const { theme, posted } = await inApp('oklab(0.97 0 0)');
     theme.coverTop('#20211c');
@@ -84,5 +118,31 @@ describe('what the store app is told about the edges', () => {
     const unreadable = await inApp('not a colour');
     unreadable.theme.coverTop('#20211c');
     expect(unreadable.posted[0]).toEqual({ type: 'bars', dark: true, ground: null });
+  });
+});
+
+describe('the strip following a fading dim', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('never steps back while the dim keeps going the same way (a pull let go, the close fade taking over)', () => {
+    // A dim over white, black at full: the strip's red channel says how dark it is.
+    const el = { o: 1, isConnected: true, getAnimations: () => [{ playState: 'running' }], addEventListener() {}, removeEventListener() {} };
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('getComputedStyle', (e: typeof el) => ({ opacity: String(e.o) }));
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+    const shown: number[] = [];
+    const stop = followFade(el as unknown as Element, '#ffffff', '#000000', (c) => shown.push(parseColor(c)![0]));
+    // Pulled down quickly, then let go: one frame at the same opacity, then the slower close fade.
+    for (const [t, o] of [[16, 0.8], [32, 0.6], [48, 0.6], [64, 0.55], [80, 0.5], [96, 0.45], [112, 0.4]] as const) {
+      el.o = o;
+      frames.shift()!(t);
+    }
+    stop();
+    for (let i = 1; i < shown.length; i++) expect(shown[i]).toBeGreaterThanOrEqual(shown[i - 1]);
+    // And it does lead the page (the phone shows it late).
+    expect(shown.at(-1)!).toBeGreaterThan(Math.round(255 * 0.6));
   });
 });

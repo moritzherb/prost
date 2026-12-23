@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 
 /*
  * Each game's picture for its app icon, its splash and wherever the game shows as a little picture:
@@ -392,12 +392,13 @@ const ART: Record<string, Art> = {
     />
   ),
   party: () => (
-    <Flat id="pawn" box={[17.5, 9.9, 46.5, 52.5]} shape={
+    // Head, collar, body and base apart, with the same gap (8) between each.
+    <Flat id="pawn" box={[18.1, 9.6, 45.0, 54.1]} shape={
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
-          <circle cx="350" cy="110" r="64" />
-          <rect x="275" y="182" width="150" height="36" rx="18" />
-          <path d="M316 214C316 270 290 320 262 370C250 392 232 410 232 430H468C468 410 450 392 438 370C410 320 384 270 384 214Z" />
-          <rect x="205" y="426" width="290" height="46" rx="22" />
+          <circle cx="350" cy="108" r="62" />
+          <rect x="285" y="178" width="130" height="42" rx="21" />
+          <path d="M312 228H388C388 320 410 380 458 410H242C290 380 312 320 312 228Z" />
+          <rect x="215" y="418" width="270" height="72" rx="24" />
         </g>
       }
       cut={null}
@@ -670,6 +671,216 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  // Phase 3 games.
+  war: () => {
+    // Two swords crossed; the one in front is cut off from the one behind by a thin gap.
+    const sword = (a: number, gap = false) => (
+      <g transform={`rotate(${a} 32 32)`} {...(gap ? { fill: '#000', stroke: '#000', strokeWidth: 3.6, strokeLinejoin: 'round' as const } : {})}>
+        <path d="M29 40V10l3-6 3 6v30z" />
+        <rect x="22" y="40" width="20" height="4.5" rx="2" />
+        <rect x="29.6" y="44" width="4.8" height="10" rx="1.6" />
+        <circle cx="32" cy="57" r="3.2" />
+      </g>
+    );
+    return <Flat id="war" box={[6.5, 6.5, 57.5, 57.5]} shape={<>{sword(-45)}{sword(45, true)}{sword(45)}</>} cut={null} />;
+  },
+  pairs: () => {
+    const heart = (x: number) => <path transform={`translate(${x} 22) scale(0.62)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />;
+    return (
+      <Flat id="pairs" box={[4, 8, 60, 56]}
+        shape={
+          <>
+            <rect x="5" y="10" width="25" height="36" rx="5" transform="rotate(-7 17.5 28)" />
+            <rect x="34" y="18" width="25" height="36" rx="5" transform="rotate(7 46.5 36)" />
+          </>
+        }
+        cut={
+          <>
+            <g transform="rotate(-7 17.5 28)">{heart(10)}</g>
+            <g transform="rotate(7 46.5 36) translate(29 8)">{heart(10)}</g>
+          </>
+        }
+      />
+    );
+  },
+  'sevens-out': () => (
+    // Two dice, 3 and 4: a seven.
+    <Flat id="sev" box={[3, 11, 61, 53]}
+      shape={
+        <>
+          <rect x="5" y="13" width="28" height="28" rx="6" transform="rotate(-10 19 27)" />
+          <rect x="29" y="22" width="32" height="32" rx="7.5" transform="rotate(10 45 38)" fill="#000" />
+          <rect x="31" y="24" width="28" height="28" rx="6" transform="rotate(10 45 38)" />
+        </>
+      }
+      cut={
+        <>
+          <g transform="rotate(-10 19 27)">{[[12, 20], [19, 27], [26, 34]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" />)}</g>
+          <g transform="rotate(10 45 38)">{[[38, 31], [52, 31], [38, 45], [52, 45]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" />)}</g>
+        </>
+      }
+    />
+  ),
+  'ready-steady-go': () => (
+    // The die that matters: a 6.
+    <Flat id="rsg" box={[6, 6, 58, 58]} shape={<rect x="9" y="9" width="46" height="46" rx="11" transform="rotate(-8 32 32)" />}
+      cut={<g transform="rotate(-8 32 32)">{[[21, 20], [21, 32], [21, 44], [43, 20], [43, 32], [43, 44]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="4.4" />)}</g>}
+    />
+  ),
+  'double-trouble': () => (
+    // The 6 x 6 board, a few squares already written on.
+    <Flat id="dbl" box={[4, 4, 60, 60]} shape={<rect x="4" y="4" width="56" height="56" rx="9" />}
+      cut={
+        <>
+          {Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6)])
+            .filter(([c, r]) => !((c === 1 && r === 1) || (c === 4 && r === 2) || (c === 2 && r === 4)))
+            .map(([c, r]) => <rect key={`${c}${r}`} x={8.5 + c * 8} y={8.5 + r * 8} width="6" height="6" rx="1.4" />)}
+        </>
+      }
+    />
+  ),
+  'luck-of-the-irish': () => (
+    // A coin with a three-leaf clover.
+    <Flat id="loti" box={[5, 5, 59, 59]} shape={<circle cx="32" cy="32" r="27" />}
+      cut={
+        <>
+          <circle cx="32" cy="32" r="22" fill="none" stroke="#000" strokeWidth="2.6" />
+          {[0, 120, 240].map((a) => (
+            <path key={a} transform={`translate(32 30) rotate(${a}) scale(0.62) translate(-12 -22.6)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />
+          ))}
+          <path d="M31 31h2.2c.6 5 2 8.6 4.6 12h-3c-2.3-3-3.5-6.6-3.8-12z" />
+        </>
+      }
+    />
+  ),
+  'twenty-words': () => (
+    // A speech bubble with three lines of words, each shorter than the last.
+    <Flat id="tw" box={[4, 8, 60, 58]}
+      shape={<path d="M12 8h40a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H26l-12 12v-12h-2a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" />}
+      cut={
+        <>
+          <rect x="13" y="17" width="38" height="4.6" rx="2.3" />
+          <rect x="13" y="25" width="28" height="4.6" rx="2.3" />
+          <rect x="13" y="33" width="17" height="4.6" rx="2.3" />
+        </>
+      }
+    />
+  ),
+  'reverse-charades': () => (
+    // Someone acting it out: arms up, one knee bent, with two motion lines.
+    <Flat id="rc" box={[6, 2, 58, 62]}
+      shape={
+        <>
+          <circle cx="32" cy="10" r="7" />
+          <rect x="26" y="19" width="12" height="22" rx="5" />
+          <g fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M28.5 23 18 6" />
+            <path d="M35.5 23 46 6" />
+            <path d="M29.5 38 26 59" />
+            <path d="M35 38 45 47 43 59" />
+          </g>
+          <rect x="6" y="30" width="10" height="4" rx="2" />
+          <rect x="48" y="30" width="10" height="4" rx="2" />
+        </>
+      }
+      cut={null}
+    />
+  ),
+  'pizza-box': () => (
+    // The box lid with two rule circles and the coin.
+    <Flat id="pz" box={[5, 5, 59, 59]} shape={<rect x="5" y="5" width="54" height="54" rx="6" />}
+      cut={
+        <>
+          <circle cx="23" cy="23" r="10" fill="none" stroke="#000" strokeWidth="3" />
+          <circle cx="42" cy="38" r="10" fill="none" stroke="#000" strokeWidth="3" />
+          <circle cx="22" cy="46" r="5" />
+        </>
+      }
+    />
+  ),
+  'kings-corner': () => (
+    // A crown: three points over a band, a cut gem in the band.
+    <Flat id="kc" box={[8, 12, 56, 54]}
+      shape={
+        <>
+          <path d="M10 44L8 16L22 28L32 12L42 28L56 16L54 44Z" strokeLinejoin="round" />
+          <rect x="10" y="47" width="44" height="7" rx="2" />
+        </>
+      }
+      cut={<circle cx="32" cy="34" r="4.5" />}
+    />
+  ),
+  elevens: () => (
+    // A card with an 11 cut out of it.
+    <Flat id="el" box={[14, 6, 50, 58]} shape={<rect x="14" y="6" width="36" height="52" rx="6" />}
+      cut={
+        <>
+          <path d="M22 22L28 16H31V48H26V24Z" />
+          <path d="M34 22L40 16H43V48H38V24Z" />
+        </>
+      }
+    />
+  ),
+  'twenty-one': () => {
+    // Two cards fanned out; the front one is set off from the back one by a thin gap.
+    const card = (a: number, gap = false) => (
+      <rect x="20" y="10" width="28" height="42" rx="5" transform={`rotate(${a} 34 56)`}
+        {...(gap ? { fill: '#000', stroke: '#000', strokeWidth: 3.6 } : {})} />
+    );
+    return (
+      <Flat id="tw1" box={[6, 4, 58, 58]} shape={<>{card(-22)}{card(10, true)}{card(10)}</>}
+        cut={<path transform="rotate(10 34 56)" d="M34 21L41 31L34 41L27 31Z" />}
+      />
+    );
+  },
+  gin: () => (
+    // A cocktail glass with an olive.
+    <Flat id="gin" box={[10, 10, 54, 56]}
+      shape={<path d="M10 12H54L35 34V50H43V56H21V50H29V34Z" strokeLinejoin="round" />}
+      cut={
+        <>
+          <circle cx="36" cy="19" r="4.5" />
+          <rect x="20" y="15" width="16" height="2" rx="1" transform="rotate(-20 36 16)" />
+        </>
+      }
+    />
+  ),
+  'six-stack': () => (
+    // Six piles of cards, two rows of three.
+    <Flat id="six" box={[8, 10, 56, 54]}
+      shape={
+        <>
+          {[0, 1, 2].flatMap((c) => [0, 1].map((r) => <rect key={`${c}${r}`} x={8 + c * 17} y={10 + r * 23} width="14" height="21" rx="3" />))}
+        </>
+      }
+      cut={null}
+    />
+  ),
+  spoons: () => (
+    // A spoon, lying across the tile.
+    <Flat id="spn" box={[8, 8, 56, 56]}
+      shape={
+        <g transform="rotate(45 32 32)">
+          <ellipse cx="32" cy="18" rx="10" ry="13" />
+          <rect x="29" y="28" width="6" height="30" rx="3" />
+        </g>
+      }
+      cut={null}
+    />
+  ),
+  kemps: () => (
+    // A winking face: the secret signal.
+    <Flat id="kmp" box={[8, 8, 56, 56]}
+      shape={<circle cx="32" cy="32" r="24" />}
+      cut={
+        <>
+          <circle cx="23" cy="27" r="4" />
+          <path d="M36 28Q41 23 46 28" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
+          <path d="M21 39Q32 49 43 39" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
+        </>
+      }
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */
@@ -678,12 +889,12 @@ const FLAT = new Set(Object.keys(ART));
 /** Whether a game has a picture of its own here. */
 export const hasArt = (id: string) => id in ART;
 
-/** A game's picture, sized by the font size round it (1.15em square). */
-export default function GameArt({ id }: { id: string }) {
+/** A game's picture, sized by the font size round it (1.15em square). `color`: the tile it brings along where there is none (pop.css). */
+export default function GameArt({ id, color }: { id: string; color: string }) {
   const Draw = ART[id];
   if (!Draw) return null;
   return (
-    <svg className={FLAT.has(id) ? 'game-art flat' : 'game-art'} viewBox="0 0 64 64" aria-hidden="true">
+    <svg className={FLAT.has(id) ? 'game-art flat' : 'game-art'} style={{ '--tile': color } as CSSProperties} viewBox="0 0 64 64" aria-hidden="true">
       <Draw />
     </svg>
   );

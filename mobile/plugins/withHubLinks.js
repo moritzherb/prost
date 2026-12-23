@@ -188,8 +188,12 @@ const withHubLinks = (config) => {
   return withAndroidManifest(config, (c) => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(c.modResults);
     const main = AndroidConfig.Manifest.getMainActivityOrThrow(c.modResults);
-    main['meta-data'] = (main['meta-data'] ?? []).filter((m) => m.$['android:name'] !== 'android.app.shortcuts');
-    main['meta-data'].push({ $: { 'android:name': 'android.app.shortcuts', 'android:resource': '@xml/prost_shortcuts' } });
+    // Android reads shortcuts from the entry the launcher shows. The icons to choose from
+    // (expo-alternate-app-icons, its change is in place by now) make that an alias for each icon.
+    for (const entry of [main, ...(app['activity-alias'] ?? [])]) {
+      entry['meta-data'] = (entry['meta-data'] ?? []).filter((m) => m.$['android:name'] !== 'android.app.shortcuts');
+      entry['meta-data'].push({ $: { 'android:name': 'android.app.shortcuts', 'android:resource': '@xml/prost_shortcuts' } });
+    }
     app.receiver = (app.receiver ?? []).filter((r) => r.$['android:name'] !== '.ProstHubWidget');
     app.receiver.push({
       $: { 'android:name': '.ProstHubWidget', 'android:exported': 'false', 'android:label': '@string/prost_hub_widget' },

@@ -37,6 +37,8 @@ export default function TopBar({ title, onBack, icon = 'back', right, left, clas
   // A long word in the title ("Pferderennen" on a 320-wide phone) gets smaller instead of cut.
   const heading = useRef<HTMLHeadingElement>(null);
   useFitWords(heading, typeof title === 'string' ? title : '', 13);
+  // Without a title only its place, not an empty heading beside the screen's own.
+  const Title = title ? 'h1' : 'div';
   return (
     <header className={`top-bar${className ? ` ${className}` : ''}`}>
       <div className="top-bar-side">
@@ -47,9 +49,9 @@ export default function TopBar({ title, onBack, icon = 'back', right, left, clas
         )}
         {left}
       </div>
-      <h1 ref={heading} className="top-bar-title">
+      <Title ref={heading} className="top-bar-title">
         {title}
-      </h1>
+      </Title>
       <div className="top-bar-side right">{right}</div>
     </header>
   );

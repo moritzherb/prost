@@ -47,9 +47,10 @@ function throwFor(value: number, i: number, seed: number): Throw {
  * across the felt, slowing down and coming to rest on the numbers rolled. `rolls` counts the throws:
  * a new one throws again. Without a throw yet they lie there faded.
  */
-export default function FeltDice({ values, rolls }: { values: number[] | null; rolls: number }) {
+export default function FeltDice({ values, rolls, count = 2 }: { values: number[] | null; rolls: number; count?: number }) {
   // What lies on the felt: the last throw, also once the flaps are down and the dice are taken up.
-  const last = useRef<number[]>([1, 1]);
+  // Before the first throw: `count` grey dice (Dice Roulette throws one).
+  const last = useRef<number[]>(Array(count).fill(1));
   if (values) last.current = values;
   const shown = values ?? last.current;
   const idle = !values;

@@ -136,6 +136,7 @@ describe('a game', () => {
     const g = newGeo('FR', players, 4, world, countries);
     expect(cleanGeo(JSON.parse(JSON.stringify(g)))).toEqual(g);
     expect(cleanGeo({ mode: 1 })).toBeNull();
+    for (const bad of [{ players: [null] }, { rounds: [] }, { results: [null] }]) expect(cleanGeo({ ...g, ...bad })).toBeNull();
   });
 });
 
@@ -158,6 +159,17 @@ describe('capitals and big cities', () => {
     expect(g.rounds).toHaveLength(5);
     expect(places.cities.length).toBeGreaterThan(30);
     for (const r of g.rounds) expect(r.city).toBeTruthy();
+  });
+
+  it('knows where Burundi moved its capital in 2019', () => {
+    expect(places.capitals.BI).toMatchObject({ en: 'Gitega', de: 'Gitega' });
+  });
+
+  it('writes its places the way each language does', () => {
+    const all = [...Object.values(places.capitals), ...places.cities, ...Object.values(countries.c).flatMap((m) => m.cities)];
+    for (const { en, de } of all) for (const s of [en, de]) expect(s).toBe(s.trim().replace(/\s+/g, ' '));
+    expect(places.capitals.DK).toMatchObject({ en: 'Copenhagen', de: 'Kopenhagen' });
+    expect(all.find((c) => c.en === 'Ho Chi Minh City')?.de).toBe('Ho-Chi-Minh-Stadt');
   });
 
   it('knows a capital for every country it asks about', () => {

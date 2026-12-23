@@ -12,7 +12,17 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
+      "env": {
+        "PROST_BUILD": "preview",
+        "VITE_SUPABASE_URL": "https://ogbcrkazhvsjiiuxuiay.supabase.co",
+        "VITE_SUPABASE_ANON_KEY": "sb_publishable_JN24mY4U2PTmPBRY9EDh0w_mOs7XRsd"
+      },
       "android": { "buildType": "apk" }
+    },
+    "testflight": {
+      "extends": "preview",
+      "distribution": "store",
+      "autoIncrement": true
     },
     "production": {
       "environment": "production",

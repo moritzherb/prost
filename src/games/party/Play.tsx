@@ -6,6 +6,7 @@ import Finished from '../../components/Finished';
 import Sheet from '../../components/Sheet';
 import { getLang, t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useTurnBubble } from '../../lib/turn';
 import type { Player } from '../../state/AppState';
 import { BigDie, BigRoll, BigToss, PawnIcon, TossStage, useRoll } from './bits';
@@ -18,6 +19,7 @@ import { FIELDS, param, type Field, type FieldPic } from './fields';
 import { AceCard, FieldIcon } from './FieldIcon';
 import { current, finish, newGame, nextTurn, setPawn, walk, walkBack, type Game } from './logic';
 import type { PawnDef } from './pawns';
+import { labelsOf } from './pictures';
 import { Scene } from './scene';
 import Glyph from '../../components/Glyph';
 import type { GlyphName } from '../../lib/glyphs';
@@ -99,10 +101,7 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
     };
   }, []);
   useLayoutEffect(() => {
-    scene.current?.setBoard(
-      board,
-      board.fields.map((f) => FIELDS[f.kind].label(param(f))),
-    );
+    scene.current?.setBoard(board, labelsOf(board));
   }, [board, lang]);
   const views = useMemo(
     () => players.map((p) => ({ id: p.id, pawn: pawns[p.id], pos: g.pawns[p.id].pos, name: p.name, gate: g.pawns[p.id].gate, crossed: g.pawns[p.id].crossed })),
@@ -161,10 +160,12 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
   };
 
   /** One thing at a time from the buttons: a second tap while the first is still going on (a roll,
-   *  a move, a crossing) does nothing. */
+   *  a move, a crossing) does nothing, nor does a double tap on Done: it would roll for the next. */
   const acting = useRef(false);
+  const guard = useTapGuard();
   const act = (fn: () => unknown) => async () => {
-    if (acting.current) return;
+    if (acting.current || !guard.ready()) return;
+    guard.mark();
     acting.current = true;
     try {
       await fn();
@@ -236,9 +237,9 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
       if (path.length) return move(id, path);
     }
     if (o.then === 'again') {
-      // Over the bridge: across it to its far end, then roll again. The button that said so rolls:
-      // no second button to roll with.
-      if (f.kind === 'bridge') {
+      // Over the bridge: across it to its far end, then roll again (a roll made on the card has taken
+      // the pawn over already). The button that said so rolls: no second button to roll with.
+      if (f.kind === 'bridge' && !o.crossed) {
         setPhase({ kind: 'busy' });
         await scene.current?.cross(id);
       }
@@ -290,13 +291,13 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
   const here = g.fields[pawn.pos];
   let status =
     pawn.pos === 0
-      ? t('At the start · {total} fields to go', { total: last })
-      : t('Field {n} of {total} · {field}', {
+      ? t('At the start, {total} fields to go', { total: last })
+      : t('Field {n} of {total}: {field}', {
           n: pawn.pos,
           total: last,
           field: FIELDS[here.kind].title(param(here)),
         });
-  if (rolled) status = `${t('Rolled {a} + {b} = {n}', { a: rolled[0], b: rolled[1], n: rolled[0] + rolled[1] })} · ${status}`;
+  if (rolled) status = `${t('Rolled {a} + {b} = {n}', { a: rolled[0], b: rolled[1], n: rolled[0] + rolled[1] })}. ${status}`;
   if (pawn.jailed) status = t('In prison: only a 6 gets you out');
   else if (pawn.gate) status = param(g.fields[pawn.pos]) ? t('At the bridge: a 1 or 2 gets you over') : t('At the bridge: a 5 or 6 gets you over');
 
@@ -307,7 +308,9 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
         <div className="pt-effects">
           {effects.map((e) => (
             <button key={e.key} type="button" className="pt-effect" onClick={() => setShowEffects(true)}>
-              <span aria-hidden>{e.icon}</span>
+              <span className="pt-effect-icon" aria-hidden>
+                <FieldIcon icon={e.icon} />
+              </span>
               <span className="pt-effect-text">{e.text}</span>
             </button>
           ))}
@@ -358,6 +361,10 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
               lander={me}
               onDone={(o) => act(() => resolve(o, phase.pos, phase.chosen ?? phase.field))()}
               onChoose={(f) => setPhase({ ...phase, chosen: f })}
+              onCross={async () => {
+                commit(setPawn(gRef.current, me.id, { gate: false, crossed: true }));
+                await scene.current?.cross(me.id);
+              }}
             />
           ) : phase.kind === 'note' ? (
             <div className="pt-card slide-up" style={{ '--field': FIELDS[pawn.jailed ? 'prison' : 'bridge'].color } as CSSProperties}>

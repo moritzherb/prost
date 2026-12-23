@@ -159,7 +159,7 @@ export function layCard(g: PyrOnline, seat: number, index: number): PyrOnline | 
 /** The ride a phone carries on with when it opens mid-ride (after a reload), or null: start one. */
 export const resumeOf = (ride: RideOnline | null | undefined): RideRun | null => (ride?.run && !ride.stats ? ride.run : null);
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const CLASSIC_GUESSES: Guess[] = [
   { q: 'color', color: 'red' },
@@ -222,9 +222,11 @@ export function rideMove(drive: RideSetup, cur: RideRun | null | undefined, next
 /**
  * Rooms: a card laid while the host's state had moved on (someone else laid one at the same moment,
  * or the host turned the next card), laid on the current state: the same card from the same hand on
- * the same turned card. Null when that no longer fits.
+ * the same turned card. Null when that no longer fits. On the bus (someone left the room meanwhile)
+ * the driver's ride goes on the current state as it is: guestMove still checks it.
  */
 export function rebaseLay<M extends MainLike>(cur: BusShared<M>, base: BusShared<M>, next: BusShared<M>, fromId: string): BusShared<M> | null {
+  if (cur.ride && base.ride && next.ride) return { ...cur, ride: next.ride };
   if (!cur.main || !cur.pyr || !base.pyr || !next.pyr || !same(cur.main, base.main) || !same(cur.ride, base.ride) || cur.pyr.flips !== base.pyr.flips) return null;
   const seat = cur.main.seats.findIndex((x) => x.player.id === fromId);
   if (seat < 0) return null;
@@ -255,4 +257,26 @@ export function guestMove<M extends MainLike>(cur: BusShared<M>, next: BusShared
     return !!run?.s.done && same(cur.ride.run, run) && same(next.ride.stats, { attempt: run.s.attempt, drunk: run.s.drunk, drawn: run.s.drawn });
   }
   return false;
+}
+
+/** A card a phone may not see: only that it's there (no real card has value 0). */
+const HIDDEN: Card = Object.freeze({ value: 0, suit: 'spades' });
+const hidden = (cards: readonly Card[]) => cards.map(() => HIDDEN);
+
+/**
+ * What phone `id` is sent of the room's state: part 1's deck, the pyramid's unturned cards and the
+ * ride's cards still face down are blanked. The driver gets their own ride as it is (their phone
+ * deals it); everyone else only what has been turned.
+ */
+export function hideBus<M extends MainLike>(s: BusShared<M>, id: string): BusShared<M> {
+  const main = s.main && 'deck' in s.main && Array.isArray((s.main as { deck?: unknown }).deck) ? { ...s.main, deck: hidden((s.main as unknown as { deck: Card[] }).deck) } : s.main;
+  const pyr = s.pyr && { ...s.pyr, cards: s.pyr.cards.map((c, i) => (i < s.pyr!.flips ? c : HIDDEN)) };
+  const run = s.ride?.run;
+  const driving = s.main?.driver?.id === id;
+  const hideRun = (r: RideRun): RideRun =>
+    r.kind === 'classic'
+      ? { ...r, s: { ...r.s, deck: hidden(r.s.deck) } }
+      : { ...r, s: { ...r.s, deck: hidden(r.s.deck), cards: r.s.cards.map((row, i) => row.map((c, j) => (r.s.up[i]?.[j] ? c : HIDDEN))) } };
+  const ride = s.ride && run && !driving ? { ...s.ride, run: hideRun(run) } : s.ride;
+  return { main, pyr, ride };
 }

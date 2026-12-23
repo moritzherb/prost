@@ -1,0 +1,98 @@
+/* Pairs: a grid of face-down cards, eight to a row; two decks make the board scroll. */
+.pr {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+}
+.pr-variant {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.pr-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pr-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.2s var(--ease-out);
+}
+.pr-seat.on {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.pr-seat-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.pr-seat-score {
+  font-weight: 800;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.pr-solo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pr-clock {
+  color: var(--ink-2);
+}
+.pr-said {
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 700;
+}
+.pr-said.hit {
+  color: var(--good);
+}
+.pr-said.miss {
+  color: var(--bad);
+}
+.pr-board {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  padding-bottom: 12px;
+}
+.pr-cell {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  touch-action: manipulation;
+  transition: opacity 0.3s var(--ease-out), transform 0.12s var(--ease-out);
+}
+.pr-cell .pcard {
+  --cw: calc((100cqw - 35px) / 8);
+}
+.pr-cell:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.pr-cell.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+.pr-cell.hit .pcard-front {
+  box-shadow: inset 0 0 0 2px var(--good);
+}
+.pr-cell.miss .pcard-front {
+  box-shadow: inset 0 0 0 2px var(--bad);
+}

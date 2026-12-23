@@ -31,6 +31,8 @@ interface Claim {
   owner: string;
   inst: string;
   at: number;
+  /** The host's public key (relay.ts). */
+  key?: string;
 }
 
 /** A topic we listen on (our inbox, claims). */
@@ -75,14 +77,22 @@ export class RealtimeBus {
 
   constructor(opts: { timeout?: number } = {}) {
     if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('Supabase is not set up');
-    this.client = new RealtimeClient(`${SUPABASE_URL.replace(/^http/, 'ws').replace(/\/$/, '')}/realtime/v1`, {
-      params: { apikey: SUPABASE_KEY },
-      vsn: '1.0.0',
-      timeout: 8000,
-      heartbeatIntervalMs: 15_000,
-      // relay.ts reconnects (with its own backoff, and fresh channels): the client itself doesn't.
-      reconnectAfterMs: () => 24 * 3600_000,
-    });
+    // The library opens its socket again by itself when the page shows again, also that of a line closed
+    // here, and never takes its page listeners away: it gets none. relay.ts watches the page.
+    const listen = window.addEventListener;
+    window.addEventListener = () => {};
+    try {
+      this.client = new RealtimeClient(`${SUPABASE_URL.replace(/^http/, 'ws').replace(/\/$/, '')}/realtime/v1`, {
+        params: { apikey: SUPABASE_KEY },
+        vsn: '1.0.0',
+        timeout: 8000,
+        heartbeatIntervalMs: 15_000,
+        // relay.ts reconnects (with its own backoff, and fresh channels): the client itself doesn't.
+        reconnectAfterMs: () => 24 * 3600_000,
+      });
+    } finally {
+      window.addEventListener = listen;
+    }
     this.client.onHeartbeat((status) => {
       if (status === 'timeout' || status === 'error') this.close();
     });
@@ -129,6 +139,9 @@ export class RealtimeBus {
     // Another phone's inbox: through our pair channel once it's up, else by REST.
     const pair = this.pairWith(topic);
     if (!pair) return this.restSend(topic, payload);
+    // Knocking (relay.ts): the one in the pair may be its old, dead socket, there until the server notices
+    // (about a minute). It counts as there again once it's heard, or once somebody comes in.
+    if (payload.includes('"k":"hi"')) pair.here = false;
     if (pair.joined && pair.here) {
       if (pair.sending || pair.queue.length) pair.queue.push(payload);
       else this.pairSend(pair, payload);
@@ -205,14 +218,18 @@ export class RealtimeBus {
   /** Who holds this room code now, as relay.ts reads a retained claim: the newest, or nobody (''). */
   private claimSeen(topic: string, ch: RealtimeChannel) {
     let best: Claim | null = null;
+    // Every claim there, not just the newest: two phones claiming one room (two keys) must show.
+    const owners = new Set<string>();
+    const keys = new Set<string>();
     for (const metas of Object.values(ch.presenceState())) {
       for (const m of metas as unknown as Partial<Claim>[]) {
-        if (typeof m.owner === 'string' && typeof m.inst === 'string' && typeof m.at === 'number' && (!best || m.at > best.at)) {
-          best = { owner: m.owner, inst: m.inst, at: m.at };
-        }
+        if (typeof m.owner !== 'string' || typeof m.inst !== 'string' || typeof m.at !== 'number') continue;
+        owners.add(m.owner);
+        keys.add(typeof m.key === 'string' ? m.key : '');
+        if (!best || m.at > best.at) best = { owner: m.owner, inst: m.inst, at: m.at, ...(typeof m.key === 'string' ? { key: m.key } : {}) };
       }
     }
-    this.onMessage?.(topic, best ? JSON.stringify(best) : '');
+    this.onMessage?.(topic, best ? JSON.stringify({ ...best, owners: [...owners], keys: [...keys] }) : '');
   }
 
   /* ---------- Messages to another phone ---------- */
@@ -247,6 +264,7 @@ export class RealtimeBus {
     this.pairs.set(topic, pair);
     ch.on('broadcast', { event: 'm' }, (msg: { payload?: { p?: unknown } }) => {
       const p = msg.payload?.p;
+      pair.here = true;
       if (typeof p === 'string' && this.inbox) this.onMessage?.(this.inbox, p);
     });
     ch.on('presence', { event: 'sync' }, () => {

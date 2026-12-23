@@ -23,7 +23,7 @@ const cleanSetup = (raw: unknown): TttSetup => {
   // The mode (blitz, best of, …) is picked per match and never kept for the next one.
   return { rules: cleanTtt(null), position: p && typeof r.position?.id === 'string' ? { id: r.position.id, p } : null };
 };
-import { useCrewButton, useResetButton } from '../../lib/turn';
+import { useBarButton, useCrewButton, useResetButton } from '../../lib/turn';
 
 /** Where each small board lies, said the way players say it. */
 const PLACES = ['top left', 'top', 'top right', 'left', 'middle', 'right', 'bottom left', 'bottom', 'bottom right'] as const;
@@ -48,11 +48,13 @@ export default function MegaTicTacToe({ players }: GameProps) {
 }
 
 function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, Player]) => void }) {
-  const [picked, setPicked] = useState<Player[]>(() => players.slice(0, 2));
+  const [chosen, setPicked] = useState<Player[]>(() => players.slice(0, 2));
+  // The crew can change while this shows: only who is still in it, as they are now.
+  const picked = chosen.flatMap((c) => players.filter((p) => p.id === c.id));
   const toggle = (p: Player) => {
     sfx.tick();
     buzz(8);
-    setPicked((list) => (list.some((q) => q.id === p.id) ? list.filter((q) => q.id !== p.id) : [...list, p].slice(-2)));
+    setPicked(picked.some((q) => q.id === p.id) ? picked.filter((q) => q.id !== p.id) : [...picked, p].slice(-2));
   };
   return (
     <div className="bd mt-pick">
@@ -79,7 +81,7 @@ function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, 
       {picked.length === 2 && (
         <button
           type="button"
-          className="text-btn mt-pick-swap"
+          className="text-btn box-btn mt-pick-swap"
           onClick={() => {
             sfx.tick();
             buzz(8);
@@ -146,9 +148,6 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
     // A new move (or game) starts the clock again.
   }, [g.moves, g.winner, blitz, score.played]);
   useEffect(() => {
-    setPaused(false);
-  }, [score.played]);
-  useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
     return () => window.clearInterval(id);
@@ -180,9 +179,12 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
 
   // Start over, in the bar (only once a mark is down; a game that is won has its own Play again).
   useResetButton(g.winner ? null : () => g.moves > 0 && setAsking(true));
+  // Board and rules sit in the bar next to the X, until the first move is made.
+  useBarButton('options', !g.winner && g.moves <= first ? { label: t('Board & rules'), icon: 'options', run: () => (setBefore(setup), setSheet(true)) } : null);
 
   const restart = (swap: boolean, newMatch = true) => {
     setNote(null);
+    setPaused(false);
     const next = fresh();
     setG(next);
     if (newMatch) setScore({ wins: {}, played: 0, match: next.rules?.match ?? 'single' });
@@ -291,7 +293,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
             {matchOver ? t('Play again') : t('Next game')}
           </BigButton>
         )}
-        {/* One place for the clock and the settings button: the board never moves when one replaces the other. */}
+        {/* The clock's place: kept while there is no clock, so the board never moves. */}
         {!g.winner && (
           <div className={`mt-slot${blitz ? ' blitz' : ''}`}>
             {left != null && g.rules?.blitz ? (
@@ -303,10 +305,6 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
                 <span className="mt-clock-n">{paused ? <span className="mt-pause" aria-hidden="true" /> : Math.max(0, left)}</span>
               </button>
             ) : null}
-            {/* Kept (just not seen) once play has begun, so its room stays. */}
-            <button type="button" className="text-btn nf-looks" onClick={() => (setBefore(setup), setSheet(true))} style={g.moves > first ? { visibility: 'hidden' } : undefined} tabIndex={g.moves > first ? -1 : undefined} aria-hidden={g.moves > first || undefined}>
-              {t('Board & rules')}
-            </button>
           </div>
         )}
       </div>

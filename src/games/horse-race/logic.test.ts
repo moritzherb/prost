@@ -29,10 +29,15 @@ describe('Horse race', () => {
     let r = race([c('spades'), c('clubs'), c('clubs')], [c('hearts'), c('diamonds')]);
     r = step(r); // hearts to row 1 → side card of row 1 waits
     expect(r.queue).toEqual([{ row: 1, by: 'hearts' }]);
-    r = step(r); // the side card (spades) is turned over, spades moves up
+    r = step(r); // the side card (spades) is turned over; spades waits for the next tap
     expect(r.last).toEqual({ kind: 'side', card: c('spades'), row: 1, by: 'hearts' });
     expect(r.side[0]!.open).toBe(true);
+    expect(r.pos.spades).toBe(0);
+    expect(r.pending).toEqual({ suit: 'spades' });
+    r = step(r); // spades moves up, still before the next deck card
     expect(r.pos.spades).toBe(1);
+    expect(r.pending).toBeNull();
+    expect(r.last).toEqual({ kind: 'side', card: c('spades'), row: 1, by: 'hearts' });
     // Spades reached row 1 too, but that card is already open: nothing new waits.
     expect(r.queue).toEqual([]);
     r = step(r);
@@ -42,7 +47,9 @@ describe('Horse race', () => {
   it('side cards can chain', () => {
     // Hearts reaches row 1 → side card is hearts → hearts reaches row 2 → its side card turns too.
     let r = race([c('hearts'), c('clubs'), c('clubs')], [c('hearts'), c('diamonds')]);
-    r = step(step(step(r)));
+    r = step(step(step(r))); // hearts row 1, its side card turned, hearts row 2
+    expect(r.queue).toEqual([{ row: 2, by: 'hearts' }]);
+    r = step(step(r)); // row 2's side card turned, clubs moves up
     expect(r.pos.hearts).toBe(2);
     expect(r.pos.clubs).toBe(1);
     expect(r.log.map((s) => s.kind)).toEqual(['draw', 'side', 'side']);
@@ -51,7 +58,8 @@ describe('Horse race', () => {
   it('the first Ace past the top row wins', () => {
     let r = race([c('clubs', 2)], [c('hearts'), c('hearts'), c('hearts')]);
     r = step(r); // hearts row 1
-    r = step(r); // side: clubs row 1
+    r = step(r); // side: clubs turned over
+    r = step(r); // clubs row 1
     r = step(r); // hearts past the finish (2 rows: 1 + finish)
     expect(r.winner).toBe('hearts');
     expect(step(r)).toBe(r);
@@ -60,7 +68,8 @@ describe('Horse race', () => {
   it('an Ace nobody bet on is through, and the race goes on', () => {
     let r: Race = { ...race([c('clubs', 2)], [c('hearts'), c('hearts'), c('spades'), c('hearts'), c('spades'), c('spades')]), backed: ['spades'] };
     r = step(r); // hearts row 1
-    r = step(r); // side: clubs row 1
+    r = step(r); // side: clubs turned over
+    r = step(r); // clubs row 1
     r = step(r); // hearts past the line, but nobody bet on hearts
     expect(r.winner).toBeNull();
     expect(r.through).toEqual(['hearts']);

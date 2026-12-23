@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Alert from '../components/Alert';
 import BigButton from '../components/BigButton';
 import { cloudMessage } from '../components/CloudBits';
@@ -99,6 +99,7 @@ export default function PresetShelf<T>({
   onPick,
   onEdit,
   title,
+  loadOnly,
 }: {
   feature: FeatureId;
   spec: PresetSpec<T>;
@@ -107,6 +108,8 @@ export default function PresetShelf<T>({
   onEdit: (p: Preset<T> | null) => void;
   /** Already translated. */
   title: string;
+  /** A loaded one is only saved, not picked (picking starts the game: "Loaded", with Report, would be gone at once). */
+  loadOnly?: boolean;
 }) {
   const { unlocked } = useFeature(feature);
   const [, refresh] = useState(0);
@@ -139,10 +142,15 @@ export default function PresetShelf<T>({
     }
   };
 
+  /** Which "Load" is still wanted: cancelled, a late answer does nothing. */
+  const wanted = useRef(0);
   const load = async () => {
+    const mine = ++wanted.current;
     setBusy(true);
     try {
-      const p = importPreset(await fetchContent(code), spec);
+      const got = await fetchContent(code);
+      if (mine !== wanted.current) return;
+      const p = importPreset(got, spec);
       if (!savePreset(p)) {
         setMessage({ title: t('Not loaded'), text: t('That’s the most this phone keeps. Delete one to load another.') });
         return;
@@ -150,12 +158,12 @@ export default function PresetShelf<T>({
       setLoadOpen(false);
       setCode('');
       refresh((n) => n + 1);
-      onPick(p);
+      if (!loadOnly) onPick(p);
       setMessage({ title: t('Loaded'), text: t('“{name}” is saved on this phone.', { name: shown(p.name) }), report: { code, id: p.id } });
     } catch (e) {
-      setMessage({ title: t('Not loaded'), text: e instanceof PresetError ? t(PRESET_ERROR[e.kind]) : cloudMessage(e) });
+      if (mine === wanted.current) setMessage({ title: t('Not loaded'), text: e instanceof PresetError ? t(PRESET_ERROR[e.kind]) : cloudMessage(e) });
     } finally {
-      setBusy(false);
+      if (mine === wanted.current) setBusy(false);
     }
   };
 
@@ -221,7 +229,11 @@ export default function PresetShelf<T>({
 
       <Sheet
         open={loadOpen}
-        onClose={() => setLoadOpen(false)}
+        onClose={() => {
+          wanted.current++;
+          setBusy(false);
+          setLoadOpen(false);
+        }}
         title={t('Load a code')}
         closeLabel={t('Cancel')}
         action={

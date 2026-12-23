@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Treatment from './Treatment';
 
 const princessTreatment: GameDefinition = {
   id: 'princess-treatment',
@@ -19,7 +19,7 @@ const princessTreatment: GameDefinition = {
     tx('Talk it over, then tap once for the whole table: just the Bare Minimum, or real Princess (or King) Treatment?'),
     tx('Next card, next reader, until the cards run out.'),
   ],
-  component: Treatment,
+  component: lazyGame(() => import('./Treatment')),
 };
 
 export default princessTreatment;

@@ -1,11 +1,9 @@
-import { appFont, fontsReady } from '../../lib/fonts';
+import { appFont, fontsLoaded, fontsReady } from '../../lib/fonts';
 import { partyWorld } from '../../premium/cosmetics';
 import { cellKey, jumps, THEMES, type Board, type Cell, type Theme } from './boards';
 import { FIELDS, type FieldPic } from './fields';
-import { ACE, paintAce } from './ace';
 import { onFiguresReady, pawnSprite, shade, SPRITE_H, type PawnDef } from './pawns';
-import { paintIcon3d } from './token';
-import { drawGlyph } from '../../lib/glyphs';
+import { boardRatio, EDGE, INK, Pictures, picturesOf, rounded, TEX } from './pictures';
 
 /** A pawn as the scene shows it. */
 export interface PawnView {
@@ -23,10 +21,6 @@ export interface PawnView {
 const TILE = 0.9;
 /** How thick a field is: it stands a little above the board, like a tile. */
 const SLAB = 0.07;
-/** Field pictures are drawn once at this size (CSS px) and then laid onto the board. */
-const TEX = 200;
-/** Below each field's picture, its front side (the field's thickness, as seen from the camera). */
-const EDGE = 18;
 /** A pawn's height, and the height of the picture standing on each field, in field widths. */
 const PAWN_H = 0.62;
 const ICON_H = 0.38;
@@ -64,8 +58,6 @@ const BRIDGE_H = 0.2;
 /** Where on a bridge a pawn waits, and where it stands once over (along the bridge from its middle). */
 const BRIDGE_END = 0.42;
 const deckAt = (t: number) => SLAB + BRIDGE_H * (1 - (t / BRIDGE_L) ** 2);
-
-const INK = '#1d1b16';
 
 interface Cam {
   x: number;
@@ -121,39 +113,6 @@ const curve = (p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point => 
   return { x: at(p0.x, p1.x, p2.x, p3.x), y: at(p0.y, p1.y, p2.y, p3.y) };
 };
 
-/** A rounded rectangle as a path. */
-function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-/** Text in lines that fit `width`, as big as it can be between `max` and `min` px. */
-function fit(ctx: CanvasRenderingContext2D, text: string, width: number, max: number, min: number, font: (px: number) => string) {
-  const words = text.split(/\s+/);
-  for (let px = max; px >= min; px -= 2) {
-    ctx.font = font(px);
-    const lines: string[] = [];
-    let line = '';
-    for (const w of words) {
-      const next = line ? `${line} ${w}` : w;
-      if (ctx.measureText(next).width <= width || !line) line = next;
-      else {
-        lines.push(line);
-        line = w;
-      }
-    }
-    lines.push(line);
-    if (lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= width)) return { lines, px };
-  }
-  ctx.font = font(min);
-  return { lines: [text], px: min };
-}
-
 /**
  * The board, seen at an angle from above, with the pawns standing on it. All of it is drawn on one
  * canvas (no layers for the phone to juggle), and only while something moves. A finger moves the
@@ -173,7 +132,7 @@ export class Scene {
   private board: Board | null = null;
   private theme: Theme = THEMES.classic;
   private labels: string[] = [];
-  private textures: HTMLCanvasElement[] = [];
+  private pics: Pictures | null = null;
   /** Cells with water, and with the mole's tunnels; bridges back (field to field, over water). */
   private water = new Set<string>();
   private tunnels = new Set<string>();
@@ -201,7 +160,6 @@ export class Scene {
   private raf = 0;
   private last = 0;
   private table = '#10110e';
-  private icons = new Map<string, HTMLCanvasElement>();
   private shadowPic: HTMLCanvasElement | null = null;
   private fingers = new Map<number, Point>();
   /** Asked for less motion: the water lies still. */
@@ -238,14 +196,12 @@ export class Scene {
 
   /** The canvas changed size (or the phone's pixel ratio). */
   resize() {
-    // Twice the pixels at most: sharp enough, and half the drawing of three times on the newest phones.
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = boardRatio();
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
     if (!w || !h) return;
     if (ratio !== this.ratio && this.board) {
-      this.ratio = ratio;
-      this.buildTextures();
+      this.pics = picturesOf(this.board, this.labels, ratio);
     }
     this.ratio = ratio;
     this.w = w;
@@ -285,12 +241,13 @@ export class Scene {
       this.tunnelEnds.add(cellKey(board.spots[+from]));
       this.tunnelEnds.add(cellKey(board.spots[j]));
     }
-    this.buildTextures();
+    this.pics = picturesOf(board, labels, this.ratio);
     this.invalidate();
     // The names are in the app's own type: drawn again once it has loaded, if it hadn't yet.
+    if (fontsLoaded()) return;
     void fontsReady().then(() => {
       if (this.board !== board) return;
-      this.buildTextures();
+      this.pics = picturesOf(board, this.labels, this.ratio);
       this.invalidate();
     });
   }
@@ -707,139 +664,6 @@ export class Scene {
     return centred(hi);
   }
 
-  /* ---------- Pictures drawn once ---------- */
-
-  private buildTextures() {
-    if (!this.board) return;
-    const r = Math.min(this.ratio, 2);
-    this.textures = this.board.fields.map((_, i) => {
-      const c = document.createElement('canvas');
-      c.width = Math.round(TEX * r);
-      c.height = Math.round((TEX + EDGE) * r);
-      const ctx = c.getContext('2d')!;
-      ctx.scale(r, r);
-      this.drawField(ctx, i);
-      return c;
-    });
-  }
-
-  private drawField(ctx: CanvasRenderingContext2D, i: number) {
-    const f = this.board!.fields[i];
-    const info = FIELDS[f.kind];
-    const label = this.labels[i] ?? '';
-    const m = 6;
-    const size = TEX - m * 2;
-    // The front side first, peeking out below the top.
-    rounded(ctx, m, m + EDGE, size, size, 26);
-    ctx.fillStyle = shade(info.color, -0.5);
-    ctx.fill();
-    ctx.save();
-    rounded(ctx, m, m, size, size, 26);
-    ctx.fillStyle = info.color;
-    ctx.fill();
-    ctx.clip();
-    if (f.kind === 'goal') {
-      // Chequered flag.
-      const sq = size / 8;
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(m, m, size, size);
-      ctx.fillStyle = INK;
-      for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) if ((a + b) % 2) ctx.fillRect(m + a * sq, m + b * sq, sq, sq);
-      ctx.fillStyle = info.color;
-      rounded(ctx, m + 26, m + 30, size - 52, size - 60, 22);
-      ctx.fill();
-    } else if (f.kind === 'bridge') {
-      // Planks across the way over, rails along it.
-      // Planks across the way over: the way runs up the board when the fields before and after lie above or below.
-      const here = this.spots[i];
-      const near = [this.spots[i - 1], this.spots[i + 1]].filter(Boolean);
-      const across = !!here && near.some((n) => n.x === here.x);
-      ctx.strokeStyle = shade(info.color, -0.35);
-      ctx.lineWidth = 3;
-      for (let k = m + 16; k < TEX; k += 22) {
-        ctx.beginPath();
-        if (across) {
-          ctx.moveTo(m, k);
-          ctx.lineTo(TEX - m, k);
-        } else {
-          ctx.moveTo(k, m);
-          ctx.lineTo(k, TEX - m);
-        }
-        ctx.stroke();
-      }
-      ctx.fillStyle = shade(info.color, -0.45);
-      if (across) {
-        ctx.fillRect(m, m, 14, size);
-        ctx.fillRect(TEX - m - 14, m, 14, size);
-      } else {
-        ctx.fillRect(m, m, size, 14);
-        ctx.fillRect(m, TEX - m - 14, size, 14);
-      }
-    } else {
-      // A little shine from the top left.
-      const g = ctx.createLinearGradient(0, 0, TEX, TEX);
-      g.addColorStop(0, 'rgba(255,255,255,0.35)');
-      g.addColorStop(0.5, 'rgba(255,255,255,0)');
-      g.addColorStop(1, 'rgba(0,0,0,0.12)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, TEX, TEX);
-    }
-    if (f.kind === 'mole') {
-      // The mole's hole, dug into the field.
-      ctx.fillStyle = '#3b2616';
-      ctx.beginPath();
-      ctx.ellipse(TEX / 2, TEX * 0.36, 48, 30, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1c120a';
-      ctx.beginPath();
-      ctx.ellipse(TEX / 2, TEX * 0.38, 34, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-    rounded(ctx, m, m, size, size, 26);
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = INK;
-    if (f.kind === 'start' || f.kind === 'goal') {
-      if (info.icon !== ACE) drawGlyph(ctx, info.icon, TEX / 2 - 34, TEX / 2 - 52, 68, INK, 2.2);
-      const { lines } = fit(ctx, label.toUpperCase(), size - 30, 44, 24, (p) => `900 ${p}px ${appFont('display')}`);
-      ctx.fillText(lines[0], TEX / 2, TEX / 2 + 50);
-      return;
-    }
-    // The number in the corner; the name big across the front (the picture stands at the back).
-    ctx.font = `700 22px ${appFont('body')}`;
-    ctx.fillStyle = 'rgba(29,27,22,0.55)';
-    ctx.textAlign = 'right';
-    ctx.fillText(String(i), TEX - m - 14, m + 22);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = INK;
-    const { lines, px } = fit(ctx, label.toUpperCase(), size - 22, 44, 24, (p) => `900 ${p}px ${appFont('display')}`);
-    const lh = px * 0.92;
-    const y0 = TEX * 0.74 - ((lines.length - 1) * lh) / 2;
-    lines.forEach((l, k) => ctx.fillText(l, TEX / 2, y0 + k * lh));
-  }
-
-  /** A field's picture standing at the back of it: the Ace's card, or the picture as a solid thing in the field's colour (token.ts). */
-  private iconSprite(icon: FieldPic, color: string): HTMLCanvasElement {
-    const key = `${icon} ${color}`;
-    let c = this.icons.get(key);
-    if (c) return c;
-    c = document.createElement('canvas');
-    const px = 96;
-    const r = Math.min(this.ratio, 2);
-    c.width = c.height = Math.round(px * 1.25 * r);
-    const ctx = c.getContext('2d')!;
-    ctx.scale(r, r);
-    if (icon === ACE) paintAce(ctx, (px * 1.25) / 2, px * 1.25 - px * 0.16, px * 0.9);
-    else paintIcon3d(ctx, icon, (px * 1.25) / 2, px * 1.25 - px * 0.16, px * 0.84, color);
-    this.icons.set(key, c);
-    return c;
-  }
-
 
   /* ---------- Drawing ---------- */
 
@@ -905,8 +729,8 @@ export class Scene {
   };
 
   private draw() {
-    const { ctx, w, h, ratio, board } = this;
-    if (!board || !w) return;
+    const { ctx, w, h, ratio, board, pics } = this;
+    if (!board || !pics || !w) return;
     const cam = this.cam;
     const { sin, cos, F, cy, project } = this.view(cam);
     /** Lay the next drawing flat at (x, y), `up` above the board: 1 unit = `unit` field widths. */
@@ -1053,7 +877,7 @@ export class Scene {
       if (s.y + 0.5 < nearY || board.fields[i].kind === 'bridge') continue;
       const face = flat(s.x, s.y, unit, SLAB);
       if (!face || face.sy < -face.s || face.sy > h + face.s) continue;
-      ctx.drawImage(this.textures[i], -TEX / 2, -TEX / 2, TEX, TEX + EDGE);
+      ctx.drawImage(pics.field(i), -TEX / 2, -TEX / 2, TEX, TEX + EDGE);
     }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
@@ -1087,7 +911,7 @@ export class Scene {
         draw: () => {
           const px = size * p.s;
           this.shadow(p.sx, p.sy, px * 0.34, squash(p), shadow);
-          ctx.drawImage(this.iconSprite(icon, color), p.sx - px * 0.625, p.sy - px * 1.05, px * 1.25, px * 1.25);
+          ctx.drawImage(pics.icon(icon, color), p.sx - px * 0.625, p.sy - px * 1.05, px * 1.25, px * 1.25);
         },
       });
     };
@@ -1139,7 +963,7 @@ export class Scene {
     }
     items.sort((a, b) => b.z - a.z).forEach((it) => it.draw());
     const onField = this.pawns.find((q) => q.id === this.current)?.pos;
-    for (const [pos, sign] of signs) this.tag(sign.names.join(' · '), sign.x, sign.y - (pos === onField ? 26 : 0), false);
+    for (const [pos, sign] of signs) this.tag(sign.names.join(', '), sign.x, sign.y - (pos === onField ? 26 : 0), false);
     (tag as (() => void) | null)?.();
 
     // Far away the board fades into the dark.

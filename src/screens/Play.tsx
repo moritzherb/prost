@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import BackToNight from '../components/BackToNight';
 import CrewSheet from '../components/CrewSheet';
@@ -7,14 +7,15 @@ import { useTableDark } from '../lib/useTableDark';
 import GameBar, { hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
+import { GameLoadBoundary, GameLoading } from '../games/lazy';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
-import { BarContext, CrewButtonContext, EndedContext, MenuContext, PlayingContext, ResetContext, TurnContext, type BackToMenu, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
+import { BarContext, CrewButtonContext, EndedContext, PlayingContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
 import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
-import { leaveGame, startGame } from '../progress/sessions';
+import { useGameSession } from '../progress/useGameSession';
 import { useWakeLock } from '../lib/wakeLock';
 import { useApp } from '../state/AppState';
 
@@ -41,8 +42,6 @@ export default function Play({ game }: { game: GameDefinition }) {
   // The options and undo buttons a game puts in the bar (see useBarButton).
   const [bar, setBarState] = useState<Partial<Record<'options' | 'undo', BarButton>>>({});
   const setBar = useCallback((id: 'options' | 'undo', b: BarButton | null) => setBarState((s) => ({ ...s, [id]: b ?? undefined })), []);
-  // A game that has its own menu (its setup) to go back to while one is being played.
-  const [menu, setMenu] = useState<BackToMenu | null>(null);
   const setResetFn = useCallback((run: (() => void) | null) => setReset(run ? { run } : null), []);
   useWakeLock();
   // Quitting forgets the rules and modes picked: the next game starts classic.
@@ -58,11 +57,7 @@ export default function Play({ game }: { game: GameDefinition }) {
     if (!playable) navigate(paths.game(game.id));
     else markPlayed(game.id);
   }, [playable, game.id]);
-  // Past the setup: the server's clock starts for this game (progress/sessions.ts).
-  useEffect(() => {
-    if (playable && playing) startGame(game.id);
-  }, [playable, playing, game.id]);
-  useEffect(() => () => leaveGame(game.id), [game.id]);
+  useGameSession(game.id, !!playable, said);
 
   if (!playable) return null;
 
@@ -76,11 +71,13 @@ export default function Play({ game }: { game: GameDefinition }) {
             <EndedContext.Provider value={setEnded}>
               <BarContext.Provider value={setBar}>
               <ResetContext.Provider value={setResetFn}>
-              <MenuContext.Provider value={setMenu}>
                 <CrewButtonContext.Provider value={setCrewButton}>
-                  <Game players={players} exit={exit} />
+                  <GameLoadBoundary onBack={() => navigate(paths.home)}>
+                    <Suspense fallback={<GameLoading />}>
+                      <Game players={players} exit={exit} />
+                    </Suspense>
+                  </GameLoadBoundary>
                 </CrewButtonContext.Provider>
-              </MenuContext.Provider>
               </ResetContext.Provider>
               </BarContext.Provider>
             </EndedContext.Provider>
@@ -101,16 +98,6 @@ export default function Play({ game }: { game: GameDefinition }) {
         closeLabel={t('Keep playing')}
         action={
           <>
-            {menu && (
-              <BigButton
-                onClick={() => {
-                  setConfirmExit(false);
-                  menu.run();
-                }}
-              >
-                {t('Back to menu')}
-              </BigButton>
-            )}
             <BigButton variant="danger" onClick={exit}>
               {t('Quit game')}
             </BigButton>
@@ -118,7 +105,7 @@ export default function Play({ game }: { game: GameDefinition }) {
           </>
         }
       >
-        <p className="lead center">{menu ? menu.text : t('This game won’t be saved.')}</p>
+        <p className="lead center">{t('This game won’t be saved.')}</p>
       </Sheet>
     </main>
   );

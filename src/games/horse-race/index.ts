@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import HorseRace from './HorseRace';
 
 const horseRace: GameDefinition = {
   id: 'horse-race',
@@ -20,9 +20,10 @@ const horseRace: GameDefinition = {
     tx('Whoever bet on the Ace that turned the side card over gives out sips: as many as the row number.'),
     tx('The first Ace past the top row wins. Its backers give out twice the sips they staked; everyone else drinks their stake.'),
     tx('An Ace nobody bet on doesn’t win: it’s through, and the race goes on until an Ace somebody bet on crosses the line.'),
+    tx('If the deck runs out before that, the turned cards are shuffled and the race goes on.'),
     tx('Premium: a track of 3 to 12 rows with fewer side cards, Championship (3 or 5 races for points), Mystery Race (side cards that boost, send back or stop an Ace), points instead of sips and a highest stake.'),
   ],
-  component: HorseRace,
+  component: lazyGame(() => import('./HorseRace')),
 };
 
 export default horseRace;

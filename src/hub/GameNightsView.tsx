@@ -116,7 +116,7 @@ export default function GameNights() {
         note={planner.unlocked ? t('Plans stay on this phone.') : undefined}
       >
         {!planner.unlocked ? (
-          <HubRow icon="calendar" label={t('Game Night Planner')} hint={t('Several games in an order, a time and a day')} locked onClick={planner.gate(() => undefined)} />
+          <HubRow icon="calendar" label={t('Game Night Planner')} hint={t('Several games in the order you want')} locked onClick={planner.gate(() => undefined)} />
         ) : (
           <>
             {nights.map((n) => (

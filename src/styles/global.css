@@ -47,6 +47,7 @@
   --good: #34c76a;
   --bad: #ff4f45;
   --bad-ink: #c42b22; /* red that reads as text on the light background */
+  --good-ink: #1b7f3e; /* green that reads as text on the light background */
   --card-red: #e3263a;
   --card-black: #16171a;
 
@@ -84,6 +85,7 @@
     --line: #2f302a;
     --accent-ink: #c5f235;
     --bad-ink: #ff4f45;
+  --good-ink: #34c76a;
     --accent-soft: rgba(197, 242, 53, 0.14);
     --hero-bg: #f3efe4;
     --hero-fg: #10110e;
@@ -102,6 +104,7 @@
   --line: #2f302a;
   --accent-ink: #c5f235;
   --bad-ink: #ff4f45;
+  --good-ink: #34c76a;
   --accent-soft: rgba(197, 242, 53, 0.14);
   --hero-bg: #f3efe4;
   --hero-fg: #10110e;
@@ -384,10 +387,10 @@ li {
    to the end it stands exactly where it stood while scrolling (else it rose by that padding there).
    A sheet open after it (it is a child of the same box) doesn't count as something after it: the box
    mustn't change size when a sheet opens or closes, or a centred setup page jumps by half of it. */
-.screen:not(.game-detail) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
-.screen:not(.game-detail) > .bd:not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
+.screen:not(.game-detail, .ended) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
+.screen:not(.game-detail, .ended) > .bd:not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
 /* The same in a game's own box (.fk, .who-drinks, .kc, …): its button stands where the setup's did. */
-.screen.play-screen:not(.game-detail) > :not(.sticky-action, .top-bar, .bd):not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))) {
+.screen.play-screen:not(.game-detail, .ended) > :not(.sticky-action, .top-bar, .bd):not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))) {
   margin-bottom: calc(-20px - env(safe-area-inset-bottom));
 }
 
@@ -399,7 +402,7 @@ li {
   --foot-gap: 18px;
 }
 
-.screen.play-screen:not(.game-detail) :is(.bd-foot, .pq-judge, .vt-next):last-child {
+.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq-judge, .vt-next):last-child {
   margin-bottom: calc(-1 * var(--foot-gap));
   padding-bottom: 0;
 }
@@ -428,6 +431,8 @@ li {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  /* Up and down only: something a little too wide (a picture, a row) never lets it pan sideways. */
+  overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
@@ -693,6 +698,15 @@ li {
 /* Whose turn is next, in the "Next: Name →" buttons. */
 .next-name {
   color: var(--accent-ink);
+}
+
+/* Green picks out whoever is on (or has something to do) wherever a game names them: the player at
+   the top, the bar's turn name (green in every look, so it never reads as plain text). */
+.bd-player-name,
+.turn-name,
+.pt-turn-name,
+.tr-status-name {
+  color: var(--good-ink);
 }
 
 .big-btn-light .next-name {
@@ -1953,6 +1967,12 @@ html[data-look='pop'] .sheet-dim {
   color: var(--bad-ink);
 }
 
+/* With a line under it, the name gives up some of the room above it: the two lines stand in the
+   middle of the row, level with the face (the field's 8px over it against 4px under the line). */
+.player-name:has(.player-stats) > .player-name-input {
+  padding-top: 4px;
+}
+
 /* Under a crew member's name: how much they've played here. */
 .player-stats {
   display: block;
@@ -2077,6 +2097,18 @@ html[data-look='pop'] .sheet-dim {
   background: var(--bad);
   color: #fff;
   animation: jiggle 0.25s linear 2;
+}
+
+/* Chance picks one (who starts, the dealer, the rest's bets): the same grey box under the chips in every
+   setup, so it reads as a button and not as a link. Other small setup actions (Swap X and O) use the same box. */
+.text-btn.random-btn,
+.text-btn.box-btn {
+  margin-top: 2px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .empty {
@@ -2304,6 +2336,17 @@ html[data-look='pop'] .sheet-dim {
   grid-template-columns: minmax(96px, 1fr) minmax(0, max-content) minmax(96px, 1fr);
 }
 
+/* Three buttons on a narrow phone: they keep their size, the name takes what is left. */
+@media (max-width: 360px) {
+  .top-bar.game-bar:has(> .right > :nth-child(3)) {
+    grid-template-columns: 44px minmax(0, 1fr) max-content;
+  }
+
+  .game-bar > .right > .round-btn {
+    flex: none;
+  }
+}
+
 .game-bar .top-bar-title {
   /* Down to 1rem on the narrowest phones (320 wide), so "Pferderennen" isn't cut. */
   font-size: clamp(1rem, 5.2vw, 1.35rem);
@@ -2329,6 +2372,39 @@ html[data-look='pop'] .sheet-dim {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* A clean table with who's on: their name right of their face. The left takes what the game's name
+   and the buttons leave (the game's name gives up the exact middle for it), and a long name wraps,
+   breaking anywhere if it must, never covering the game's name. */
+.top-bar.game-bar.has-turn {
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) max-content;
+}
+
+.game-bar.has-turn .top-bar-title {
+  max-width: 30vw;
+  font-size: clamp(0.9rem, 4.4vw, 1.35rem);
+}
+
+/* The quit button keeps its size however long the name beside it. */
+.game-bar .top-bar-side:first-child > .round-btn {
+  flex: none;
+}
+
+.turn-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 800;
+  font-size: clamp(0.8rem, 3.8vw, 0.95rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  /* 18 letters (the longest name) fit in three lines on a 320-wide phone, inside the bar's height. */
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  animation: fade-in 0.25s ease-out backwards;
 }
 
 .turn-chip {
@@ -2444,6 +2520,42 @@ html[data-look='pop'] .sheet-dim {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 10px;
+}
+
+/* A crew of more than 12: four chips a row and a smaller board, so all of them fit on the screen. */
+.who-drinks.crowd .spin-grid {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.who-drinks.crowd .spin-chip {
+  gap: 2px;
+  padding: 8px 4px 9px;
+}
+
+.who-drinks.crowd .spin-chip-avatar {
+  font-size: 1.4rem;
+}
+
+.who-drinks.crowd .spin-chip-name {
+  font-size: 0.82rem;
+}
+
+.who-drinks.crowd :is(.who-drinks-hint, .result-card) {
+  min-height: 120px;
+}
+
+.who-drinks.crowd .result-avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 2.2rem;
+}
+
+/* The board never scrolls away: on a short screen the chips go under it. */
+.play-screen.scrolls .who-drinks :is(.who-drinks-hint, .result-card) {
+  position: sticky;
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  z-index: 3;
 }
 
 .spin-chip {
@@ -3323,8 +3435,9 @@ html[data-look='pop'] .sheet-dim {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
+/* The bus driver (or the tiebreaker's players): marked in green, picked out rather than punished. */
 .bd-summary-row.loser {
-  box-shadow: inset 0 0 0 3px var(--bad);
+  box-shadow: inset 0 0 0 3px var(--good);
 }
 
 .bd-summary-who {
@@ -3693,6 +3806,14 @@ html[data-look='pop'] .sheet-dim {
   from {
     transform: scaleX(0);
   }
+}
+
+/* 5000: the bar starts once the turn's stamp has landed (FiveThousand.tsx STAMP_MS, BANKED_STAMP_MS). */
+.bd-auto-next.fk-after-stamp::after {
+  animation-delay: 0.85s;
+}
+.bd-auto-next.fk-after-stamp.banked::after {
+  animation-delay: 1.65s;
 }
 
 /* The pyramid's and the ride board's cards are drawn plainly, not each on a layer of its own: with
@@ -4323,6 +4444,20 @@ html[data-look='pop'] .sheet-dim {
   justify-content: center;
 }
 
+/* The bus ride's setup: the driver, the bus and "… drives the bus" stay under the bar while the
+   choices under them scroll (the bar: its padding-top, a 44px button, 6px padding-bottom). */
+.ride-head {
+  position: sticky;
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 0 var(--gutter) 12px;
+  background: var(--bg);
+}
+
 .driver-hero {
   position: relative;
   display: flex;
@@ -4404,7 +4539,7 @@ html[data-look='pop'] .sheet-dim {
 .kc-ring {
   position: relative;
   /* As big as the free space allows, in both directions. */
-  width: min(calc(100 * var(--pqw)), calc(calc(100 * var(--pqh)) - var(--kc-over) - 6px), 560px);
+  width: min(calc(100 * var(--pqw)), calc(calc(100 * var(--pqh)) - var(--kc-over) - var(--kc-below) - 6px), 560px);
   flex: none;
   aspect-ratio: 1;
   isolation: isolate;
@@ -4472,7 +4607,8 @@ html[data-look='pop'] .sheet-dim {
   pointer-events: none;
   transform: translate(-50%, calc(-66 * var(--qw))) scale(0.78);
   transition: none;
-  animation: kc-crown-onto 0.45s var(--spring) 0.42s both;
+  /* 0.36s, not 0.42s: the crown comes about 5% sooner after the tap than it used to. */
+  animation: kc-crown-onto 0.45s var(--spring) 0.36s both;
 }
 
 @keyframes kc-crown-onto {
@@ -4700,6 +4836,8 @@ html[data-look='pop'] .sheet-dim {
 /* The circle sits in the middle of the free space between player row and button. */
 .kc-stage {
   --kc-over: 40px;
+  /* The strip under the circle: Rules & deck, and the 8's or Jack's ask (48px tall). */
+  --kc-below: 54px;
   --kc-under: 98px;
   position: relative;
   flex: 1 1 0;
@@ -4722,6 +4860,90 @@ html[data-look='pop'] .sheet-dim {
 /* The strip for the pills above the circle is always kept free. */
 .kc-stage::before {
   min-height: var(--kc-over);
+}
+
+.kc-stage::after {
+  min-height: var(--kc-below);
+}
+
+/* Under the circle and over Next, kept free like the strip above: nothing moves when a button comes. */
+.kc-below {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: 48px;
+}
+
+.kc-below .kc-chip:not(.ask) {
+  height: 40px;
+  padding: 0 16px 0 12px;
+  font-size: 0.95rem;
+}
+
+.kc-idea {
+  min-height: 40px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: kc-chip-in 0.3s var(--spring) backwards;
+}
+
+/* Writing the Jack's rule: in the strip above the circle, out of the keyboard's way. */
+.kc-writer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  animation: kc-chip-in 0.25s var(--spring) backwards;
+}
+
+.kc-writer .add-player-input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.kc-writer-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.kc-writer-btn.ok {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.kc-writer-btn:disabled {
+  opacity: 0.4;
+}
+
+.kc-writer-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The end screen: in the middle of the room over the buttons. */
+.play-screen > .kc-end > :first-child {
+  margin-top: auto;
+}
+
+.play-screen > .kc-end > :last-child:not(.sticky-action),
+.play-screen > .kc-end > :nth-last-child(2):has(+ .sticky-action) {
+  margin-bottom: auto;
 }
 
 /* The Next button stands under the table (hidden while picking; `~`, not `+`: an open sheet sits
@@ -5619,7 +5841,56 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .sw-score-avatar {
+  position: relative;
   font-size: 1.15rem;
+}
+
+/* Points put in the pen: a pig's snout over the player's face sniffs twice, then goes. */
+.sw-sniff {
+  position: absolute;
+  inset: -3px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f7b9c7;
+  color: #9b3e58;
+  font-size: 0.95rem;
+  animation: sw-sniff 1.1s var(--ease-out) forwards;
+}
+
+@keyframes sw-sniff {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(1.18, 0.9);
+  }
+  40% {
+    transform: scale(1);
+  }
+  52% {
+    transform: scale(1.18, 0.9);
+  }
+  64% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-sniff {
+    animation-name: mx-fade-in;
+    animation-direction: reverse;
+  }
 }
 
 /* This turn's bonus throw, at the end of the row: what to get, how far, how much. */
@@ -5963,13 +6234,62 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .sw-win-pigs .sw-pig {
-  flex: 1;
+  /* Half the pair each (with width: 100% alone each took the whole 220px and the second ran off the screen). */
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .sw-final {
   color: var(--muted);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.sw-odds {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-odds-row {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.sw-odds-pig {
+  width: 48px;
+}
+
+.sw-odds-text,
+.sw-odds-share {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sw-odds-name {
+  font-weight: 700;
+}
+
+.sw-odds-what,
+.sw-odds-per {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sw-odds-share {
+  align-items: flex-end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-odds-btn {
+  align-self: center;
 }
 
 /* ---------- Klatschen ---------- */
@@ -6118,6 +6438,30 @@ html[data-look='pop'] .sheet-dim {
     inset 0 -40px 60px rgba(0, 0, 0, 0.12);
 }
 
+/* No table picked: the pop-art is the whole screen, not only the play field (a picked table does the same,
+   styles/premium.css). Klatschen.tsx puts the screen in the light theme on it (useLightGround). */
+html:not([data-table]):has(.play-screen .kl),
+html:not([data-table]) body:has(.play-screen .kl) {
+  background:
+    radial-gradient(circle, rgba(21, 22, 18, 0.16) 1.3px, transparent 1.8px) 0 0 / 11px 11px,
+    radial-gradient(ellipse 80% 50% at 50% 55%, rgba(255, 255, 255, 0.28), transparent 70%) fixed,
+    linear-gradient(180deg, #ffb03a, #ff6a4a 60%, #ff4f7b) fixed;
+}
+
+html:not([data-table]) .play-screen .kl-table {
+  background: none;
+  box-shadow: none;
+}
+
+/* The bar takes the pop-art's top colour (KL_TOP), as it takes a picked table's. */
+html:not([data-table]) .play-screen:has(.kl) > .top-bar {
+  background: #ffb03a;
+}
+
+html:not([data-table]) .play-screen:has(.kl) {
+  --muted: rgba(21, 22, 18, 0.72);
+}
+
 .kl-table.slapping {
   animation: kl-shake 0.25s steps(2) 0.16s;
 }
@@ -6206,6 +6550,11 @@ html[data-look='pop'] .sheet-dim {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   transform: rotate(-6deg);
+}
+
+/* "Rulebreaker" has two letters more than "Klatschen": smaller, so it stays inside the card. */
+.kl-back-word.long {
+  font-size: min(calc(4.8 * var(--qw)), calc(3.7 * var(--qh)));
 }
 
 .kl-stack-left {
@@ -8325,11 +8674,12 @@ html[data-look='pop'] .sheet-dim {
 }
 
 /* One line, always the same height ("Next card" and the longer "Turn the side card" take turns):
-   a button growing to two lines made the track above shrink and every card on it jump. */
+   a button growing to two lines made the track above shrink and every card on it jump. 60px, the
+   height of the bets screen's "And they're off": the button doesn't jump as the race starts. */
 .hs-actions .big-btn {
   flex: 1;
   min-width: 0;
-  height: 64px;
+  height: 60px;
   font-size: clamp(1.05rem, 5vw, 1.6rem);
   white-space: nowrap;
   overflow: hidden;
@@ -8337,7 +8687,7 @@ html[data-look='pop'] .sheet-dim {
 
 .hs-auto {
   flex: none;
-  height: 64px;
+  height: 60px;
   padding: 0 14px;
   border-radius: var(--radius);
   background: var(--surface-2);
@@ -8800,6 +9150,10 @@ html[data-look='pop'] .sheet-dim {
   overflow: hidden;
 }
 
+.tr-status-text.toss {
+  color: var(--bad-ink);
+}
+
 .tr-status-hint {
   color: var(--muted);
   font-size: 0.72rem;
@@ -9039,6 +9393,10 @@ html[data-look='pop'] .sheet-dim {
   background: var(--bad);
 }
 
+.notice.good {
+  background: var(--good);
+}
+
 .me-card {
   display: flex;
   align-items: center;
@@ -9251,6 +9609,31 @@ html[data-look='pop'] .sheet-dim {
   text-align: center;
 }
 
+.room-safety {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  align-self: stretch;
+}
+
+.room-lock {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.room-safety-code {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
 .room-code {
   font-family: var(--font-display);
   font-weight: 800;
@@ -9428,6 +9811,45 @@ html[data-look='pop'] .sheet-dim {
 .toast.open {
   transform: none;
   opacity: 1;
+}
+
+/* A sentence (UncountedToast): as wide as the phone, in the middle. */
+.toast.wide {
+  inset-inline: 16px;
+  width: fit-content;
+  margin-inline: auto;
+  translate: none;
+  border-radius: 20px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* A CAPTCHA the player has to answer (net/captcha.ts). Until then only the provider's own box is there, empty. */
+.captcha-card {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  inset-inline: 16px;
+  z-index: 95;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 14px 16px 6px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10px 30px -10px rgba(17, 18, 20, 0.45);
+}
+
+.captcha-card:not(.open) {
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.captcha-card:not(.open) > :not(div) {
+  visibility: hidden;
 }
 
 /* Where it comes from when it first shows. */
@@ -11245,12 +11667,21 @@ html[data-look='pop'] .sheet-dim {
 
 /* 5000: the winning roll stays on the table and a big 5000 flies at you. */
 .fk-burst {
+  /* On the board, where a turn's stamp lands (.fk-stamp): the board keeps its size under it. */
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: 5;
+  translate: -50% -50%;
+  width: max-content;
+  max-width: 94%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   text-align: center;
   perspective: 700px;
+  pointer-events: none;
 }
 
 .fk-burst-num {
@@ -12403,7 +12834,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .ar-reveal.true .ar-reveal-stamp {
-  color: var(--good-ink, var(--good));
+  color: var(--good-ink);
   background: color-mix(in oklab, var(--good) 14%, var(--surface));
 }
 
@@ -12588,6 +13019,17 @@ html[data-look='pop'] .sheet-dim {
 }
 
 /* The photo in a square, the circle cut out of a dark veil: what's inside is what the others see. */
+/* A wallpaper being placed: an X in the corner goes back to the phone's photos. */
+.crop.wall {
+  position: relative;
+}
+
+.crop-back {
+  position: absolute;
+  top: 12px;
+  left: var(--gutter);
+}
+
 .crop-frame {
   position: relative;
   align-self: center;
@@ -13318,6 +13760,17 @@ html[data-look='pop'] .sheet-dim {
   box-shadow: var(--shadow);
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.pt-effect-icon {
+  display: inline-flex;
+  flex: none;
+  font-size: 15px;
+}
+
+.pt-effect-icon .glyph {
+  width: 16px;
+  height: 16px;
 }
 
 .pt-effect-text {
@@ -14647,7 +15100,7 @@ button.profile-avatar:not(:disabled):active {
   --step: clamp(0.5px, 0.1dvh, 0.9px);
 }
 
-/* A classic back: a fine red lattice inside a white border, as on a pub's deck. */
+/* A classic back: red inside a white border, with a fine lattice, as on a pub's deck. */
 .rs-stack i {
   position: absolute;
   left: 0;
@@ -14655,8 +15108,16 @@ button.profile-avatar:not(:disabled):active {
   width: var(--w);
   height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.1);
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), #9e3a32;
+  background: #9e3a32;
   box-shadow: inset 0 0 0 calc(var(--w) * 0.07) #f7f4ee, inset 0 0 0 calc(var(--w) * 0.08) rgba(0, 0, 0, 0.12), 0 0.5px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* The lattice only where it shows: under the top card just the white edges do, and up to 50 lattices
+   drawn anew with every slap took a graphics chip most of its time. */
+.rs-stack i.top,
+.rs-stack i.rs-give,
+.rs-stack i.rs-get {
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), #9e3a32;
 }
 
 .rs-stack.empty::before {
@@ -14749,13 +15210,20 @@ button.profile-avatar:not(:disabled):active {
   }
 }
 
-.rs-stack.got i:not(.rs-get) {
+/* The pile lifts as one: moving each of its up to 50 cards for itself brought phones to their knees. */
+.rs-pile {
+  position: absolute;
+  inset: 0;
+}
+
+.rs-stack.got .rs-pile {
   animation: rs-lift 0.4s cubic-bezier(0.3, 0.7, 0.4, 1) calc(0.4s + var(--d) * 0.14s) both;
 }
 
 @keyframes rs-lift {
   40% {
-    transform: translateY(-6%);
+    /* 6 % of a card's height. */
+    transform: translateY(calc(var(--w) * -0.084));
   }
   100% {
     transform: none;
@@ -14765,7 +15233,7 @@ button.profile-avatar:not(:disabled):active {
 @media (prefers-reduced-motion: reduce) {
   .rs-stack i.rs-give,
   .rs-stack i.rs-get,
-  .rs-stack.got i:not(.rs-get) {
+  .rs-stack.got .rs-pile {
     animation: none;
   }
 
@@ -17121,7 +17589,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
 }
 
 .nf-pill {
-  min-width: 72px;
+  /* A stepper's two and its value fit beside its name on a 320-wide phone. */
+  min-width: min(72px, 17.5vw);
   height: 36px;
   padding: 0 14px;
   border: 0;
@@ -17133,6 +17602,27 @@ html[data-look] .play-screen > .top-bar .round-btn {
   font-weight: 700;
   white-space: nowrap;
   transition: background-color 0.18s var(--ease-out), color 0.18s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+/* Bigger to hit than they look: 44 tall. */
+.nf-pill,
+.gn-del,
+.la-mark,
+.sb-search {
+  position: relative;
+}
+
+.nf-pill::before,
+.gn-del::before,
+.la-mark::before,
+.sb-search::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  translate: 0 -50%;
 }
 
 .nf-pill:active {
@@ -17883,6 +18373,23 @@ html[data-look] .play-screen > .top-bar .round-btn {
 }
 .nf-play.sideways .nf-stage-felt .nf-hint {
   font-size: 14px;
+}
+/* 1 die / 2 dice read along the box too: their size in the turned writing (a pill standing upright,
+   not 64px wide and 34px high, which squeezed the turned label and clipped it in the 64px strip). */
+.nf-play.sideways .nf-one-btn {
+  min-width: 0;
+  width: 34px;
+  height: auto;
+  min-height: 64px;
+  padding: 14px 0;
+}
+
+/* Number Flip is played by holding and tapping the box: a long press never selects, magnifies or
+   offers to copy anything (iOS's loupe and callout). */
+.nf-play {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* The turn button stands in the bottom right corner, its label read along the box like the numbers. */
@@ -18832,6 +19339,35 @@ html[data-look='pop'] .kc-slot {
   background: var(--surface);
   color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* An earned icon not earned yet: dimmed, with a lock on it. */
+.icon-pick-wrap {
+  position: relative;
+  display: block;
+}
+
+.icon-pick.locked .icon-pick-art {
+  filter: grayscale(0.7) brightness(0.7);
+}
+
+.icon-pick-lock {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.icon-pick-lock svg {
+  width: 15px;
+  height: 15px;
 }
 
 /* Who it's about, in colour: pink for her (Princess, She), blue for him (King, He), both split
@@ -20380,6 +20916,11 @@ html.table-phone .game-bar .top-bar-side.right {
   animation: pq-verdict-veil 1.7s var(--ease-out) both;
 }
 
+/* Quiz Board: while it shows it takes every tap (the board behind waits until it is gone). */
+.pq-verdict.hold {
+  pointer-events: auto;
+}
+
 .pq-verdict.right {
   --mark: var(--good);
 }
@@ -20660,6 +21201,41 @@ html.table-phone .game-bar .top-bar-side.right {
   font: 600 1rem var(--font-body);
 }
 
+/* "Continue with Apple / Google": each provider's own colours (Apple: black on light, white on dark). */
+.provider-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font: 600 1rem -apple-system, system-ui, var(--font-body);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.provider-btn:disabled {
+  opacity: 0.6;
+}
+
+.provider-apple {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.provider-apple span {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.provider-google {
+  background: #fff;
+  color: #1f1f1f;
+  border-color: #747775;
+}
+
 .friends-list {
   display: grid;
   gap: 8px;
@@ -20747,10 +21323,15 @@ html.kb-open {
 }
 
 /* A sheet is open (components/Sheet.tsx): the page behind it doesn't scroll, not even when the keyboard
-   comes up for a field in the sheet. */
-html.sheet-open,
-html.sheet-open body {
+   comes up for a field in the sheet. The body clips rather than hides: `hidden` would make it a scroll
+   box of its own, and a sticky bar or board on a scrolled screen would jump off it as the sheet opens. */
+html.sheet-open {
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.sheet-open body {
+  overflow: clip;
   overscroll-behavior: none;
 }
 
@@ -21108,7 +21689,7 @@ html.kb-open .sheet-body {
 }
 
 .stat-trend.up {
-  color: var(--good, #2fa36b);
+  color: var(--good-ink);
 }
 
 .stat-trend.down {
@@ -21118,6 +21699,18 @@ html.kb-open .sheet-body {
 /* The Hub's Friends (hub/Social.tsx): people with their actions, the leaderboard, head-to-head. */
 /* Skeletons (components/Skeleton.tsx): placeholders while a request is in flight. They appear only
    after 180ms, so a fast answer never flashes them, and they take no taps. */
+/* A game's file that didn't load (games/lazy.tsx): laid out as a screen of its own, buttons at the foot. */
+.game-load-failed {
+  display: contents;
+}
+
+/* A game's screen on its way (games/lazy.tsx): placeholders in the setup's place. */
+.game-loading {
+  display: grid;
+  gap: 14px;
+  padding: 16px 0;
+}
+
 .skel-group {
   display: grid;
   gap: 12px;
@@ -21351,8 +21944,7 @@ html.kb-open .sheet-body {
   text-align: end;
 }
 
-.badge-bar,
-.pass-bar {
+.badge-bar {
   display: block;
   height: 6px;
   margin-top: 6px;
@@ -21361,8 +21953,7 @@ html.kb-open .sheet-body {
   background: var(--surface-2, rgba(127, 127, 127, 0.15));
 }
 
-.badge-bar > span,
-.pass-bar > span {
+.badge-bar > span {
   display: block;
   width: var(--p);
   height: 100%;
@@ -21379,86 +21970,348 @@ html.kb-open .sheet-body {
   list-style: none;
 }
 
-/* The Season Pass (hub/SeasonPass.tsx): the season's head, then a card per level with both tracks. */
+/*
+ * The Season Pass (hub/SeasonPass.tsx): the season's head, then both tracks along two glass pipes,
+ * level 1 at the bottom. The liquid's height is --lq rows (season.ts, liquid): green for Free, gold
+ * for Premium. Rows have one fixed height, so the liquid lines up with the level nodes exactly.
+ */
 .pass-name {
   margin: 0;
   font-size: 1.375rem;
 }
 
 .pass-xp {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   margin: 0;
   font-weight: 700;
 }
 
-.pass-levels {
+.pass-xp-level {
+  margin-inline-start: auto;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.pass-track-wrap {
+  --pass-row: 76px;
+  --pass-node: 34px;
+  --pass-pipe: 14px;
+  --pass-gap: 8px;
+  --pass-free: #2fbf5b;
+  --pass-free-top: #7ee89a;
+  --pass-gold: #f2b705;
+  --pass-gold-top: #ffe27a;
+  margin-block: 16px;
+}
+
+.pass-columns {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr calc(var(--pass-node) + 2 * (var(--pass-pipe) + var(--pass-gap))) 1fr;
+  align-items: center;
+  padding-block: 8px;
+  background: var(--bg);
+}
+
+.pass-col-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.pass-col-name.free {
+  justify-content: flex-end;
+  color: var(--pass-free);
+}
+
+.pass-col-name.premium {
+  grid-column: 3;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b88a00;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.pass-board {
+  position: relative;
+  height: calc(var(--rows) * var(--pass-row));
+}
+
+/* A glass tube with a highlight down its left side; the liquid rises inside it. */
+.pass-pipe {
+  position: absolute;
+  inset-block: 0;
+  width: var(--pass-pipe);
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface-2) 75%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset -2px 0 3px rgba(0, 0, 0, 0.12);
+}
+
+.pass-pipe.free {
+  left: calc(50% - var(--pass-node) / 2 - var(--pass-gap) - var(--pass-pipe));
+}
+
+.pass-pipe.premium {
+  left: calc(50% + var(--pass-node) / 2 + var(--pass-gap));
+}
+
+.pass-pipe::after {
+  content: '';
+  position: absolute;
+  inset-block: 6px;
+  left: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.pass-liquid {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(var(--lq) * var(--pass-row));
+  background: linear-gradient(90deg, var(--pass-free), var(--pass-free-top) 45%, var(--pass-free));
+  transition: height 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pass-pipe.premium .pass-liquid {
+  background: linear-gradient(90deg, var(--pass-gold), var(--pass-gold-top) 45%, var(--pass-gold));
+}
+
+.pass-pipe.premium.locked .pass-liquid {
+  opacity: 0.45;
+  filter: saturate(0.5);
+}
+
+/* The surface (a lighter curve) and slow bubbles rising through the liquid. */
+.pass-liquid::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: -3px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.pass-liquid::after {
+  content: '';
+  position: absolute;
+  inset: 4px 0 0;
+  background-image:
+    radial-gradient(circle at 35% 50%, rgba(255, 255, 255, 0.55) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 70% 20%, rgba(255, 255, 255, 0.4) 0 1px, transparent 1.5px);
+  background-size: 100% 38px, 100% 23px;
+  animation: pass-bubbles 5s linear infinite;
+}
+
+@keyframes pass-bubbles {
+  to {
+    background-position: 0 -38px, 0 -46px;
+  }
+}
+
+.pass-rows {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-direction: column-reverse;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.pass-level {
+.pass-row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 12px;
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.pass-level-n {
-  font-weight: 700;
-}
-
-.pass-level-xp {
-  color: var(--ink-2, #6b6b70);
-  font-size: 0.8125rem;
-}
-
-.pass-level .pass-bar {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.pass-track {
-  display: flex;
-  grid-column: 1 / -1;
+  grid-template-columns: 1fr calc(var(--pass-node) + 2 * (var(--pass-pipe) + var(--pass-gap))) 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
+  height: var(--pass-row);
 }
 
-.pass-track-name {
-  color: var(--ink-2, #6b6b70);
+.pass-node {
+  grid-column: 2;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: var(--pass-node);
+  height: var(--pass-node);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pass-row.done .pass-node {
+  background: var(--pass-free);
+  box-shadow: none;
+  color: #08210f;
+}
+
+.pass-row.next .pass-node {
+  box-shadow: inset 0 0 0 2px var(--pass-free);
+}
+
+.pass-node.lit {
+  animation: pass-lit 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+
+@keyframes pass-lit {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(47, 191, 91, 0.6);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 12px rgba(47, 191, 91, 0);
+  }
 }
 
 .pass-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 56px;
+  margin-block: 4px;
+  padding: 6px 12px;
   border: 0;
   border-radius: var(--radius-sm);
-  background: none;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
   color: inherit;
   font: inherit;
+  text-align: start;
+}
+
+.pass-cell.free {
+  grid-column: 1;
+  align-items: flex-end;
+  text-align: end;
+}
+
+.pass-cell.premium {
+  grid-column: 3;
+  align-items: flex-start;
+}
+
+.pass-cell.empty {
+  visibility: hidden;
+}
+
+.pass-cell-name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.pass-cell-state {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rarity: a coloured edge on the track's side. */
+.pass-cell.rare {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 -3px 0 var(--c-blue);
+}
+
+.pass-cell.legendary {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 -3px 0 var(--c-lilac);
+}
+
+.pass-row:not(.done) .pass-cell:not(.ready) .pass-cell-name {
+  color: var(--ink-2);
 }
 
 .pass-cell.ready {
-  background: #ffc83d;
-  color: #1b1300;
-  font-weight: 700;
+  background: var(--pass-free);
+  box-shadow: none;
+  color: #08210f;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-.pass-cell.claimed,
-.pass-cell.empty {
-  color: var(--ink-2, #6b6b70);
+.pass-cell.premium.ready {
+  background: var(--pass-gold);
+  color: #2a1c00;
+}
+
+.pass-cell.ready .pass-cell-state {
+  color: inherit;
+  font-weight: 800;
+}
+
+.pass-cell.ready:active {
+  transform: scale(0.97);
+}
+
+.pass-cell.claimed .pass-cell-state {
+  color: var(--accent-ink);
+}
+
+.pass-cell.just {
+  animation: pass-claimed 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pass-claimed {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+.pass-cell.premium-locked {
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.pass-cell-state svg,
+.pass-col-name svg {
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pass-liquid {
+    transition: none;
+  }
+
+  .pass-liquid::after,
+  .pass-node.lit,
+  .pass-cell.just {
+    animation: none;
+  }
 }
 
 /* The challenge editor's cards: real cards in dealing order, two taps swap them. */
@@ -21566,12 +22419,19 @@ html.kb-open .sheet-body {
   padding: 24px 16px;
 }
 
+/* The blur is there from the first frame (fading in with the dim, the icons showed sharp through it
+   for a moment); only the dim over it fades in. */
+.hub-blur {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
 .hub-scrim {
   position: absolute;
   inset: 0;
   background: rgba(12, 12, 14, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   animation: hub-scrim-in 0.28s ease-out backwards;
 }
 
@@ -21680,4 +22540,539 @@ html.kb-open .sheet-body {
 }
 .sheet-body > .settings-list {
   flex-shrink: 0;
+}
+
+/* Pants Down stats: everyone this phone played with, name on the left. */
+.hr-stats-players {
+  list-style: none;
+  margin: 8px 0 0;
+}
+.hr-stats-players li {
+  display: grid;
+  gap: 2px;
+}
+.hr-stats-name {
+  font-weight: 700;
+}
+
+/* A friend who is active now (Hub, Friends): a green dot on their picture. */
+.friends-face-wrap {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+}
+
+.online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--good);
+  /* Rows sit on the list's surface colour: the ring cuts the dot out of the picture. */
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* Stories (Hub, Friends): a row of rings, green while something is unseen, grey once all is seen. */
+.hub-story-row {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 4px 2px 8px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.hub-story-row::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-story-row li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: none;
+  width: 66px;
+}
+
+.hub-story-ring {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 2.5px var(--ring, var(--line));
+  touch-action: manipulation;
+}
+
+.hub-story-ring.unseen {
+  --ring: var(--good);
+}
+
+.hub-story-ring.seen,
+.hub-story-ring.add {
+  --ring: var(--muted);
+}
+
+.hub-story-ring > * {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.hub-story-ring .avatar-initial {
+  width: 100%;
+  height: 100%;
+}
+
+.hub-story-plus {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 600 1.6rem var(--font-body);
+}
+
+.hub-story-add {
+  position: absolute;
+  top: 42px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--good);
+  color: #fff;
+  font: 700 0.95rem/1 var(--font-body);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.hub-story-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-story-steps {
+  display: flex;
+  gap: 4px;
+}
+
+.hub-story-steps span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.hub-story-steps span.on {
+  background: var(--good);
+}
+
+.hub-story-body {
+  margin: 12px 0 4px;
+  font: 600 1.35rem/1.35 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.hub-story-input {
+  height: auto;
+  padding: 12px 14px;
+  resize: none;
+}
+
+/* The Season Pass left of the first home page (home/PassPanel.tsx): out of sight until pulled in. */
+.pass-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  transform: translate3d(-100%, 0, 0);
+  visibility: hidden;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.pass-panel.open,
+.pass-panel.moving {
+  visibility: visible;
+}
+
+.pass-panel-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 4px;
+}
+
+.pass-panel-title {
+  grid-area: 1 / 2;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.pass-panel-home {
+  grid-area: 1 / 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.pass-panel-chev svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  transform: scaleX(-1);
+}
+
+.pass-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+
+.pass-panel-loading {
+  height: 40vh;
+}
+
+/* ---------- The currency: an amount and the green die (components/Dice.tsx) ----------
+   Every size is in em, so the die follows the text it stands in; it never makes its line taller.
+   Centred on the digits: a digit is about 0.7em high, so a die of 0.9em starts 0.1em below them. */
+
+.dice {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.die {
+  position: relative;
+  white-space: nowrap;
+}
+
+.die svg {
+  display: inline-block;
+  width: auto;
+  height: 0.9em;
+  aspect-ratio: 312 / 328;
+  margin: 0;
+  font-size: inherit;
+  vertical-align: -0.1em;
+}
+
+.dice .die {
+  margin-inline-start: 0.2em;
+}
+
+.dice-compact .die {
+  margin-inline-start: 0.15em;
+}
+
+.dice-compact .die svg {
+  height: 0.8em;
+  vertical-align: -0.05em;
+}
+
+.dice-large {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Beside big digits a smaller die is enough: the number leads. */
+.dice-large .die svg {
+  height: 0.75em;
+  vertical-align: -0.025em;
+}
+
+/* A grid keeps the baseline of its first row, the amount. */
+.dice-count {
+  display: inline-grid;
+  justify-items: end;
+}
+
+.dice-count::after {
+  content: attr(data-final);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* ---------- Wallet (#/hub/coins) ---------- */
+
+.coins-balance {
+  margin: 0;
+}
+
+.coins-amount {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins-amount.up {
+  color: var(--good-ink);
+}
+
+.coins-amount.down {
+  color: var(--bad-ink);
+}
+
+/* ---------- Prost Shop (#/hub/shop) ---------- */
+
+.shop-wallet {
+  flex-direction: row;
+  align-items: baseline;
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+}
+
+.shop-tile {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.shop-preview {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+}
+
+.shop-preview.big {
+  min-height: 140px;
+  transform: scale(1.4);
+  transform-origin: center;
+  margin: 16px 0;
+}
+
+.shop-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.shop-action {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.shop-action.buy {
+  background: var(--c-yellow);
+  color: var(--on-color);
+}
+
+.shop-action:disabled {
+  opacity: 0.6;
+}
+
+.shop-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.shop-confirm {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.shop-confirm .big-btn {
+  width: 100%;
+}
+
+/* ---------- A finished game's reward: on its end screen, then the panel on the home screen ---------- */
+
+.game-reward {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+
+.game-reward-coins {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reward-panel {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.reward-panel p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.reward-amount {
+  padding: 8px 0 4px;
+  color: var(--ink);
+  animation: reward-in 0.45s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+/* Long amounts stay on one line on the narrowest phone. */
+.reward-amount .dice-large {
+  font-size: clamp(2.5rem, 14vw, 4rem);
+  font-weight: 800;
+}
+
+@keyframes reward-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.reward-say {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.reward-say:empty {
+  display: none;
+}
+
+/* The ad is the other choice, not the first one: its own colour, and what it is for under it. */
+.big-btn.reward-ad {
+  --accent: var(--c-yellow);
+  --on-accent: var(--on-color);
+  flex-direction: column;
+  gap: 0;
+}
+
+.reward-ad-why {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.wheel {
+  position: relative;
+  width: min(56vw, 220px, 30dvh);
+  aspect-ratio: 1;
+}
+
+.wheel-disc {
+  width: 100%;
+  height: 100%;
+  /* Slows into the server's result: the spin only shows it. */
+  transition: transform 4.2s cubic-bezier(0.12, 0.7, 0.18, 1);
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-top: 22px solid var(--ink);
+  transform: translateX(-50%);
+}
+
+.wheel-slice {
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+
+.wheel-slice.s0 {
+  fill: var(--c-blue);
+}
+
+.wheel-slice.s1 {
+  fill: var(--c-yellow);
+}
+
+.wheel-slice.s2 {
+  fill: var(--c-orange);
+}
+
+.wheel-slice.s3 {
+  fill: var(--c-pink);
+}
+
+.wheel-label {
+  fill: var(--on-color);
+  font-size: 9px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-disc {
+    transition: none;
+  }
+
+  .reward-amount {
+    animation: none;
+  }
+}
+
+/* Packages: the store's price at the end of the row. */
+.coins-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

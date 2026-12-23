@@ -5,6 +5,8 @@ import PlayingCard from '../../components/PlayingCard';
 import { t, tx } from '../../i18n';
 import { cardName, type Card } from '../../lib/cards';
 import { buzz, cheer, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useTurnBubble } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
@@ -36,6 +38,8 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
   const [pick, setPick] = useState<number | null>(null);
   const [step, setStep] = useState<BoardStep | null>(null);
   const answered = useRef(false);
+  // The answers come up where the button under a verdict was.
+  const guard = useTapGuard();
 
   const rows = board.rows;
   const questions = board.questions;
@@ -67,7 +71,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
   useEffect(() => setPick(null), [board.path.length, board.attempt]);
 
   const answer = (guess: Guess) => {
-    if (step || answered.current || slot === null) return;
+    if (!guard.ready() || step || answered.current || slot === null) return;
     if (guess.q !== 'color' && guess.q !== 'higher-lower') return;
     const result = answerBoard(board, slot, guess);
     if (!result) return;
@@ -92,14 +96,16 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
     setStep(null);
   };
 
-  // Right, and more rows to go: the next question comes by itself, no button.
+  const shotHeld = useHeld();
+  // Right, and more rows to go: the next question comes by itself, no button; not while
+  // Shot-o-Clock is over the game (lib/hold.ts).
   const onward = !!step && step.outcome === 'correct' && !board.done;
   useEffect(() => {
-    if (!onward) return;
+    if (!onward || shotHeld) return;
     const id = window.setTimeout(next, VERDICT_DELAY_MS + ONWARD_MS);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onward, step]);
+  }, [onward, step, shotHeld]);
 
   let verdict = null;
   let nextLabel = '';
@@ -160,6 +166,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
                     key={`${r}-${si}-${cardKey(card)}`}
                     type="button"
                     className={`board-slot${canPick ? ' can-pick' : ''}${picked ? ' picked' : ''}${onPath ? ' on-path' : ''}${r === row && !canPick && !step ? ' blocked' : ''}`}
+                    aria-pressed={picked}
                     disabled={!choosing || !canPick}
                     onClick={() => {
                       sfx.tick();
@@ -181,7 +188,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
       <h2 className="bd-question">
         <span className="bd-question-num">
           {t('Row {n}/{total}', { n: row + 1, total: rows.length })}
-          {prev && questions[row] === 'higher-lower' ? ` · ${t('than {card}', { card: cardName(prev) })}` : ''}
+          {prev && questions[row] === 'higher-lower' ? `, ${t('than {card}', { card: cardName(prev) })}` : ''}
         </span>{' '}
         {t(TITLES[questions[row]])}
       </h2>
@@ -191,7 +198,14 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
           <>
             {verdict}
             {!onward && (
-              <BigButton size="xl" variant={failed ? 'primary' : 'light'} onClick={next}>
+              <BigButton
+                size="xl"
+                variant={failed ? 'primary' : 'light'}
+                onClick={() => {
+                  guard.mark();
+                  next();
+                }}
+              >
                 {nextLabel}
               </BigButton>
             )}

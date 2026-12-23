@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import WhoDrinks from './WhoDrinks';
 
 const whoDrinks: GameDefinition = {
   id: 'who-drinks',
@@ -16,10 +16,9 @@ const whoDrinks: GameDefinition = {
     tx('Hit SPIN.'),
     tx('The wheel lands on someone.'),
     tx('That person does whatever the screen says.'),
-    tx('Tap a name to count a sip for the ones the wheel can’t know (handed out, lost a little game).'),
     tx('No arguing with the machine.'),
   ],
-  component: WhoDrinks,
+  component: lazyGame(() => import('./WhoDrinks')),
 };
 
 export default whoDrinks;

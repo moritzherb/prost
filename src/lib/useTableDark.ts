@@ -40,3 +40,22 @@ export function useTableDark(on: boolean) {
     };
   }, [on]);
 }
+
+/**
+ * A game whose own ground is a bright colour that covers the whole screen when no table is picked
+ * (Rulebreaker's pop-art): the screen is in the light theme on it, made for dark text and lines, and
+ * the strip under the clock takes the ground's top colour. A picked table wins (useTableDark).
+ */
+export function useLightGround(on: boolean, top: string) {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!on || 'table' in root.dataset) return;
+    const before = (root.dataset.theme as 'light' | 'dark' | undefined) ?? null;
+    setTheme('light');
+    const release = tintTop(top);
+    return () => {
+      release();
+      setTheme(before);
+    };
+  }, [on, top]);
+}

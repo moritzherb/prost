@@ -33,14 +33,15 @@
 - The webhook's secrets (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`) live only in Edge Function secrets. It never logs response bodies.
 - Shared presets are user content. Each game checks `data` with its own `importPreset` spec before use, so an unknown version, the wrong game or the wrong shape is refused with a reason. Text from shared presets must go through the store-safe rules in each game that renders it (Phase 3).
 
-## Season sessions, achievements and rewards (migration `20261210000000_verified_sessions.sql`, **not applied anywhere**)
+## Season sessions, achievements and rewards (migration `20261210000000_verified_sessions.sql`, **not applied to production**, on staging since 2026-12-21)
 
 Details, findings and residual risks: `docs/SEASON_ECONOMY_PROPOSAL.md`, part 6.
 
 | Object | Who can do what |
 |---|---|
 | `private.games`, `season_rules`, `achievements`, `game_sessions`, `session_seats`, `plays`, `wins`, `xp_ledger`, `achievement_unlocks` | Not readable or writable by phones (schema not exposed, privileges revoked). |
-| `session_open`, `session_join`, `session_begin`, `session_finish`, `session_settle` | Signed in. The server keeps every time itself (`now()`), computes XP from its own game list and rules, and takes no XP, time, duration or player count from the phone. One report per seat; one ledger row per source; 100 opens a day. |
+| `session_open`, `session_join`, `session_begin`, `session_finish`, `session_settle` | Signed in. The server keeps every time itself (`now()`), computes XP from its own game list and rules, and takes no XP, time, duration or player count from the phone. One report per seat; one ledger row per source. (The 100 opens a day limit was removed in migration 20270101.) |
+| `session_seat(id)` | Signed in: the random code of the caller's own seat, nothing else. Phones in a room tell each other this code to name the winner, never an account id. |
 | `achievements_mine()` | Signed in: the caller's own achievements, evaluated on the server from verified plays. The phone cannot unlock anything. |
 | `season_current()`, `season_claim()`, `season_rewards()` | Signed in. Claims need the level reached by the capped XP; the premium track also needs `premium` or `season_pass:<id>` and the season still running. Rewards come back as `{season, item}`; the app owns them as `season_item:<season>:<item>`. |
 | `delete_my_data()` | Also deletes the user's sessions (not rooms other people played in), seats, plays, wins, ledger, unlocks and claims. |

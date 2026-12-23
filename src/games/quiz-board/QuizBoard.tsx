@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
@@ -7,11 +7,14 @@ import { getLang, t } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { useHeld } from '../../lib/hold';
 import { usePersistentState } from '../../lib/storage';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
+import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import type { Text } from './clues';
-import { addPlayers, again, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
+import { addPlayers, boardForPlayer, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
 
 type Act = (fn: (b: Board) => Board) => void;
 const tr = (x: Text) => x[getLang()] ?? x.en;
@@ -33,7 +36,7 @@ export default function QuizBoard({ players, exit }: GameProps) {
   }, [key]);
   const act: Act = (fn) => setB((cur) => (cur ? fn(cur) : cur));
   if (!b) return <Start onStart={() => setB(newBoard(crew))} />;
-  if (b.over) return <End b={b} again={() => setB(again(b))} exit={exit} />;
+  if (b.over) return <End b={b} again={() => setB(newBoard(crew))} exit={exit} />;
   return <Master b={b} act={act} local />;
 }
 
@@ -49,11 +52,15 @@ const rebase = (cur: Shared, base: Shared, next: Shared, from: string): Shared |
   return b ? { ...cur, b } : null;
 };
 
+/** What a player's phone is sent: no clue before it is read out, no answer before it is shown. */
+const forPlayer = (s: Shared): Shared => (s.b ? { b: boardForPlayer(s.b) } : s);
+
 export function QuizBoardOnline() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove, rebase);
+  const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove, rebase, forPlayer);
   useCrewButton(!state.b && isHost ? 'room' : null);
   // The host is the quizmaster; everyone else plays.
-  const crew: Contestant[] = room.members.filter((m) => !m.host).map((m) => ({ id: m.id, name: m.name, color: m.color }));
+  // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
+  const crew: Contestant[] = room.members.filter((m) => !m.host && canSeal(m)).map((m) => ({ id: m.id, name: m.name, color: m.color }));
   const key = crew.map((p) => p.id).join();
   const b = state.b ? cleanBoard(state.b) : null;
   useEffect(() => {
@@ -63,7 +70,7 @@ export function QuizBoardOnline() {
   const act: Act = (fn) => set((s) => (s.b ? { b: fn(s.b) } : s));
 
   if (!b) {
-    if (isHost) return <Start onStart={() => set({ b: newBoard(crew) })} need={crew.length ? undefined : t('Waiting for players to join the room…')} />;
+    if (isHost) return <Start onStart={() => set({ b: newBoard(crew) })} need={crew.length ? undefined : t('Waiting for players to join the room…')} notice={<OldApps members={room.members} />} />;
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
@@ -74,19 +81,20 @@ export function QuizBoardOnline() {
       </div>
     );
   }
-  if (b.over) return <End b={b} again={isHost ? () => set({ b: again(b) }) : undefined} />;
+  if (b.over) return <End b={b} again={isHost ? () => set({ b: newBoard(crew) }) : undefined} />;
   return isHost ? <Master b={b} act={act} /> : <Player b={b} me={myId} act={act} />;
 }
 
 /* ---------------- Screens ---------------- */
 
-function Start({ onStart, need }: { onStart: () => void; need?: string }) {
+function Start({ onStart, need, notice }: { onStart: () => void; need?: string; notice?: ReactNode }) {
   return (
     <div className="bd">
       <div className="bd-head center">
         <h2 className="bd-title">{t('Quiz Board')}</h2>
         <p className="lead">{t('Five categories, 25 clues. Pick one, read it, and the fastest buzz answers.')}</p>
       </div>
+      {notice}
       <div className="sticky-action">
         {need ? (
           <p className="lead center">{need}</p>
@@ -99,6 +107,12 @@ function Start({ onStart, need }: { onStart: () => void; need?: string }) {
     </div>
   );
 }
+
+/**
+ * Whether the quizmaster sees the answer under the clue. On their own phone in a room: always.
+ * On the one shared phone: once someone buzzed (to judge them) or the answer is out.
+ */
+export const answerShown = (o: Pick<NonNullable<Board['open']>, 'answer' | 'buzz'>, local?: boolean) => !local || !!o.answer || !!o.buzz;
 
 /** The quizmaster's phone: picks, reveals and judges (on one phone, also taps who buzzed). */
 function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
@@ -115,6 +129,8 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [o?.i, o && o.shown >= FULL, held, len, o?.buzz, o?.answer]);
+  // "End the game" comes up where "Back to the board" was: a double tap doesn't end it.
+  const guard = useTapGuard();
   const [peek, setPeek] = useState(false);
   useEffect(() => setPeek(false), [o?.i]);
 
@@ -128,7 +144,7 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
         <p className="lead center qb-hint">{turn ? t('{name} picks a clue.', { name: turn.name }) : t('Pick a clue.')}</p>
         <Grid b={b} onPick={(i) => act((x) => pick(x, i))} />
         <div className="sticky-action">
-          <BigButton variant="glass" onClick={() => act(end)}>
+          <BigButton variant="glass" onClick={() => guard.ready() && act(end)}>
             {t('End the game')}
           </BigButton>
         </div>
@@ -144,7 +160,7 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
       <div className="qb-stage">
         <ClueCard b={b} />
         {/* Always this tall, so what shows below never moves anything. */}
-        <p className="pq-answer qb-answer" style={{ visibility: o.answer || !local ? 'visible' : 'hidden' }}>
+        <p className="pq-answer qb-answer" style={{ visibility: answerShown(o, local) ? 'visible' : 'hidden' }}>
           <span>{t('Answer')}</span> {tr(clue.a)}
         </p>
       </div>
@@ -176,7 +192,14 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
         </div>
         <div className="qb-btns">
           {o.answer ? (
-            <BigButton size="xl" className="qb-wide" onClick={() => act(close)}>
+            <BigButton
+              size="xl"
+              className="qb-wide"
+              onClick={() => {
+                guard.mark();
+                act(close);
+              }}
+            >
               {t('Back to the board')}
             </BigButton>
           ) : by ? (
@@ -362,21 +385,30 @@ function useBuzzSound(b: Board) {
   }, [who]);
 }
 
+/** How long a verdict shows (.pq-verdict in global.css). */
+const VERDICT_MS = 1700;
+
 /** Right or wrong, big on every phone, once per verdict (not one from before this screen opened). */
 function Flash({ b }: { b: Board }) {
   const v = b.last;
   const [first] = useState(() => v?.n);
+  // The verdict that has finished showing: until then it covers the board and takes every tap, so no
+  // clue is opened (or judged) behind it, as in Pub Quiz.
+  const [shown, setShown] = useState(first);
   useEffect(() => {
     if (!v || v.n === first) return;
     if (v.right) sfx.tada();
     else sfx.boo();
     vibrate(v.right ? [40, 40, 80] : [80, 40, 80]);
+    const n = v.n;
+    const id = window.setTimeout(() => setShown(n), VERDICT_MS);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per verdict
   }, [v?.n]);
   const p = v && b.players.find((x) => x.id === v.id);
-  if (!v || !p || v.n === first) return null;
+  if (!v || !p || v.n === first || v.n === shown) return null;
   return createPortal(
-    <div key={v.n} className={`pq-verdict ${v.right ? 'right' : 'wrong'}`} style={{ '--chip': p.color } as CSSProperties} role="status">
+    <div key={v.n} className={`pq-verdict hold ${v.right ? 'right' : 'wrong'}`} style={{ '--chip': p.color } as CSSProperties} role="status">
       <span className="pq-verdict-mark">
         <svg viewBox="0 0 52 52" aria-hidden="true">
           {v.right ? (
@@ -407,7 +439,7 @@ function End({ b, again, exit }: { b: Board; again?: () => void; exit?: () => vo
   }, []);
   return (
     <div className="bd">
-      <Finished game="quiz-board" end />
+      <Finished game="quiz-board" end winner={winners.length === 1 ? winners[0].id : null} />
       <div className="bd-head center">
         <span className="kicker">{Object.keys(b.done).length >= b.clues.length ? t('Board cleared') : t('Game over')}</span>
         <h2 className="bd-title big">{winners.length ? t('{name} wins', { name: winners.map((p) => p.name).join(' & ') }) : t('Game over')}</h2>

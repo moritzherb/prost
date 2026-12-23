@@ -42,7 +42,7 @@ export default function Select<T extends string>({ label, value, options, onChan
         >
           {options.map((o) => (
             <option key={o.id} value={o.id} disabled={o.disabled}>
-              {o.locked ? `${o.name} · ${t('Premium')}` : o.name}
+              {o.locked ? `${o.name} (${t('Premium')})` : o.name}
             </option>
           ))}
         </select>

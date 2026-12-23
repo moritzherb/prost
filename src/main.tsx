@@ -32,7 +32,10 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { RoomProvider } from './net/RoomProvider';
 import { AppProvider } from './state/AppState';
 import { watchBackupSync } from './net/backupSync';
+import { applyPending } from './net/accountSync';
+import { watchPresence } from './net/social';
 import { loadRewards } from './progress/season';
+import { loadShopItems } from './economy/shop';
 import { forgetSetups } from './lib/storage';
 
 // How far start-up got, for the failure screen in index.html (it shows this with the error).
@@ -100,9 +103,18 @@ watchTyping();
 watchRipples();
 installRadioKeys();
 // Cloud Sync: the backup kept up to date on the way to the background, when turned on (net/backupSync.ts).
+// An account's changes from its other phones, put in place before anything is on screen (net/accountSync.ts).
+try {
+  applyPending();
+} catch {
+  // Storage full or blocked: the app starts with what it has; sync tries again later.
+}
 watchBackupSync();
+// "Active now" for friends, once this phone has joined (net/social.ts).
+watchPresence();
 // Season Pass rewards claimed earlier, owned again (progress/season.ts).
 loadRewards();
+loadShopItems();
 
 void fontsReady().then(() => {
   createRoot(document.getElementById('root')!).render(
@@ -141,7 +153,7 @@ restoreTesterPremium(); // TEMPORARY: see premium/tester.ts
 if (isNative) watchScreens();
 // Store purchases reach the server under this phone's backend user (premium/serverSync.ts).
 if (isNative && cloudOn) onNative(linker({ userId: cloudUserId, send: toNative, sync: syncEntitlements }));
-else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+else if (!isNative && import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });

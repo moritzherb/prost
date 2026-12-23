@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Vierer from './Vierer';
 
 const vierer: GameDefinition = {
   id: 'vierer',
@@ -24,7 +24,7 @@ const vierer: GameDefinition = {
     tx('The first player out of cards gets −50, the second −20. Then the game is over.'),
     tx('Premium rule sets: Hardcore plays all 13 tricks of every round, and the last trick costs 20 more points. Strategic: every pass in the Jacks round costs 5 points.'),
   ],
-  online: Vierer,
+  online: lazyGame(() => import('./Vierer')),
 };
 
 export default vierer;

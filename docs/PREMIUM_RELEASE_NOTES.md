@@ -50,7 +50,7 @@ Nothing in the Hub is about how much anyone drinks. Friends, groups, Cloud Sync 
 ## Technical notes for the release
 
 - **Release blockers** are listed in `PREMIUM_RELEASE_READINESS.md`. The real-device room test is in `PREMIUM_ROOM_TEST_PLAN.md`. Neither has been run yet.
-- Apply `supabase/migrations/20261201000000_premium.sql`, `20261202000000_party_premium.sql` and `20261203000000_sync_rate_limit.sql` before the first release that sells Premium, and before `sync-entitlements` is deployed. This needs the owner's approval and the backup confirmation. Builds made before `20261202000000` (internal test builds only) can't load shared Party boards once it is applied.
+- Apply all migrations (`docs/PRODUCTION_MIGRATION_PLAN.md`) before the first release that sells Premium, and before `sync-entitlements` is deployed. This needs the owner's approval and the backup confirmation. Builds made before `20261202000000` (internal test builds only) can't load shared Party boards once it is applied.
 - Party's legacy-board grandfathering (`prost:party-legacy`) only marks boards saved before this version. A fresh install has none, so it does nothing at the first release. It is a compatibility aid, not a security boundary.
 - Premium rules in room games need every phone in the room on a version that knows them:
   - Fuck the Dealer, Palace, President, Arschloch

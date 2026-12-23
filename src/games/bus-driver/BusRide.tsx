@@ -155,6 +155,8 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
   return (
     <>
       <div className="bd">
+        {/* The driver, the bus and who drives stay put; only the choices under them scroll. */}
+        <div className="ride-head">
         <div className="driver-hero pop-in">
           <span className="driver-bus">
             <Glyph name="bus" />
@@ -164,8 +166,9 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
           </span>
         </div>
         <div className="bd-head center">
-          <span className="kicker">{t('Part 3 · The bus ride')}</span>
+          <span className="kicker">{t('Part 3: The bus ride')}</span>
           <h2 className="bd-title big">{t('{name} drives the bus', { name: driver.name })}</h2>
+        </div>
         </div>
 
         {!daily && (
@@ -216,21 +219,6 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
         </>
         )}
 
-        <div className="settings-list">
-          <Tap className={`setting-row${daily ? ' on' : ''}`} onClick={() => setDaily(!daily)} ariaLabel={t('Daily challenge')}>
-            <span className="setting-emoji" aria-hidden="true">
-              <Glyph name="calendar" />
-            </span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Daily challenge')}</span>
-              <span className="setting-hint">{t('Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.')}</span>
-            </span>
-            <span className="switch">
-              <span className="switch-knob" />
-            </span>
-          </Tap>
-        </div>
-
         {!daily && (
         <>
         <section className="section">
@@ -246,6 +234,22 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
         </section>
         </>
         )}
+
+        {/* The daily challenge is the last choice (the spec). */}
+        <div className="settings-list">
+          <Tap className={`setting-row${daily ? ' on' : ''}`} onClick={() => setDaily(!daily)} ariaLabel={t('Daily challenge')}>
+            <span className="setting-emoji" aria-hidden="true">
+              <Glyph name="calendar" />
+            </span>
+            <span className="setting-text">
+              <span className="setting-label">{t('Daily challenge')}</span>
+              <span className="setting-hint">{t('Today’s cards, the same for everyone who drives the bus today. The classic ride: the fewer cards, the better.')}</span>
+            </span>
+            <span className="switch">
+              <span className="switch-knob" />
+            </span>
+          </Tap>
+        </div>
 
         <div className="sticky-action">
           <BigButton size="xl" onClick={() => {

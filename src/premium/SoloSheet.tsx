@@ -117,6 +117,7 @@ export default function SoloSheet<R>({
           feature={features.challenges}
           spec={spec}
           title={t('Challenges of your own')}
+          loadOnly
           onPick={(p) => {
             const cards = parseCards(p.data.cards);
             if (cards) play({ kind: 'challenge', cards, rules: p.data.rules });

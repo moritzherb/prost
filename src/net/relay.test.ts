@@ -45,6 +45,22 @@ describe('a connection hands its messages on in the order they were sent', () =>
     expect(got).toEqual(['a', 'c', 'd', 'e']);
   });
 
+  it('a lost message holds the rest back only for a moment, also while more keep coming', () => {
+    const { got, q } = make();
+    q.push(1, 'a');
+    for (const [n, d] of [[3, 'c'], [4, 'd'], [5, 'e']] as const) {
+      q.push(n, d);
+      vi.advanceTimersByTime(400);
+    }
+    expect(got).toEqual(['a', 'c', 'd', 'e']);
+    // A second gap has a full wait of its own.
+    q.push(7, 'g');
+    vi.advanceTimersByTime(999);
+    expect(got).toHaveLength(4);
+    vi.advanceTimersByTime(1);
+    expect(got).toEqual(['a', 'c', 'd', 'e', 'g']);
+  });
+
   it('messages from an older app (no number) go on at once', () => {
     const { got, q } = make();
     q.push(undefined, 'x');

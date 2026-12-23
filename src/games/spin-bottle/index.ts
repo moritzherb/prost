@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import SpinBottle from './SpinBottle';
 
 const spinBottle: GameDefinition = {
   id: 'spin-bottle',
@@ -15,8 +15,9 @@ const spinBottle: GameDefinition = {
   rules: [
     tx('Sit round the phone and tap Spin.'),
     tx('Whoever the bottle points at is up: you decide together what that means (a dare, a question, a sip).'),
+    tx('With Things to do (Premium), the bottle gives them a question, a dare or a task instead.'),
   ],
-  component: SpinBottle,
+  component: lazyGame(() => import('./SpinBottle')),
 };
 
 export default spinBottle;

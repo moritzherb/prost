@@ -245,6 +245,20 @@ describe('lives', () => {
     expect(r.winnerId).toBe(null);
   });
 
+  it('counts every life lost, the extra life and the decider included', () => {
+    expect(newGame(players, stacked()).seats.map((s) => s.lost)).toEqual([0, 0, 0]);
+    let r = endRound(at({ a: 1, b: 3, c: 5 }), null);
+    expect(r.seats.map((s) => [s.id, s.lost])).toEqual([['a', 1], ['b', 1], ['c', 0]]);
+    // The next round adds to it: a uses up the extra life and is out.
+    r = endRound({ ...r, phase: 'turns', hands: at({ a: 1, b: 2, c: 5 }).hands }, null);
+    expect(r.seats.map((s) => [s.id, s.lost, s.out])).toEqual([['a', 2, true], ['b', 2, false], ['c', 0, false]]);
+    // A decider still costs the life that was lost.
+    const g = at({ a: 1, b: 0, c: 1 }, true);
+    const d = endRound({ ...g, seats: g.seats.map((x) => (x.id === 'b' ? { ...x, out: true } : x)), hands: { a: g.hands.a, c: g.hands.b } }, null);
+    expect(d.result?.decider).toBe(true);
+    expect(d.seats.filter((x) => !x.out).map((x) => [x.id, x.lost])).toEqual([['a', 1], ['c', 1]]);
+  });
+
   it('players who are out are skipped for dealing and turns', () => {
     const g = newGame(players, stacked());
     const s: GameState = { ...g, phase: 'reveal', dealerId: 'a', seats: g.seats.map((x) => (x.id === 'b' ? { ...x, out: true, lives: 0 } : x)) };
@@ -302,5 +316,17 @@ describe('starting lives (a free setting)', () => {
     expect(once.seats.find((x) => x.id === 'a')).toMatchObject({ lives: 1, out: false });
     const twice = endRound({ ...once, phase: 'turns', result: null, hands }, null);
     expect(twice.seats.find((x) => x.id === 'a')).toMatchObject({ lives: 0, out: true });
+  });
+});
+
+describe('a damaged move from another phone', () => {
+  it('changes nothing: an unknown move, or a place that is not one of the three cards', () => {
+    const g = applyAction(newGame(players), 'x', { type: 'keep' });
+    const s: GameState = { ...g, phase: 'turns', turnId: 'a', hands: { a: [c(7), c(8), c(9)], b: [], c: [] }, middle: [c(10), c(12), c(13)] };
+    expect(applyAction(s, 'a', { type: 'zzz' } as never)).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 'length', middle: 0 } as never)).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 0, middle: 'map' } as never)).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 0, middle: 3 })).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 0, middle: 2 }).hands.a[0]).toEqual(c(13));
   });
 });

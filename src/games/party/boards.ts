@@ -273,7 +273,7 @@ export function fromStored(raw: unknown): Board | null {
   const rows = Math.min(MAX_ROWS, Math.max(4, Number(s.rows) || 0));
   if (!Array.isArray(s.path)) return null;
   const spots = s.path.map((p) => ({ x: p?.x, y: p?.y }));
-  const cells = (list: unknown) => (Array.isArray(list) ? list : []).map((c) => ({ x: (c as number[])[0], y: (c as number[])[1] })).filter((c) => inside(c, cols, rows));
+  const cells = (list: unknown) => (Array.isArray(list) ? list : []).map((c) => ({ x: (c as number[] | null)?.[0] as number, y: (c as number[] | null)?.[1] as number })).filter((c) => inside(c, cols, rows));
   const fields = s.path.map((p) => ({ kind: p?.kind, n: p?.n }) as Field);
   return check({ id: s.id, name, theme: 'classic', cols, rows, spots, fields, water: cells(s.water), tunnels: cells(s.tunnels), custom: true });
 }

@@ -95,6 +95,9 @@ describe('team mode', () => {
       // Uneven teams: no teams.
       expect('side' in roomGame(5, 0, { rules: DEFAULT_RULES, teams: 2 }, all, false)).toBe(false);
     });
+    it('the teams the host picked are the teams dealt', () => {
+      expect(roomGame(4, 0, { rules: DEFAULT_RULES, teams: 2, sides: [1, 1, 0, 0] }, all, false).side).toEqual([1, 1, 0, 0]);
+    });
     it('an older app in the room: the classic game', () => {
       expect('rules' in roomGame(4, 0, { rules: { target: 3000, entry: 300, penalty: 100 }, teams: 2 }, all, true)).toBe(false);
     });

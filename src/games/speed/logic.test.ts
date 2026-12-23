@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newDeck, type Card } from '../../lib/cards';
-import { allCards, blocked, draw, fits, markReady, newGame, overDrawn, play, putBack, sortHand, stuck, turnOver, type Game } from './logic';
+import { allCards, blocked, draw, fits, limitOf, markReady, newGame, newSpit, overDrawn, play, putBack, sortHand, stuck, turnOver, type Game } from './logic';
 
 const c = (value: number, suit: Card['suit'] = 'spades'): Card => ({ value, suit });
 const started = (g: Game) => turnOver(markReady(markReady(g, 0), 1));
@@ -112,5 +112,75 @@ describe('Speed', () => {
     const over = draw(mixed, 0);
     expect(overDrawn(over, 0)).toBe(true);
     expect(sortHand(over, 0)).toBe(over);
+  });
+});
+
+describe('Spit (a mode of Speed)', () => {
+  // Player 0 and player 1 each get their own ordered deck.
+  const spit = (a: Card[] = newDeck(), b: Card[] = newDeck()) => newSpit([a, b]);
+
+  it('deals a whole deck each: four face up, 48 in the pile, nothing in the side stacks', () => {
+    const g = spit();
+    expect(g.sides[0].hand).toHaveLength(4);
+    expect(g.sides[0].pile).toHaveLength(48);
+    expect(g.sides[1].hand).toHaveLength(4);
+    expect(g.stacks).toEqual([[], []]);
+    expect(allCards(g)).toHaveLength(104);
+    expect(limitOf(g)).toBe(4);
+  });
+
+  it('on 3-2-1 each player turns their own top card onto their middle pile', () => {
+    const g = started(spit());
+    expect(g.middle[0]).toEqual([newDeck()[4]]);
+    expect(g.middle[1]).toEqual([newDeck()[4]]);
+    expect(g.sides[0].pile).toHaveLength(47);
+    expect(allCards(g)).toHaveLength(104);
+  });
+
+  it('refills the face-up cards from your own pile after a play, and never by drawing', () => {
+    const a = [c(5), c(9), c(9, 'hearts'), c(9, 'clubs'), c(6), c(13), c(13, 'hearts')];
+    const b = [c(2), c(2, 'hearts'), c(2, 'clubs'), c(2, 'diamonds'), c(10), c(11)];
+    const g = started(spit(a, b));
+    expect(g.middle[0].at(-1)).toEqual(c(6));
+    expect(draw(g, 0)).toBe(g);
+    const next = play(g, 0, 0);
+    expect(next.middle[0].at(-1)).toEqual(c(5));
+    expect(next.sides[0].hand).toEqual([c(9), c(9, 'hearts'), c(9, 'clubs'), c(13)]);
+    expect(next.sides[0].pile).toEqual([c(13, 'hearts')]);
+  });
+
+  it('when neither can play, each turns over a card again; a player without a pile turns none', () => {
+    const a = [c(5), c(5, 'hearts'), c(5, 'clubs'), c(5, 'diamonds'), c(9)];
+    const b = [c(2), c(2, 'hearts'), c(2, 'clubs'), c(2, 'diamonds'), c(9, 'hearts'), c(12)];
+    const g = started(spit(a, b));
+    expect(g.sides[0].pile).toEqual([]);
+    expect(stuck(g)).toBe(true);
+    const again = turnOver(g);
+    expect(again.middle[0]).toEqual([c(9)]);
+    expect(again.middle[1]).toEqual([c(9, 'hearts'), c(12)]);
+    expect(again.sides[1].pile).toEqual([]);
+  });
+
+  it('once neither player has a pile, the middle is shuffled into stacks as in Speed', () => {
+    const a = [c(5), c(5, 'hearts'), c(5, 'clubs'), c(5, 'diamonds'), c(9)];
+    const b = [c(2), c(2, 'hearts'), c(2, 'clubs'), c(2, 'diamonds'), c(9, 'hearts')];
+    const g = started(spit(a, b));
+    expect(blocked(g, 0) && blocked(g, 1)).toBe(true);
+    const again = turnOver(g, (x) => [...x]);
+    expect(again.middle[0]).toHaveLength(1);
+    expect(again.middle[1]).toHaveLength(1);
+    expect(allCards(again)).toHaveLength(10);
+  });
+
+  it('the first player out of cards wins', () => {
+    const a = [c(5), c(6)];
+    const b = [c(2), c(2, 'hearts'), c(2, 'clubs'), c(2, 'diamonds'), c(9), c(12)];
+    let g = newSpit([a, b]);
+    g = { ...g, phase: 'play', middle: [[c(4)], [c(9)]] };
+    g = play(g, 0, 0);
+    expect(g.phase).toBe('play');
+    g = play(g, 0, 0);
+    expect(g.phase).toBe('over');
+    expect(g.winner).toBe(0);
   });
 });

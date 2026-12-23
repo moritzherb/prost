@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { build } from 'vite';
+import { build, parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest';
  * Build 3 of the iOS app sat on the start-up die for good: Vite's placeholder for a dynamic import's
  * dependency list (__VITE_PRELOAD__) was left in the script, and the first import() of the
  * 3D figures (run while the script starts) threw a ReferenceError before anything was drawn.
+ * Build 7 stopped on a SyntaxError: a newer Vite adds a hash to the placeholder, and only its first
+ * part was replaced (`void 06ac2…`). So the script is parsed here, not only searched for known text.
  */
 describe('store app page', () => {
-  it('has no unreplaced Vite placeholders in its script', async () => {
+  it('is a script a phone can read, with no Vite placeholder left in it', async () => {
     const out = await build({ mode: 'app', logLevel: 'silent', build: { write: false } });
     const files = (Array.isArray(out) ? out : [out]).flatMap((o) => ('output' in o ? o.output : []));
     const page = files.find((f) => f.fileName === 'index.html');
@@ -18,9 +20,32 @@ describe('store app page', () => {
     const html = String((page as { source: string | Uint8Array }).source);
     expect(html).toContain('<script type="module">');
     expect(html.match(/__VITE_[A-Z_]+__/g) ?? []).toEqual([]);
+    expect(() => parseAst(html.match(/<script type="module">([\s\S]*?)<\/script>/)![1])).not.toThrow();
+    // The build keeps only the last of the two names, and Android's WebView knows just the plain one.
+    const blurs = [...html.matchAll(/<style>[\s\S]*?<\/style>/g)].join('').split('}').filter((rule) => rule.includes('-webkit-backdrop-filter:'));
+    expect(blurs.length).toBeGreaterThan(0);
+    expect(blurs.filter((rule) => !/[{;]backdrop-filter:/.test(rule))).toEqual([]);
     // Still the one page: the script is inside it, no file beside it.
     expect(files.map((f) => f.fileName).sort()).toEqual(['html.d.ts', 'html.js', 'index.html']);
     // Several seconds on a busy machine: it bundles the whole app.
+  }, 60_000);
+});
+
+/*
+ * The web build loads each game from its own file (src/games/lazy.tsx). The page lists every script
+ * and style (vite.config.ts, offlineFiles) so the service worker can put them all on the phone:
+ * a file missing from the list would be a game that doesn't open offline.
+ */
+describe('web page', () => {
+  it('lists every script and style of the build for offline use', async () => {
+    const out = await build({ logLevel: 'silent', build: { write: false } });
+    const files = (Array.isArray(out) ? out : [out]).flatMap((o) => ('output' in o ? o.output : []));
+    const html = String((files.find((f) => f.fileName === 'index.html') as { source: string }).source);
+    const listed = new Set([...html.match(/<template id="offline-files">([\s\S]*?)<\/template>/)![1].matchAll(/href="\.\/([^"]+)"/g)].map((m) => m[1]));
+    const built = files.map((f) => f.fileName).filter((f) => /^assets\/[^/]+\.(js|css)$/.test(f));
+    // Games are files of their own: far more than the start-up script and its styles.
+    expect(built.length).toBeGreaterThan(30);
+    expect(built.filter((f) => !listed.has(f))).toEqual([]);
   }, 60_000);
 });
 
@@ -66,11 +91,15 @@ describe('start-up guard (index.html)', () => {
   function page(rootHasChildren = false) {
     const classes = new Set<string>();
     const kids: { tag: string; text?: string; onclick?: () => void }[] = [];
-    const boot = { classList: { contains: (c: string) => classes.has(c), add: (c: string) => classes.add(c) }, append: (...n: never[]) => kids.push(...n) };
-    const el = (tag: string) => ({ tag, className: '', textContent: '', append(...n: never[]) { kids.push(...n); } });
+    /** The start-up screen's own attributes, as the page writes them. */
+    const attrs = new Set([...readFileSync('index.html', 'utf8').match(/<div id="boot"([^>]*)>/)![1].matchAll(/([\w-]+)=/g)].map((m) => m[1]));
+    const boot = { removeAttribute: (n: string) => attrs.delete(n), classList: { contains: (c: string) => classes.has(c), add: (c: string) => classes.add(c) }, append: (...n: never[]) => kids.push(...n) };
+    const el = (tag: string) => ({ tag, setAttribute(k: string, v: string) { attrs.add(`${tag} ${k}=${v}`); }, className: '', textContent: '', append(...n: never[]) { kids.push(...n); } });
     const posted: string[] = [];
     const handlers: Record<string, (e: unknown) => void> = {};
-    let timer: () => void = () => {};
+    let timer: (() => void) | null = null;
+    const seen: (() => void)[] = [];
+    const frames: (() => void)[] = [];
     const win = {
       ReactNativeWebView: { postMessage: (m: string) => posted.push(m) },
       addEventListener: (t: string, f: (e: unknown) => void) => (handlers[t] = f),
@@ -81,10 +110,14 @@ describe('start-up guard (index.html)', () => {
       navigator: { language: 'en-US' },
       console: { error: () => {} },
       setTimeout: (f: () => void) => (timer = f),
-      document: { getElementById: (id: string) => (id === 'boot' ? boot : { firstChild: rootHasChildren ? {} : null }), createElement: el },
+      clearTimeout: () => (timer = null),
+      requestAnimationFrame: (f: () => void) => frames.push(f),
+      document: { hidden: false, addEventListener: (_t: string, f: () => void) => seen.push(f), getElementById: (id: string) => (id === 'boot' ? boot : { firstChild: rootHasChildren ? {} : null }), createElement: el },
     };
     runInNewContext(script, { ...ctx, window: Object.assign(win, ctx) });
-    return { classes, kids, posted, handlers, timer: () => timer(), win };
+    const hide = (hidden: boolean) => ((ctx.document.hidden = hidden), seen.forEach((f) => f()));
+    const frame = () => frames.splice(0).forEach((f) => f());
+    return { attrs, classes, kids, posted, handlers, timer: () => timer?.(), hide, frame, win };
   }
 
   it('shows the error and a retry instead of the spinner when the script fails early', () => {
@@ -109,6 +142,32 @@ describe('start-up guard (index.html)', () => {
     b.timer();
     expect(b.classes.has('failed')).toBe(true);
     expect(JSON.stringify(b.kids)).toContain('after 10 s');
+  });
+
+  it('hides the turning die from screen readers, never the message and its button', () => {
+    const p = page();
+    expect([...p.attrs]).toEqual(['aria-hidden']);
+    p.handlers.error({ message: 'boom' });
+    expect([...p.attrs]).toEqual(['div role=alert']);
+  });
+
+  it('gives the start its 10 s anew when the app was left meanwhile: a hidden page draws nothing', () => {
+    const p = page();
+    p.hide(true);
+    p.timer();
+    expect(p.classes.has('failed')).toBe(false);
+    p.hide(false);
+    p.timer();
+    expect(p.classes.has('failed')).toBe(true);
+  });
+
+  it('tells the store app once the turning die is drawn, so its still splash goes then', () => {
+    const p = page();
+    expect(p.posted).toEqual([]);
+    p.frame();
+    expect(p.posted).toEqual([]);
+    p.frame();
+    expect(p.posted.map((m) => JSON.parse(m))).toEqual([{ type: 'boot-shown' }]);
   });
 
   it('leaves an error after the first screen is drawn to the app itself', () => {

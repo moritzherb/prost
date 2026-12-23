@@ -3,7 +3,7 @@
  * tested (supabase/functions/_shared/handlers.test.ts, in the app's vitest). index.ts in each
  * function passes the real environment and clients.
  */
-import { authorized, syncUser, userIdsOf, type Db } from './revenuecat.ts';
+import { authorized, refundsOf, syncUser, userIdsOf, type Db } from './revenuecat.ts';
 
 /** A webhook body larger than this is refused (RevenueCat events are a few KB). */
 export const MAX_BODY_BYTES = 64 * 1024;
@@ -73,7 +73,18 @@ export async function handleWebhook(req: Request, deps: WebhookDeps): Promise<Re
   const sync = deps.sync ?? syncUser;
   // Every user gets their sync even if one fails; then the whole event is retried.
   const results = await Promise.allSettled(users.map((user) => sync(db, user, deps.revenueCatKey)));
-  return results.every((r) => r.status === 'fulfilled') ? new Response('ok') : new Response('sync failed', { status: 500 });
+  if (!results.every((r) => r.status === 'fulfilled')) return new Response('sync failed', { status: 500 });
+  // A refund (E14): the event names the transaction, and RevenueCat no longer lists it for anyone
+  // in the event. The database records each refund once, so a resent event changes nothing.
+  const listed = new Set(results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [...r.value] : [])));
+  const refunds = refundsOf(body);
+  for (const txn of refunds.transactions) {
+    // Its own event came before RevenueCat's list changed: ask for it again, or the refund is lost.
+    if (listed.has(txn)) return new Response('refund not visible yet', { status: 500 });
+    const { error } = await db.rpc('coin_refund_record', { p_transaction: txn, p_reason: refunds.reason });
+    if (error) return new Response('sync failed', { status: 500 });
+  }
+  return new Response('ok');
 }
 
 export interface SyncDb extends Db {
@@ -122,4 +133,71 @@ export async function handleSync(req: Request, deps: SyncDeps): Promise<Response
   } catch {
     return reply('sync failed', 500);
   }
+}
+
+/** A delete-account body is one short field; anything larger is refused. */
+export const MAX_DELETE_BODY_BYTES = 1024;
+
+export interface DeleteDb {
+  auth: {
+    getUser(jwt: string): PromiseLike<{ data: { user: { id: string; is_anonymous?: boolean; identities?: { provider: string; identity_data?: Record<string, unknown> }[] } | null } | null; error: unknown }>;
+    admin: { deleteUser(id: string): PromiseLike<{ error: unknown }> };
+  };
+  rpc(fn: 'account_delete', args: { p_user: string; p_confirm: string }): PromiseLike<{ data: unknown; error: unknown }>;
+}
+
+export interface DeleteDeps {
+  db: () => DeleteDb;
+  /** Revokes our access to this Apple user (apple.ts); absent while Apple's key is not set up. */
+  revoke?: (code: string, subject: string) => Promise<void>;
+}
+
+/**
+ * "Delete my account": only for the signed-in caller (the user comes from the verified token, never
+ * from the request), and only when they typed their username (or, without one, their email):
+ * public.account_delete checks that and removes every row, then the auth user is deleted. A guest
+ * has nothing to type and uses delete_my_data instead. Subscriptions are not cancelled here (the
+ * stores manage them); the app says so before asking. If deleting the auth user fails after the data
+ * is gone, the answer is 500 and the next one takes the e-mail (the username is gone too).
+ *
+ * An account with an Apple sign-in is also cut loose at Apple, with the one-time code the iPhone app
+ * sends (`apple`). That comes last and never stops a deletion: without a code, without our Apple key
+ * or when Apple refuses, the answer says `apple: 'manual'` and the app tells the user where to do it.
+ */
+export async function handleDeleteAccount(req: Request, deps: DeleteDeps): Promise<Response> {
+  if (req.method === 'OPTIONS') return reply(null, 204);
+  if (req.method !== 'POST') return reply('method not allowed', 405);
+  const jwt = bearer(req.headers.get('Authorization'));
+  if (!jwt) return reply('unauthorized', 401);
+  const text = await boundedText(req, MAX_DELETE_BODY_BYTES);
+  if (text == null) return reply('too large', 413);
+  let confirm: unknown;
+  let code: unknown;
+  try {
+    ({ confirm, apple: code } = (JSON.parse(text) ?? {}) as { confirm?: unknown; apple?: unknown });
+  } catch {
+    return reply('bad request', 400);
+  }
+  if (typeof confirm !== 'string' || !confirm.trim()) return reply('bad request', 400);
+  const db = deps.db();
+  const { data, error } = await db.auth.getUser(jwt);
+  const user = data?.user;
+  if (error || !user) return reply('unauthorized', 401);
+  if (user.is_anonymous) return reply('not an account', 403);
+  const done = await db.rpc('account_delete', { p_user: user.id, p_confirm: confirm });
+  if (done.error) return reply('delete failed', 500);
+  if (done.data !== true) return reply('confirmation does not match', 403);
+  const gone = await db.auth.admin.deleteUser(user.id);
+  if (gone.error) return reply('delete failed', 500);
+  const subject = user.identities?.find((i) => i.provider === 'apple')?.identity_data?.sub;
+  if (typeof subject !== 'string') return reply('deleted');
+  let apple = 'manual';
+  if (deps.revoke && typeof code === 'string' && code) {
+    await deps.revoke(code, subject).then(
+      () => (apple = 'revoked'),
+      // Apple's status only: neither the code nor a token.
+      (e) => console.error('apple revocation failed:', e instanceof Error ? e.message : 'unknown'),
+    );
+  }
+  return reply(JSON.stringify({ apple }), 200, { 'Content-Type': 'application/json' });
 }

@@ -21,10 +21,13 @@ const deOf = (name, ascii, cc) => {
 const places = read('ne_10m_populated_places_simple.geojson').features.map((f) => f.properties);
 // The country's own capital ("Admin-0 capital"), not an alternate seat of government or a regional one.
 const caps = places.filter((p) => p.adm0cap === 1).sort((a, b) => (b.featurecla === 'Admin-0 capital') - (a.featurecla === 'Admin-0 capital'));
-const pt = (p, cc) => ({ en: p.name.replace(/\s+/g, ' '), de: deOf(p.name, p.nameascii, cc), lat: +p.latitude.toFixed(3), lon: +p.longitude.toFixed(3) });
+// Names Natural Earth has in another language than the one asked for.
+const NAMES = { København: { en: 'Copenhagen' }, 'Ho Chi Minh City': { de: 'Ho-Chi-Minh-Stadt' } };
+const tidy = (s) => s.replace(/\s+/g, ' ');
+const pt = (p, cc) => ({ en: tidy(p.name), de: tidy(deOf(p.name, p.nameascii, cc)), lat: +p.latitude.toFixed(3), lon: +p.longitude.toFixed(3), ...NAMES[p.name] });
 
-// Where Natural Earth lists several seats of government (or none), the one most people mean.
-const OVERRIDE = { TZ: 'Dodoma', ZA: 'Pretoria', BJ: 'Porto-Novo', SS: 'Juba' };
+// Where Natural Earth lists several seats of government, none or an old one, the one meant today.
+const OVERRIDE = { BI: 'Gitega', TZ: 'Dodoma', ZA: 'Pretoria', BJ: 'Porto-Novo', SS: 'Juba' };
 const capitals = {};
 for (const c of world.c.filter((x) => x.ask)) {
   const hit = (OVERRIDE[c.id] && places.find((p) => p.iso_a2 === c.id && p.name === OVERRIDE[c.id])) || caps.find((p) => p.iso_a2 === c.id) || caps.find((p) => p.adm0_a3 === c.id);

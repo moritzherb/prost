@@ -9,14 +9,16 @@ import Finished from '../../components/Finished';
 import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
+import { canSeal } from '../../net/table';
 import { useApp } from '../../state/AppState';
-import { buzz, canBuzz, judge, questionAt, quizRulesInPlay, ranking, sideOf, skip, type Kind, type Quiz, type Side } from './logic';
+import { buzz, canBuzz, judge, questionAt, quizForBuzzer, quizRulesInPlay, ranking, sideOf, skip, validGuestBuzz, winnersOf, type Kind, type Quiz, type Side } from './logic';
 import { type Level, type Question, type Topic } from './questions';
 import { cleanQuiz } from './premium';
 import { typedQ, useQuizSetup } from './QuizSetup';
-import { OldPhones } from '../../premium/RulesBits';
+import { OldApps, OldPhones } from '../../premium/RulesBits';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 
 const CAP = ROOM_CAPS['pub-quiz'];
@@ -32,16 +34,24 @@ export function ModeLine({ q, onTimeUp }: { q: Quiz; onTimeUp?: () => void }) {
   const r = q.rules;
   const speed = r?.mode === 'speed';
   const [left, setLeft] = useState(r?.seconds ?? 0);
+  // The time left by the clock on the wall: the page's timers stop while the phone is away.
+  const ms = useRef(0);
   // Shot-o-Clock over the game: the clock stops, and goes on from where it was (lib/hold.ts).
   const held = useHeld();
   useEffect(() => {
-    if (speed && q.phase === 'ask') setLeft(r!.seconds);
+    if (!speed || q.phase !== 'ask') return;
+    ms.current = r!.seconds * 1000;
+    setLeft(r!.seconds);
     // A new question starts the clock again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.at, q.phase, speed]);
   useEffect(() => {
     if (!speed || q.phase !== 'ask' || held) return;
-    const id = window.setInterval(() => setLeft((n) => n - 1), 1000);
+    const end = Date.now() + ms.current;
+    const id = window.setInterval(() => {
+      ms.current = end - Date.now();
+      setLeft(Math.ceil(ms.current / 1000));
+    }, 1000);
     return () => window.clearInterval(id);
   }, [q.at, q.phase, speed, held]);
   useEffect(() => {
@@ -50,7 +60,7 @@ export function ModeLine({ q, onTimeUp }: { q: Quiz; onTimeUp?: () => void }) {
   }, [left]);
   if (!r || r.mode === 'classic') return null;
   const name = { sudden: t('Sudden Death'), speed: t('Speed'), wager: t('Wager'), survival: t('Survival') }[r.mode];
-  return <p className="pl-rules center">{speed && q.phase === 'ask' ? `${name} · ${t('{n} s left', { n: Math.max(0, left) })}` : name}</p>;
+  return <p className="pl-rules center">{speed && q.phase === 'ask' ? `${name}: ${t('{n} s left', { n: Math.max(0, left) })}` : name}</p>;
 }
 
 interface Shared {
@@ -150,9 +160,14 @@ export const SETUP_NAMES = {
   level: (l: Level) => t(LEVELS[l - 1].label),
 };
 
+/** What a buzzer phone is sent: no question and no answer. */
+const forBuzzer = (s: Shared): Shared => (s.quiz ? { quiz: quizForBuzzer(s.quiz) } : s);
+
+const guestMove = (cur: Shared, next: Shared, from: string) => !!cur.quiz && !!next.quiz && validGuestBuzz(cur.quiz, next.quiz, from);
+
 /** Pub Quiz: this phone (the host's) asks; every other phone is a buzzer. */
 export default function PubQuiz() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP);
+  const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP, guestMove, undefined, forBuzzer);
   useCrewButton(!state.quiz && isHost ? 'room' : null);
   if (!state.quiz) return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : <Waiting host={room.members.find((m) => m.host)?.name} />;
   const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(checked(s.quiz)) } : s));
@@ -173,7 +188,8 @@ function Waiting({ host }: { host?: string }) {
 
 function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['room']; onStart: (q: Quiz) => void }) {
   const known = useApp().knows('pub-quiz');
-  const players = room.members.filter((m) => !m.host);
+  // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
+  const players = room.members.filter((m) => !m.host && canSeal(m));
   const quiz = useQuizSetup(SETUP_NAMES);
   const [teams, setTeams] = useState(false);
   // In teams: which team each player is in (by turns, changed with a tap).
@@ -211,10 +227,10 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
       <h3 className="section-title">{t('How hard?')}</h3>
       {quiz.levelsView}
       <div className="seg two">
-        <button type="button" className={`seg-btn${!teams ? ' active' : ''}`} onClick={() => setTeams(false)}>
+        <button type="button" className={`seg-btn${!teams ? ' active' : ''}`} aria-pressed={!teams} onClick={() => setTeams(false)}>
           <span className="seg-main">{t('Everyone alone')}</span>
         </button>
-        <button type="button" className={`seg-btn${teams ? ' active' : ''}`} onClick={() => setTeams(true)} disabled={players.length < 2}>
+        <button type="button" className={`seg-btn${teams ? ' active' : ''}`} aria-pressed={teams} onClick={() => setTeams(true)} disabled={players.length < 2}>
           <span className="seg-main">{t('In teams')}</span>
         </button>
       </div>
@@ -257,6 +273,7 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
       )}
       {quiz.premiumView}
       <OldPhones members={room.members} cap={CAP} custom={quiz.custom} />
+      <OldApps members={room.members} />
       <div className="sticky-action">
         <BigButton
           size="xl"
@@ -345,6 +362,12 @@ function useBuzzSound(q: Quiz) {
 
 function Master({ q, act, onNew }: { q: Quiz; act: (next: (q: Quiz) => Quiz) => void; onNew: () => void }) {
   useBuzzSound(q);
+  // The next question's button comes up where Right and Wrong were: a double tap doesn't pass it by.
+  const guard = useTapGuard();
+  const say = (right: boolean) => {
+    guard.mark();
+    act((x) => judge(x, right));
+  };
   const lang = getLang();
   useEffect(() => {
     if (q.phase === 'over') celebrate();
@@ -360,7 +383,7 @@ function Master({ q, act, onNew }: { q: Quiz; act: (next: (q: Quiz) => Quiz) => 
       <div className="pq-card" key={q.at}>
         <div className="pq-meta">
           <span>
-            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {topicOf(item)}
+            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })}: {topicOf(item)}
           </span>
           <LevelDots level={item.level} />
         </div>
@@ -376,16 +399,16 @@ function Master({ q, act, onNew }: { q: Quiz; act: (next: (q: Quiz) => Quiz) => 
               {q.stake != null ? t('{name} buzzed, stake {n}', { name: by.name, n: q.stake }) : t('{name} buzzed', { name: by.name })}
             </p>
             <div className="pq-judge">
-              <BigButton variant="danger" onClick={() => act((x) => judge(x, false))}>
+              <BigButton variant="danger" onClick={() => say(false)}>
                 {t('Wrong')}
               </BigButton>
-              <BigButton onClick={() => act((x) => judge(x, true))}>{t('Right')}</BigButton>
+              <BigButton onClick={() => say(true)}>{t('Right')}</BigButton>
             </div>
           </>
         ) : (
           <>
             <p className="pq-waiting">{t('Read it out. Waiting for a buzz…')}</p>
-            <BigButton variant="glass" onClick={() => act(skip)}>
+            <BigButton variant="glass" onClick={() => guard.ready() && act(skip)}>
               {t('Nobody knows: next question')}
             </BigButton>
           </>
@@ -464,18 +487,17 @@ function Buzzer({ q, myId, act }: { q: Quiz; myId: string; act: (next: (q: Quiz)
 
 export function End({ q, onNew }: { q: Quiz; onNew?: () => void }) {
   const order = ranking(q);
-  const top = q.scores[order[0]?.id] ?? 0;
-  const winners = order.filter((s) => q.scores[s.id] === top);
+  const winners = winnersOf(q);
   return (
     <div className="bd">
-      <Finished game="pub-quiz" end />
+      <Finished game="pub-quiz" end winner={winners.length === 1 && winners[0].members.length === 1 ? winners[0].members[0] : null} />
       <div className="bd-head center">
         <span className="kicker">{t('Quiz over')}</span>
         <h2 className="bd-title big">{t('{name} wins', { name: winners.map((s) => s.name).join(' & ') })}</h2>
       </div>
       <ol className="vr-results">
         {order.map((s) => (
-          <li key={s.id} className={q.scores[s.id] === top ? 'won' : ''}>
+          <li key={s.id} className={winners.includes(s) ? 'won' : ''}>
             <span className="pq-dot" style={{ background: s.color }} />
             <span className="vr-results-name">{s.name}</span>
             <span className="vr-results-n">{q.scores[s.id]}</span>

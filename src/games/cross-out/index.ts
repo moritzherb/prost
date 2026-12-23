@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import CrossOutOnline from './CrossOut';
 
 const crossOut: GameDefinition = {
   id: 'cross-out',
@@ -20,7 +20,7 @@ const crossOut: GameDefinition = {
     tx('One finger only. A tap never counts, and a wrong ring makes you wait a moment.'),
     tx('Whoever crosses out their whole grid first wins.'),
   ],
-  online: CrossOutOnline,
+  online: lazyGame(() => import('./CrossOut')),
   phones: tx('Every phone'),
 };
 

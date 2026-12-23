@@ -4,6 +4,8 @@ import { findGame } from './games/registry';
 import { CATEGORIES, type CategoryId } from './games/types';
 import { keepHomeStill, useRoute } from './lib/router';
 import CheersToast from './components/CheersToast';
+import Rewards from './economy/Rewards';
+import UncountedToast from './components/UncountedToast';
 import Paywall from './premium/Paywall';
 import ErrorBoundary from './components/ErrorBoundary';
 import RoomGameRedirect from './components/RoomGameRedirect';
@@ -20,6 +22,7 @@ import Players from './screens/Players';
 import Profile from './screens/Profile';
 import Room from './screens/Room';
 import Settings from './screens/Settings';
+import { watchMerge } from './net/account';
 import { useApp } from './state/AppState';
 
 function Screen() {
@@ -69,11 +72,13 @@ function Screen() {
 
 export default function App() {
   const { ageConfirmed, confirmAge } = useApp();
+  useEffect(watchMerge, []);
   // Switching the language re-mounts the screens so every text is rendered again.
   return (
     <Fragment key={systemLang()}>
       <ErrorBoundary>{ageConfirmed ? <Screen /> : <AgeGate onConfirm={confirmAge} />}</ErrorBoundary>
       <CheersToast />
+      <UncountedToast />
       <ErrorBoundary>
         <Paywall />
       </ErrorBoundary>
@@ -81,6 +86,11 @@ export default function App() {
       {ageConfirmed && (
         <ErrorBoundary>
           <ShotOClock />
+        </ErrorBoundary>
+      )}
+      {ageConfirmed && (
+        <ErrorBoundary>
+          <Rewards />
         </ErrorBoundary>
       )}
     </Fragment>

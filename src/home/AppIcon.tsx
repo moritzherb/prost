@@ -28,7 +28,7 @@ const NUDGE: Record<string, string> = { '🎰': '0.05em' };
 /** A game's picture for its icon: its own drawing (components/GameArt.tsx), else its emoji (two of
  *  them for Princess/King). */
 export function GameGlyph({ game }: { game: GameDefinition }) {
-  if (hasArt(game.id)) return <GameArt id={game.id} />;
+  if (hasArt(game.id)) return <GameArt id={game.id} color={game.color} />;
   const second = SECOND[game.id];
   const nudge = NUDGE[game.emoji];
   if (nudge) return <span style={{ display: 'inline-block', transform: `translateX(${nudge})` }}>{game.emoji}</span>;

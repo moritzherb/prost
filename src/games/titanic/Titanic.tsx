@@ -6,9 +6,9 @@ import { t } from "../../i18n";
 import { buzz, sfx } from "../../lib/fx";
 import { useHeld } from "../../lib/hold";
 import { usePersistentState } from "../../lib/storage";
-import Sheet from "../../components/Sheet";
-import { useBarButton, useCrewButton } from "../../lib/turn";
+import { useCrewButton, useTurnStays } from "../../lib/turn";
 import type { GameProps } from "../types";
+import { useApp } from "../../state/AppState";
 import {
   advance,
   cleanGlass,
@@ -20,7 +20,8 @@ import {
   type Glass,
 } from "./logic";
 
-export default function Titanic({ players }: GameProps) {
+export default function Titanic({ players, exit }: GameProps) {
+  const known = useApp().knows('titanic');
   const [g, setG] = usePersistentState<Glass>(
     "titanic:game",
     newGlass(),
@@ -34,10 +35,10 @@ export default function Titanic({ players }: GameProps) {
     last: number;
     raf: number;
   } | null>(null);
-  const [sheet, setSheet] = useState(false);
   const held = useHeld();
   useCrewButton(g.sunk ? null : "crew");
   const ids = players.map((p) => p.id);
+  useTurnStays(ids, g.turn, (turn) => setG({ ...g, turn }));
   const who = (id: string | null) => players.find((p) => p.id === id);
   const up = who(pourerOf(g, ids));
   const sunkBy = who(g.sunk);
@@ -68,7 +69,8 @@ export default function Titanic({ players }: GameProps) {
       if (!p) return;
       const now = performance.now();
       // In a plain glass the pour slows down near the brim, so it is stepped frame by frame.
-      p.level = advance(p.level, (now - p.last) / 1000, g.mode);
+      // A frame that comes late (the app was away) counts for a tenth of a second at most.
+      p.level = advance(p.level, Math.min(now - p.last, 100) / 1000, g.mode);
       p.last = now;
       if (p.level >= g.sink) return stop(g.sink);
       setLive(p.level);
@@ -96,18 +98,8 @@ export default function Titanic({ players }: GameProps) {
   };
 
   const level = live ?? g.level;
+  // Full glass is gone (the spec): only a game saved in it before still plays it out.
   const plain = g.mode === "glass";
-  const started = g.pours > 0 || live != null || !!g.sunk;
-  useBarButton(
-    "options",
-    started
-      ? null
-      : {
-          label: t("Mode"),
-          icon: "options",
-          run: () => setSheet(true),
-        },
-  );
   return (
     <div className="bd tt">
       {g.sunk && <Finished game="titanic" end />}
@@ -148,35 +140,16 @@ export default function Titanic({ players }: GameProps) {
                 })
             : live != null
               ? t("Pouring…")
-              : plain
+              : known
+                ? "\u00a0"
+                : plain
                 ? t("Hold to pour. Don’t spill it.")
                 : t("Hold to pour. Let go when you dare.")}
         </p>
       </div>
-      <Sheet open={sheet} onClose={() => setSheet(false)} title={t("Mode")}>
-        <div className="tt-modes" role="radiogroup" aria-label={t("Mode")}>
-          {(["shot", "glass"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={g.mode === m}
-              className={`tt-mode${g.mode === m ? " on" : ""}`}
-              onClick={() => setG(newGlass(undefined, m))}
-            >
-              {m === "shot" ? t("Small glass") : t("Full glass")}
-            </button>
-          ))}
-        </div>
-        <p className="tt-mode-note">
-          {g.mode === "glass"
-            ? t("A plain glass: pour it full, and whoever spills it loses.")
-            : t("A small glass floats in a pint: whoever sinks it loses.")}
-        </p>
-      </Sheet>
       <div className="tt-foot">
         {g.sunk ? (
-          <EndActions again={() => setG(newGlass(undefined, g.mode))} />
+          <EndActions again={() => setG(newGlass())} exit={exit} />
         ) : (
           <div className="sticky-action">
             <button

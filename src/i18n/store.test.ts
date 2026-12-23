@@ -32,8 +32,8 @@ describe('store app wording', () => {
 
   it('changes nothing on the website', () => {
     expect(translate('en', 'Ex!', undefined, false)).toBe('Ex!');
-    expect(translate('de', 'Asshole', undefined, false)).toBe('Arschloch');
-    expect(translate('de', 'Asshole', undefined, true)).toBe('Bettler');
+    expect(translate('de', 'Fool', undefined, false)).toBe('Arschloch');
+    expect(translate('de', 'Fool', undefined, true)).toBe('Bettler');
   });
 });
 

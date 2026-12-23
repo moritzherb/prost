@@ -14,6 +14,7 @@ import { shuffle } from '../../lib/random';
  *   everyone who bet on another suit drinks their stake.
  * - An Ace nobody bet on doesn't win: it's through, and the race goes on until an Ace
  *   somebody bet on crosses the line. Its cards from then on move nothing.
+ * - The deck runs out first (a long track): the turned cards, not the side cards, are shuffled into a new one.
  */
 
 export const ROW_OPTIONS = [5, 6, 7, 8];
@@ -47,6 +48,8 @@ export interface Race {
   deck: Card[];
   /** Side cards waiting to be turned over, with the Ace that reached them. */
   queue: { row: number; by: Suit }[];
+  /** A side card was just turned over: the next step moves the Ace of its suit (one tap turns it, the next moves it). */
+  pending?: { suit: Suit; effect?: Effect } | null;
   last: Step | null;
   winner: Suit | null;
   /** The suits somebody bet on: only those can win. */
@@ -80,6 +83,7 @@ export function newRace(rows = DEFAULT_ROWS, deck: Card[] = shuffle(newDeck()), 
     }),
     deck: rest.slice(at.length),
     queue: [],
+    pending: null,
     last: null,
     winner: null,
     backed,
@@ -105,25 +109,34 @@ function advance(r: Race, suit: Suit): Race {
   return { ...r, pos, queue: side && !side.open && !queued ? [...r.queue, { row: at, by: suit }] : r.queue };
 }
 
-/** One thing happens: a waiting side card is turned over, or else the next card from the deck. */
+/**
+ * One thing happens: the Ace of a side card just turned over moves, or a waiting side card is turned
+ * over, or else the next card from the deck. Turning a side card and moving its Ace are two steps, so
+ * the players see the card before the horse runs.
+ */
 export function step(r: Race): Race {
   if (r.winner) return r;
+  if (r.pending) {
+    const { suit, effect } = r.pending;
+    const ready: Race = { ...r, pending: null, note: null };
+    if (effect === 'back') {
+      const at = r.pos[suit];
+      // At the start or through already: it stays.
+      return at > 0 && at <= r.rows ? { ...ready, pos: { ...r.pos, [suit]: at - 1 } } : ready;
+    }
+    const moved = advance(ready, suit);
+    return effect === 'boost' && !moved.winner && moved.pos[suit] <= r.rows ? advance(moved, suit) : moved;
+  }
   const [next, ...queue] = r.queue;
   if (next) {
     const { card, effect } = r.side[next.row - 1]!;
     const s: Step = { kind: 'side', card, row: next.row, by: next.by, ...(effect ? { effect } : {}) };
     const opened: Race = { ...r, note: null, queue, side: r.side.map((x, i) => (x && i === next.row - 1 ? { ...x, open: true } : x)), last: s, log: [...r.log, s] };
-    if (effect === 'still') return opened;
-    if (effect === 'back') {
-      const at = r.pos[card.suit];
-      // At the start or through already: it stays.
-      return at > 0 && at <= r.rows ? { ...opened, pos: { ...r.pos, [card.suit]: at - 1 } } : opened;
-    }
-    const moved = advance(opened, card.suit);
-    return effect === 'boost' && !moved.winner && moved.pos[card.suit] <= r.rows ? advance(moved, card.suit) : moved;
+    // A mystery card that stops the Ace has nothing left to do.
+    return effect === 'still' ? opened : { ...opened, pending: { suit: card.suit, ...(effect ? { effect } : {}) } };
   }
-  const [card, ...deck] = r.deck;
-  if (!card) return r;
+  // A long track (Premium) can use up the deck before anyone is home: the turned cards make a new one.
+  const [card, ...deck] = r.deck.length ? r.deck : shuffle(newDeck().filter((c) => c.value !== ACE && !r.side.some((x) => x?.card.value === c.value && x.card.suit === c.suit)));
   const s: Step = { kind: 'draw', card };
   return advance({ ...r, note: null, deck, last: s, log: [...r.log, s] }, card.suit);
 }

@@ -1,6 +1,6 @@
 // Egyptian Rat Screw.
 const ratScrew: Record<string, string> = {
-  'Egyptian Rat Screw': 'Egyptian Rat Screw',
+  ERS: 'ERS',
   'Play, watch, slap. The first hand on the pile takes it.': 'Legen, aufpassen, draufhauen. Die erste Hand auf dem Stapel nimmt ihn.',
   '2 to 8 players, every card dealt': '2 bis 8 Spieler, alle Karten verteilt',
   'Play your top card in turn. Slap the pile when the cards allow it: the first slap takes it all.':

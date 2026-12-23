@@ -16,7 +16,7 @@ Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a 
 
 ## Titanic (`src/games/titanic/`)
 
-A full pint with an empty shot glass floating in it (mode "Small glass"; the other mode, "Full glass", is a plain glass poured to the brim, where the pour that spills it loses; the mode is chosen before the first pour in the settings sheet next to the close button). In the full glass the pour slows down from 70% to the brim (down to 15% of the speed) and a pour is at least 1%, so the last stretch can be poured by feel and several players get a try before it spills. The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes; when the full glass spills, the foam rises over the rim, beer runs down the outside, drops fall and a puddle spreads (the picture itself never zooms or moves). Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
+A full pint with an empty shot glass floating in it. The "Full glass" mode (a plain glass poured to the brim) was removed from the app; a game saved in it before still plays to its end, and "Play again" starts a shot glass. The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes (the picture itself never zooms or moves). Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
 
 ## Quiz Board (`src/games/quiz-board/`)
 
@@ -97,8 +97,13 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 
 ## Backend and deployment
 
-- New migration `supabase/migrations/20261211000000_new_games.sql` adds the five games to the server's game catalogue (`private.games`) with the same durations, tags and XP limits as existing games of the same length. It is **not applied**. Until it is applied to production, finished games of the new types earn no verified XP; everything else works.
-- New migration `supabase/migrations/20261212000000_cross_out.sql` adds Cross Out the same way (medium length, room win). It is also **not applied**.
+- New migration `supabase/migrations/20261211000000_new_games.sql` adds the five games to the server's game catalogue (`private.games`) with the same durations, tags and XP limits as existing games of the same length. It is **not applied to production** (staging has it). Until it is applied to production, finished games of the new types earn no verified XP; everything else works.
+- New migration `supabase/migrations/20261212000000_cross_out.sql` adds Cross Out the same way (medium length, room win). It is also **not applied to production** (staging has it).
+- New migration `supabase/migrations/20261213000000_phase3_dice_games.sql` adds Sevens Out, Double Trouble, Ready Steady Go and Luck of the Irish (no winner, `win = 'none'`). It is also **not applied to production** (staging has it); see `docs/PHASE3_BATCH_3_2.md` for the order and rollback.
+- New migration `supabase/migrations/20261214000000_phase3_open_card_games.sql` adds War and Pairs the same way. It is also **not applied to production** (staging has it).
+- New migration `supabase/migrations/20261215000000_phase3_word_party_games.sql` adds 20 Words or Less, Reverse Charades and Pizza Box the same way. It is also **not applied to production** (staging has it).
+- New migration `supabase/migrations/20261216000000_phase3_hand_games.sql` adds King's Corner, Elevens, 21 and Gin the same way, with `win = 'room'`. It is also **not applied to production** (staging has it).
+- New migration `supabase/migrations/20261217000000_phase3_live_games.sql` adds Six Stack, Spoons and Kemp's the same way, with `win = 'room'`. Spit is a mode of Speed and needs no entry. It is also **not applied to production** (staging has it).
 - `src/progress/proposal/economy.ts` lists the five games (and Cross Out) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 

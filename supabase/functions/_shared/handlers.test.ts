@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { bearer, handleSync, handleWebhook, MAX_BODY_BYTES, MAX_USERS_PER_EVENT, type SyncDb } from './handlers';
+import { describe, expect, it, vi } from 'vitest';
+import { bearer, handleDeleteAccount, handleSync, handleWebhook, MAX_BODY_BYTES, MAX_DELETE_BODY_BYTES, MAX_USERS_PER_EVENT, type DeleteDb, type SyncDb } from './handlers';
 import { syncUser, type Db } from './revenuecat';
 
 const ALICE = '11111111-1111-4111-8111-111111111111';
@@ -68,6 +68,51 @@ describe('revenuecat-webhook', () => {
     expect(seen).toContain(ALICE);
     expect(seen).toContain(BOB);
   });
+
+  describe('refunds (E14)', () => {
+    /** A fake sync that answers with what RevenueCat still lists, and a database that records calls. */
+    const setup = (listed: Record<string, string[]>, refundError: unknown = null) => {
+      const calls: Record<string, unknown>[] = [];
+      const db = () => ({ rpc: async (fn: string, args: Record<string, unknown>) => (calls.push({ fn, ...args }), { error: fn === 'coin_refund_record' ? refundError : null }) });
+      const sync = (async (_db: Db, user: string) => new Set(listed[user] ?? [])) as typeof syncUser;
+      return { calls, deps: { webhookAuth: AUTH, revenueCatKey: 'rc', db, sync } };
+    };
+    const cancel = (extra: Record<string, unknown> = {}) => ({ event: { type: 'CANCELLATION', app_user_id: ALICE, transaction_id: 'GPA.7', cancel_reason: 'CUSTOMER_SUPPORT', ...extra } });
+
+    it('records a refund the event names and RevenueCat no longer lists', async () => {
+      const { calls, deps } = setup({ [ALICE]: ['GPA.1'] });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), deps)).status).toBe(200);
+      expect(calls).toEqual([{ fn: 'coin_refund_record', p_transaction: 'GPA.7', p_reason: 'CUSTOMER_SUPPORT' }]);
+    });
+
+    it('records nothing while RevenueCat still lists the purchase, for this user or another one in the event', async () => {
+      const a = setup({ [ALICE]: ['GPA.7'] });
+      await handleWebhook(post(cancel(), { Authorization: AUTH }), a.deps);
+      const b = setup({ [BOB]: ['GPA.7'] });
+      await handleWebhook(post(cancel({ aliases: [BOB] }), { Authorization: AUTH }), b.deps);
+      expect([...a.calls, ...b.calls]).toEqual([]);
+    });
+
+    it('asks for the event again while the purchase is still listed, and then records the refund', async () => {
+      const early = setup({ [ALICE]: ['GPA.7'] });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), early.deps)).status).toBe(500);
+      const later = setup({ [ALICE]: [] });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), later.deps)).status).toBe(200);
+      expect(later.calls).toHaveLength(1);
+    });
+
+    it('records nothing for other events, and without a valid Authorization', async () => {
+      const { calls, deps } = setup({});
+      await handleWebhook(post({ event: { type: 'NON_RENEWING_PURCHASE', app_user_id: ALICE, transaction_id: 'GPA.7' } }, { Authorization: AUTH }), deps);
+      expect((await handleWebhook(post(cancel(), { Authorization: 'Bearer nope' }), deps)).status).toBe(401);
+      expect(calls).toEqual([]);
+    });
+
+    it('answers 500 when the refund cannot be stored, so RevenueCat sends it again', async () => {
+      const { deps } = setup({}, { message: 'x' });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), deps)).status).toBe(500);
+    });
+  });
 });
 
 describe('sync-entitlements', () => {
@@ -134,6 +179,101 @@ describe('sync-entitlements', () => {
   });
 });
 
+describe('delete-account', () => {
+  /** A fake service client: who the token belongs to, what account_delete answers, whether deleteUser works. */
+  const db = (user: { id: string; is_anonymous?: boolean; identities?: { provider: string; identity_data?: Record<string, unknown> }[] } | null, answer: { data?: unknown; error?: unknown } = { data: true }, deleteFails = false) => {
+    const calls: { fn: string; args: Record<string, unknown> }[] = [];
+    const deleted: string[] = [];
+    const client: DeleteDb = {
+      auth: {
+        getUser: async () => (user ? { data: { user }, error: null } : { data: { user: null }, error: new Error('bad jwt') }),
+        admin: { deleteUser: async (id) => (deleteFails ? { error: new Error('x') } : (deleted.push(id), { error: null })) },
+      },
+      rpc: async (fn, args) => (calls.push({ fn, args }), { data: answer.data, error: answer.error ?? null }),
+    };
+    return { client, calls, deleted };
+  };
+  const run = (req: Request, d: ReturnType<typeof db>, revoke?: (code: string, subject: string) => Promise<void>) => handleDeleteAccount(req, { db: () => d.client, revoke });
+  const signed = (body: unknown) => post(body, { Authorization: `Bearer ${JWT}` });
+
+  it('deletes the token’s user only, after the database confirms the typed name', async () => {
+    const d = db({ id: ALICE });
+    const res = await run(signed({ confirm: 'alice_1', user: BOB, p_user: BOB }), d);
+    expect(res.status).toBe(200);
+    expect(d.calls).toEqual([{ fn: 'account_delete', args: { p_user: ALICE, p_confirm: 'alice_1' } }]);
+    expect(d.deleted).toEqual([ALICE]);
+  });
+
+  it('a wrong confirmation: 403 and the auth user stays', async () => {
+    const d = db({ id: ALICE }, { data: false });
+    expect((await run(signed({ confirm: 'nope' }), d)).status).toBe(403);
+    expect(d.deleted).toEqual([]);
+  });
+
+  it('no token, a bad token, a guest, no confirmation or an oversized body: refused before anything is deleted', async () => {
+    expect((await run(post({ confirm: 'x' }), db({ id: ALICE }))).status).toBe(401);
+    const bad = db(null);
+    expect((await run(signed({ confirm: 'x' }), bad)).status).toBe(401);
+    const guest = db({ id: ALICE, is_anonymous: true });
+    expect((await run(signed({ confirm: 'x' }), guest)).status).toBe(403);
+    expect(guest.calls).toEqual([]);
+    const d = db({ id: ALICE });
+    expect((await run(signed({}), d)).status).toBe(400);
+    expect((await run(signed({ confirm: '   ' }), d)).status).toBe(400);
+    expect((await run(signed('{nope'), d)).status).toBe(400);
+    expect((await run(signed({ confirm: 'x'.repeat(MAX_DELETE_BODY_BYTES) }), d)).status).toBe(413);
+    expect(d.calls).toEqual([]);
+    expect(d.deleted).toEqual([]);
+  });
+
+  it('a failed database call or auth delete answers 500, so the app can send the same request again', async () => {
+    const down = db({ id: ALICE }, { error: new Error('down') });
+    expect((await run(signed({ confirm: 'a' }), down)).status).toBe(500);
+    expect(down.deleted).toEqual([]);
+    expect((await run(signed({ confirm: 'a' }), db({ id: ALICE }, { data: true }, true))).status).toBe(500);
+  });
+
+  describe('an account with Sign in with Apple', () => {
+    const apple = { id: ALICE, identities: [{ provider: 'email', identity_data: { sub: ALICE } }, { provider: 'apple', identity_data: { sub: '001.a' } }] };
+    const body = { confirm: 'a', apple: 'one-time' };
+
+    it('is revoked at Apple once the account is gone, for its own Apple user', async () => {
+      const d = db(apple);
+      const seen: unknown[] = [];
+      const res = await run(signed(body), d, async (...a) => void seen.push([...a, d.deleted.length]));
+      expect(seen).toEqual([['one-time', '001.a', 1]]);
+      expect(await res.json()).toEqual({ apple: 'revoked' });
+    });
+
+    it('is deleted all the same, and says so, without a code, without our Apple key or when Apple refuses', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const no = async () => Promise.reject(new Error('apple /auth/token 400'));
+      const cases: [unknown, typeof no | undefined][] = [[{ confirm: 'a' }, no], [{ confirm: 'a', apple: 7 }, no], [body, undefined], [body, no]];
+      for (const [b, revoke] of cases) {
+        const d = db(apple);
+        const res = await run(signed(b), d, revoke);
+        expect([res.status, await res.json()]).toEqual([200, { apple: 'manual' }]);
+        expect(d.deleted).toEqual([ALICE]);
+      }
+      expect(log.mock.calls).toEqual([['apple revocation failed:', 'apple /auth/token 400']]);
+      log.mockRestore();
+    });
+
+    it('is never revoked when nothing was deleted, nor for an account without Apple', async () => {
+      const revoke = vi.fn(async () => {});
+      await run(signed(body), db(apple, { data: false }), revoke);
+      await run(signed(body), db(apple, { data: true }, true), revoke);
+      expect(await (await run(signed(body), db({ id: ALICE, identities: [{ provider: 'google', identity_data: { sub: '1' } }] }), revoke)).text()).toBe('deleted');
+      expect(revoke).not.toHaveBeenCalled();
+    });
+  });
+
+  it('CORS preflight and other methods', async () => {
+    expect((await run(new Request('http://x', { method: 'OPTIONS' }), db({ id: ALICE }))).status).toBe(204);
+    expect((await run(new Request('http://x', { method: 'GET' }), db({ id: ALICE }))).status).toBe(405);
+  });
+});
+
 describe('syncUser', () => {
   const rc = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
   const store = () => {
@@ -145,6 +285,19 @@ describe('syncUser', () => {
     const s = store();
     await syncUser(s.db, ALICE, 'rc', new Date('2027-01-01T00:00:00Z'), rc(200, { subscriber: { entitlements: { premium: { expires_date: '2027-02-01T00:00:00Z' } } } }));
     expect(s.writes).toEqual([{ p_user: ALICE, p_rows: [{ id: 'premium', expires_at: '2027-02-01T00:00:00.000Z' }] }]);
+  });
+
+  it('passes bought coin packages on after the entitlements, and fails when they cannot be stored', async () => {
+    const s = store();
+    const body = { subscriber: { entitlements: {}, non_subscriptions: { dice_coins_500: [{ store_transaction_id: '2000000123', store: 'app_store', is_sandbox: false }] } } };
+    // It answers with what RevenueCat lists, for the webhook's refund check.
+    expect(await syncUser(s.db, ALICE, 'rc', new Date(), rc(200, body))).toEqual(new Set(['2000000123']));
+    expect(s.writes).toEqual([
+      { p_user: ALICE, p_rows: [] },
+      { p_user: ALICE, p_rows: [{ product: 'dice_coins_500', transaction: '2000000123', store: 'app_store', sandbox: false, purchased_at: null }] },
+    ]);
+    const failing = { rpc: async (fn: string) => ({ error: fn === 'coin_purchases_record' ? { message: 'x' } : null }) };
+    await expect(syncUser(failing, ALICE, 'rc', new Date(), rc(200, body))).rejects.toThrow('sync failed');
   });
 
   it('never wipes what a user owns on an error or a malformed answer', async () => {

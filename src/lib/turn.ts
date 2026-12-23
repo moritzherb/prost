@@ -57,27 +57,6 @@ export function useCrewButton(kind: CrewButton) {
  */
 export const ResetContext = createContext<(run: (() => void) | null) => void>(() => {});
 
-/**
- * Leaving goes back to the game's own menu (its setup) instead of home: the bar's X then asks
- * "Back to menu", with `text` saying what happens to the game being played. Null: leave as usual.
- */
-export interface BackToMenu {
-  run: () => void;
-  text: string;
-}
-export const MenuContext = createContext<(back: BackToMenu | null) => void>(() => {});
-
-export function useBackToMenu(run: (() => void) | null, text: string) {
-  const set = useContext(MenuContext);
-  const latest = useRef(run);
-  latest.current = run;
-  const on = run != null;
-  useEffect(() => {
-    set(on ? { run: () => latest.current?.(), text } : null);
-    return () => set(null);
-  }, [set, on, text]);
-}
-
 export function useResetButton(run: (() => void) | null) {
   const set = useContext(ResetContext);
   const latest = useRef(run);
@@ -87,6 +66,20 @@ export function useResetButton(run: (() => void) | null) {
     set(on ? () => latest.current?.() : null);
     return () => set(null);
   }, [set, on]);
+}
+
+/**
+ * A turn kept as a place in the crew, in a game whose crew can change while it's played: the player
+ * on turn stays on when someone before them leaves (if they leave themself, the next one is on).
+ */
+export function useTurnStays(ids: string[], turn: number, set: (turn: number) => void) {
+  const before = useRef(ids);
+  useLayoutEffect(() => {
+    const at = ids.indexOf(before.current[turn % before.current.length]);
+    before.current = ids;
+    if (at >= 0 && at !== turn % ids.length) set(at);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the crew changes
+  }, [ids.join()]);
 }
 
 /** Set by the game, shown by the bar around it (see GameBar). */

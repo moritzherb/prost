@@ -15,6 +15,7 @@ import Tap from '../components/Tap';
 import { CATEGORIES, type Category, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import type { Player } from '../state/AppState';
+import { useLayer } from '../lib/layers';
 import { EASE, SETTLE as GLIDE, tween } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp, GameGlyph, IconArt } from './AppIcon';
@@ -22,6 +23,8 @@ import { useHomeEdit, type Pager } from './useHomeEdit';
 import { useRows } from './useRows';
 import { GAMES } from '../games/registry';
 import LibrarySearch from './LibrarySearch';
+import { useLibraryDrag } from './useLibraryDrag';
+import { usePassPanel } from './PassPanel';
 import { CrewWidget, LastWidget } from './Widgets';
 
 export interface HomeProps {
@@ -50,6 +53,8 @@ export interface HomeProps {
 /** How far to pull home down before the search opens (px), and how much the finger's way counts. */
 const PULL = 70;
 const GIVE = 0.8;
+/** How far down from the top of the App Library a finger goes before its search opens (px). */
+const LIB_PULL = 40;
 /** The pulled field gliding into its place as the search opens (Search.tsx does the same). */
 /** A finger this far sideways (more than up or down) is turning the page. */
 const TURN = 10;
@@ -70,7 +75,7 @@ let lastPage = 0;
  * The pages turn the phone's way, one per swipe: they follow the finger, and a short flick (or
  * past a quarter of the width) brings the next one, never further, never past the last.
  */
-export default function Springboard({ players, recent, returning, dock, wall, onSearch, onShuffle, games, onOrder, onRemove }: HomeProps) {
+export default function Springboard({ players, recent, returning, dock, wall, onSearch, onShuffle, games, onOrder, onRemove, onAdd }: HomeProps) {
   const grid = useRef<HTMLDivElement>(null);
   const rows = useRows(grid, 2, 4);
   const first = rows * 4;
@@ -119,7 +124,11 @@ export default function Springboard({ players, recent, returning, dock, wall, on
 
   const pager = useMemo<Pager>(() => ({ page: () => pageRef.current, last: () => countRef.current - 2, go }), [go]);
   const edit = useHomeEdit(main, games.map((g) => g.id), onOrder, { pager, onRemove });
+  // Held in the App Library, an app is lifted out and dragged back onto a home page.
+  const libDrag = useLibraryDrag(main, pager, onAdd);
   const [folder, setFolder] = useState<{ category: Category; from: DOMRect } | null>(null);
+  // Left of the first page: the Season Pass, pulled in by a swipe to the right there.
+  const pass = usePassPanel();
 
   useLayoutEffect(() => {
     const el = grid.current;
@@ -186,32 +195,42 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       showPull(0, 250, EASE);
       return pullEnds(300);
     }
-    // The search opens with its field just where this one is (the same field) over the same veil,
-    // and both glide up into place together; these stay until the search has faded in over them.
+    // The search opens with its field just where this one is (the same field) over the same veil
+    // (blur and all), at once: these go in the same frame. Left under it a moment longer, the two
+    // veils lay over each other and the screen darkened, then lightened again.
     onSearch(below(dy));
-    showPull(PULL, 200, GLIDE);
-    window.setTimeout(() => showPull(0), 320);
-    pullEnds(360);
+    showPull(0);
+    pullEnds(0);
   };
 
   /**
    * One finger on the pages: sideways turns them, down brings the search (not in the App Library,
    * which scrolls, nor while moving apps). A finger holding or moving an app is the app's.
    */
-  const swipe = useRef<{ x: number; y: number; mode?: 'page' | 'pull' | 'none'; dx: number; dy: number; lib: boolean; trail: [number, number][] } | null>(null);
+  const swipe = useRef<{ x: number; y: number; mode?: 'page' | 'pull' | 'lib' | 'none'; dx: number; dy: number; lib: boolean; libTop: boolean; trail: [number, number][] } | null>(null);
   const turnTo = (dx: number) => {
     const el = strip.current;
     const w = viewport.current?.clientWidth ?? 1;
     if (!el) return;
     const at = pageRef.current;
-    // Past the first or the last page it gives only a little, as on the phone.
+    // Right from the first page: the Season Pass comes in with the finger; the pages stay.
+    if (at === 0 && !edit.editing) {
+      pass.api.follow(dx);
+      if (dx > 0) return void (el.style.transform = 'translate3d(0, 0, 0)');
+    }
+    // Past the last page it gives only a little, as on the phone.
     const edge = (at === 0 && dx > 0) || (at === countRef.current - 1 && dx < 0);
     el.style.transform = `translate3d(${-at * w + (edge ? dx * 0.3 : dx)}px, 0, 0)`;
   };
   const onTouchStart = (e: ReactTouchEvent) => {
     const t0 = e.touches[0];
     swipe.current =
-      e.touches.length > 1 ? null : { x: t0.clientX, y: t0.clientY, dx: 0, dy: 0, lib: !!(e.target as Element).closest('.sb-library'), trail: [[Date.now(), t0.clientX]] };
+      e.touches.length > 1
+        ? null
+        : (() => {
+            const lib = (e.target as Element).closest('.sb-library');
+            return { x: t0.clientX, y: t0.clientY, dx: 0, dy: 0, lib: !!lib, libTop: !!lib && lib.scrollTop <= 0, trail: [[Date.now(), t0.clientX]] };
+          })();
   };
   const onTouchMove = (e: ReactTouchEvent) => {
     const s = swipe.current;
@@ -221,7 +240,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     s.dx = x - s.x;
     s.dy = y - s.y;
     if (!s.mode) {
-      if (edit.holds()) return;
+      if (edit.holds() || libDrag.holds()) return;
       if (Math.abs(s.dx) > TURN && Math.abs(s.dx) > Math.abs(s.dy)) {
         s.mode = 'page';
         if (strip.current) strip.current.style.transition = 'none';
@@ -231,6 +250,10 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       } else if (s.dy > 12 && !s.lib && !edit.editing) {
         s.mode = 'pull';
         pullStarts();
+      } else if (s.dy > 12 && s.libTop && !edit.editing) {
+        // Down from the top of the App Library: its own search, as on the phone (the list doesn't
+        // bounce down with the finger, pop.css).
+        s.mode = 'lib';
       }
       else if (Math.abs(s.dy) > 12) s.mode = 'none';
       else return;
@@ -251,6 +274,9 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         return endPull(0);
       }
       showPull(Math.max(0, s.dy - 12) * GIVE);
+    } else if (s.mode === 'lib' && s.dy > LIB_PULL) {
+      s.mode = 'none';
+      setLibSearch(true);
     }
   };
   const onTouchEnd = () => {
@@ -262,6 +288,8 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       const [t1, x1] = s.trail[0];
       const [t2, x2] = s.trail[s.trail.length - 1];
       const v = (x2 - x1) / Math.max(1, t2 - t1);
+      if (pageRef.current === 0 && !edit.editing && s.dx > 0) return pass.api.settle(pass.api.decide(s.dx, v));
+      pass.api.settle(false);
       const dir = Math.abs(v) > FAST ? -Math.sign(v) : Math.abs(s.dx) > w * PAST ? -Math.sign(s.dx) : 0;
       go(pageRef.current + dir);
     } else if (s?.mode === 'pull') endPull(Math.max(0, s.dy - 12) * GIVE);
@@ -269,8 +297,10 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const onTouchCancel = () => {
     const s = swipe.current;
     swipe.current = null;
-    if (s?.mode === 'page') go(pageRef.current);
-    else if (s?.mode === 'pull') endPull(0);
+    if (s?.mode === 'page') {
+      pass.api.settle(false);
+      go(pageRef.current);
+    } else if (s?.mode === 'pull') endPull(0);
   };
 
   // Without a finger: a sideways wheel or trackpad swipe turns a page, one at a time.
@@ -280,6 +310,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     const now = Date.now();
     if (now - wheel.current < 500) return;
     wheel.current = now;
+    if (pageRef.current === 0 && e.deltaX < 0 && !edit.editing) return pass.api.settle(true);
     go(pageRef.current + Math.sign(e.deltaX));
   };
 
@@ -332,7 +363,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
               </div>
             </section>
           ))}
-          <section className="sb-page sb-library" aria-label={t('App Library')}>
+          <section className="sb-page sb-library" aria-label={t('App Library')} {...libDrag.handlers}>
             {/* The library's own search (an A–Z list), not Spotlight. */}
             <Tap className="sb-lib-search" onClick={() => setLibSearch(true)}>
               <SearchIcon />
@@ -355,7 +386,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         <div className="sb-dots-bar" aria-label={t('Page {n}', { n: page + 1 })}>
           <span className="sb-dots">
             {Array.from({ length: count }, (_, i) => (
-              <button key={i} type="button" className={i === page ? 'on' : ''} onClick={() => go(i)} aria-label={t('Page {n}', { n: i + 1 })} />
+              <button key={i} type="button" className={i === page ? 'on' : ''} aria-current={i === page || undefined} onClick={() => go(i)} aria-label={t('Page {n}', { n: i + 1 })} />
             ))}
           </span>
         </div>
@@ -363,6 +394,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       <nav className="sb-dock" aria-label={t('Dock')}>
         {dock}
       </nav>
+      {pass.node}
       {folder && <LibraryFolder category={folder.category} from={folder.from} onClose={() => setFolder(null)} />}
       {libSearch && <LibrarySearch onClose={() => setLibSearch(false)} />}
     </main>
@@ -423,11 +455,7 @@ function LibraryFolder({ category, from, onClose }: { category: Category; from: 
     setClosing(true);
     window.setTimeout(onClose, 180);
   }, [onClose]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+  useLayer(true, close, panel);
   return (
     <div ref={wrap} className={`sb-folder-wrap${closing ? ' closing' : ''}`} onClick={(e) => e.target === e.currentTarget && close()}>
       <h2 className="sb-folder-title" onClick={close}>

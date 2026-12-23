@@ -121,7 +121,7 @@ export function possible(g: Game, value: number) {
 
 /** The guesser names a value. A wrong first guess opens the second chance; otherwise the card goes to the middle. */
 export function guess(g: Game, value: number): Game {
-  if (g.result || g.over || g.handover || g.deck.length === 0) return g;
+  if (!VALUES.includes(value) || g.result || g.over || g.handover || g.deck.length === 0) return g;
   const [card, ...deck] = g.deck;
   const hit = card.value === value;
   if (!hit && g.firstGuess == null) return { ...g, firstGuess: value };

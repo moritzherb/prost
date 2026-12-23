@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { load, save } from '../lib/storage';
-import { CloudError, cloudFail, cloudOn, collectBackup, signedIn } from './cloud';
+import { accountSyncNow, applyPending } from './accountSync';
+import { CloudError, cloudFail, cloudOn, collectBackup, PHONE_ONLY, signedIn } from './cloud';
 
 /**
  * Cloud Sync: once this phone has a backup code, keep that backup up to date (same code) whenever
@@ -21,7 +22,8 @@ export function cleanSync(raw: unknown): SyncState {
   return { on: r.on === true, at: typeof r.at === 'number' && Number.isFinite(r.at) && r.at > 0 ? r.at : 0, lost: r.lost === true };
 }
 
-export const due = (s: SyncState, now: number) => s.on && !s.lost && now - s.at >= SYNC_GAP_MS;
+// Either way: `at` lies ahead once the phone's clock was set back.
+export const due = (s: SyncState, now: number) => s.on && !s.lost && Math.abs(now - s.at) >= SYNC_GAP_MS;
 
 const listeners = new Set<() => void>();
 let current = cleanSync(load(KEY, null));
@@ -46,12 +48,13 @@ export function setSyncOn(on: boolean) {
 export const backupMade = () => set({ ...current, at: Date.now(), lost: false });
 
 let running: Promise<void> | null = null;
-/** Put this phone's data into its backup now. */
+/** Put this phone's data into its backup now; for an account, sync it key by key instead (net/accountSync.ts). */
 export function syncNow(): Promise<void> {
   running ??= (async () => {
     try {
-      const sb = await signedIn();
       const at = Date.now();
+      if (await accountSyncNow(PHONE_ONLY)) return set({ ...current, at, lost: false });
+      const sb = await signedIn();
       const { data, error } = await sb.rpc('sync_backup', { p_data: collectBackup() });
       if (error) cloudFail(error);
       set(data === true ? { ...current, at, lost: false } : { ...current, lost: true });
@@ -63,11 +66,26 @@ export function syncNow(): Promise<void> {
   return running;
 }
 
-/** Started once with the app: sync on the way to the background, when due. */
+/**
+ * The last chance to send what isn't synced yet, before the sign-in (and perhaps the phone's data) goes.
+ * Twice if another phone's changes came in: what both changed goes up only once it is merged. Never
+ * stops the leaving, and never holds it up for long.
+ */
+export async function syncBeforeLeaving() {
+  if (!current.on || current.lost) return;
+  const sent = (async () => {
+    await syncNow();
+    if (applyPending().length) await syncNow();
+  })().catch(() => undefined);
+  await Promise.race([sent, new Promise((done) => setTimeout(done, 10_000))]);
+}
+
+/** Started once with the app: sync when due, on the way to the background and back (an account's other phones' changes come in on return). */
 export function watchBackupSync() {
   if (!cloudOn || typeof document === 'undefined') return;
   const tick = () => {
-    if (document.visibilityState === 'hidden' && due(current, Date.now())) void syncNow().catch(() => undefined);
+    if (due(current, Date.now())) void syncNow().catch(() => undefined);
   };
   document.addEventListener('visibilitychange', tick);
+  tick();
 }

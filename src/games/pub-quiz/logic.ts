@@ -130,11 +130,66 @@ export function skip(q: Quiz): Quiz {
   return { ...advance(q), verdict: null, seq: q.seq + 1 };
 }
 
+/**
+ * Someone is taken out of the crew mid-quiz (one phone): their side goes, the others keep their
+ * points. With everyone else out (sudden death, survival), the last one in has won.
+ */
+export function dropSides(q: Quiz, crew: string[]): Quiz {
+  const sides = q.sides.filter((s) => s.id === 'me' || crew.includes(s.id));
+  if (sides.length === q.sides.length || !sides.length) return q;
+  const out = q.out?.filter((id) => sides.some((s) => s.id === id));
+  const decided = !!out?.length && sides.length - out.length <= 1;
+  return { ...q, sides, ...(out ? { out } : {}), ...(decided ? { phase: 'over' as const } : {}) };
+}
+
+/** One phone, a crew: whose question is next, after side `id`, among those `still` playing. */
+export function sideAfter(sides: Side[], id: string, still: (s: Side) => boolean): string | null {
+  const i = sides.findIndex((s) => s.id === id);
+  return [...sides.slice(i + 1), ...sides.slice(0, i + 1)].find(still)?.id ?? null;
+}
+
+/**
+ * Someone joins the crew mid-quiz (one phone): they get a side of their own from the next question on,
+ * with no points yet. A quiz started alone ('me') becomes the first crew member's side, points kept.
+ */
+export function addSides(q: Quiz, crew: Side[]): Quiz {
+  const solo = q.sides.length === 1 && q.sides[0].id === 'me' && crew.length > 1;
+  const rename = <T>(r: Record<string, T> | undefined) => (r && solo && 'me' in r ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k === 'me' ? crew[0].id : k, v])) : r);
+  const id = (x: string | null) => (solo && x === 'me' ? crew[0].id : x);
+  const kept = solo ? [crew[0]] : q.sides;
+  const added = crew.filter((c) => !kept.some((s) => s.id === c.id));
+  if (!solo && !added.length) return q;
+  const fresh = <T>(r: Record<string, T> | undefined, v: T) => (r ? { ...r, ...Object.fromEntries(added.map((c) => [c.id, v])) } : r);
+  return {
+    ...q,
+    sides: [...kept, ...added],
+    by: id(q.by),
+    buzzes: rename(q.buzzes)!,
+    scores: fresh(rename(q.scores), 0)!,
+    verdict: q.verdict && { ...q.verdict, side: id(q.verdict.side)! },
+    ...(q.lives ? { lives: fresh(rename(q.lives), SURVIVAL_LIVES) } : {}),
+    ...(q.out ? { out: q.out.map((x) => id(x)!) } : {}),
+  };
+}
+
 /** The side a phone buzzes for. */
 export const sideOf = (q: Quiz, playerId: string) => q.sides.find((s) => s.members.includes(playerId)) ?? null;
 
 /** Best first (sides that are out after the ones still in: the last one in wins). */
 export const ranking = (q: Quiz) => [...q.sides].sort((a, b) => Number(!!q.out?.includes(a.id)) - Number(!!q.out?.includes(b.id)) || q.scores[b.id] - q.scores[a.id]);
+
+/** The winners: the best side, and whoever has as many points (of the sides still in, if any side is). */
+export function winnersOf(q: Quiz): Side[] {
+  const order = ranking(q);
+  const isOut = (s: Side) => !!q.out?.includes(s.id);
+  return order.filter((s) => q.scores[s.id] === q.scores[order[0].id] && isOut(s) === isOut(order[0]));
+}
+
+/** Rooms: a guest's change is taken only if it's exactly their own side's buzz, made from the current state. */
+export function validGuestBuzz(cur: Quiz, next: Quiz, from: string): boolean {
+  const side = sideOf(cur, from);
+  return !!side && canBuzz(cur, side.id) && JSON.stringify(next) === JSON.stringify(buzz(cur, side.id, next.stake));
+}
 
 /** What a guest's move must leave as it is (the host checks, net/shared.ts): the rules and the questions of your own; none in a classic quiz. */
 export const quizRulesInPlay = (s: { quiz: Pick<Quiz, 'rules' | 'extra'> | null }) => (s.quiz && (s.quiz.rules || s.quiz.extra?.length) ? { rules: s.quiz.rules ?? null, extra: s.quiz.extra ?? null } : null);
@@ -146,3 +201,12 @@ const isType = (t: Topic): t is (typeof TYPES)[number] => (TYPES as readonly Top
 
 /** Whether a question is one of the picked kinds: a classic one only in a picked category. */
 export const picked = (cats: Topic[], kinds: Kind[]) => (q: Question) => (isType(q.topic) ? kinds.includes(q.topic) : kinds.includes('classic') && cats.includes(q.topic));
+
+/**
+ * Rooms: the quiz as a buzzer phone gets it. Buzzers never show a question or an answer (the
+ * quizmaster reads them out), so the deck comes as stand-ins of the same length and the group's
+ * own questions as nothing. Only the quizmaster's phone knows what is asked.
+ */
+export function quizForBuzzer(q: Quiz): Quiz {
+  return { ...q, deck: q.deck.map(() => -1), ...(q.extra ? { extra: q.extra.map(() => null) as unknown as Question[] } : {}) };
+}

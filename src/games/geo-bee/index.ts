@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import GeoBee, { GeoBeeOnline } from './GeoBee';
 
 const geoBee: GameDefinition = {
   id: 'geo-bee',
@@ -19,8 +19,8 @@ const geoBee: GameDefinition = {
     tx('The closer, the more points: up to 5000 a round. On the world map, a pin inside the country is spot on.'),
     tx('After the last round, the most points win.'),
   ],
-  component: GeoBee,
-  online: GeoBeeOnline,
+  component: lazyGame(() => import('./GeoBee')),
+  online: lazyGame(() => import('./GeoBee').then((m) => ({ default: m.GeoBeeOnline }))),
   phones: tx('Also on every phone'),
 };
 

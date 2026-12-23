@@ -14,7 +14,6 @@ const HOUSE_SPEC = { game: 'maexchen', kind: 'house', data: (raw: unknown) => (r
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Sheet from '../../components/Sheet';
-import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
@@ -24,6 +23,7 @@ import type { GameProps } from '../types';
 import { allowedAfter, announce, believe, isDouble, MAEXCHEN, newRound, peek, reveal, shake, valueOf, VALUES, type Round, type Value } from './logic';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
+import WhoStarts from '../../components/WhoStarts';
 
 const SHAKE_MS = 650;
 /** When the verdict lands after the cup is lifted (matches the CSS). */
@@ -104,6 +104,7 @@ export default function Maexchen({ players, exit }: GameProps) {
               ))}
           </div>
         </section>
+        <Finished game="maexchen" end />
         <EndActions again={start} exit={exit}>
           <BigButton variant="glass" onClick={() => setResult(null)}>
             {t('Change the rules')}
@@ -116,27 +117,7 @@ export default function Maexchen({ players, exit }: GameProps) {
   if (!r) {
     return (
       <div className="bd">
-        <div className="bd-head">
-          <h2 className="bd-title">{t('Who starts?')}</h2>
-          {!known && <p className="lead">{t('Then the cup goes round to the left. Lie well, doubt better.')}</p>}
-        </div>
-        <div className="pick-grid">
-          {players.map((p) => (
-            <Tap
-              key={p.id}
-              className={`pick-chip${p.id === starterId ? ' selected' : ''}`}
-              style={{ '--chip': p.color } as CSSProperties}
-              onClick={() => setStarterId(p.id)}
-            >
-              <span className="pick-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>
-              <span className="pick-chip-name">{p.name}</span>
-              {p.id === starterId && <span className="pick-chip-badge">{t('Starts')}</span>}
-            </Tap>
-          ))}
-        </div>
-        <button type="button" className="text-btn" onClick={() => setStarterId(pick(players).id)}>
-          {t('Random pick')}
-        </button>
+        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} lead={!known && t('Then the cup goes round to the left. Lie well, doubt better.')} />
 
         <LooksRow categories={['dice', 'table']} title={t('Dice & table')} onClick={() => setLooks(true)} />
         <Collection open={looks} onClose={() => setLooks(false)} categories={['dice', 'table']} title={t('Dice & table')} />
@@ -148,7 +129,7 @@ export default function Maexchen({ players, exit }: GameProps) {
               <div className="panel nf-opts">
                 <Pills label={t('Shake once more, blind')} options={[true, false]} value={house.blindShake} names={{ true: t('Allowed'), false: t('Not allowed') }} onPick={(blindShake) => changeHouse({ ...house, blindShake })} />
                 <Pills label={t('The same value again')} options={[true, false]} value={house.equalAllowed} names={{ true: t('Allowed'), false: t('Has to be higher') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
-                <Pills label={t('A lost Mäxchen')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
+                <Pills label={t('A lost Max')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
               </div>
               <PresetShelf
                 feature="maexchen.house-rules"
@@ -172,7 +153,7 @@ export default function Maexchen({ players, exit }: GameProps) {
             </>
           ) : (
             <Locked feature="maexchen.house-rules" locked className="preset-locked">
-              <span className="preset-locked-title">{t('Blind shake, equal values, what a Mäxchen costs')}</span>
+              <span className="preset-locked-title">{t('Blind shake, equal values, what a Max costs')}</span>
             </Locked>
           )}
         </section>
@@ -204,7 +185,7 @@ export default function Maexchen({ players, exit }: GameProps) {
             {shownScoring.kind === 'sips'
               ? t('Who loses a round drinks, as always.')
               : shownScoring.kind === 'points'
-                ? t('A lost round is a penalty point (a Mäxchen counts as set above). Who reaches the limit ends the game: the fewest points win.')
+                ? t('A lost round is a penalty point (a Max counts as set above). Who reaches the limit ends the game: the fewest points win.')
                 : t('A lost round costs a life. Out of lives, out of the game: the last one in wins.')}
           </p>
         </section>
@@ -271,6 +252,8 @@ function MaexchenTable({
   const [lifted, setLifted] = useState(false);
   const [picking, setPicking] = useState(false);
   const [choice, setChoice] = useState<Value | null>(null);
+  // The verdict lies there: only then the next round, whose button stands where "Lift the cup" was.
+  const [landed, setLanded] = useState(false);
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -281,7 +264,8 @@ function MaexchenTable({
   useTurnBubble(who);
   const open = r.phase === 'reveal';
   const mustLift = r.phase === 'pass' && claim?.value === MAEXCHEN;
-  // Rounds go on and on: the game counts once a first round is decided.
+  // Rounds go on and on: the game counts once a first round is decided (with points or lives it
+  // counts at its end).
   const [decided, setDecided] = useState(false);
   useEffect(() => {
     if (r.verdict) setDecided(true);
@@ -338,8 +322,10 @@ function MaexchenTable({
   const doReveal = () => {
     const out = reveal(r, n, house);
     setR(out);
+    setLanded(false);
     // The cup flies off first, then the verdict lands like a stamp.
     timer.current = window.setTimeout(() => {
+      setLanded(true);
       if (out.verdict?.truth) sfx.boo();
       else sfx.tada();
       buzz([60, 40, 120]);
@@ -368,7 +354,7 @@ function MaexchenTable({
 
   return (
     <div className="mx fill">
-      {decided && <Finished game="maexchen" />}
+      {decided && !onRoundOver && <Finished game="maexchen" />}
       {/* Who lost the round stays up even on a clean table (class verdict). */}
       <div className={`mx-status${r.phase === 'reveal' && r.verdict ? ' verdict' : ''}`}>
         <div className="bd-player">
@@ -401,7 +387,7 @@ function MaexchenTable({
               <Avatar name={who.name} color={who.color} photo={who.photo} />
             </span>
             <span className="mx-handoff-text">{t('Hand the phone to {name}', { name: who.name })}</span>
-            <span className="mx-handoff-sub">{mustLift ? t('Mäxchen: you have to lift the cup') : t('believe it or lift the cup?')}</span>
+            <span className="mx-handoff-sub">{mustLift ? t('Max: you have to lift the cup') : t('believe it or lift the cup?')}</span>
             {claim?.blind && <span className="mx-handoff-blind">{t('{name} shook it blind and never looked', { name: players[claim.by].name })}</span>}
           </span>
         )}
@@ -482,7 +468,7 @@ function MaexchenTable({
         {r.phase === 'pass' && claim && (
           <>
             {mustLift ? (
-              <span className="mx-slot mx-must">{t('Mäxchen. Nothing beats it: lift the cup.')}</span>
+              <span className="mx-slot mx-must">{t('Max. Nothing beats it: lift the cup.')}</span>
             ) : (
               <BigButton onClick={doBelieve}>{t('Believe it and shake')}</BigButton>
             )}
@@ -494,19 +480,29 @@ function MaexchenTable({
         {r.phase === 'reveal' && r.verdict && (
           <>
             <span className="mx-slot" />
-            <BigButton onClick={() => (onRoundOver ? onRoundOver(r.verdict!.loser, r.verdict!.sips) : setR(newRound(r.verdict!.loser)))}>
+            <BigButton disabled={!landed} onClick={() => (onRoundOver ? onRoundOver(r.verdict!.loser, r.verdict!.sips) : setR(newRound(r.verdict!.loser)))}>
               {onRoundOver ? t('Count it and go on') : t('New round: {name} starts', { name: players[r.verdict.loser].name })}
             </BigButton>
           </>
         )}
       </div>
 
-      <Sheet open={picking} onClose={() => setPicking(false)} title={t('What do you announce?')} closeLabel={t('Cancel')}>
+      <Sheet
+        open={picking}
+        onClose={() => setPicking(false)}
+        title={t('What do you announce?')}
+        closeLabel={t('Cancel')}
+        action={
+          <BigButton size="xl" onClick={doAnnounce} disabled={choice == null}>
+          {choice == null ? t('Pick a value') : t('Announce {value}', { value: label(choice) })}
+          </BigButton>
+        }
+      >
         <div className="mx-sheet-info">
           {claim && (
             <span className="mx-info">
               <span className="mx-info-label">{t('To beat')}</span>
-              <span className="mx-info-val">{claim.value === MAEXCHEN ? t('Mäxchen') : claim.value}</span>
+              <span className="mx-info-val">{claim.value === MAEXCHEN ? t('Max') : claim.value}</span>
             </span>
           )}
           <span className="mx-info under">
@@ -539,25 +535,22 @@ function MaexchenTable({
                     }}
                   >
                     <span className="mx-value-num">{v}</span>
-                    {v === MAEXCHEN ? <span className="mx-value-name">{t('Mäxchen')}</span> : isDouble(v) && <span className="mx-value-tag">{t('Double')}</span>}
+                    {v === MAEXCHEN ? <span className="mx-value-name">{t('Max')}</span> : isDouble(v) && <span className="mx-value-tag">{t('Double')}</span>}
                   </button>
                 );
               })}
             </Fragment>
           ))}
         </div>
-        {!known && <p className="fine-print">{t('Low to high: 31 … 65, then the doubles, then the Mäxchen (21).')}</p>}
-        <BigButton size="xl" onClick={doAnnounce} disabled={choice == null}>
-          {choice == null ? t('Pick a value') : t('Announce {value}', { value: label(choice) })}
-        </BigButton>
+        {!known && <p className="fine-print">{t('Low to high: 31 … 65, then the doubles, then the Max (21).')}</p>}
       </Sheet>
     </div>
   );
 }
 
-/** "54", "Double 4s" or "Mäxchen". */
+/** "54", "Double 4s" or "Max". */
 function label(v: Value) {
-  if (v === MAEXCHEN) return t('Mäxchen');
+  if (v === MAEXCHEN) return t('Max');
   if (isDouble(v)) return t('Double {n}s', { n: v % 10 });
   return String(v);
 }
@@ -565,7 +558,7 @@ function label(v: Value) {
 function ValueText({ v }: { v: Value }) {
   return (
     <span className="mx-claim-value">
-      {v === MAEXCHEN ? t('Mäxchen') : v}
+      {v === MAEXCHEN ? t('Max') : v}
       {isDouble(v) && <span className="mx-claim-tag">{t('Double')}</span>}
     </span>
   );

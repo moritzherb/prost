@@ -460,6 +460,13 @@ html[data-os='android'] .app-icon::before {
   overflow: visible;
 }
 
+/* Drawn in white for a coloured tile: in a list, on the plain page, the picture brings its own. */
+:is(.setting-emoji, .gn-glyph, .profile-game-emoji, .stat-num, .player-stats) > .game-art {
+  padding: 0.12em;
+  border-radius: 24%;
+  background: var(--tile);
+}
+
 .app-icon svg.game-art {
   width: calc(var(--ic, 60px) * 0.68);
   height: calc(var(--ic, 60px) * 0.68);
@@ -1189,6 +1196,22 @@ html[data-look='pop'] .os-home.android {
   flex: 1;
 }
 
+/* The house (to the Hub) and the search are two buttons in the one bar. */
+.la-search-go {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
 .la-search svg {
   width: 20px;
   height: 20px;
@@ -1196,8 +1219,11 @@ html[data-look='pop'] .os-home.android {
 }
 
 .la-mark {
+  flex: none;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -1287,6 +1313,29 @@ html[data-look='pop'] .os-home.android {
 
 .la-drawer-search input::placeholder {
   color: var(--muted);
+}
+
+/* Over the keyboard while searching: Done puts it away. */
+.la-kb-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 12px;
+  background: var(--pop-sunk);
+  box-shadow: 0 -0.5px 0 var(--line);
+}
+
+.la-kb-bar button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--accent-ink);
+  font: 600 16px/1 var(--font-body);
 }
 
 .la-drawer-none {
@@ -1502,6 +1551,9 @@ html[data-look='pop'] .os-home.has-wall {
 .os-home.ios .sb-library {
   touch-action: pan-y;
   overscroll-behavior: contain;
+  /* Pulled down at its top it opens its search (Springboard.tsx): the list stays put, never bouncing
+     down with the finger. */
+  overscroll-behavior-y: none;
 }
 
 /* The search field, coming down from the top with the finger. */
@@ -1524,12 +1576,15 @@ html[data-look='pop'] .os-home.has-wall {
   animation: none;
 }
 
-/* The search's veil (as .os-search's, without its blur), coming over home with the pull. */
+/* The search's veil (as .os-search's, blur and all), coming over home with the pull: the search then
+   opens over it looking just the same. */
 .sb-pull-dim {
   position: fixed;
   inset: 0;
   z-index: 9;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   opacity: 0;
   pointer-events: none;
   will-change: opacity;
@@ -2014,10 +2069,16 @@ html[data-look='pop'] .os-search {
   background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
 
-/* Nothing behind the search scrolls along. */
+/* Nothing behind the search scrolls along. The blur is there from the first frame (a fading veil
+   showed the icons sharp through it for a moment); only what's on it comes in. */
 .os-search {
   overscroll-behavior: contain;
   will-change: opacity;
+  animation: none;
+}
+
+.os-search:not(.pulled) > .os-search-body {
+  animation: sheet-dim-in 0.2s var(--ease-out) backwards;
 }
 
 .os-search-h {
@@ -2073,7 +2134,8 @@ html[data-look='pop'] .os-search {
   --c: #6d6a5f;
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  /* Over sheets (1500) and alerts (1600): a game opened from the All Games drawer splashes over it. */
+  z-index: 1700;
   display: grid;
   place-items: center;
   overflow: hidden;

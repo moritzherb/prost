@@ -5,6 +5,14 @@ import { buzz, sfx } from '../lib/fx';
 import { useShareNote } from '../lib/share';
 import { CloudError } from '../net/cloud';
 
+/** What to say when the CAPTCHA (net/captcha.ts) is what stopped it; null for anything else. */
+export function captchaProblem(e: unknown) {
+  const kind = (e as { kind?: unknown } | null)?.kind;
+  if (kind === 'captcha-down') return t('The security check isn’t available right now, so this doesn’t work yet. Nothing is lost. Try again in a few minutes.');
+  if (kind === 'captcha') return t('This needs a quick security check first. Try again in a few minutes.');
+  return null;
+}
+
 /** What went wrong talking to the server, in words. */
 export function cloudMessage(e: unknown) {
   const kind = e instanceof CloudError ? e.kind : 'failed';
@@ -12,7 +20,7 @@ export function cloudMessage(e: unknown) {
   if (kind === 'not-found') return t('Nothing found under this code.');
   if (kind === 'too-big') return t('Too big to save.');
   if (kind === 'premium') return t('Sharing needs prost Premium.');
-  return t('That didn’t work. Try again in a moment.');
+  return captchaProblem(e) ?? t('That didn’t work. Try again in a moment.');
 }
 
 /** A call to the server while a sheet is open: busy, then its result or what went wrong, and a way to try again. */

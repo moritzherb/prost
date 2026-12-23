@@ -24,6 +24,8 @@ export interface Outcome {
   to?: number;
   /** The Ace up the sleeve was played on it. */
   ace?: boolean;
+  /** Over the bridge already (the card crossed before offering Roll again). */
+  crossed?: boolean;
 }
 
 interface Props {
@@ -38,6 +40,8 @@ interface Props {
   chosen?: boolean;
   onDone: (o: Outcome) => void;
   onChoose: (f: Field) => void;
+  /** Takes the lander's pawn over the bridge (resolves once it is across). */
+  onCross: () => Promise<void>;
 }
 
 const names = (list: Player[]) => {
@@ -46,7 +50,7 @@ const names = (list: Player[]) => {
 };
 
 /** The card for the field a player lands on: what to do, and the little games played right there. */
-export default function FieldCard({ field: f, pos, g, target, players, lander, chosen, onDone, onChoose }: Props) {
+export default function FieldCard({ field: f, pos, g, target, players, lander, chosen, onDone, onChoose, onCross }: Props) {
   const info = FIELDS[f.kind];
   const n = param(f);
   const byId = (id: string) => players.find((p) => p.id === id)!;
@@ -124,7 +128,7 @@ export default function FieldCard({ field: f, pos, g, target, players, lander, c
     case 'shop':
       return <ShopCard {...{ f, pos, lander }} onDone={onDone} chosen={chosen} />;
     case 'bridge':
-      return <BridgeCard {...{ f, pos, lander, canAce }} onDone={onDone} />;
+      return <BridgeCard {...{ f, pos, lander, canAce, onCross }} onDone={onDone} />;
     case 'roll-back':
       return <RollBackCard {...{ f, pos, lander, canAce }} onDone={onDone} />;
     case 'twins':
@@ -141,7 +145,7 @@ export default function FieldCard({ field: f, pos, g, target, players, lander, c
     case 'double':
       return <DoubleCard {...{ f, pos, lander }} order={inTurnOrder(g, lander.id).map(byId)} onDone={onDone} chosen={chosen} />;
     case 'choose':
-      return <ChooseCard {...{ f, pos, lander }} fields={g.fields} onChoose={onChoose} />;
+      return <ChooseCard {...{ f, pos, lander }} fields={g.fields} onChoose={onChoose} onDone={onDone} />;
   }
 
   return (
@@ -176,7 +180,7 @@ function Card({ f, pos, lander, chosen, text, children }: { f: Field; pos: numbe
           <FieldIcon icon={info.icon} />
         </span>
         <span className="pt-card-heading">
-          <span className="pt-card-kicker">{chosen ? t('{name} chose', { name: lander.name }) : t('{name} · field {n}', { name: lander.name, n: pos })}</span>
+          <span className="pt-card-kicker">{chosen ? t('{name} chose', { name: lander.name }) : t('{name}, field {n}', { name: lander.name, n: pos })}</span>
           <span className="pt-card-title">{info.title(n)}</span>
         </span>
       </div>
@@ -267,10 +271,11 @@ function ShopCard({ f, pos, lander, chosen, onDone }: Sub) {
   );
 }
 
-function BridgeCard({ f, pos, lander, canAce, onDone }: Sub & { canAce: boolean }) {
+function BridgeCard({ f, pos, lander, canAce, onCross, onDone }: Sub & { canAce: boolean; onCross: () => Promise<void> }) {
   // The big die in the middle of the board rolls (no second one on the card).
   const { die, roll } = useBigRoll();
   const [made, setMade] = useState<boolean | null>(null);
+  const [crossing, setCrossing] = useState(false);
   const need = param(f) ? [1, 2] : [5, 6];
   return (
     <Card f={f} pos={pos} lander={lander} text={textOf(f)}>
@@ -283,12 +288,24 @@ function BridgeCard({ f, pos, lander, canAce, onDone }: Sub & { canAce: boolean 
                 <AceCard /> {t('Play your Ace')}
               </button>
             )}
-            <BigButton size="xl" disabled={die.busy} onClick={async () => setMade(need.includes(await roll()))}>
+            <BigButton
+              size="xl"
+              disabled={die.busy || crossing}
+              onClick={async () => {
+                const ok = need.includes(await roll());
+                // Made it: the pawn goes over first, and only then is there a Roll again.
+                if (ok) {
+                  setCrossing(true);
+                  await onCross();
+                }
+                setMade(ok);
+              }}
+            >
               {param(f) ? t('Roll a 1 or 2') : t('Roll a 5 or 6')}
             </BigButton>
           </>
         ) : made ? (
-          <BigButton size="xl" onClick={() => onDone({ then: 'again', update: (x) => setPawn(x, lander.id, { gate: false, crossed: true }) })}>
+          <BigButton size="xl" onClick={() => onDone({ then: 'again', crossed: true, update: (x) => setPawn(x, lander.id, { gate: false, crossed: true }) })}>
             {t('Roll again')}
           </BigButton>
         ) : (
@@ -653,7 +670,7 @@ function DoubleCard({ f, pos, lander, chosen, order, onDone }: Sub & { order: Pl
   );
 }
 
-function ChooseCard({ f, pos, lander, fields, onChoose }: Omit<Sub, 'onDone'> & { fields: Field[]; onChoose: (f: Field) => void }) {
+function ChooseCard({ f, pos, lander, fields, onChoose, onDone }: Sub & { fields: Field[]; onChoose: (f: Field) => void }) {
   // Every field on this board that gives no advantage and moves nobody, once each.
   const seen = new Set<string>();
   const options = fields.filter((x) => {
@@ -684,6 +701,14 @@ function ChooseCard({ f, pos, lander, fields, onChoose }: Omit<Sub, 'onDone'> & 
           </button>
         ))}
       </div>
+      {/* A board of your own may have nothing to choose from. */}
+      {!options.length && (
+        <div className="pt-card-actions">
+          <BigButton size="xl" onClick={() => onDone({ then: 'next' })}>
+            {t('Done')}
+          </BigButton>
+        </div>
+      )}
     </Card>
   );
 }

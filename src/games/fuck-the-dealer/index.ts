@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import FuckTheDealer from './FuckTheDealer';
 
 const fuckTheDealer: GameDefinition = {
   id: 'fuck-the-dealer',
@@ -27,7 +27,7 @@ const fuckTheDealer: GameDefinition = {
     tx('The dealer doesn’t drink right away: the sips add up. After 3 players in a row miss, the dealer drinks them all and passes the deck to their left. The new dealer goes on with the player after the last one who guessed.'),
     tx('When the deck is empty, the last dealer drinks their sips. Game over.'),
   ],
-  online: FuckTheDealer,
+  online: lazyGame(() => import('./FuckTheDealer')),
 };
 
 export default fuckTheDealer;

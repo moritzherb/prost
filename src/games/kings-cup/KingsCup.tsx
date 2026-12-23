@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
@@ -14,7 +15,7 @@ import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { revealLook } from '../../premium/cosmetics';
 import { useEntitlements } from '../../premium/store';
-import { usePlaying, useTurnBubble } from '../../lib/turn';
+import { useCrewButton, usePlaying, useTurnBubble } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import { layRing, SLOT_WIDTH, type Slot } from './ring';
@@ -24,6 +25,7 @@ import { allowedDeck, allowedRules, CLASSIC_COUNTS, cleanDeck, cleanRules, deckF
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
+import { CATEGORY_IDEAS, nextIdea, RULE_IDEAS } from './ideas';
 
 interface State {
   /** The deck (52 cards, or the group's own), face down in a messy circle: cards[i] lies at slots[i]. */
@@ -31,6 +33,8 @@ interface State {
   slots: Slot[];
   taken: boolean[];
   turn: number;
+  /** Whose turn it is, by id: the crew can change mid-game (someone added or gone) without the turn jumping. */
+  turnId: string | null;
   /** The card just drawn by the current player (null = not drawn yet). */
   current: Card | null;
   kings: number;
@@ -63,6 +67,7 @@ const fresh = ({ rules, deck }: { rules: CustomRules; deck: Record<number, numbe
   slots: layRing(cards.length),
   taken: Array<boolean>(cards.length).fill(false),
   turn: 0,
+  turnId: null,
   current: null,
   kings: 0,
   questionMasterId: null,
@@ -74,6 +79,23 @@ const fresh = ({ rules, deck }: { rules: CustomRules; deck: Record<number, numbe
   kingsTotal: kingsIn(cards),
   };
 };
+
+/**
+ * Who's on: the same person as before however the crew changed. If they left, the one now in
+ * their seat (the next in line) takes over.
+ */
+export function seatOf(ids: readonly string[], turn: number, turnId: string | null): number {
+  const at = turnId == null ? -1 : ids.indexOf(turnId);
+  return at >= 0 ? at : turn % ids.length;
+}
+
+/**
+ * What the pills above the circle show: while a drawn card is still on its way, what was in play
+ * before it (a Jack, 8 or Queen only changes them once it has turned face up).
+ */
+export function shownEffects<T>(live: T, before: T, drawn: boolean, landed: boolean): T {
+  return drawn && !landed ? before : live;
+}
 
 const SETUP_KEY = 'kings-cup-setup';
 function loadSetup(): KcSetup {
@@ -107,7 +129,25 @@ export default function KingsCup({ players, exit }: GameProps) {
   }, [configKey]);
   const [ruleDraft, setRuleDraft] = useState('');
   // The sheet open over the table: everything in play, picking a mate (8) or writing a rule (Jack).
-  const [sheet, setSheet] = useState<'effects' | 'mate' | 'rule' | null>(null);
+  const [sheet, setSheet] = useState<'effects' | 'mate' | null>(null);
+  // Writing the Jack's rule: in the strip above the circle, where the keyboard never reaches, so nothing moves.
+  const [writing, setWriting] = useState(false);
+  const ruleField = useRef<HTMLInputElement>(null);
+  const write = (draft: string) => {
+    setRuleDraft(draft);
+    // Focused in the tap itself, or a phone won't bring the keyboard up.
+    flushSync(() => setWriting(true));
+    ruleField.current?.focus({ preventScroll: true });
+  };
+  const stopWriting = () => {
+    ruleField.current?.blur();
+    setWriting(false);
+    setRuleDraft('');
+  };
+  // An idea for the Categories card, shown under the circle (just a suggestion: nothing is set).
+  const [category, setCategory] = useState<string | null>(null);
+  // The last rule idea put in the field: another idea may replace it, never what was typed.
+  const idea = useRef<string | null>(null);
   // Mate or rule just set: its pill shrinks from the big ask down to the others' size.
   const [justSet, setJustSet] = useState<'mate' | 'rule' | null>(null);
   // The drawn card has turned face up: what it asks for (a mate, a rule) shows only from then on.
@@ -130,9 +170,11 @@ export default function KingsCup({ players, exit }: GameProps) {
       ring.style.translate = '';
       const st = stage.getBoundingClientRect();
       const r = ring.getBoundingClientRect();
-      const over = parseFloat(getComputedStyle(stage).getPropertyValue('--kc-over')) || 0;
+      const css = getComputedStyle(stage);
+      const over = parseFloat(css.getPropertyValue('--kc-over')) || 0;
+      const below = parseFloat(css.getPropertyValue('--kc-below')) || 0;
       const want = window.innerHeight / 2 - (r.top + r.height / 2);
-      const shift = Math.min(Math.max(want, st.top + over - r.top), st.bottom - r.bottom);
+      const shift = Math.min(Math.max(want, st.top + over - r.top), st.bottom - below - r.bottom);
       ring.style.translate = `0 ${Math.round(shift * 10) / 10}px`;
     };
     centre();
@@ -145,7 +187,10 @@ export default function KingsCup({ players, exit }: GameProps) {
     };
   }, [s.over]);
 
-  const player = players[s.turn % players.length];
+  const seat = seatOf(players.map((p) => p.id), s.turn, s.turnId);
+  const player = players[seat];
+  // Add or remove someone mid-game: the card in play, the rules and the turn all stay.
+  useCrewButton(s.over ? null : 'crew');
   useTurnBubble(s.over ? null : player);
   // The table is always being played (its button is there the whole time, so the bar can't tell).
   usePlaying(!s.over);
@@ -168,6 +213,8 @@ export default function KingsCup({ players, exit }: GameProps) {
       taken: s.taken.map((t, j) => t || j === i),
       current: card,
       kings,
+      turn: seat,
+      turnId: player.id,
       questionMasterId: card.value === 12 ? player.id : s.questionMasterId,
       // A new 8 or Jack ends the old mates or rule (the drawer may set new ones, or not).
       mate: card.value === 8 ? null : s.mate,
@@ -194,10 +241,13 @@ export default function KingsCup({ players, exit }: GameProps) {
     drawing.current = false;
     setRuleDraft('');
     setSheet(null);
+    setWriting(false);
     setJustSet(null);
+    setCategory(null);
     // The last King only empties the cup: the game goes on until every card is drawn.
     if (left === 0) return setS({ ...s, over: true });
-    setS({ ...s, current: null, turn: (s.turn + 1) % players.length });
+    const n = (seat + 1) % players.length;
+    setS({ ...s, current: null, turn: n, turnId: players[n].id });
   };
 
   const addRule = () => {
@@ -207,7 +257,7 @@ export default function KingsCup({ players, exit }: GameProps) {
     buzz();
     setS({ ...s, rule: text });
     setRuleDraft('');
-    setSheet(null);
+    setWriting(false);
     setJustSet('rule');
   };
 
@@ -217,13 +267,17 @@ export default function KingsCup({ players, exit }: GameProps) {
     setJustSet('mate');
   };
 
-  const questionMaster = s.questionMasterId ? byId(s.questionMasterId) : undefined;
-  const [mateA, mateB] = s.mate ? [byId(s.mate[0]), byId(s.mate[1])] : [];
+  const live = { questionMasterId: s.questionMasterId, mate: s.mate, rule: s.rule };
+  const wasShown = useRef(live);
+  const shown = shownEffects(live, wasShown.current, !!s.current, landed);
+  wasShown.current = shown;
+  const questionMaster = shown.questionMasterId ? byId(shown.questionMasterId) : undefined;
+  const [mateA, mateB] = shown.mate ? [byId(shown.mate[0]), byId(shown.mate[1])] : [];
   const mates = mateA && mateB ? ([mateA, mateB] as const) : null;
   // The 8 and the Jack ask the drawer for a mate or a rule (both optional).
   const asking = !landed ? null : s.current?.value === 8 ? 'mate' : s.current?.value === 11 ? 'rule' : null;
-  const effectLines = <EffectLines questionMaster={questionMaster} mates={mates} rule={s.rule} />;
-  const effects = (questionMaster || mates || s.rule) && (
+  const effectLines = <EffectLines questionMaster={questionMaster} mates={mates} rule={shown.rule} />;
+  const effects = (questionMaster || mates || shown.rule) && (
     <section className="panel kc-effects">
       <h3 className="section-title">{t('In play')}</h3>
       {effectLines}
@@ -231,17 +285,19 @@ export default function KingsCup({ players, exit }: GameProps) {
   );
 
   if (s.over) {
+    // Nobody once they have left the crew.
+    const cup = s.cupBy ? byId(s.cupBy) : undefined;
     return (
-      <div className="kc">
+      <div className="kc kc-end">
         <div className="bd-head">
           <span className="kicker">{t('Game over')}</span>
         <Finished game="kings-cup" end />
           <h2 className="bd-title big">{t('Deck’s empty')}</h2>
           <p className="lead">
-            {s.cupBy
+            {cup
               ? s.kingsTotal === 4
-                ? t('{name} drank the King’s Cup', { name: byId(s.cupBy)?.name ?? '' })
-                : t('{name} drew the last King', { name: byId(s.cupBy)?.name ?? '' })
+                ? t('{name} drank the King’s Cup', { name: cup.name })
+                : t('{name} drew the last King', { name: cup.name })
               : t('{n} cards drawn.', { n: s.cards.length - left })}
           </p>
         </div>
@@ -273,8 +329,100 @@ export default function KingsCup({ players, exit }: GameProps) {
       </div>
 
       <div className="kc-stage" ref={stageRef}>
-        {/* Small pills in a strip that is always kept free above the circle: nothing ever moves. */}
+        {/* Small pills in a strip that is always kept free above the circle: nothing ever moves. While
+            the Jack's rule is written, the field takes the strip (the keyboard covers only what's below). */}
         <div className="kc-chips">
+          {writing ? (
+            <form
+              className="kc-writer"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addRule();
+                ruleField.current?.blur();
+              }}
+            >
+              <input
+                ref={ruleField}
+                id="kc-rule"
+                type="text"
+                name="prost-rule"
+                className="add-player-input"
+                aria-label={t('Write down your rule (optional)')}
+                value={ruleDraft}
+                maxLength={80}
+                placeholder={unfill(t('e.g. No first names'))}
+                autoComplete="off"
+                enterKeyHint="done"
+                onChange={(e) => {
+                  idea.current = null;
+                  setRuleDraft(e.target.value);
+                }}
+              />
+              <button
+                type="button"
+                className="kc-writer-btn"
+                aria-label={t('Random idea')}
+                disabled={!!ruleDraft.trim() && ruleDraft !== idea.current}
+                // Keeps the keyboard up: the field doesn't lose the focus.
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const next = t(nextIdea(RULE_IDEAS, idea.current ?? undefined));
+                  idea.current = next;
+                  setRuleDraft(next);
+                }}
+              >
+                <Glyph name="dice" />
+              </button>
+              <button type="submit" className="kc-writer-btn ok" aria-label={t('Save rule')} disabled={!ruleDraft.trim()} onPointerDown={(e) => e.preventDefault()}>
+                ✓
+              </button>
+              <button type="button" className="kc-writer-btn" aria-label={t('Close the keyboard')} onClick={stopWriting}>
+                ✕
+              </button>
+            </form>
+          ) : (
+            <>
+              {questionMaster && (
+                <button type="button" className="kc-chip" aria-label={t('{name} is Question Master', { name: questionMaster.name })} onClick={() => setSheet('effects')}>
+                  <span aria-hidden="true">
+                    <Glyph name="question" />
+                  </span>
+                  <span className="kc-chip-text">{questionMaster.name}</span>
+                </button>
+              )}
+              {mates && (
+                <button
+                  type="button"
+                  className={`kc-chip${justSet === 'mate' ? ' settle' : ''}`}
+                  aria-label={t('{a} is mates with {b}', { a: mates[0].name, b: mates[1].name })}
+                  onClick={() => setSheet(asking === 'mate' ? 'mate' : 'effects')}
+                >
+                  <span aria-hidden="true">
+                    <Glyph name="mate" />
+                  </span>
+                  <span className="kc-chip-text">
+                    {mates[0].name} &amp; {mates[1].name}
+                  </span>
+                </button>
+              )}
+              {shown.rule && (
+                <button
+                  type="button"
+                  className={`kc-chip rule${justSet === 'rule' ? ' settle' : ''}`}
+                  aria-label={shown.rule}
+                  onClick={() => (asking === 'rule' ? write(shown.rule ?? '') : setSheet('effects'))}
+                >
+                  <span aria-hidden="true">
+                    <Glyph name="rule" />
+                  </span>
+                  <span className="kc-chip-text">{shown.rule}</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        {/* Under the circle, over Next: Rules & deck before the first card, and what a card asks for. */}
+        <div className="kc-below">
           {!started && (
             <button type="button" className="kc-chip" onClick={() => (setBefore(setup), setRulesOpen(true))}>
               <span aria-hidden="true">
@@ -283,57 +431,26 @@ export default function KingsCup({ players, exit }: GameProps) {
               <span className="kc-chip-text">{t('Rules & deck')}</span>
             </button>
           )}
-          {questionMaster && (landed || s.current?.value !== 12) && (
-            <button type="button" className={`kc-chip${s.current?.value === 12 ? ' settle' : ''}`} aria-label={t('{name} is Question Master', { name: questionMaster.name })} onClick={() => setSheet('effects')}>
-              <span aria-hidden="true">
-                <Glyph name="question" />
-              </span>
-              <span className="kc-chip-text">{questionMaster.name}</span>
-            </button>
-          )}
-          {asking === 'mate' && !mates ? (
+          {asking === 'mate' && !mates && (
             <button type="button" className="kc-chip ask" onClick={() => setSheet('mate')}>
               <span aria-hidden="true">
                 <Glyph name="mate" />
               </span>
               <span className="kc-chip-text">{t('Pick your mate')}</span>
             </button>
-          ) : (
-            mates && (
-              <button
-                type="button"
-                className={`kc-chip${justSet === 'mate' ? ' settle' : ''}`}
-                aria-label={t('{a} is mates with {b}', { a: mates[0].name, b: mates[1].name })}
-                onClick={() => setSheet(asking === 'mate' ? 'mate' : 'effects')}
-              >
-                <span aria-hidden="true">
-                <Glyph name="mate" />
-              </span>
-                <span className="kc-chip-text">
-                  {mates[0].name} &amp; {mates[1].name}
-                </span>
-              </button>
-            )
           )}
-          {asking === 'rule' && !s.rule ? (
-            <button type="button" className="kc-chip ask" onClick={() => setSheet('rule')}>
+          {asking === 'rule' && !s.rule && !writing && (
+            <button type="button" className="kc-chip ask" onClick={() => write('')}>
               <span aria-hidden="true">
                 <Glyph name="rule" />
               </span>
               <span className="kc-chip-text">{t('Set a rule')}</span>
             </button>
-          ) : (
-            s.rule && (
-              <button type="button" className={`kc-chip rule${justSet === 'rule' ? ' settle' : ''}`} aria-label={s.rule} onClick={() => {
-                  if (asking === 'rule') setRuleDraft(s.rule ?? '');
-                  setSheet(asking === 'rule' ? 'rule' : 'effects');
-                }}>
-                <span aria-hidden="true">
-                <Glyph name="rule" />
-              </span>
-                <span className="kc-chip-text">{s.rule}</span>
-              </button>
-            )
+          )}
+          {landed && s.current?.value === 10 && !lastKing && (
+            <button type="button" className="text-btn random-btn kc-idea" onClick={() => setCategory((c) => nextIdea<string>(CATEGORY_IDEAS, c ?? undefined))}>
+              {category ? t(category) : t('Need a category?')}
+            </button>
           )}
         </div>
         <div className={`kc-ring${s.current ? ' revealing' : ''}`} ref={ringRef}>
@@ -355,6 +472,7 @@ export default function KingsCup({ players, exit }: GameProps) {
                   key={p.id}
                   type="button"
                   className={`pick-chip${myMate === p.id ? ' selected' : ''}`}
+                  aria-pressed={myMate === p.id}
                   style={{ '--chip': p.color } as CSSProperties}
                   onClick={() => {
                     sfx.pop();
@@ -368,37 +486,6 @@ export default function KingsCup({ players, exit }: GameProps) {
               ))}
           </div>
         </div>
-      </Sheet>
-
-      <Sheet open={sheet === 'rule'} onClose={() => setSheet(null)} title={t('Set a rule')} closeLabel={t('Cancel')}>
-        <form
-          className="kc-action"
-          onSubmit={(e) => {
-            e.preventDefault();
-            addRule();
-          }}
-        >
-          <label className="kc-action-label" htmlFor="kc-rule">
-            {t('Write down your rule (optional)')}
-          </label>
-          <div className="add-player">
-            <input
-              id="kc-rule"
-              type="search"
-              name="prost-rule"
-              className="add-player-input"
-              value={ruleDraft}
-              maxLength={80}
-              placeholder={unfill(t('e.g. No first names'))}
-              autoComplete="off"
-              enterKeyHint="done"
-              onChange={(e) => setRuleDraft(e.target.value)}
-            />
-            <button type="submit" className="add-player-btn" aria-label={t('Save rule')} disabled={!ruleDraft.trim()}>
-              ✓
-            </button>
-          </div>
-        </form>
       </Sheet>
 
       <HouseRules
@@ -425,7 +512,7 @@ export default function KingsCup({ players, exit }: GameProps) {
       {/* Always there (hidden while picking) so the circle doesn't jump when a card is drawn. */}
       <div className={`sticky-action${s.current ? '' : ' kc-idle'}`}>
         <BigButton size="xl" variant={lastKing ? 'primary' : 'light'} onClick={next} disabled={!s.current}>
-          {left === 0 ? t('Finish game') : <NextName text={t('Next: {name} →')} name={players[(s.turn + 1) % players.length].name} />}
+          {left === 0 ? t('Finish game') : <NextName text={t('Next: {name} →')} name={players[(seat + 1) % players.length].name} />}
         </BigButton>
       </div>
     </div>

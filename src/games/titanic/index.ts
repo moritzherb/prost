@@ -1,6 +1,6 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Titanic from './Titanic';
 
 const titanic: GameDefinition = {
   id: 'titanic',
@@ -19,7 +19,7 @@ const titanic: GameDefinition = {
     tx('Or fill a glass to the brim: whoever makes it spill drinks.'),
     tx('Another way to end it: when it sinks, everyone runs to touch a door. The last one there finishes the glass.'),
   ],
-  component: Titanic,
+  component: lazyGame(() => import('./Titanic')),
 };
 
 export default titanic;

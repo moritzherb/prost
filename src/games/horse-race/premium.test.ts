@@ -29,6 +29,24 @@ describe('Horse Race Premium', () => {
     expect(r.side).toHaveLength(12);
   });
 
+  it('every track is won in the end: an empty deck is made again of the turned cards', () => {
+    for (const rows of [3, 8, 12])
+      for (const mystery of [false, true])
+        for (let i = 0; i < 20; i++) {
+          let r = newRace(rows, shuffle(newDeck()), ['hearts'], { mystery });
+          for (let n = 0; !r.winner && n < 1000; n++) r = step(r);
+          expect(r.winner).toBe('hearts');
+        }
+  });
+
+  it('no Ace and no side card gets into the new deck', () => {
+    const r = step({ ...newRace(12, shuffle(newDeck()), undefined, { sides: 5 }), deck: [] });
+    const all = [...r.deck, r.last!.card, ...r.side.flatMap((s) => (s ? [s.card] : []))];
+    expect(new Set(all.map((x) => `${x.value}${x.suit}`)).size).toBe(48);
+    expect(all).toHaveLength(48);
+    expect(all.some((x) => x.value === 14)).toBe(false);
+  });
+
   /** A Mystery race whose row-1 side card is `card` with `effect`. */
   const mystery = (card: Card, effect: 'boost' | 'back' | 'still', deck: Card[]): Race => {
     const r = newRace(4, newDeck(), undefined, { mystery: true });
@@ -38,23 +56,29 @@ describe('Horse Race Premium', () => {
   it('mystery: boost moves the side card’s Ace two rows', () => {
     let r = mystery(c('spades'), 'boost', [c('hearts')]);
     r = step(step(r));
+    expect(r.pos.spades).toBe(0);
+    r = step(r);
     expect(r.pos.spades).toBe(2);
     expect(r.last).toMatchObject({ kind: 'side', effect: 'boost' });
   });
 
   it('mystery: back moves the side card’s Ace one row down (never below the start)', () => {
     let r = mystery(c('spades'), 'back', [c('spades'), c('spades'), c('hearts')]);
-    r = step(step(r)); // spades to 2
-    r = step(r); // hearts to 1: the side card, spades back to 1
-    r = step(r);
+    r = step(r); // spades to 1: the first into row 1
+    r = step(r); // its side card is turned over
     expect(r.pos.spades).toBe(1);
-    const z = step(step(mystery(c('clubs'), 'back', [c('hearts')])));
+    r = step(r); // spades falls back to the start
+    expect(r.pos.spades).toBe(0);
+    r = step(step(r)); // spades to 1, hearts to 1
+    expect(r.pos.spades).toBe(1);
+    const z = step(step(step(mystery(c('clubs'), 'back', [c('hearts')]))));
     expect(z.pos.clubs).toBe(0);
   });
 
   it('mystery: still moves nothing', () => {
     const r = step(step(mystery(c('spades'), 'still', [c('hearts')])));
     expect(r.pos.spades).toBe(0);
+    expect(r.pending).toBeNull();
   });
 
   it('points for a race: double the stake for the winner, minus the stake else, plus the rows given out', () => {
@@ -89,7 +113,7 @@ describe('Horse Race Premium', () => {
 
   describe('drinking safety: a Mystery Race never gives out more sips than the classic race', () => {
     const finish = (r: Race) => {
-      for (let n = 0; !r.winner && (r.deck.length || r.queue.length); n++) {
+      for (let n = 0; !r.winner && (r.deck.length || r.queue.length || r.pending); n++) {
         if (n > 500) throw new Error('race never ends');
         r = step(r);
       }

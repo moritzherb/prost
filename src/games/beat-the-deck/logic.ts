@@ -53,12 +53,14 @@ export function newGame(deck: Card[] = shuffle(newDeck()), rules?: BtdRules): Ga
 
 export type Guess = 'higher' | 'lower';
 
+/** Hard: never the same place twice in a row (unless it's the only one left). */
+export const resting = (g: Game, place: number) => g.rules?.level === 'hard' && g.last?.place === place && alive(g) > 1;
+
 export function guess(g: Game, place: number, how: Guess): Game {
   const p = g.places[place];
   if (!p || p.dead || !g.deck.length || over(g)) return g;
   const r = g.rules;
-  // Hard: never the same place twice in a row (unless it's the only one left).
-  if (r?.level === 'hard' && g.last?.place === place && alive(g) > 1) return g;
+  if (resting(g, place)) return g;
   const deck = g.deck.slice(0, -1);
   const card = g.deck[g.deck.length - 1];
   const same = card.value === p.top.value;

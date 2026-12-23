@@ -6,6 +6,7 @@ import { CloseIcon, RowIcon } from '../components/Icons';
 import QrCode from '../components/QrCode';
 import Tap from '../components/Tap';
 import TopBar from '../components/TopBar';
+import { loadGame } from '../games/lazy';
 import { findGame, onlineGames } from '../games/registry';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
@@ -14,6 +15,7 @@ import { backTo, joinLink, navigate, paths } from '../lib/router';
 import { useProfile } from '../net/profile';
 import { normalizeCode } from '../net/protocol';
 import { useRoom } from '../net/RoomProvider';
+import { cleanFingerprint, safetyCode } from '../net/seal';
 import { useApp } from '../state/AppState';
 import { useShareNote } from '../lib/share';
 
@@ -32,9 +34,12 @@ function Start({ joinCode }: { joinCode: string | null }) {
   const { profile, setName, rerollColor } = useProfile();
   // A join that failed comes back here: keep the code typed, to fix or try again.
   const failed = room.status === 'error' && room.role === 'guest' ? room.code : null;
-  const [code, setCode] = useState(() => (joinCode ? normalizeCode(joinCode) : (failed ?? '')));
+  // A join link: the code, then a dot and the host's key fingerprint (router.ts joinLink).
+  const [linkCode, linkFp] = (joinCode ?? '').split('.');
+  const [code, setCode] = useState(() => (joinCode ? normalizeCode(linkCode) : (failed ?? '')));
   const [nameMissing, setNameMissing] = useState(false);
-  const fromLink = !!joinCode;
+  // A link that was cut off on its way: type the code instead.
+  const fromLink = normalizeCode(linkCode).length === 4;
 
   const ready = () => {
     if (profile.name.trim()) return true;
@@ -52,7 +57,9 @@ function Start({ joinCode }: { joinCode: string | null }) {
       document.getElementById('room-code')?.focus();
       return;
     }
-    room.join(code, { ...profile, name: profile.name.trim() });
+    // The link's fingerprint counts only for the room the link is for.
+    const fp = fromLink && code === normalizeCode(linkCode) ? cleanFingerprint(linkFp) : null;
+    room.join(code, { ...profile, name: profile.name.trim() }, fp);
   };
 
   return (
@@ -71,7 +78,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
         <Tap
           className="player-avatar me-avatar"
           style={{ '--chip': profile.color } as CSSProperties}
-          onClick={profile.photo ? () => navigate(paths.profile) : rerollColor}
+          onClick={profile.photo ? () => navigate(paths.profile, window.location.hash.slice(1)) : rerollColor}
           ariaLabel={profile.photo ? t('Your profile') : t('New colour')}
         >
           <Avatar name={profile.name} color={profile.color} photo={profile.photo} />
@@ -95,7 +102,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
           />
         </label>
       </section>
-      <button type="button" className="text-btn me-profile-link" onClick={() => navigate(paths.profile)}>
+      <button type="button" className="text-btn me-profile-link" onClick={() => navigate(paths.profile, window.location.hash.slice(1))}>
         {profile.photo ? t('Edit your profile') : t('Add a photo to your profile')}
       </button>
 
@@ -173,6 +180,12 @@ function Lobby() {
     return () => clearTimeout(timeout);
   }, [armLeave]);
 
+  // The game the room is on: its screen loads now, so joining it shows no loading state.
+  useEffect(() => {
+    const game = room.game ? findGame(room.game) : undefined;
+    if (game) void loadGame(game);
+  }, [room.game]);
+
   if (room.status === 'connecting') {
     return (
       <main className="screen">
@@ -190,9 +203,11 @@ function Lobby() {
     );
   }
 
+  // Only a key this phone knows to be the host's goes into the link it shows (a guest's unchecked one doesn't).
+  const link = joinLink(code, room.verified ? room.fingerprint : null);
   const share = () => {
     const text = t('Join my prost room: {code}', { code });
-    return shareNote({ title: t('prost room'), text, url: joinLink(code) });
+    return shareNote({ title: t('prost room'), text, url: link });
   };
 
   const online = room.members.filter((m) => m.online).length;
@@ -212,14 +227,38 @@ function Lobby() {
         <span className="room-code" aria-label={t('Room code {code}', { code: code.split('').join(' ') })}>
           {code}
         </span>
-        <QrCode text={joinLink(code)} label={t('QR code to join room {code}', { code })} />
+        <QrCode text={link} label={t('QR code to join room {code}', { code })} />
         <span className="fine-print">{t('Scan with the camera to join')}</span>
         <button type="button" className={`link-btn${note === 'copied' ? ' confirmed' : ''}`} onClick={() => void share()}>
           <span key={note ?? 'share'} className="swap-in" aria-live="polite">
             {note === 'copied' ? t('Link copied ✓') : note === 'failed' ? t('Couldn’t copy') : t('Share link')}
           </span>
         </button>
+        {room.fingerprint && (
+          <span className="room-safety">
+            <span className="kicker">{t('Safety code')}</span>
+            <span className="room-safety-code">{safetyCode(room.fingerprint)}</span>
+            <span className="fine-print">
+              {isHost
+                ? t('The QR code and link carry it. Anyone who typed the room code can compare it with their screen.')
+                : room.verified
+                  ? t('Checked: you joined with the host’s QR code or link.')
+                  : t('Compare it with the host’s screen. If it is different, leave the room.')}
+            </span>
+          </span>
+        )}
       </section>
+
+      {isHost && room.contested && (
+        <p className="notice" role="alert">
+          {t('Another phone claims this room on the rooms server. Phones that join with your QR code or link still reach only you; anyone who typed the code should check the safety code.')}
+        </p>
+      )}
+      {isHost && room.seatAlert && (
+        <p className="notice" role="alert">
+          {t('Another phone tried to take {name}’s seat. It was kept out.', { name: room.seatAlert })}
+        </p>
+      )}
 
       <section className="section">
         <div className="section-head">
@@ -238,7 +277,7 @@ function Lobby() {
                 <span className="member-name">{m.name}</span>
                 <span className="member-tags">
                   {m.host && <span className="tag-pill">{t('Host')}</span>}
-                  {m.id === profile.clientId && <span className="tag-pill you">{t('You')}</span>}
+                  {m.id === room.myId && <span className="tag-pill you">{t('You')}</span>}
                   {!m.online && <span className="tag-pill off">{t('Offline')}</span>}
                 </span>
               </span>
@@ -268,6 +307,18 @@ function Lobby() {
           )}
         </ul>
       </section>
+
+      {isHost && (
+        <button type="button" role="switch" aria-checked={room.locked} className={`setting-row room-lock${room.locked ? ' on' : ''}`} onClick={() => room.setLocked(!room.locked)}>
+          <span className="setting-text">
+            <span className="setting-label">{t('Lock the room')}</span>
+            <span className="setting-hint">{t('No new phones can join. Everyone in the room can still come back.')}</span>
+          </span>
+          <span className="switch">
+            <span className="switch-knob" />
+          </span>
+        </button>
+      )}
 
       <Tap className="cheers-btn" onClick={room.sendCheers}>
         <span className="cheers-emoji" aria-hidden="true">
@@ -311,8 +362,8 @@ function Lobby() {
             variant="glass"
             disabled={room.members.length < 2}
             onClick={() => {
-              replacePlayers(room.members.map((m) => ({ name: m.name, avatar: m.avatar, color: m.color, photo: m.photo, personId: m.id })));
-              navigate(paths.players());
+              replacePlayers(room.members.map((m) => ({ name: m.name, avatar: m.avatar, color: m.color, photo: m.photo, personId: m.id === room.myId ? profile.clientId : m.id })));
+              navigate(paths.players(), paths.room);
             }}
           >
             {t('Use as player list')}

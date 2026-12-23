@@ -7,7 +7,7 @@
  * element alone, so nothing else is styled again when it changes); elsewhere the theme-color tag.
  */
 
-import { toNative } from './native';
+import { native, toNative } from './native';
 
 /** The ground colour of each look (light, dark): the browser's bar and the strip under the clock take it. */
 export const GROUND = ['#f2f2f7', '#262624'] as const;
@@ -47,16 +47,39 @@ export function lightIconsOn(color: string): boolean {
 }
 
 let told = '';
+/** The clock's colour held as it was (a splash on its way through), null when it follows the top. */
+let heldIcons: boolean | null = null;
+
+/**
+ * Keep the clock and battery the colour they are now until the returned function is called. A
+ * splash passes over in about a second: following its colour, the clock flipped white, black and
+ * white again on the way through (and the phone fades each flip, which reads as a smudge).
+ */
+let holds = 0;
+export function holdIcons(): () => void {
+  if (!holds++) heldIcons = told ? (JSON.parse(told) as { dark: boolean }).dark : lightIconsOn(topColor());
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--holds) return;
+    heldIcons = null;
+    paint();
+  };
+}
 /**
  * The store app draws the page edge to edge (under the clock and the home indicator), so the page
  * is all there is to colour them. It only needs to hear two things: whether the clock reads light
  * or dark over what is at the top now, and the ground (the colour at the bottom edge, under the
  * home indicator). Said when either changes, not with every frame of a fade.
+ *
+ * Android's page ends below the clock, and the app paints the ground behind it (mobile/App.tsx).
  */
 function tellApp(top: string | undefined) {
   const base = ground();
   const g = parseColor(base);
-  const msg = { type: 'bars' as const, dark: lightIconsOn(top ?? base), ground: g ? hexOf(g) : null };
+  const behind = native?.platform === 'android' ? base : (top ?? base);
+  const msg = { type: 'bars' as const, dark: heldIcons ?? lightIconsOn(behind), ground: g ? hexOf(g) : null };
   const key = JSON.stringify(msg);
   if (key === told) return;
   told = key;
@@ -183,6 +206,9 @@ export function followFade(el: Element, from: string | (() => string), to: strin
   let frame = 0;
   let settle = 0;
   let prev = { t: 0, o: -1 };
+  let slope = 0;
+  // Where the strip was last set (as an opacity), -1 before the first.
+  let lead = -1;
   const moving = () => typeof el.getAnimations === 'function' && el.getAnimations().some((a) => a.playState === 'running' || a.pending);
   const opacity = () => Math.min(1, Math.max(0, parseFloat(getComputedStyle(el).opacity)));
   const tick = (now: number) => {
@@ -194,10 +220,17 @@ export function followFade(el: Element, from: string | (() => string), to: strin
     const dt = now - prev.t;
     // The phone shows the strip a little late: given what will show then, along the way it's going
     // (an animation, or a finger moving it by hand: both go on in the same frame as the page).
-    const slope = prev.o >= 0 && dt > 0 && dt < 100 ? (o - prev.o) / dt : 0;
-    const ahead = o + slope * STRIP_LAG;
+    // Still going the same way (a finger let go and the closing fade takes over, slower, from the same
+    // opacity), the strip never steps back: it would darken again for a frame, the top fading behind
+    // the rest of the dim.
+    const was = slope;
+    slope = prev.o >= 0 && dt > 0 && dt < 100 ? (o === prev.o ? slope : (o - prev.o) / dt) : 0;
+    let ahead = Math.min(1, Math.max(0, Number.isNaN(o + slope * STRIP_LAG) ? 1 : o + slope * STRIP_LAG));
+    if (lead >= 0 && slope < 0 && was <= 0) ahead = Math.min(ahead, lead);
+    if (lead >= 0 && slope > 0 && was >= 0) ahead = Math.max(ahead, lead);
+    lead = ahead;
     prev = { t: now, o };
-    set(mix(at(from), at(to), Math.min(1, Math.max(0, Number.isNaN(ahead) ? 1 : ahead))));
+    set(mix(at(from), at(to), ahead));
     if (on) frame = requestAnimationFrame(tick);
     // A finger that stops: the strip was set ahead, so it comes to where the page really is.
     else if (slope) settle = window.setTimeout(() => ((prev = { t: 0, o: -1 }), tick(performance.now())), 120);

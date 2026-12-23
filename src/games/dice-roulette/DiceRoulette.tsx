@@ -8,13 +8,15 @@ import FeltDice, { THROW_MS } from '../number-flip/FeltDice';
 import { buzz, sfx } from '../../lib/fx';
 import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
-import { useBarButton, useCrewButton } from '../../lib/turn';
+import { useBarButton, useCrewButton, useTurnStays } from '../../lib/turn';
 import type { GameProps } from '../types';
 import EndActions from '../../components/EndActions';
 import { again, cleanRoulette, CUPS, GLASS_KINDS, isClean, newRoulette, roll, rollerOf, type GlassKind, type Mode, type Roulette } from './logic';
+import { useApp } from '../../state/AppState';
 
 
-export default function DiceRoulette({ players }: GameProps) {
+export default function DiceRoulette({ players, exit }: GameProps) {
+  const known = useApp().knows('dice-roulette');
   const [r, setR] = usePersistentState<Roulette>('dice-roulette:game', newRoulette(), cleanRoulette);
   // The roll is drawn at the tap and shown once the die has stopped.
   const [rolling, setRolling] = useState(false);
@@ -27,6 +29,7 @@ export default function DiceRoulette({ players }: GameProps) {
   const [sheet, setSheet] = useState(false);
   useBarButton('options', { label: t('Glass & mode'), icon: 'options', run: () => setSheet(true) });
   const ids = players.map((p) => p.id);
+  useTurnStays(ids, r.turn, (turn) => setR({ ...r, turn }));
   const who = (id: string) => players.find((p) => p.id === id);
   const up = who(rollerOf(r, ids));
   const last = r.last;
@@ -43,7 +46,8 @@ export default function DiceRoulette({ players }: GameProps) {
     sfx.tick();
     timer.current = window.setTimeout(
       () => {
-        setR(next);
+        // Glasses picked while the die was rolling stay picked.
+        setR((cur) => ({ ...next, glass: cur.glass }));
         setRolling(false);
         setThrown(null);
         sfx.pop();
@@ -55,7 +59,8 @@ export default function DiceRoulette({ players }: GameProps) {
 
   return (
     <div className="bd dr">
-      {(clean ? <Finished game="dice-roulette" end /> : r.rolls > 0 && <Finished game="dice-roulette" />)}
+      {/* A clean table has an end; the classic game goes on and on and counts from its first roll. */}
+      {r.mode === 'clean' ? clean && <Finished game="dice-roulette" end /> : r.rolls > 0 && <Finished game="dice-roulette" />}
       <div className="kc-status">
         {up && (
           <div className="bd-player">
@@ -90,7 +95,7 @@ export default function DiceRoulette({ players }: GameProps) {
             </div>
           ))}
         </div>
-        <FeltDice values={thrown != null ? [thrown] : last ? [last.n + 1] : null} rolls={throws} />
+        <FeltDice values={thrown != null ? [thrown] : last ? [last.n + 1] : null} rolls={throws} count={1} />
       </div>
       <Sheet open={sheet} onClose={() => setSheet(false)} title={t('Glass & mode')}>
         <p className="dr-opt-label">{t('Glasses')}</p>
@@ -109,11 +114,11 @@ export default function DiceRoulette({ players }: GameProps) {
             </button>
           ))}
         </div>
-        {started && <p className="tt-mode-note">{t('The mode is fixed once the first die has been rolled.')}</p>}
+        {started && !known && <p className="tt-mode-note">{t('The mode is fixed once the first die has been rolled.')}</p>}
       </Sheet>
       <div className="tt-foot">
         {clean ? (
-          <EndActions again={() => setR(again(r))} />
+          <EndActions again={() => setR(again(r))} exit={exit} />
         ) : (
           <div className="sticky-action">
             <BigButton size="xl" disabled={rolling} onClick={go}>
@@ -156,9 +161,19 @@ function useLevel(target: number) {
  * A tumbler seen from a little above: thick glass, a rim you can see into, a base that bends the
  * light, the drink with its surface and foam, and a shadow on the table.
  */
+/** The same milky, frosted look inside the top of every glass: a pale opening and an inner ring. */
+function FrostRim({ cx, cy, rx, ry }: { cx: number; cy: number; rx: number; ry: number }) {
+  return (
+    <>
+      <ellipse className="dr-frost" cx={cx} cy={cy} rx={rx} ry={ry} fill="rgba(240,248,252,.5)" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
+      <ellipse cx={cx} cy={cy + ry * 0.12} rx={rx * 0.91} ry={ry * 0.8} fill="none" stroke="rgba(120,160,180,.55)" strokeWidth="1" />
+    </>
+  );
+}
+
 const kindName = (k: GlassKind) => (k === 'tumbler' ? t('Tumbler') : k === 'beer' ? t('Beer') : k === 'wine' ? t('Wine') : t('Water'));
 
-function Glass({ full, kind }: { full: boolean; kind: GlassKind }) {
+export function Glass({ full, kind }: { full: boolean; kind: GlassKind }) {
   if (kind !== 'tumbler') return <OtherGlass full={full} kind={kind} />;
   const id = useId().replace(/:/g, '');
   const level = useLevel(full ? 1 : 0);
@@ -202,8 +217,7 @@ function Glass({ full, kind }: { full: boolean; kind: GlassKind }) {
       <path d="M16 84 A24 6 0 0 0 64 84 L62.5 78 A21 4 0 0 1 17.5 78Z" fill="rgba(210,238,250,.55)" />
       {/* sheen down both sides, and the rim */}
       <path d="M6 12 L16 84 A24 6 0 0 0 64 84 L74 12 A34 7 0 0 1 6 12Z" fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
-      <ellipse cx="40" cy="12" rx="34" ry="7" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.6" />
-      <ellipse cx="40" cy="12.8" rx="31" ry="5.6" fill="none" stroke="rgba(120,160,180,.55)" strokeWidth="1" />
+      <FrostRim cx={40} cy={12} rx={34} ry={7} />
       <path d="M14 22 L21 70" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" opacity=".75" />
       <path d="M66 24 L62 48" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity=".5" />
     </svg>
@@ -255,7 +269,7 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
         <path d="M38.2 58H41.8V84H38.2Z" fill="rgba(210,238,250,.6)" stroke="rgba(255,255,255,.7)" strokeWidth=".8" />
         <ellipse cx="40" cy="85" rx="19" ry="4.2" fill="rgba(210,238,250,.6)" stroke="rgba(255,255,255,.8)" strokeWidth="1" />
         <path d={bowl} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.8)" strokeWidth="1.2" />
-        <ellipse cx="40" cy="10" rx="22" ry="4.2" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
+        <FrostRim cx={40} cy={10} rx={22} ry={4.2} />
         <path d="M24 18C25 30 29 42 34 50" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity=".7" fill="none" />
       </svg>
     );
@@ -293,7 +307,8 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
         </clipPath>
       </defs>
       <ellipse className="dr-glass-shadow" cx="42" cy="90" rx={mug ? 34 : 28} ry="6" />
-      {mug && <path d={`M${R - 1} 26C${R + 18} 24 ${R + 18} 64 ${R - 3} 64`} fill="none" stroke="rgba(190,225,240,.75)" strokeWidth="5" strokeLinecap="round" />}
+      {/* The handle starts and ends on the outer wall (butt caps), so the beer never paints over it. */}
+      {mug && <path className="dr-handle" d={`M${R} 26C${R + 19} 24 ${R + 19} 64 ${R - 1.3} 64`} fill="none" stroke="rgba(190,225,240,.75)" strokeWidth="5" strokeLinecap="butt" />}
       <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q${mid} ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill="rgba(190,225,240,.22)" />
       <g clipPath={`url(#${id}c)`}>
         {level > 0.01 && (
@@ -306,7 +321,7 @@ function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 't
       </g>
       <path d={`M${L + 2} ${BOT - 3}Q${mid} ${BOT + 3} ${R - 2} ${BOT - 3}L${R - 2} ${BOT + 3}Q${mid} ${BOT + 8} ${L + 2} ${BOT + 3}Z`} fill="rgba(210,238,250,.55)" />
       <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q${mid} ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
-      <ellipse cx={mid} cy={TOP} rx={half} ry="3.6" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
+      <FrostRim cx={mid} cy={TOP} rx={half} ry={3.6} />
       <path d={`M${L + 5} ${TOP + 8}L${L + 7} ${BOT - 8}`} stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
     </svg>
   );

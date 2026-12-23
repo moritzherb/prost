@@ -1,18 +1,18 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { GameGlyph } from '../home/AppIcon';
 import Avatar from '../components/Avatar';
 import PhotoCrop from '../components/PhotoCrop';
 import { CloseIcon } from '../components/Icons';
 import TopBar from '../components/TopBar';
 import { findGame } from '../games/registry';
-import { RANK_ICON, RANK_NAME } from '../games/president/President';
+import { RANK_ICON, RANK_NAME } from '../games/president/ranks';
 import type { Rank } from '../games/president/logic';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
 import { reducedMotion } from '../lib/cardFly';
 import { EASE_OUT } from '../lib/listMotion';
 import { keepHd, loadImage, releaseImage, sharp } from '../lib/photo';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
 import { unfill } from '../lib/noAutofill';
 import { loadStats, resetStats } from '../lib/stats';
 import { useProfile } from '../net/profile';
@@ -20,17 +20,23 @@ import { COLOR_NAMES, PLAYER_COLORS } from '../state/AppState';
 import Glyph from '../components/Glyph';
 import { ProfileBadges } from '../hub/Achievements';
 import LongStats from '../hub/LongStatsView';
+import MyVerifiedStats from '../hub/VerifiedStats';
 
 const RANKS: Rank[] = ['president', 'vice', 'citizen', 'vice-arschloch', 'arschloch'];
 
 /** This phone's own profile: name, photo or emoji, colour (what the others see in a room), and its numbers. */
-export default function Profile({ onBack = () => navigate(paths.home) }: { onBack?: () => void } = {}) {
+export default function Profile({ onBack = () => navigate(backTo(paths.home)) }: { onBack?: () => void } = {}) {
   const { profile, setName, setColor, setPhoto } = useProfile();
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [stats, setStats] = useState(loadStats);
   const [confirmReset, setConfirmReset] = useState(false);
+  useEffect(() => {
+    if (!confirmReset) return;
+    const timeout = setTimeout(() => setConfirmReset(false), 3000);
+    return () => clearTimeout(timeout);
+  }, [confirmReset]);
   // A picked photo, waiting for its part to be chosen.
   const [cropping, setCropping] = useState<HTMLImageElement | null>(null);
   // A new photo (or none) fades in where the old one was, instead of swapping in one frame.
@@ -202,12 +208,14 @@ export default function Profile({ onBack = () => navigate(paths.home) }: { onBac
         <ul className="profile-games">
           <li>
             <span className="profile-game-emoji">💩</span>
-            <span className="profile-game-name">{t('Ended up the Asshole')}</span>
+            <span className="profile-game-name">{t('Ended up the Fool')}</span>
             <span className="profile-game-n">{t('{n}×', { n: stats.lost.arschloch })}</span>
           </li>
         </ul>
       )}
-      <p className="fine-print">{t('Sips are counted in the games that know who drinks (President and Asshole, so far).')}</p>
+      <p className="fine-print">{t('Sips are counted in the games that know who drinks (President and Fool, so far).')}</p>
+
+      <MyVerifiedStats />
 
       <ProfileBadges />
       <LongStats />

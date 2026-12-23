@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyNative, getEntitlements, has, setDevEntitlements, setRewards } from './store';
+import { applyNative, getEntitlements, has, setDevEntitlements, setRewards, setShopItems } from './store';
 
 afterEach(() => {
   applyNative({ active: [] });
   setRewards([]);
+  setShopItems([]);
 });
 
 describe('entitlement store', () => {
@@ -35,6 +36,18 @@ describe('entitlement store', () => {
     setRewards([{ season: 's1', item: 'gold' }]);
     expect(has('season_item:s1:gold')).toBe(true);
     expect(has('season_item:s2:gold')).toBe(false);
+  });
+
+  it('owns shop items only from the server list, never from the store app', () => {
+    applyNative({ active: ['premium', 'shop_item:frame-gold'] });
+    expect(has('shop_item:frame-gold')).toBe(false);
+    setShopItems(['frame-gold', 'Bad Id!', 7, null]);
+    expect(has('shop_item:frame-gold')).toBe(true);
+    expect([...getEntitlements()].sort()).toEqual(['premium', 'shop_item:frame-gold']);
+    applyNative({ active: [] });
+    expect([...getEntitlements()]).toEqual(['shop_item:frame-gold']);
+    setShopItems('frame-gold');
+    expect(getEntitlements().size).toBe(0);
   });
 
   it('ignores a message that is not a list', () => {

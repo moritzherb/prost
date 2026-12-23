@@ -19,5 +19,5 @@ export const PACK_ROWS: Row[] = [
   ['party', 2, 'Wie heißt das Festival in der Wüste von Nevada mit dem brennenden Mann?', 'Burning Man', 'What is the Nevada desert festival with the burning man called?', 'Burning Man'],
   ['party', 2, 'Welcher Tanz kommt aus Brasilien und wird beim Karneval getanzt?', 'Samba', 'Which dance comes from Brazil and is danced at carnival?', 'Samba'],
   ['party', 3, 'In welchem Jahr kam „Gangnam Style“ heraus?', '2012', 'In which year did “Gangnam Style” come out?', '2012'],
-  ['party', 3, 'Wie heißt die Stadt, in der das Oktoberfest gefeiert wird?', 'München', 'In which city is the Oktoberfest held?', 'Munich'],
+  ['party', 3, 'In welchem Monat beginnt das Oktoberfest?', 'Im September', 'In which month does the Oktoberfest begin?', 'September'],
 ];

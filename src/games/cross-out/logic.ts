@@ -109,7 +109,7 @@ function boardOut(g: Game): Game {
  * Anything else leaves the game as it was (same object).
  */
 export function applyAction(g: Game, from: string, a: Action, online: (id: string) => boolean = () => true): Game {
-  if (over(g)) return g;
+  if (!a || over(g)) return g;
   const me = g.players.find((p) => p.id === from);
   if (a.k === 'skip') {
     // The host moves the game on when the caller has gone, or nobody is left to look.
@@ -131,7 +131,7 @@ export function applyAction(g: Game, from: string, a: Action, online: (id: strin
     return crossed.length >= g.setup.tiles ? { ...next, winners: [from] } : next;
   }
   // circle
-  if (g.phase !== 'hunt' || from === g.caller || a.n !== g.called) return g;
+  if (a.k !== 'circle' || g.phase !== 'hunt' || from === g.caller || a.n !== g.called) return g;
   const next: Game = { ...g, circled: [...g.circled, a.n], caller: from, finder: from, phase: 'call', called: null };
   return next.circled.length >= g.setup.numbers ? boardOut(next) : next;
 }
@@ -208,12 +208,15 @@ function winding(path: Pt[], p: Pt) {
   return w;
 }
 
+/** How many numbers wide (and tall) a ring may be: round one number, never round a block of them. */
+const MAX_RING = 2.9;
+
 export type CircleVerdict = { ok: true; cell: number; cells: number[] } | { ok: false; why: 'small' | 'open' | 'none' | 'many' };
 
 /**
  * Which cell of a `cols`-wide board of `size`-sized cells does a stroke go all the way round? The
- * loop has to close (its ends near each other) and hold exactly one cell's middle: a tap, a line or
- * a loop round two numbers says nothing.
+ * loop has to close (its ends near each other) and be no bigger than about three numbers across;
+ * the number nearest its middle is the one meant. A tap, a line or a loop round a block says nothing.
  */
 export function readCircle(s: Pt[], cols: number, rows: number, size: number): CircleVerdict {
   if (s.length < 4) return { ok: false, why: 'small' };
@@ -228,10 +231,13 @@ export function readCircle(s: Pt[], cols: number, rows: number, size: number): C
   const inside: number[] = [];
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) if (winding(s, { x: (c + 0.5) * size, y: (r + 0.5) * size }) !== 0) inside.push(r * cols + c);
-  // A sloppy ring may take in a neighbour: up to two numbers count, the one nearest its middle first.
-  if (inside.length > 2) return { ok: false, why: 'many' };
+  // A finger's ring round one number on a small board easily takes in the middles of its neighbours:
+  // what counts is its size (no wider than about three numbers) and its middle. The number nearest
+  // the middle first, then the next nearest (a sloppy ring may sit between two).
+  if (w > size * MAX_RING || h > size * MAX_RING) return { ok: false, why: 'many' };
   const near = (i: number) => dist({ x: ((i % cols) + 0.5) * size, y: (Math.floor(i / cols) + 0.5) * size }, mid);
   inside.sort((p, q) => near(p) - near(q));
+  inside.splice(2);
   if (!inside.length) {
     // A ring too small or lopsided to hold a number's middle: the number it sits on.
     const c = Math.floor(mid.x / size);

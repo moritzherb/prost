@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../components/BigButton';
 import { gameNumber } from '../components/GameCard';
 import Intensity from '../components/Intensity';
 import RulesList from '../components/RulesList';
 import TopBar from '../components/TopBar';
+import { loadGame } from '../games/lazy';
 import { playerRange, type GameDefinition } from '../games/types';
 import { GameGlyph } from '../home/AppIcon';
 import { t } from '../i18n';
@@ -25,6 +26,8 @@ function cardName(name: string) {
 
 export default function GameDetail({ game }: { game: GameDefinition }) {
   const { players } = useApp();
+  // Fetch the game's screens now: by the time Play is tapped they're here, and nothing has to load.
+  useEffect(() => void loadGame(game), [game]);
   // A game that plays without a player list starts right away.
   const missing = game.playersOptional ? 0 : Math.max(0, game.minPlayers - players.length);
   const tooMany = !game.playersOptional && !game.picksPlayers && game.maxPlayers != null && players.length > game.maxPlayers;
@@ -81,7 +84,7 @@ export default function GameDetail({ game }: { game: GameDefinition }) {
         {game.needs?.length ? (
           <div className="stat wide">
             <span className="stat-label">{t('You’ll need')}</span>
-            <span className="stat-value">{game.needs.map((n) => t(n)).join(' · ')}</span>
+            <span className="stat-value">{game.needs.map((n) => t(n)).join(', ')}</span>
           </div>
         ) : null}
       </div>
@@ -100,11 +103,11 @@ export default function GameDetail({ game }: { game: GameDefinition }) {
             {t('Coming soon')}
           </BigButton>
         ) : missing > 0 ? (
-          <BigButton variant="light" size="xl" onClick={() => navigate(paths.players(paths.game(game.id)))}>
+          <BigButton variant="light" size="xl" onClick={() => navigate(paths.players(paths.game(game.id)), paths.game(game.id))}>
             {missing > 1 ? t('Add {n} more players', { n: missing }) : t('Add {n} more player', { n: missing })}
           </BigButton>
         ) : tooMany ? (
-          <BigButton variant="light" onClick={() => navigate(paths.players(paths.game(game.id)))}>
+          <BigButton variant="light" onClick={() => navigate(paths.players(paths.game(game.id)), paths.game(game.id))}>
             {t('Max {n} players', { n: game.maxPlayers ?? 0 })}
           </BigButton>
         ) : (

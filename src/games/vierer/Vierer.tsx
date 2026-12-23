@@ -12,19 +12,17 @@ import { cardColor, cardName, rankLabel, SUITS, type Card } from '../../lib/card
 import { flyIn } from '../../lib/cardFly';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
-import { useShared } from '../../net/shared';
+import { canSeal, ownHandOnly, useTable, type TableGame } from '../../net/table';
 import { useApp } from '../../state/AppState';
 import { call, canMove, canPlay, JACK, KING_OF_CLUBS, newGame, play, PLAYERS, POINTS, QUEEN, ROUNDS, same, skip, teamScores, winners, type FlowKind, type Game, type RoundKind } from './logic';
 import { allowedVierer, CLASSIC_VIERER, cleanVierer, isClassic, type ViererRules } from './premium';
 import RulesPanel, { cleanSetup, KIND_NAME, SET_TEXT } from './RulesPanel';
-import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 
 const CAP = ROOM_CAPS.vierer;
-/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
-const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanVierer(g.rules) } : g);
 /** A new game: Premium and the room checked now (without it, or with an older app, the classic game). */
@@ -54,9 +52,25 @@ const ROUND_RULE: Record<RoundKind, [string, keyof typeof POINTS]> = {
 /** A round's points as shown: a plus only for what costs (the Jacks round gives minus points). */
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
+/** What a phone may do at the table, for its own seat (the host makes it, or drops it). */
+export type Move = { k: 'play'; card: Card } | { k: 'call'; round: RoundKind } | { k: 'skip' };
+
+/** The game on the host. Each phone sees its own hand; the others only as counts. */
+export const TABLE: TableGame<Shared, Move> = {
+  initial: { g: null, seats: [] },
+  move: (s, m, from) => {
+    const me = s.seats.findIndex((x) => x.id === from);
+    if (!s.g || me < 0) return null;
+    const g = checked(s.g);
+    const next = m.k === 'play' ? play(g, me, m.card) : m.k === 'call' ? call(g, me, m.round) : m.k === 'skip' ? skip(g, me) : g;
+    return next === g ? null : { ...s, g: next };
+  },
+  mask: (s, id) => (s.g ? { ...s, g: { ...s.g, hands: ownHandOnly(s.g.hands, s.seats.findIndex((x) => x.id === id)) } } : s),
+};
+
 /** 4er: four phones, three called trick rounds and the Jacks round; the fewest points win. */
 export default function Vierer() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('vr', { g: null, seats: [] }, rulesInPlay, CAP);
+  const { state, set, move, room, isHost, myId } = useTable('vr', TABLE);
   const [setup, setSetup] = useStored('vierer:setup', cleanSetup);
   const may = useMay();
   // Once per new state (a fresh object every render would re-run the table's effects).
@@ -78,7 +92,9 @@ export default function Vierer() {
         </div>
       );
     }
-    const chosen = (picked ?? people.slice(0, PLAYERS).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    // Only phones whose hand can reach them sealed (an older app watches).
+    const able = people.filter(canSeal);
+    const chosen = (picked ?? able.slice(0, PLAYERS).map((m) => m.id)).filter((id) => able.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-PLAYERS));
     const seats: Seat[] = people.filter((m) => chosen.includes(m.id)).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
     return (
@@ -91,7 +107,7 @@ export default function Vierer() {
         <h3 className="section-title">{t('Who plays?')}</h3>
         <div className="pick-grid">
           {people.map((m) => (
-            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => toggle(m.id)}>
+            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online && canSeal(m) ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => canSeal(m) && toggle(m.id)}>
               <span className="pick-chip-avatar">
                 <Avatar name={m.name} color={m.color} photo={m.photo} />
               </span>
@@ -100,6 +116,7 @@ export default function Vierer() {
           ))}
         </div>
         <RulesPanel setup={setup} onChange={setSetup} />
+        <OldApps members={people} />
         <OldPhones members={room.members} cap={CAP} custom={!isClassic(allowedVierer(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
@@ -123,7 +140,7 @@ export default function Vierer() {
       me={me}
       photoOf={photoOf}
       isHost={isHost}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
+      move={move}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
     />
   );
@@ -135,7 +152,7 @@ function Table({
   me,
   photoOf,
   isHost,
-  act,
+  move,
   onNewGame,
 }: {
   g: Game;
@@ -143,7 +160,7 @@ function Table({
   me: number;
   photoOf: (id: string) => string | undefined;
   isHost: boolean;
-  act: (next: (g: Game) => Game) => void;
+  move: (m: Move) => void;
   onNewGame: () => void;
 }) {
   const view = me >= 0 ? me : 0;
@@ -156,6 +173,8 @@ function Table({
   // rises from the taker's score, and a Queen or the King of clubs is called out on the table.
   const [shownTrick, setShownTrick] = useState<Game['lastTrick']>(null);
   const [gain, setGain] = useState<{ seat: number; pts: number; what: string | null; key: number } | null>(null);
+  // By its content: a guest's phone gets a new object with every move, and the Jacks round keeps the last one.
+  const trickKey = JSON.stringify(g.lastTrick);
   useEffect(() => {
     const lt = g.lastTrick;
     if (!lt) return;
@@ -167,7 +186,7 @@ function Table({
     const base = lt.kind === 'queens' ? queens * P.queen : lt.kind === 'king' ? (king ? P.king : 0) : lt.kind === 'tricks' ? P.trick : 0;
     const pts = lt.pts ?? base;
     const card = lt.kind === 'queens' && queens ? (queens === 1 ? t('A Queen') : t('{n} Queens', { n: queens })) : lt.kind === 'king' && king ? t('The King of clubs') : null;
-    const what = pts > base ? [card, t('Last trick +{n}', { n: pts - base })].filter(Boolean).join(' · ') : card;
+    const what = pts > base ? [card, t('Last trick +{n}', { n: pts - base })].filter(Boolean).join(', ') : card;
     setGain(pts ? { seat: lt.by, pts, what, key: g.seq } : null);
     if (what) {
       sfx.boo();
@@ -176,7 +195,7 @@ function Table({
     const id = window.setTimeout(() => setShownTrick(null), what ? 1700 : 1100);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per trick taken
-  }, [g.lastTrick]);
+  }, [trickKey]);
   // A round over: a look back at who got what and why, until tapped away (or after a while).
   const [seenDeal, setSeenDeal] = useState(g.deal);
   const roundUp = g.lastRound && seenDeal !== g.deal && g.phase !== 'over' ? g.lastRound : null;
@@ -198,10 +217,10 @@ function Table({
     const won = winners(g);
     return (
       <div className="bd">
-        <Finished game="vierer" end />
+        <Finished game="vierer" end winner={won.length === 1 ? seats[won[0]].id : null} />
         <div className="bd-head center">
           <span className="kicker">{t('Game over')}</span>
-          <h2 className="bd-title big">{won.includes(me) ? t('You win') : t('{name} wins', { name: won.map((i) => seats[i].name).join(' & ') })}</h2>
+          <h2 className="bd-title big">{won.includes(me) ? t('You win') : won.length > 1 ? t('{names} win', { names: won.map((i) => seats[i].name).join(' & ') }) : t('{name} wins', { name: seats[won[0]].name })}</h2>
         </div>
         <ol className="vr-results">
           {order.map(({ s, i }, k) => (
@@ -230,7 +249,7 @@ function Table({
     sfx.pop();
     buzz(10);
     launch.current = document.querySelector(`.vr-card[data-card="${cardName(c)}"]`)?.getBoundingClientRect() ?? null;
-    act((x) => play(x, me, c));
+    move({ k: 'play', card: c });
   };
   const tap = (c: Card) => {
     if (!myTurn) return;
@@ -291,21 +310,21 @@ function Table({
         </span>
       </p>
       {g.rules && g.rules.set !== 'classic' && <p className="pl-rules center">{t(SET_TEXT[g.rules.set])}</p>}
-      {coming.length > 0 && <p className="pl-rules center">{t('Still to come: {rounds}', { rounds: coming.join(' · ') })}</p>}
+      {coming.length > 0 && <p className="pl-rules center">{t('Still to come: {rounds}', { rounds: coming.join(', ') })}</p>}
 
       <div className="vr-board vr-drop">
         {g.phase === 'call' ? (
           g.caller === me ? (
             <div className="vr-calls">
               {ROUNDS.filter((r) => !g.played.includes(r)).map((r) => (
-                <button key={r} type="button" className="vr-call" onClick={() => act((x) => call(x, me, r))}>
+                <button key={r} type="button" className="vr-call" onClick={() => move({ k: 'call', round: r })}>
                   <strong>{t(ROUND_NAME[r])}</strong>
                   <span>{t(ROUND_RULE[r][0], { n: (g.rules?.points ?? POINTS)[ROUND_RULE[r][1]] })}</span>
                 </button>
               ))}
             </div>
           ) : (
-            <p className="vr-wait">{t('Left: {rounds}', { rounds: ROUNDS.filter((r) => !g.played.includes(r)).map((r) => t(ROUND_NAME[r])).join(' · ') })}</p>
+            <p className="vr-wait">{t('Left: {rounds}', { rounds: ROUNDS.filter((r) => !g.played.includes(r)).map((r) => t(ROUND_NAME[r])).join(', ') })}</p>
           )
         ) : g.phase === 'jacks' ? (
           <JackLines g={g} />
@@ -351,7 +370,7 @@ function Table({
 
       <div className="vr-actions">
         {myTurn && g.phase === 'jacks' && !canMove(g, me) ? (
-          <BigButton variant="glass" onClick={() => act((x) => skip(x, me))}>
+          <BigButton variant="glass" onClick={() => move({ k: 'skip' })}>
             {t('Skip')}
           </BigButton>
         ) : (
@@ -535,6 +554,7 @@ function Hand({ cards, selected, playable, turn, onTap, onDrop }: { cards: Card[
             type="button"
             data-card={k}
             className={`vr-card${sel ? ' selected' : ''}${turn && !ok ? ' dim' : ''}${turn && ok ? ' ok' : ''}`}
+            aria-pressed={sel}
             style={
               {
                 '--i': i,

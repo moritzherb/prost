@@ -106,7 +106,7 @@ export const QUESTIONS: Question[] = ([] as Row[])
       ['sports', 1, 'In welcher Sportart gibt es einen „Touchdown“?', 'American Football', 'In which sport do you score a “touchdown”?', 'American football'],
       ['sports', 1, 'Wie viele Punkte ist ein Korb von hinter der Dreierlinie im Basketball wert?', 'Drei', 'How many points is a basket from behind the three-point line worth?', 'Three'],
       ['sports', 1, 'Welches Land gewann die Fußball-WM 2014?', 'Deutschland', 'Which country won the 2014 football World Cup?', 'Germany'],
-      ['sports', 2, 'Wie lang ist ein Marathon (in Kilometern, gerundet)?', '42,195 km', 'How long is a marathon in kilometres?', '42.195 km'],
+      ['sports', 2, 'Wie lang ist ein Marathon in Kilometern?', '42,195 km', 'How long is a marathon in kilometres?', '42.195 km'],
       ['sports', 2, 'In welcher Stadt fanden 2012 die Olympischen Sommerspiele statt?', 'London', 'Which city hosted the 2012 Summer Olympics?', 'London'],
       ['sports', 2, 'Wie viele Grand-Slam-Turniere gibt es im Tennis pro Jahr?', 'Vier', 'How many Grand Slam tennis tournaments are there each year?', 'Four'],
       ['sports', 2, 'Welcher Rennfahrer wurde siebenmal Formel-1-Weltmeister und ist Deutscher?', 'Michael Schumacher', 'Which German driver won seven Formula One world titles?', 'Michael Schumacher'],
@@ -295,7 +295,7 @@ export const QUESTIONS: Question[] = ([] as Row[])
     ],
     // Two truths and a lie
     [
-      ['lie', 2, 'Zwei Wahrheiten, eine Lüge – Pinguine: A) Sie leben nur auf der Südhalbkugel. B) Sie können fliegen, nur nicht hoch. C) Kaiserpinguin-Männchen brüten die Eier aus.', 'B ist gelogen', 'Two truths and a lie – penguins: A) They only live in the southern hemisphere. B) They can fly, just not high. C) Male emperor penguins incubate the eggs.', 'B is the lie'],
+      ['lie', 2, 'Zwei Wahrheiten, eine Lüge – Pinguine: A) Sie leben fast nur auf der Südhalbkugel. B) Sie können fliegen, nur nicht hoch. C) Kaiserpinguin-Männchen brüten die Eier aus.', 'B ist gelogen', 'Two truths and a lie – penguins: A) They live almost only in the southern hemisphere. B) They can fly, just not high. C) Male emperor penguins incubate the eggs.', 'B is the lie'],
       ['lie', 2, 'Zwei Wahrheiten, eine Lüge – Deutschland: A) Es gibt über 1.000 Brauereien. B) Berlin hat mehr Brücken als Venedig. C) Die Autobahn hat überall ein Tempolimit.', 'C ist gelogen', 'Two truths and a lie – Germany: A) It has over 1,000 breweries. B) Berlin has more bridges than Venice. C) The Autobahn has a speed limit everywhere.', 'C is the lie'],
       ['lie', 3, 'Zwei Wahrheiten, eine Lüge – Weltall: A) Auf dem Mond gibt es keinen Wind. B) Die Sonne ist ein Stern. C) Jupiter ist ein Gesteinsplanet.', 'C ist gelogen (Gasriese)', 'Two truths and a lie – space: A) There is no wind on the Moon. B) The Sun is a star. C) Jupiter is a rocky planet.', 'C is the lie (a gas giant)'],
       ['lie', 3, 'Zwei Wahrheiten, eine Lüge – Tiere: A) Ein Koala schläft bis zu 20 Stunden am Tag. B) Flamingos sind von Geburt an rosa. C) Seeotter halten sich beim Schlafen an den Pfoten.', 'B ist gelogen (rosa durch die Nahrung)', 'Two truths and a lie – animals: A) Koalas sleep up to 20 hours a day. B) Flamingos are born pink. C) Sea otters hold paws while sleeping.', 'B is the lie (pink from their food)'],

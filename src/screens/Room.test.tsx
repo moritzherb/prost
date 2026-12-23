@@ -5,9 +5,9 @@ const room = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('../net/RoomProvider', () => ({ useRoom: () => room.value }));
 
 const { default: Room } = await import('./Room');
-const at = (state: Record<string, unknown>) => {
+const at = (state: Record<string, unknown>, joinCode: string | null = null) => {
   room.value = { status: 'idle', role: null, code: null, members: [], message: null, ...state };
-  return renderToStaticMarkup(<Room joinCode={null} />);
+  return renderToStaticMarkup(<Room joinCode={joinCode} />);
 };
 
 describe('room start', () => {
@@ -20,5 +20,11 @@ describe('room start', () => {
   it('starts empty otherwise', () => {
     expect(at({})).not.toContain('value="KX7Q"');
     expect(at({ status: 'error', role: 'host', code: 'KX7Q' })).not.toContain('value="KX7Q"');
+  });
+
+  it('a link offers its room; one that was cut off, the code to type', () => {
+    expect(at({}, 'KX7Q.ABCDEFGH23456789')).not.toContain('id="room-code"');
+    expect(at({}, 'KX7Q.ABCDEFGH23456789')).toContain('KX7Q');
+    expect(at({}, 'KX')).toMatch(/id="room-code"[^>]*value="KX"|value="KX"[^>]*id="room-code"/);
   });
 });

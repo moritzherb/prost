@@ -11,7 +11,8 @@ const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slic
 export interface DeckFeatures {
   packs: FeatureId;
   filters: FeatureId;
-  presets: FeatureId;
+  /** Saved and shared decks. Left out where the deck can't be made your own (Princess Treatment, 10/10). */
+  presets?: FeatureId;
 }
 
 /**
@@ -97,7 +98,7 @@ export default function DeckPanel({
       )}
 
       <section className="section">
-        {may(features.presets) ? (
+        {!features.presets ? null : may(features.presets) ? (
           <PresetShelf
             feature={features.presets}
             spec={spec}

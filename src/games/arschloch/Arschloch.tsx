@@ -9,13 +9,13 @@ import { t } from '../../i18n';
 import { cardName, rankLabel, type Card } from '../../lib/cards';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { recordLoss } from '../../lib/stats';
-import { useShared } from '../../net/shared';
+import { BLANK, canSeal, ownHandOnly, useTable, type TableGame } from '../../net/table';
 import { useApp } from '../../state/AppState';
 import { layRing, type Slot } from '../kings-cup/ring';
 import { call, draw, JACK, loserValues, lowestClaim, MAX_PLAYERS, MIN_PLAYERS, newGame, options, play, same, type ArschRules, type Entry, type Game } from './logic';
 import { allowedArsch, CLASSIC_ARSCH, cleanArsch, isClassic } from './premium';
 import RulesPanel, { cleanSetup, loserText } from './RulesPanel';
-import { OldPhones, useMay, useStored } from '../../premium/RulesBits';
+import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { outdated } from '../../net/protocol';
 import Finished from '../../components/Finished';
 
@@ -33,9 +33,6 @@ interface Shared {
   slots: Slot[];
 }
 
-/** The rules a guest's move must leave as they are (the host checks, net/shared.ts). */
-const rulesInPlay = (s: Shared) => s.g?.rules ?? null;
-
 /** Rules from another phone or storage, checked again (a damaged one can't break the game). */
 const checked = (g: Game): Game => (g.rules ? { ...g, rules: cleanArsch(g.rules) } : g);
 /** A new game with these rules (the classic game keeps its shape: no rules in it). */
@@ -49,9 +46,35 @@ const TAKE_MS = 240;
 /** Your sips after a card is turned over: once it has turned (the CSS .ar-reveal-inner turns at 1.25s, for 0.6s). */
 const SIP_AFTER_TURN_MS = 2100;
 
+/** What a phone may do at the table, for its own seat (the host makes it, or drops it). */
+export type Move = { k: 'draw'; slot: number } | { k: 'play'; card: Card; claim: number } | { k: 'call' };
+
+/**
+ * The game on the host. Each phone sees its own hand; the circle and the pile only face down (a
+ * card on the pile shows when it's turned over, in the log); at the end, the Fool's losing cards.
+ */
+export const TABLE: TableGame<Shared, Move> = {
+  initial: { g: null, seats: [], slots: [] },
+  move: (s, m, from) => {
+    const me = s.seats.findIndex((x) => x.id === from);
+    if (!s.g || me < 0) return null;
+    const g = checked(s.g);
+    const next = m.k === 'draw' ? draw(g, me, m.slot) : m.k === 'play' ? play(g, me, m.card, m.claim) : m.k === 'call' ? call(g, me) : g;
+    return next === g ? null : { ...s, g: next };
+  },
+  mask: (s, id) => {
+    if (!s.g) return s;
+    const g = s.g;
+    const me = s.seats.findIndex((x) => x.id === id);
+    const losers = loserValues(g.rules);
+    const hands = ownHandOnly(g.hands, me).map((h, i) => (g.phase === 'over' && i === g.loser && i !== me ? g.hands[i].map((c) => (losers.includes(c.value) ? c : BLANK)) : h));
+    return { ...s, g: { ...g, hands, ring: g.ring.map((c) => c && BLANK), pile: g.pile.map((p) => ({ ...p, card: BLANK })) } };
+  },
+};
+
 /** Arschloch: lie about your cards; every player on their own phone. */
 export default function Arschloch() {
-  const { state, set, room, isHost, myId } = useShared<Shared>('ar', { g: null, seats: [], slots: [] }, rulesInPlay);
+  const { state, set, move, room, isHost, myId, connected } = useTable('ar', TABLE);
   const known = useApp().knows('arschloch');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
@@ -71,26 +94,28 @@ export default function Arschloch() {
         <div className="bd">
           <div className="connecting">
             <div className="connecting-emoji">💩</div>
-            <h2 className="bd-title">{t('Asshole')}</h2>
+            <h2 className="bd-title">{t('Fool')}</h2>
             <p className="lead">{host ? t('Waiting for {name} to lay out the circle…', { name: host.name }) : t('Waiting for the host to start…')}</p>
           </div>
         </div>
       );
     }
-    const chosen = (picked ?? people.slice(0, MAX_PLAYERS).map((m) => m.id)).filter((id) => people.some((m) => m.id === id));
+    // Only phones whose hand can reach them sealed (an older app watches).
+    const able = people.filter(canSeal);
+    const chosen = (picked ?? able.slice(0, MAX_PLAYERS).map((m) => m.id)).filter((id) => able.some((m) => m.id === id));
     const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-MAX_PLAYERS));
     const seats: Seat[] = people.filter((m) => chosen.includes(m.id)).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color }));
     return (
       <div className="bd">
         <div className="bd-head">
           <span className="kicker">{t('2 to 8 players, 32 cards')}</span>
-          <h2 className="bd-title big">{t('Asshole')}</h2>
+          <h2 className="bd-title big">{t('Fool')}</h2>
           {!known && <p className="lead">{t('Each player on their own phone. Lie about your cards, catch the liars, and don’t end up with all four Jacks.')}</p>}
         </div>
         <h3 className="section-title">{t('Who plays?')}</h3>
         <div className="pick-grid">
           {people.map((m) => (
-            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => toggle(m.id)}>
+            <Tap key={m.id} className={`pick-chip${chosen.includes(m.id) ? ' selected' : ''}${m.online && canSeal(m) ? '' : ' offline'}`} style={{ '--chip': m.color } as CSSProperties} onClick={() => canSeal(m) && toggle(m.id)}>
               <span className="pick-chip-avatar">
                 <Avatar name={m.name} color={m.color} photo={m.photo} />
               </span>
@@ -100,6 +125,7 @@ export default function Arschloch() {
         </div>
         {!known && <p className="fine-print">{t('The order of the room is the order at the table. Everyone else in the room watches.')}</p>}
         <RulesPanel setup={setup} onChange={setSetup} />
+        <OldApps members={people} />
         <OldPhones members={room.members} custom={!isClassic(allowedArsch(setup.rules, may))} />
         <div className="sticky-action">
           <BigButton
@@ -129,8 +155,8 @@ export default function Arschloch() {
       photoOf={photoOf}
       me={me}
       isHost={isHost}
-      connected={isHost || room.status === 'open'}
-      act={(next) => set((s) => (s.g ? { ...s, g: next(checked(s.g)) } : s))}
+      connected={connected}
+      move={move}
       onNewGame={() => set((s) => ({ ...s, g: null }))}
     />
   );
@@ -146,7 +172,7 @@ function Table({
   me,
   isHost,
   connected,
-  act,
+  move,
   onNewGame,
 }: {
   g: Game;
@@ -156,7 +182,7 @@ function Table({
   me: number;
   isHost: boolean;
   connected: boolean;
-  act: (next: (g: Game) => Game) => void;
+  move: (m: Move) => void;
   onNewGame: () => void;
 }) {
   const hand = me >= 0 ? g.hands[me] : [];
@@ -215,7 +241,7 @@ function Table({
     let text = '';
     for (const e of fresh) {
       if (e.k === 'lose' && e.by === me) {
-        text = t('You’re the Asshole');
+        text = t('You’re the Fool');
         recordLoss('arschloch');
       } else if (e.k === 'lose') celebrate();
     }
@@ -304,8 +330,8 @@ function Table({
         <span className="ar-status-text">{headline}</span>
         {g.rules && (
           <span className="ar-rules">
-            {t('{cards} make the Asshole', { cards: loserText(g.rules) })}
-            {g.rules.mode === 'nomercy' ? ` · ${t('No Mercy')}` : g.rules.mode === 'double' ? ` · ${t('Double Trouble')}` : ''}
+            {t('{cards} make the Fool', { cards: loserText(g.rules) })}
+            {g.rules.mode === 'nomercy' ? `. ${t('No Mercy')}` : g.rules.mode === 'double' ? `. ${t('Double Trouble')}` : ''}
           </span>
         )}
       </div>
@@ -341,7 +367,7 @@ function Table({
                     setTaking(i);
                     window.setTimeout(() => {
                       setTaking(null);
-                      act((x) => draw(x, me, i));
+                      move({ k: 'draw', slot: i });
                     }, TAKE_MS);
                   }}
                 />
@@ -388,12 +414,12 @@ function Table({
         ) : up ? (
           <div className="pl-action-row">
             {o.play && (
-              <BigButton disabled={!sel || chosenClaim == null} onClick={() => sel && chosenClaim != null && act((x) => play(x, me, sel, chosenClaim))}>
+              <BigButton disabled={!sel || chosenClaim == null} onClick={() => sel && chosenClaim != null && move({ k: 'play', card: sel, claim: chosenClaim })}>
                 {!sel ? t('Pick a card') : chosenClaim == null ? t('Say what it is') : t('Lay down as {rank}', { rank: rank(chosenClaim) })}
               </BigButton>
             )}
             {o.call && (
-              <BigButton variant="danger" className={o.play ? 'as-pass' : ''} onClick={() => act((x) => call(x, me))}>
+              <BigButton variant="danger" className={o.play ? 'as-pass' : ''} onClick={() => move({ k: 'call' })}>
                 {t('Liar')}
               </BigButton>
             )}
@@ -483,6 +509,7 @@ function FanHand({ cards, selected, onTap }: { cards: Card[]; selected: Card | n
             key={`${c.value}${c.suit}`}
             type="button"
             className={`ar-fan-card${sel ? ' selected' : ''}`}
+            aria-pressed={sel}
             style={
               {
                 '--cw': `${cw}px`,
@@ -529,7 +556,7 @@ function Reveal({ e, seats, onClose }: { e: Extract<Entry, { k: 'call' }>; seats
       </span>
       <span className="ar-reveal-stamp">{e.lied ? t('Lie') : t('True')}</span>
       <span className="ar-reveal-text">
-        {t('Said {claim}', { claim: rank(e.claim) })} · {t('{name} takes the pile', { name: seats[e.taker]?.name ?? '' })}
+        {t('Said {claim}', { claim: rank(e.claim) })}, {t('{name} takes the pile', { name: seats[e.taker]?.name ?? '' })}
       </span>
       <span className="ar-reveal-hint">{t('Tap to go on')}</span>
     </button>
@@ -553,7 +580,7 @@ function Over({
 }) {
   const loser = seats[g.loser ?? 0];
   const classic = !g.rules || isClassic(g.rules);
-  // The cards that made the Asshole (the Jacks in the classic game).
+  // The cards that made the Fool (the Jacks in the classic game).
   const losers = loserValues(g.rules);
   const jacks = g.hands[g.loser ?? 0].filter((c) => (classic ? c.value === JACK : losers.includes(c.value)));
   const reveal = [...g.log].reverse().find((e): e is Extract<Entry, { k: 'call' }> => e.k === 'call');
@@ -565,7 +592,7 @@ function Over({
         <span className="ar-over-avatar" style={{ '--chip': loser?.color } as CSSProperties}>
           <Avatar name={loser?.name ?? ''} color={loser?.color} photo={loser ? photoOf(loser.id) : undefined} />
         </span>
-        <h2 className="bd-title big">{g.loser === me ? t('You’re the Asshole') : t('{name} is the Asshole', { name: loser?.name ?? '' })}</h2>
+        <h2 className="bd-title big">{g.loser === me ? t('You’re the Fool') : t('{name} is the Fool', { name: loser?.name ?? '' })}</h2>
         <p className="lead">{classic ? t('All four Jacks. Empty your glass') : t('{cards}. The game is over.', { cards: loserText(g.rules!) })}</p>
         {classic && reveal && <p className="fine-print">{reveal.lied ? t('Caught lying, and the pile held the last Jack.') : t('Turned over the truth, and the pile held the last Jack.')}</p>}
       </div>

@@ -1,11 +1,11 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Arschloch from './Arschloch';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const arschloch: GameDefinition = {
   id: 'arschloch',
-  name: tx('Asshole'),
+  name: tx('Fool'),
   emoji: '💩',
   tagline: tx('Lie about your cards. Don’t end up with four Jacks.'),
   color: 'var(--c-mint)',
@@ -24,9 +24,9 @@ const arschloch: GameDefinition = {
     tx('Only the next player may turn the card before over, before they play. A lie: the liar takes the whole pile. The truth: whoever turned it over takes it.'),
     tx('Whoever takes the pile is up next, and anything goes again.'),
     tx('Four of a value in your hand go out of the game, face down beside it.'),
-    tx('Whoever ends up with all four Jacks is the Asshole. The game is over.'),
+    tx('Whoever ends up with all four Jacks is the Fool. The game is over.'),
   ],
-  online: Arschloch,
+  online: lazyGame(() => import('./Arschloch')),
 };
 
 export default arschloch;

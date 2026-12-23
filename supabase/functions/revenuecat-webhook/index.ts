@@ -1,7 +1,11 @@
 // RevenueCat webhook: RevenueCat calls this whenever a customer's purchases change. It checks the
 // shared Authorization value, then re-reads every named user's state from RevenueCat (the event
-// is only the trigger) into public.entitlements. Any failure answers 500, so RevenueCat sends it
-// again; users already synced are simply synced once more. The handling is _shared/handlers.ts.
+// is only the trigger) into public.entitlements, and pays Dice Coin packages bought since (each
+// store transaction once, public.coin_purchases_record). A CANCELLATION event for a transaction
+// RevenueCat no longer lists is a refund or chargeback of a coin package: public.coin_refund_record
+// records it once and takes back the coins still left from it. Any failure answers 500, so
+// RevenueCat sends it again; users already synced are simply synced once more. The handling is
+// _shared/handlers.ts.
 //
 // Secrets (supabase secrets set …, never in the repo):
 //   REVENUECAT_WEBHOOK_AUTH      the exact Authorization header value configured in RevenueCat

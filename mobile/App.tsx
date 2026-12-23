@@ -10,18 +10,22 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import html from './web/html';
-import { adBreak, privacyChoices, startAds, type AdsState } from './src/ads';
-import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
+import { adBreak, privacyChoices, showRewarded, startAds, type AdsState } from './src/ads';
+import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, withScript, type ToPage } from './src/bridge';
 import { WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
 import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
 import { linkRoute } from './src/links';
 import { syncHubWidget } from './src/hubWidget';
 import { manageTarget } from './src/manage';
+import { availableSignIn, nativeSignIn } from './src/nativeSignIn';
+import { isNonce, isProvider } from './src/signIn';
+import { playWeb, reviewTarget } from './src/review';
 import { revenueCat } from './src/revenuecat';
 import { flush, loadSaved, replaceAll, setItem } from './src/storage';
 
-// The splash stays until the web app has drawn its first screen (no white flash).
+// The splash (a still picture of the page's start-up die) stays until that die is drawn and turning
+// (`boot-shown`, index.html): no white flash, and no big still die before the small turning one.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 250 });
 
@@ -71,6 +75,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
   noAdsRef.current = noAds;
   // A new WebView after the system ended its process (memory pressure): the page starts again.
   const [webKey, setWebKey] = useState(0);
+  // What the page keeps for this visit (the room it is in): sessionStorage goes with the old WebView.
+  const visit = useRef<Record<string, string>>({});
 
   const script = useMemo(
     () =>
@@ -79,13 +85,18 @@ function Shell({ quickAction }: { quickAction?: string }) {
           platform: Platform.OS === 'ios' ? 'ios' : 'android',
           version: Constants.expoConfig?.version ?? '0',
           storeSafe: true,
+          rewarded: true,
         },
         loadSaved(),
+        visit.current,
       ),
     // The saved copy is read again for a restarted WebView.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [webKey],
   );
+  // Android's WebView runs an injected script from onPageStarted (react-native-webview), which may be
+  // after the page asked who it is talking to: there it is the first script of the page itself.
+  const source = useMemo(() => (Platform.OS === 'android' ? { ...SOURCE, html: withScript(html, script) } : SOURCE), [script]);
 
   const send = useCallback((msg: ToPage) => web.current?.injectJavaScript(toPageScript(msg)), []);
 
@@ -123,20 +134,22 @@ function Shell({ quickAction }: { quickAction?: string }) {
     }
   }
   const purchases = store.current;
-  // A buy or restore waits for a logIn still running, so it lands on the right user.
+  // A buy or restore waits for a logIn still running, and fails with it, so it lands on the right user.
   const identified = useRef<Promise<unknown>>(Promise.resolve());
 
   const adsAsked = useRef(false);
   useEffect(() => {
     if (!shown || !adult || adsAsked.current) return;
     adsAsked.current = true;
-    void startAds().then((state) => {
-      setAds(state);
-      if (pageReady.current) send({ type: 'ads', privacyOptions: state.privacyOptions });
-    });
-  }, [shown, adult, send]);
+    void refreshOwned()
+      .then(() => startAds(adFree(ownedRef.current)))
+      .then((state) => {
+        setAds(state);
+        if (pageReady.current) send({ type: 'ads', privacyOptions: state.privacyOptions });
+      });
+  }, [shown, adult, send, refreshOwned]);
 
-  // prost://hub/… links (widgets, launcher shortcuts): opened once the page is ready.
+  // prost://… links (widgets, launcher shortcuts, a staging room's QR code): opened once the page is ready.
   const pendingRoute = useRef<string | null>(null);
   const openLink = useCallback(
     (url: string | null | undefined) => {
@@ -159,6 +172,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
   // Android's back button: the page decides (close a sheet, the escape button, or leave the app).
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // No page to decide (still starting, or it failed to start): the phone's own back, out of the app.
+      if (!pageReady.current) return false;
       send({ type: 'back' });
       return true;
     });
@@ -186,6 +201,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
 
   const restart = useCallback(() => {
     pageReady.current = false;
+    // The game that kept the screen on is gone with the page.
+    void deactivateKeepAwake('game').catch(() => {});
     setBars(BOOT_BARS);
     setWebKey((k) => k + 1);
   }, []);
@@ -195,6 +212,10 @@ function Shell({ quickAction }: { quickAction?: string }) {
       const msg = parseMessage(e.nativeEvent.data);
       if (!msg) return;
       switch (msg.type) {
+        case 'boot-shown':
+          // The page's turning die is up: it shows the loading from here (the splash is its still picture).
+          SplashScreen.hide();
+          break;
         case 'ready':
           pageReady.current = true;
           SplashScreen.hide();
@@ -204,6 +225,12 @@ function Shell({ quickAction }: { quickAction?: string }) {
           if (pendingRoute.current) send({ type: 'route', path: pendingRoute.current });
           pendingRoute.current = null;
           void refreshOwned();
+          void availableSignIn().then((o) => send({ type: 'sign-in-options', ...o }), () => {});
+          break;
+        case 'sign-in':
+          if (!isProvider(msg.provider)) break;
+          // Only the token goes back; the page checks it with Supabase (never trusted here).
+          void nativeSignIn(msg.provider, isNonce(msg.nonce) ? msg.nonce : undefined).then(send);
           break;
         case 'products':
           void purchases.products().then((items) => send({ type: 'products', items }), () => send({ type: 'products', items: null }));
@@ -238,14 +265,13 @@ function Shell({ quickAction }: { quickAction?: string }) {
           break;
         case 'identity':
           // shortcut: trusts any UUID the page sends, upgrade to a server-signed token if the page ever renders untrusted HTML.
-          if (isUserId(msg.userId))
-            identified.current = purchases.identify(msg.userId).then(
-              () => {
-                send({ type: 'identified' });
-                return refreshOwned();
-              },
-              () => {},
-            );
+          if (!isUserId(msg.userId)) break;
+          identified.current = purchases.identify(msg.userId).then(() => {
+            send({ type: 'identified' });
+            return refreshOwned();
+          });
+          // Kept rejected for a buy or restore; the page sends the user again before the next one.
+          identified.current.catch(() => {});
           break;
         case 'bars':
           if (typeof msg.dark === 'boolean') setBars({ dark: msg.dark, ground: typeof msg.ground === 'string' && /^#[0-9a-f]{6}$/i.test(msg.ground) ? msg.ground : BOOT_BARS.ground });
@@ -254,10 +280,18 @@ function Shell({ quickAction }: { quickAction?: string }) {
           void Linking.openSettings().catch(() => {});
           break;
         case 'review':
-          // The phone's own rating sheet; where it isn't offered, the store page.
-          void StoreReview.hasAction()
-            .then((can) => (can ? StoreReview.requestReview() : Linking.openURL(StoreReview.storeUrl() ?? WEB_URL)))
-            .catch(() => {});
+          {
+            // Straight to writing a review in the store (src/review.ts); the phone's own rating sheet
+            // only where the store page isn't known.
+            const pkg = Constants.expoConfig?.android?.package;
+            const to = reviewTarget(Platform.OS, process.env.EXPO_PUBLIC_APP_STORE_ID, pkg);
+            const sheet = () =>
+              StoreReview.hasAction()
+                .then((can) => (can ? StoreReview.requestReview() : Linking.openURL(StoreReview.storeUrl() ?? WEB_URL)))
+                .catch(() => {});
+            if (!to) void sheet();
+            else void Linking.openURL(to).catch(() => (Platform.OS === 'android' && pkg ? Linking.openURL(playWeb(pkg)).catch(sheet) : sheet()));
+          }
           break;
         case 'icon':
           void setAlternateAppIcon(typeof msg.name === 'string' ? msg.name : null)
@@ -277,6 +311,11 @@ function Shell({ quickAction }: { quickAction?: string }) {
               ? { message: msg.text, url: msg.url, title: msg.title }
               : { message: msg.url ? `${msg.text}\n${msg.url}` : msg.text, title: msg.title },
           ).catch(() => {});
+          break;
+        case 'rewarded':
+          // Only when the player asked for one. Premium and No Ads may watch too: it is their choice.
+          if (!isUserId(msg.ticket) || !isUserId(msg.userId)) break;
+          void showRewarded(msg.ticket, msg.userId).then((result) => send({ type: 'rewarded', ticket: msg.ticket, result }));
           break;
         case 'break':
           if (!noAdsRef.current) adBreak();
@@ -301,6 +340,11 @@ function Shell({ quickAction }: { quickAction?: string }) {
           if (typeof msg.key === 'string') setItem(msg.key, typeof msg.value === 'string' ? msg.value : null);
           if (msg.key === 'prost:age-ok' && msg.value === 'true') setAdult(true);
           if (msg.key === 'prost:settings') syncHubWidget(loadSaved());
+          break;
+        case 'session':
+          if (typeof msg.key !== 'string') break;
+          if (typeof msg.value === 'string') visit.current[msg.key] = msg.value;
+          else delete visit.current[msg.key];
           break;
         case 'store-all':
           if (msg.items && typeof msg.items === 'object') {
@@ -329,9 +373,9 @@ function Shell({ quickAction }: { quickAction?: string }) {
           key={webKey}
           ref={web}
           style={[styles.fill, { backgroundColor: bg }]}
-          source={SOURCE}
+          source={source}
           originWhitelist={['*']}
-          injectedJavaScriptBeforeContentLoaded={script}
+          injectedJavaScriptBeforeContentLoaded={Platform.OS === 'ios' ? script : undefined}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly
           onMessage={onMessage}
           onShouldStartLoadWithRequest={onShouldStart}
@@ -348,7 +392,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
           automaticallyAdjustContentInsets={false}
           hideKeyboardAccessoryView
           textZoom={100}
-          decelerationRate="normal"
+          // iPhones only: the library turns the word into a number just there, and Android's app dies of it.
+          decelerationRate={Platform.OS === 'ios' ? 'normal' : undefined}
           webviewDebuggingEnabled={__DEV__}
         />
       </KeyboardAvoidingView>

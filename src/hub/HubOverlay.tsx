@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import Glyph from '../components/Glyph';
 import { AppButton } from '../home/AppIcon';
 import { t } from '../i18n';
 import { reducedMotion } from '../lib/cardFly';
+import { useLayer } from '../lib/layers';
 import { navigate, paths } from '../lib/router';
+import { useTopTint } from '../lib/useTopTint';
 import { HUB_AREAS } from './areas';
 
 /** Ghosts behind a flying tile: this many afterimages, each a little later and fainter. */
@@ -25,6 +27,10 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const running = useRef<Animation[]>([]);
   const closing = useRef(false);
+  const scrim = useRef<HTMLDivElement>(null);
+  const blur = useRef<HTMLDivElement>(null);
+  // The strip under the clock dims with the scrim, as under any other overlay.
+  useTopTint(scrim);
 
   const tiles = () => [...(root.current?.querySelectorAll<HTMLElement>('.hub-grid > .app') ?? [])];
   const origin = () => document.querySelector<HTMLElement>('.app[data-anchor="hub"] .app-icon');
@@ -37,10 +43,13 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
     const o = centreOf(from.getBoundingClientRect());
     const all: Animation[] = [];
     const cfg = out ? OUT : IN;
-    tiles().forEach((tile, i) => {
+    // Every place is read before the first trail goes in: reads between writes lay the page out
+    // again for each tile, which on a slower phone held the first frame of the close.
+    const placed = tiles().map((tile) => {
       const icon = tile.querySelector<HTMLElement>('.app-icon')!;
-      const label = tile.querySelector<HTMLElement>('.app-label');
-      const c = centreOf(tile.getBoundingClientRect());
+      return { tile, icon, label: tile.querySelector<HTMLElement>('.app-label'), c: centreOf(tile.getBoundingClientRect()), ir: icon.getBoundingClientRect() };
+    });
+    placed.forEach(({ tile, label, c, ir }, i) => {
       const dx = o.x - c.x;
       const dy = o.y - c.y;
       const side = (c.x - o.x) * 0.25;
@@ -61,7 +70,6 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
       // Out: first tile first. In: last tile first.
       const delay = (out ? 40 * K + i * cfg.step : (HUB_AREAS.length - 1 - i) * cfg.step);
       const opts: KeyframeAnimationOptions = { duration: cfg.duration, delay, easing: cfg.ease, fill: 'both' };
-      const ir = icon.getBoundingClientRect();
       const colour = HUB_AREAS[i].color;
       for (let k = 1; k <= TRAIL; k++) {
         const g = document.createElement('i');
@@ -103,18 +111,21 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
     // The title goes at once; it must not outstay the tiles.
     root.current?.querySelector('.hub-over-title')?.animate([{ opacity: 0 }], { duration: 60, fill: 'forwards' });
     const anims = fly(false);
+    // The blur and the dim go as the last tile sets off, over its flight, so they are gone as it lands
+    // (held to the end, the screen stayed blurred with nothing on it).
+    const fade: KeyframeAnimationOptions = { duration: IN.duration, delay: (HUB_AREAS.length - 1) * IN.step, easing: 'ease-out', fill: 'forwards' };
+    for (const el of [blur.current, scrim.current]) if (el) anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+    // The strip under the clock follows the dim's fade (useTopTint looks again on a style change).
+    scrim.current?.style.setProperty('--closing', '1');
     Promise.all(anims.map((a) => a.finished)).then(go, go);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useLayer(true, close);
 
   return (
     <div ref={root} className={`hub-over${still ? ' still' : ''}`} role="dialog" aria-modal="true" aria-label={t('prost Hub')}>
-      <div className="hub-scrim" onClick={close} />
+      <div ref={blur} className="hub-blur" />
+      <div ref={scrim} className="hub-scrim" onClick={close} />
       <h1 className="hub-over-title">{t('prost Hub')}</h1>
       <nav className="hub-grid" aria-label={t('prost Hub')}>
         {HUB_AREAS.map((a) => (

@@ -11,6 +11,8 @@ describe('ending a room game', () => {
     const keys = new Set<string>();
     for (const f of files('src/games').filter((f) => f.endsWith('.tsx'))) {
       for (const m of readFileSync(f, 'utf8').matchAll(/useShared<\w+>\('([\w-]+)'/g)) keys.add(`${m[1]}:shared`);
+      // Private-hand games (net/hosted.ts) keep theirs under `:hosted`.
+      for (const m of readFileSync(f, 'utf8').matchAll(/useHosted(?:<[^(]*>)?\('([\w-]+)'/g)) keys.add(`${m[1]}:hosted`);
     }
     expect(keys.size).toBeGreaterThan(0);
     for (const k of keys) expect(GAME_STORES).toContain(k);

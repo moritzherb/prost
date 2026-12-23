@@ -6,6 +6,8 @@ import mobileAds, {
   AdsConsentPrivacyOptionsRequirementStatus,
   InterstitialAd,
   MaxAdContentRating,
+  RewardedAd,
+  RewardedAdEventType,
   type AdsConsentInfo,
 } from 'react-native-google-mobile-ads';
 import { ADS } from './config';
@@ -14,9 +16,11 @@ import { ADS } from './config';
  * Ads, in the order Google and Apple want:
  *  1. ask for consent where the law requires it (EU/UK/…: Google's UMP form, set up in AdMob
  *     under Privacy & messaging), and nothing is requested before that;
- *  2. on iPhones, Apple's tracking question (App Tracking Transparency);
+ *  2. on iPhones, Apple's tracking question (App Tracking Transparency), only when an ad can really
+ *     appear: consent given, an ad unit set, no Premium or No Ads;
  *  3. only then start the ad SDK, for grown-ups only (the app is 18+).
- * Ads only ever come at a natural pause (a game just ended), never during a game.
+ * Interstitials only ever come at a natural pause (a game just ended), never during a game. A
+ * rewarded ad only shows when the player asks for one.
  */
 
 export interface AdsState {
@@ -38,9 +42,10 @@ const stateOf = (info: AdsConsentInfo | null): AdsState => ({
   privacyOptions: info?.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
 });
 
-/** Once, when the app starts. */
-export async function startAds(): Promise<AdsState> {
+/** Once, when the app starts. adFree: this player owns Premium or No Ads. */
+export async function startAds(adFree: boolean): Promise<AdsState> {
   openedAt = Date.now();
+  mayTrack = !adFree && !!(ADS.interstitial || ADS.rewarded);
   let info: AdsConsentInfo | null = null;
   try {
     info = await AdsConsent.gatherConsent();
@@ -48,24 +53,28 @@ export async function startAds(): Promise<AdsState> {
     // Offline or the form failed: what was decided last time still counts.
     info = await AdsConsent.getConsentInfo().catch(() => null);
   }
-  if (Platform.OS === 'ios') {
-    try {
-      const { status } = await getTrackingPermissionsAsync();
-      if (status === 'undetermined') await requestTrackingPermissionsAsync();
-    } catch {
-      /* not available: ads stay non-personalised */
-    }
-  }
   const state = stateOf(info);
   canRequest = state.ready;
   if (canRequest) await startSdk();
   return state;
 }
 
+let mayTrack = false;
+async function askTracking() {
+  if (!mayTrack || Platform.OS !== 'ios') return;
+  try {
+    const { status } = await getTrackingPermissionsAsync();
+    if (status === 'undetermined') await requestTrackingPermissionsAsync();
+  } catch {
+    /* not available: ads stay non-personalised */
+  }
+}
+
 let sdkStarted = false;
 async function startSdk() {
   if (sdkStarted) return;
   sdkStarted = true;
+  await askTracking();
   try {
     await mobileAds().setRequestConfiguration({
       // A drinking-games app: adults only, and no ads meant for children.
@@ -82,6 +91,7 @@ async function startSdk() {
 
 function loadInterstitial() {
   clearTimeout(retry);
+  if (!ADS.interstitial) return;
   const old = interstitial;
   if (old) setTimeout(() => old.destroy(), 0);
   const ad = InterstitialAd.createForAdRequest(ADS.interstitial);
@@ -112,6 +122,47 @@ export function adBreak(now = Date.now()): boolean {
     loadInterstitial();
   });
   return true;
+}
+
+export type RewardedResult = 'earned' | 'closed' | 'unavailable';
+
+/**
+ * A rewarded ad the player asked for. AdMob carries the ticket and the user to its server-side
+ * verification callback (supabase/functions/admob-ssv), which is what pays: this answer only tells
+ * the page when to ask the server. 'closed': shut before the reward; 'unavailable': no consent, no
+ * unit, no fill in time or an error.
+ */
+export function showRewarded(ticket: string, userId: string): Promise<RewardedResult> {
+  const unit = ADS.rewarded;
+  if (!canRequest || !sdkStarted || showing || !unit) return Promise.resolve('unavailable');
+  showing = true;
+  return new Promise((resolve) => {
+    let earned = false;
+    let done = false;
+    const ad = RewardedAd.createForAdRequest(unit, { serverSideVerificationOptions: { userId, customData: ticket } });
+    const finish = (result: RewardedResult) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      showing = false;
+      offs.forEach((off) => off());
+      resolve(result);
+    };
+    // No fill in this long: the player isn't kept waiting.
+    const timer = setTimeout(() => finish('unavailable'), 20_000);
+    const offs = [
+      ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+        clearTimeout(timer);
+        ad.show().catch(() => finish('unavailable'));
+      }),
+      ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
+        earned = true;
+      }),
+      ad.addAdEventListener(AdEventType.CLOSED, () => finish(earned ? 'earned' : 'closed')),
+      ad.addAdEventListener(AdEventType.ERROR, () => finish('unavailable')),
+    ];
+    ad.load();
+  });
 }
 
 /** Settings → "Privacy choices": the consent form again, to change what was chosen. */

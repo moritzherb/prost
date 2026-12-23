@@ -8,7 +8,7 @@ import { load, save } from '../lib/storage';
 import { unlocked, type FeatureId } from './catalog';
 import { Locked } from './PremiumLock';
 import { useEntitlements } from './store';
-import { outdated } from '../net/protocol';
+import { outdated, SEALED_CAP } from '../net/protocol';
 import type { Member } from '../net/protocol';
 
 /** A game's setting kept for next time (checked again against Premium whenever a game starts). */
@@ -54,6 +54,13 @@ export function OldPhones({ members, custom, cap }: { members: Pick<Member, 'cap
   const old = outdated(members, cap);
   if (!custom || !old.length) return null;
   return <p className="notice">{t('{names} need the newest prost for your own rules. Until they update, this game is played with the classic rules.', { names: old.map((m) => m.name).join(', ') })}</p>;
+}
+
+/** Phones whose app is too old for a game with private hands (their hands would travel unsealed): they watch. */
+export function OldApps({ members }: { members: Pick<Member, 'caps' | 'name'>[] }) {
+  const old = outdated(members, SEALED_CAP);
+  if (!old.length) return null;
+  return <p className="notice">{t('{names} need the newest prost to play this game. Until they update, they can’t be dealt in.', { names: old.map((m) => m.name).join(', ') })}</p>;
 }
 
 /** A Championship's standings: seats by score (best first), leaders marked. */

@@ -150,7 +150,7 @@ function advance(g: Game, from: number): Game {
 
 export function draw(g: Game, who: number, slot: number): Game {
   const card = g.ring[slot];
-  if (!options(g, who).draw || !card) return g;
+  if (!options(g, who).draw || !Number.isInteger(slot) || !card) return g;
   const ring = g.ring.map((c, i) => (i === slot ? null : c));
   const hands = g.hands.map((h, s) => (s === who ? [card] : h));
   return { ...g, ring, hands, canCall: false, ...logged(g, { k: 'draw', by: who }) };

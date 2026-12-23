@@ -12,7 +12,6 @@ import type { GameProps } from '../types';
 import { GLASS_ID, STANDING_RULES, type TaskCard } from './cards';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
-import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import PresetShelf from '../../premium/PresetShelf';
 import { listPresets } from '../../premium/presets';
@@ -22,6 +21,7 @@ import { allowedDeck, cardsFor, cleanDeckConfig, deckOf, type DeckConfig } from 
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import Glyph from '../../components/Glyph';
+import { useLightGround } from '../../lib/useTableDark';
 
 interface State {
   /** Card ids, a face-down stack: the next one drawn is cards[drawn]. */
@@ -29,14 +29,14 @@ interface State {
   drawn: number;
   turn: number;
   current: string | null;
-  /** Clap glass cards drawn so far (the 4th ends the game). */
+  /** Kip glass cards drawn so far (the 4th ends the game). */
   glass: number;
   /** Who holds a role, by player id. */
   roles: { questions: string | null; thumb: string | null };
-  /** Who drew the last clap glass. */
+  /** Who drew the last kip glass. */
   loser: string | null;
   over: boolean;
-  /** Fixed when the game starts: a custom deck (Premium) or null (the original 60), and its clap glasses. */
+  /** Fixed when the game starts: a custom deck (Premium) or null (the original 60), and its kip glasses. */
   cfg: DeckConfig | null;
   glassTotal: number;
 }
@@ -77,7 +77,6 @@ export default function Klatschen({ players, exit }: GameProps) {
     save(PICK_KEY, p);
   };
   const [editing, setEditing] = useState<{ id: string | null; name: string; deck: DeckConfig } | null>(null);
-  const [looks, setLooks] = useState(false);
   // The pick plays only while it is still saved and Premium; otherwise the original deck (shown picked).
   const live = pick && may('klatschen.deck') && listPresets('klatschen', 'deck').some((p) => p.id === pick.id) ? pick : null;
   // Checked against Premium each time a game starts (Let's go and Play again).
@@ -91,7 +90,7 @@ export default function Klatschen({ players, exit }: GameProps) {
       <div className="bd">
         <div className="bd-head">
           <h2 className="bd-title">{t('The three rules')}</h2>
-          <p className="lead">{t('They hold all game long. Whoever breaks one claps 1.')}</p>
+          <p className="lead">{t('They hold all game long. Whoever breaks one kips 1.')}</p>
         </div>
         <div className="kl-rules">
           {STANDING_RULES.map((r) => (
@@ -103,7 +102,7 @@ export default function Klatschen({ players, exit }: GameProps) {
             </div>
           ))}
         </div>
-        {!known && <p className="fine-print">{t('Draw a card each round the table and do what it says. Whoever draws the 4th clap glass claps the glass in the middle, and the game is over.')}</p>}
+        {!known && <p className="fine-print">{t('Draw a card each round the table and do what it says. Whoever draws the 4th kip glass kips the glass in the middle, and the game is over.')}</p>}
 
         <section className="section">
           <h3 className="section-title">{t('Deck')}</h3>
@@ -130,8 +129,6 @@ export default function Klatschen({ players, exit }: GameProps) {
           )}
         </section>
 
-        <LooksRow categories={['table']} title={t('Table')} onClick={() => setLooks(true)} />
-        <Collection open={looks} onClose={() => setLooks(false)} categories={['table']} title={t('Table')} />
         {editing && (
           <DeckEditor
             initial={editing}
@@ -162,7 +159,7 @@ export default function Klatschen({ players, exit }: GameProps) {
           <span className="kl-end-glass" aria-hidden>
             <Glass level={4} />
           </span>
-          <h2 className="bd-title big">{loser ? t('{name} claps the glass', { name: loser.name }) : t('Deck’s empty')}</h2>
+          <h2 className="bd-title big">{loser ? t('{name} kips the glass', { name: loser.name }) : t('Deck’s empty')}</h2>
           <p className="lead">{t('All the way down. Cheers')}</p>
         </div>
         <EndActions again={start} exit={exit} />
@@ -172,6 +169,9 @@ export default function Klatschen({ players, exit }: GameProps) {
 
   return <Table s={s} setS={setS} players={players} known={known} rulesOpen={rulesOpen} setRulesOpen={setRulesOpen} byPlayer={byPlayer} />;
 }
+
+/** The pop-art's colour at the top of the screen (styles: html:has(.kl)). */
+const KL_TOP = '#ffb03a';
 
 /** How long the slap takes before the card comes off the stack (the CSS animations match). */
 const SLAP_MS = 230;
@@ -195,10 +195,12 @@ function Table({
 }) {
   const player = players[s.turn % players.length];
   useTurnBubble(player);
+  // The pop-art is the whole screen while playing, not only the box in its middle (unless a table is picked).
+  useLightGround(true, KL_TOP);
   const left = s.cards.length - s.drawn;
   const all = cardsFor(s.cfg);
   const byId = (id: string): Card => all.find((c) => c.id === id)!;
-  // The glass fills up in steps of a quarter with 4 clap glasses, in bigger steps with fewer.
+  // The glass fills up in steps of a quarter with 4 kip glasses, in bigger steps with fewer.
   const fill = (n: number) => (n * 4) / s.glassTotal;
   const [slapping, setSlapping] = useState(false);
   const timer = useRef<number>(undefined);
@@ -253,7 +255,7 @@ function Table({
             <span className="bd-player-sub">{s.current ? t('drew a card') : t('your turn')}</span>
           </span>
         </div>
-        <span className="kl-glass-count" aria-label={s.glassTotal === 4 ? t('{n} of 4 clap glasses drawn', { n: s.glass }) : t('{n} of {total} clap glasses drawn', { n: s.glass, total: s.glassTotal })}>
+        <span className="kl-glass-count" aria-label={s.glassTotal === 4 ? t('{n} of 4 kip glasses drawn', { n: s.glass }) : t('{n} of {total} kip glasses drawn', { n: s.glass, total: s.glassTotal })}>
           <Glass level={fill(s.glass)} />
           <span>
             {s.glass}/{s.glassTotal}
@@ -295,7 +297,7 @@ function Table({
           {left > 0 && (
             <span className="kl-stack-card top">
               <span className="kl-back-logo prost-die" aria-hidden />
-              <span className="kl-back-word">{t('Klatschen')}</span>
+              <span className={`kl-back-word${t('Rulebreaker').length > 9 ? ' long' : ''}`}>{t('Rulebreaker')}</span>
             </span>
           )}
           <span className="kl-stack-left">{t('{n} left', { n: left })}</span>
@@ -306,7 +308,7 @@ function Table({
             <Glyph name="hand" />
           </span>
         )}
-        {/* The glass in the middle of the table. A clap glass card's splash goes in once the card is put away. */}
+        {/* The glass in the middle of the table. A kip glass card's splash goes in once the card is put away. */}
         <span className="kl-table-glass" aria-hidden>
           <Glass level={fill(card?.id === GLASS_ID ? s.glass - 1 : s.glass)} pour />
           <span className="kl-table-glass-count">
@@ -359,24 +361,24 @@ function Reveal({ card, finale, glass, total }: { card: Card; finale: boolean; g
   const isGlass = card.id === GLASS_ID;
   // Cards of your own show as typed (store-safe), the originals translated.
   const title = card.custom ? typed(card.title) : t(card.title);
-  // A deck with fewer clap glasses (Premium) ends on the last one, not the 4th.
-  const text = card.custom ? typed(card.text) : isGlass && total !== 4 ? t('Pour a splash from your glass into the one in the middle. Whoever draws the last one claps the whole glass.') : t(card.text);
+  // A deck with fewer kip glasses (Premium) ends on the last one, not the 4th.
+  const text = card.custom ? typed(card.text) : isGlass && total !== 4 ? t('Pour a splash from your glass into the one in the middle. Whoever draws the last one kips the whole glass.') : t(card.text);
   return (
     <div className="kl-reveal" role="status" aria-label={`${title}: ${text}`}>
       <span className={`kl-card${finale ? ' finale' : ''}`} style={{ '--card': card.color } as CSSProperties}>
         <span className="kl-card-emoji">
           <Glyph name={card.icon} />
         </span>
-        <span className="kl-card-title">{finale ? (total === 4 ? t('The 4th clap glass') : t('The last clap glass')) : title}</span>
+        <span className="kl-card-title">{finale ? (total === 4 ? t('The 4th kip glass') : t('The last kip glass')) : title}</span>
         <span className="kl-card-text">
-          {finale ? t('You clap the whole glass in the middle. Down in one') : isGlass ? `${text} (${glass}/${total})` : text}
+          {finale ? t('You kip the whole glass in the middle. Down in one') : isGlass ? `${text} (${glass}/${total})` : text}
         </span>
       </span>
     </div>
   );
 }
 
-/** The glass in the middle, filling up with every clap glass card. With pour, a stream of beer runs in as it rises. */
+/** The glass in the middle, filling up with every kip glass card. With pour, a stream of beer runs in as it rises. */
 function Glass({ level, pour = false }: { level: number; pour?: boolean }) {
   const clip = `kl-in-${useId().replace(/:/g, '')}`;
   const fill = Math.max(0, Math.min(4, level)) / 4;

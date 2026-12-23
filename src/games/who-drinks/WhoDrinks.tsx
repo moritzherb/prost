@@ -19,9 +19,21 @@ import Avatar from '../../components/Avatar';
 import FitText from '../../components/FitText';
 import Glyph from '../../components/Glyph';
 
+/**
+ * The wheel's run: it goes round the circle a few times, slowing down, and stops on the winner. A big
+ * crew goes round fewer times and a little faster, so a spin takes about as long with 20 as with 4.
+ */
+export function spinPlan(n: number, winner: number, extraLap: boolean) {
+  const laps = n > 12 ? 1 : n > 6 ? 2 : 3;
+  const steps = n * laps + winner + (extraLap && n <= 12 ? n : 0);
+  const pace = Math.min(1, 24 / steps);
+  return { steps, delay: (step: number) => Math.max(30, (45 + (step / steps) ** 3 * 380) * pace) };
+}
+
 export default function WhoDrinks({ players }: GameProps) {
-  const [highlight, setHighlight] = useState<number | null>(null);
-  const [result, setResult] = useState<{ index: number; fate: string } | null>(null);
+  // By id: the crew can change between two spins.
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [result, setResult] = useState<{ id: string; fate: string } | null>(null);
   const [setup, setSetup] = useStored<WhoSetup & { id?: string }>('who-drinks:setup', (raw) => ({ ...cleanWho(raw), id: typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id : undefined }));
   const [open, setOpen] = useState(false);
   // The settings when the sheet opened: Cancel puts them back.
@@ -32,8 +44,8 @@ export default function WhoDrinks({ players }: GameProps) {
   const [spinning, setSpinning] = useState(false);
   const timer = useRef<number>(undefined);
 
-  // Someone joins the table mid-game: the crew button beside the rules.
-  useCrewButton('crew');
+  // Someone joins the table mid-game: the crew button beside the rules (not while the wheel turns).
+  useCrewButton(spinning ? null : 'crew');
   // Wheel & fates live behind an options button in the bar, so the wheel keeps the whole screen.
   useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => (setBefore(setup), setOpen(true)) });
 
@@ -45,11 +57,10 @@ export default function WhoDrinks({ players }: GameProps) {
     setSpinning(true);
     setResult(null);
     const winner = randomInt(0, players.length - 1);
-    // Cycle around the circle a few times, slowing down, and stop on the winner.
-    const steps = players.length * 3 + winner + randomInt(0, 1) * players.length;
+    const { steps, delay } = spinPlan(players.length, winner, randomInt(0, 1) === 1);
     let step = 0;
     const tick = () => {
-      setHighlight(step % players.length);
+      setHighlight(players[step % players.length].id);
       if (look.sound === 'pop') sfx.pop();
       else sfx.tick();
       buzz(5);
@@ -59,22 +70,22 @@ export default function WhoDrinks({ players }: GameProps) {
         const w = allowedWho(setup, may);
         const slice = pick(wheelPool(w, true));
         const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : t(slice.text);
-        setResult({ index: winner, fate });
+        setResult({ id: players[winner].id, fate });
         setSpun(true);
         celebrate();
         return;
       }
       step++;
-      const progress = step / steps;
-      timer.current = window.setTimeout(tick, (45 + progress ** 3 * 380) * look.slow);
+      timer.current = window.setTimeout(tick, delay(step) * look.slow);
     };
     tick();
   };
 
-  const winner = result ? players[result.index] : null;
+  const winner = result && players.find((p) => p.id === result.id);
 
   return (
-    <div className="who-drinks">
+    // More than 12: smaller chips, four a row, so a crew of 20 fits under the board without scrolling.
+    <div className={`who-drinks${players.length > 12 ? ' crowd' : ''}`}>
       {/* Spins go on and on: the game counts from its first spin on. */}
       {spun && <Finished game="who-drinks" />}
       {winner && result ? (
@@ -93,10 +104,10 @@ export default function WhoDrinks({ players }: GameProps) {
       )}
 
       <div className="spin-grid">
-        {players.map((p, i) => (
+        {players.map((p) => (
           <div
             key={p.id}
-            className={`spin-chip${highlight === i ? ' lit' : ''}${result?.index === i ? ' chosen' : ''}`}
+            className={`spin-chip${highlight === p.id ? ' lit' : ''}${result?.id === p.id ? ' chosen' : ''}`}
             style={{ '--chip': p.color } as CSSProperties}
           >
             <span className="spin-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>

@@ -45,6 +45,8 @@ export interface Seat {
   color: string;
   lives: number;
   out: boolean;
+  /** Lives lost so far, extra life and decider included (missing from a host on an older version). */
+  lost?: number;
 }
 
 export type Action =
@@ -141,12 +143,12 @@ export function canStop(s: GameState, id: string) {
 /* ---------------- Game flow ---------------- */
 
 export function newGame(
-  players: Omit<Seat, 'lives' | 'out'>[],
+  players: Omit<Seat, 'lives' | 'out' | 'lost'>[],
   deck: Card[] = shuffle(hoseDeck()),
   options: { allowPass?: boolean; lives?: number } = {},
 ): GameState {
   const lives = cleanLives(options.lives ?? START_LIVES);
-  const seats = players.map((p) => ({ ...p, lives, out: false }));
+  const seats = players.map((p) => ({ ...p, lives, out: false, lost: 0 }));
   const base: GameState = {
     seats,
     round: 1,
@@ -217,7 +219,8 @@ export function applyAction(s: GameState, playerId: string, a: Action): GameStat
       const middle = [...s.middle];
       let entry: LogEntry;
       if (a.type === 'swap1') {
-        if (!(a.hand in hand) || !(a.middle in middle)) return s;
+        const places = [0, 1, 2];
+        if (!places.includes(a.hand) || !places.includes(a.middle)) return s;
         const gave = hand[a.hand];
         const took = middle[a.middle];
         hand[a.hand] = took;
@@ -251,6 +254,10 @@ export function applyAction(s: GameState, playerId: string, a: Action): GameStat
       if (s.phase !== 'reveal') return s;
       return nextRound(s);
     }
+
+    // A move this version doesn't know (another phone sent it).
+    default:
+      return s;
   }
 }
 
@@ -275,13 +282,14 @@ export function endRound(s: GameState, instantBy: string | null): GameState {
   let seats = s.seats.map((seat) => {
     if (!losers.includes(seat.id)) return seat;
     const lives = seat.lives - 1;
-    if (lives > 0) return { ...seat, lives };
+    const lost = (seat.lost ?? 0) + 1;
+    if (lives > 0) return { ...seat, lives, lost };
     if (!s.extraLifeGiven) {
       extraLife.push(seat.id);
-      return { ...seat, lives: 1 };
+      return { ...seat, lives: 1, lost };
     }
     out.push(seat.id);
-    return { ...seat, lives: 0, out: true };
+    return { ...seat, lives: 0, out: true, lost };
   });
 
   // Nobody left standing? Then it was a tie at the very end: they all stay in on one life

@@ -6,7 +6,7 @@ import { useCrewButton, useTurnBubble } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import SoloEnd from '../solo/SoloEnd';
 import type { GameProps } from '../types';
-import { buzz, judge, questionAt, skip, type Quiz } from './logic';
+import { addSides, buzz, dropSides, judge, questionAt, sideAfter, skip, type Quiz, type Side } from './logic';
 import { Board, End, LevelDots, ModeLine, QuestionText, SETUP_NAMES, textOf, topicOf, VerdictFlash } from './PubQuiz';
 import { useQuizSetup } from './QuizSetup';
 
@@ -21,6 +21,8 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
   const known = useApp().knows('pub-quiz');
   const quiz = useQuizSetup(SETUP_NAMES);
   const [q, setQ] = useState<Quiz | null>(null);
+  // Whose question it is (a side); null: the first one's.
+  const [turn, setTurn] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
   const [locked, setLocked] = useState(false);
   useEffect(() => {
@@ -29,22 +31,33 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
     return () => window.clearTimeout(id);
   }, [locked]);
   const group = players.length > 1;
-  useCrewButton(q ? null : 'crew');
-  // Whose question it is, with a crew (sides that are out are skipped).
+  const crew: Side[] = players.map((p) => ({ id: p.id, name: p.name, color: p.color, members: [p.id] }));
+  // Sides that are out get no more questions.
   const live = q ? q.sides.filter((s) => !q.out?.includes(s.id)) : [];
-  const on = q && group && live.length ? live[q.at % live.length] : null;
-  useTurnBubble(on && q?.phase !== 'over' ? players.find((p) => p.id === on.id) : null);
+  const on = live.find((s) => s.id === turn) ?? live[0];
+  // The crew button stays during the quiz: someone added plays from the next question on, someone taken out is gone at once.
+  useCrewButton(q?.phase === 'over' ? null : 'crew');
+  const crewKey = players.map((p) => p.id).join();
+  useEffect(() => {
+    if (!q || q.phase === 'over') return;
+    const left = dropSides(q, players.map((p) => p.id));
+    if (on && !left.sides.includes(on)) setTurn(sideAfter(q.sides, on.id, (s) => left.sides.includes(s) && !left.out?.includes(s.id)));
+    setQ(group ? addSides(left, crew) : left);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crewKey]);
+  useTurnBubble(group && on && q?.phase !== 'over' ? players.find((p) => p.id === on.id) : null);
   const over = q?.phase === 'over';
-  const score = q?.scores.me ?? 0;
+  const score = q?.scores[q.sides[0].id] ?? 0;
   const won = !!q && score * 2 >= q.deck.length;
   useEffect(() => {
     if (over && (won || group)) celebrate();
   }, [over, won, group]);
 
   const start = () => {
-    const sides = group ? players.map((p) => ({ id: p.id, name: p.name, color: p.color, members: [p.id] })) : [{ id: 'me', name: t('You'), color: 'var(--accent)', members: ['me'] }];
+    const sides = group ? crew : [{ id: 'me', name: t('You'), color: 'var(--accent)', members: ['me'] }];
     // Premium checked as the quiz starts.
     setQ(quiz.start(sides));
+    setTurn(null);
     setShown(false);
     setLocked(false);
   };
@@ -86,24 +99,23 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
   const lang = getLang();
   const item = questionAt(q, q.at);
   const next = (knew: boolean) => {
-    setQ((x) => {
-      if (!x) return x;
-      const judged = judge(buzz(x, on?.id ?? 'me'), knew);
-      // Not known: no second try alone, on to the next one (the cross still shows).
-      return knew ? judged : { ...skip(judged), verdict: judged.verdict };
-    });
+    const judged = judge(buzz(q, on.id), knew);
+    // Not known: no second try alone, on to the next one (the cross still shows).
+    setQ(knew ? judged : { ...skip(judged), verdict: judged.verdict });
+    setTurn(sideAfter(q.sides, on.id, (s) => !judged.out?.includes(s.id)));
     setShown(false);
     setLocked(true);
   };
   return (
     <div className="pq fill">
       <VerdictFlash q={q} />
-      <Board q={q} mine={on?.id} />
-      <ModeLine q={q} onTimeUp={() => next(false)} />
+      <Board q={q} mine={group ? on.id : undefined} />
+      {/* Once the answer shows, the player says how it went, not the clock. */}
+      <ModeLine q={q} onTimeUp={() => !shown && next(false)} />
       <div className="pq-card" key={q.at}>
         <div className="pq-meta">
           <span>
-            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })} · {topicOf(item)}
+            {t('Question {n} of {m}', { n: q.at + 1, m: q.deck.length })}: {topicOf(item)}
           </span>
           <LevelDots level={item.level} />
         </div>

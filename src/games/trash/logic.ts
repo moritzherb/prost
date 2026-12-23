@@ -175,3 +175,28 @@ export function nextRound(g: Game, deck?: Card[]): Game {
 }
 
 export const faceDown = (g: Game, who: Who) => g.sides[who].filter((s) => !s.up).length;
+
+/** A move by the player whose turn it is (on two phones the host makes it, with these same checks). */
+export type Move = { k: 'draw' } | { k: 'take' } | { k: 'place'; at?: number; take?: boolean } | { k: 'toss' } | { k: 'next' };
+
+/** The move made, or `g` itself when it isn't allowed. `take`: the discard pile's top, straight into a slot. */
+export function applyMove(g: Game, m: Move, rand?: <T>(items: readonly T[]) => T[]): Game {
+  switch (m?.k) {
+    case 'draw':
+      return draw(g, rand);
+    case 'take':
+      return takeDiscard(g);
+    case 'place': {
+      const base = m.take ? takeDiscard(g) : g;
+      if (m.take && base === g) return g;
+      const next = place(base, typeof m.at === 'number' ? m.at : undefined);
+      return next === base ? g : next;
+    }
+    case 'toss':
+      return toss(g);
+    case 'next':
+      return nextRound(g);
+    default:
+      return g;
+  }
+}

@@ -1,10 +1,10 @@
 import { tx } from '../../i18n';
+import { lazyGame } from '../lazy';
 import type { GameDefinition } from '../types';
-import Schweinerei from './Schweinerei';
 
 const schweinerei: GameDefinition = {
   id: 'schweinerei',
-  name: tx('Schweinerei'),
+  name: tx('Pigs'),
   emoji: '🐷',
   tagline: tx('Two little pigs. Know when to stop.'),
   color: 'var(--c-pink)',
@@ -20,9 +20,12 @@ const schweinerei: GameDefinition = {
     tx('The pigs touch (about 1 throw in 100): every point you collected is gone. One lands on top of the other: all your points are gone too.'),
     tx('Every turn has a bonus throw, e.g. 3 × on the back: get that many pigs that way within your turn and its bonus points are added.'),
     tx('How often a pig lands each way: on its side 65 %, on its back 22 %, standing 9 %, on its snout 3 %, on snout and ear 0.6 %.'),
-    tx('First to 100 wins.'),
+    tx('Pick 5, 10, 15 or 20 rounds at the start; everyone throws once a round. After the last round, the most points win (level: you win together).'),
+    tx('Dice mode: play with one or two dice instead of the pigs. Roll as often as you like to add up your turn, or bank it.'),
+    tx('A 1 (with two dice: a 1 on either die) loses the points of this turn and ends it; banked points are never lost. Any other roll adds the dice’s sum.'),
+    tx('In dice mode, first to 50 banked points wins.'),
   ],
-  component: Schweinerei,
+  component: lazyGame(() => import('./Schweinerei')),
 };
 
 export default schweinerei;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bank, bonusOf, loserSips, newGame, play, score, targetOf, type Game } from './logic';
+import { bank, bonusOf, loserSips, newGame, play, score, type Game } from './logic';
 import { allowedRules, cleanRules } from './premium';
 
 const rand0 = () => 0;
@@ -25,14 +25,14 @@ describe('risk mode', () => {
   });
 });
 
-describe('custom challenges and target', () => {
-  const rules = { target: 50, bonuses: [{ count: 1, poses: ['back' as const], points: 5 }] };
-  it('the game’s own bonus throws and target', () => {
+describe('custom challenges', () => {
+  const rules = { bonuses: [{ count: 1, poses: ['back' as const], points: 5 }] };
+  it('the game’s own bonus throws (no points to win any more: the game lasts its rounds)', () => {
     const g = newGame(2, 0, rand0, rules);
     expect(bonusOf(g)).toEqual(rules.bonuses[0]);
-    expect(targetOf(g)).toBe(50);
-    const won = play({ ...g, scores: [40, 0] }, score('back', 'snout'));
-    expect(won.winner).toBe(0); // 15 + 5 bonus reaches 50
+    const after = play({ ...g, scores: [40, 0] }, score('back', 'snout'));
+    expect(after.turnPts).toBe(20); // 15 + 5 bonus
+    expect(after.winner).toBe(null);
   });
   it('the bonus after a bank comes from the same list', () => {
     let g = play(newGame(2, 0, rand0, rules), score('back', 'back'));
@@ -44,10 +44,10 @@ describe('custom challenges and target', () => {
     expect(loserSips(0, 300)).toBe(10);
     expect(loserSips(290, 300)).toBe(1);
   });
-  it('checks rules: sensible counts, poses, points and target; Premium only', () => {
+  it('checks rules: sensible counts, poses and points, an old target dropped; Premium only', () => {
     const raw = { target: 150, risk: true, bonuses: [{ count: 2, poses: ['snout'], points: 20 }, { count: 0, poses: [], points: 5 }, { count: 3, poses: ['wings'], points: 10 }] };
-    expect(cleanRules(raw)).toEqual({ target: 150, risk: true, bonuses: [{ count: 2, poses: ['snout'], points: 20 }] });
-    expect(cleanRules({ target: 9999, bonuses: [] })).toEqual({ target: 300, risk: false });
+    expect(cleanRules(raw)).toEqual({ risk: true, bonuses: [{ count: 2, poses: ['snout'], points: 20 }] });
+    expect(cleanRules({ target: 9999, bonuses: [] })).toEqual({ risk: false });
     expect(allowedRules(raw, () => false)).toEqual({});
     expect(allowedRules(raw, (id) => id === 'schweinerei.risk')).toEqual({ risk: true });
   });

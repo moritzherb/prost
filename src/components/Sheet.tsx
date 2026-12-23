@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n';
+import { useLayer } from '../lib/layers';
 import { useTopTint } from '../lib/useTopTint';
 import BigButton from './BigButton';
 
@@ -9,7 +10,8 @@ interface Props {
   onClose: () => void;
   title: ReactNode;
   children: ReactNode;
-  closeLabel?: string;
+  /** null: no close button, the sheet's own buttons all lead on (tapping outside, Escape and pulling down still close it). */
+  closeLabel?: string | null;
   /** Always as tall as it may be (a list to search through: it doesn't shrink with fewer matches). */
   tall?: boolean;
   /** A main button above the close one, always in reach (a choice to confirm). */
@@ -56,19 +58,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   // The backdrop dims in and out (global.css), the strip under the clock with it, frame by frame,
   // until the sheet has gone.
   useTopTint(dimmer, open || shown);
-  // Screen readers: move into the sheet when it opens, and back to where you were when it closes.
-  useEffect(() => {
-    if (!open) return;
-    const before = document.activeElement as HTMLElement | null;
-    box.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); // not a text field: no keyboard popping up
-    return () => before?.focus?.({ preventScroll: true });
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useLayer(open, onClose, box);
 
   // The page behind stands still while a sheet is open. Without this, a field in the sheet getting the
   // focus made iOS scroll the page underneath (the screen's header and rows slid into view behind the
@@ -289,9 +279,11 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
         {/* Always in reach: at the bottom, still while the text scrolls. */}
         <div className="sheet-foot">
           {view.action}
-          <BigButton variant="light" onClick={leaving ? undefined : onClose}>
-            {view.closeLabel}
-          </BigButton>
+          {view.closeLabel !== null && (
+            <BigButton variant="light" onClick={leaving ? undefined : onClose}>
+              {view.closeLabel}
+            </BigButton>
+          )}
         </div>
       </div>
     </div>,

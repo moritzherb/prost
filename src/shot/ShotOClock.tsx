@@ -7,8 +7,9 @@ import { load, save } from '../lib/storage';
 import { topLayer } from '../lib/themeColor';
 import { useRoom } from '../net/RoomProvider';
 import { useShared } from '../net/shared';
-import { desired, onConfigChange, turnOff } from './config';
-import { cleanState, close, colorOf, disable, enable, initial, rescope, resumeAfter, tick, type ShotEvent, type ShotState } from './logic';
+import { desired, loadConfig, onConfigChange, saveConfig, turnOff } from './config';
+import Stepper from '../components/Stepper';
+import { cleanState, close, colorOf, disable, enable, initial, MAX_MINUTES, MIN_MINUTES, rescope, resumeAfter, tick, type ShotEvent, type ShotRange, type ShotState } from './logic';
 
 /*
  * Shot-o-Clock over the whole app (mounted once, in App). Outside a room this phone runs its own
@@ -93,13 +94,27 @@ function useRing(event: ShotEvent | null) {
     if (!id || load<string | null>(RUNG, null) === id) return;
     save(RUNG, id);
     sfx.ring();
-    buzz([300, 120, 300, 120, 300]);
   }, [id]);
+}
+
+/** How often the phone buzzes again while an event shows. */
+const BUZZ_EVERY_MS = 2000;
+
+/** The phone vibrates the moment an event comes and keeps on until it is closed (on this phone). */
+function useAlarmBuzz(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const once = () => buzz([300, 120, 300, 120, 300]);
+    once();
+    const id = window.setInterval(once, BUZZ_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [on]);
 }
 
 export default function ShotOClock() {
   const room = useRoom();
-  if (room.role && room.code) return <RoomShot key={`${room.code}:${room.role}`} />;
+  // A room that closed or was lost keeps its code (for the join screen), but has no host to wait for.
+  if (room.role && room.code && room.status !== 'closed' && room.status !== 'error') return <RoomShot key={`${room.code}:${room.role}`} />;
   return <LocalShot />;
 }
 
@@ -117,6 +132,7 @@ function LocalShot() {
   useSchedule(update, '', true);
   const event = state.event;
   useRing(event);
+  useAlarmBuzz(!!event);
   useHold(!!event, event ? colorOf(event.color).bg : null);
   if (!event) return null;
   const source = desired();
@@ -126,9 +142,10 @@ function LocalShot() {
       mode="local"
       night={source.source === 'night'}
       range={state}
-      onClose={(again) => {
+      onClose={(again, range) => {
         if (!again) turnOff(source.scope);
-        setState((s) => close(s, event.id, again, Date.now(), Math.random));
+        else if (range) saveConfig({ ...loadConfig(), ...range });
+        setState((s) => close(s, event.id, again, Date.now(), Math.random, range));
       }}
     />
   );
@@ -165,6 +182,7 @@ function RoomShot() {
   const showing = !!event && released !== event.id;
   const waiting = showing && !isHost && dismissed === event.id;
   useRing(showing ? event : null);
+  useAlarmBuzz(showing && !waiting);
   useHold(showing, showing && !waiting ? colorOf(event.color).bg : null);
   if (!showing) return null;
   const hostMember = room.members.find((m) => m.host);
@@ -176,9 +194,10 @@ function RoomShot() {
         mode="host"
         night={source.source === 'night'}
         range={shot!}
-        onClose={(again) => {
+        onClose={(again, range) => {
           if (!again) turnOff(source.scope);
-          update((s) => close(s, event.id, again, Date.now(), Math.random));
+          else if (range) saveConfig({ ...loadConfig(), ...range });
+          update((s) => close(s, event.id, again, Date.now(), Math.random, range));
         }}
       />
     );
@@ -187,7 +206,8 @@ function RoomShot() {
     return (
       <Waiting
         host={hostMember?.name}
-        hostAway={!hostMember?.online}
+        // The host is never offline in its own list: that it is gone shows on this phone's link to it.
+        hostAway={room.status !== 'open' || !hostMember?.online}
         onRelease={() => {
           save(RELEASED, event.id);
           setReleased(event.id);
@@ -228,10 +248,13 @@ function EventView({
   night?: boolean;
   range?: { min: number; max: number };
   host?: string;
-  onClose: (again: boolean) => void;
+  onClose: (again: boolean, range?: ShotRange) => void;
 }) {
   const c = colorOf(event.color);
   const [asking, setAsking] = useState(false);
+  // The next one's earliest and latest, picked again here (kept as the setting for the ones after).
+  const [pick, setPick] = useState<ShotRange>(() => ({ min: range?.min ?? MIN_MINUTES, max: range?.max ?? MIN_MINUTES + 1 }));
+  const minutes = (n: number) => t('{n} min', { n });
   const name = t(c.name);
   // The word fills the frame's width (the longest names, in German, too) without spilling over its
   // height: about 0.75 em a letter in this type; measured again once drawn, in case a font runs wider.
@@ -269,11 +292,15 @@ function EventView({
           <div className="shot-ask" role="dialog" aria-modal="true" aria-labelledby="shot-ask-title">
             <h2 id="shot-ask-title">{t('Another Shot-o-Clock?')}</h2>
             <p>
-              {t('The next one comes at a random moment, {min} to {max} minutes from now.', { min: range?.min ?? 0, max: range?.max ?? 0 })}{' '}
+              {t('The next one comes at a random moment, {min} to {max} minutes from now.', { min: pick.min, max: pick.max })}{' '}
               {mode === 'host' ? t('This counts for everyone in the room.') : night ? t('This counts for tonight’s game night.') : t('This counts for this phone.')}
             </p>
+            <div className="shot-range">
+              <Stepper label={t('At the earliest')} value={pick.min} min={MIN_MINUTES} max={MAX_MINUTES - 1} name={minutes} onChange={(min) => setPick({ min, max: Math.max(pick.max, min + 1) })} />
+              <Stepper label={t('At the latest')} value={pick.max} min={MIN_MINUTES + 1} max={MAX_MINUTES} name={minutes} onChange={(max) => setPick({ max, min: Math.min(pick.min, max - 1) })} />
+            </div>
             <div className="shot-ask-actions">
-              <button type="button" className="shot-btn primary" onClick={() => onClose(true)}>
+              <button type="button" className="shot-btn primary" onClick={() => onClose(true, pick)}>
                 {t('Start another timer')}
               </button>
               <button type="button" className="shot-btn" onClick={() => onClose(false)}>

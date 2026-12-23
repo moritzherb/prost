@@ -41,7 +41,7 @@ const fuckTheDealer: Record<string, string> = {
   // Deck phone
   'Game over. The table shows who drank what.': 'Spiel vorbei. Der Tisch zeigt, wer wie viel getrunken hat.',
   'Pass this phone to {name}.': 'Gib dieses Handy an {name}.',
-  'Deck · {name} deals': 'Deck · {name} ist Dealer',
+  'Deck: {name} deals': 'Deck: {name} ist Dealer',
   'Ask {name}: Which card?': 'Frag {name}: Welche Karte?',
   'Hold to peek, don’t let anyone see': 'Halten zum Anschauen, keinen mitgucken lassen',
   'Tap the value {name} says.': 'Tipp den Wert an, den {name} sagt.',
@@ -52,8 +52,8 @@ const fuckTheDealer: Record<string, string> = {
   'Random dealer': 'Zufälliger Dealer',
 
   // Playing
-  'Dealer · {n} sips so far': 'Dealer · bisher {n} Schlucke',
-  'Dealer · 1 sip so far': 'Dealer · bisher 1 Schluck',
+  'Dealer: {n} sips so far': 'Dealer: bisher {n} Schlucke',
+  'Dealer: 1 sip so far': 'Dealer: bisher 1 Schluck',
   'Dealer: hold to peek': 'Dealer: halten zum Spicken',
   'Which card?': 'Welche Karte?',
   'It’s higher': 'Höher',
@@ -100,8 +100,8 @@ const fuckTheDealer: Record<string, string> = {
   'Nobody missed this round. The pot is empty.': 'Diese Runde hat niemand danebengelegen. Der Topf ist leer.',
   'All the points from this round as dealer.': 'Alle Punkte aus dieser Runde als Dealer.',
   'Not a single point this round. Lucky.': 'Kein einziger Punkt diese Runde. Glück gehabt.',
-  'Dealer · pot: {n}': 'Dealer · Topf: {n}',
-  'Dealer · {amount} so far': 'Dealer · bisher {amount}',
+  'Dealer: pot {n}': 'Dealer: Topf {n}',
+  'Dealer: {amount} so far': 'Dealer: bisher {amount}',
   'Points as dealer': 'Punkte als Dealer',
   '{name} gets {amount}.': '{name} bekommt {amount}.',
   'Right guesses in a row: the deck moves on.': 'Richtige Tipps am Stück: Das Deck wandert weiter.',
