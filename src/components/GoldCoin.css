@@ -1,6 +1,11 @@
 /* The gold coin (GoldCoin.tsx). Whatever holds it gives it a perspective. */
+.gc-seen {
+  display: block;
+  transform: rotateX(24deg);
+  transform-style: preserve-3d;
+}
 .gc {
-  --thick: calc(var(--coin, 96px) * 0.075);
+  --thick: calc(var(--coin, 96px) * 0.12);
   position: relative;
   display: block;
   width: var(--coin, 96px);
@@ -11,16 +16,20 @@
   position: absolute;
   inset: 0.6%;
   border-radius: 50%;
-  /* Reeded, like a real one: the notches of all rings lie in line. */
-  background: repeating-conic-gradient(#f3c45a 0 1.4deg, #a96c12 1.4deg 3deg);
+  /* Smooth gold with a few soft ridges: those of all rings lie in line. */
+  background: repeating-conic-gradient(#c98a22, #e0a637 5deg, #c98a22 10deg);
   transform: translateZ(calc(var(--z) * var(--thick)));
 }
 .gc-face {
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   -webkit-user-drag: none;
   pointer-events: none;
+}
+.gc-face:not(.front, .back) {
+  box-shadow: 0 1px 0 #b27415, 0 2px 0 #8f5a0e;
 }
 .gc > .gc-face {
   position: absolute;
