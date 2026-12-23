@@ -13986,6 +13986,19 @@ html:not([data-table]) .play-screen:has(.kl) {
   }
 }
 
+/* A card comes up only a little: its button is under a quick finger from the first moment on (it slid
+   in from below the screen, and taps went past it to the board). */
+.pt-card.slide-up {
+  animation: pt-card-in 0.2s var(--ease-out);
+}
+
+@keyframes pt-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
 /* The card for a field: its colour round it. */
 .pt-card {
   --field: var(--accent);
