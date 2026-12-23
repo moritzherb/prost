@@ -128,7 +128,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
 
   if (dg) {
     if (dg.winner != null) return <BankFinish g={dg} players={players} game="schweinerei" onAgain={() => setDg(null)} exit={exit} />;
-    return <BankTable g={dg} players={players} dice={dg.dice} said={diceSaid(dg)} bankMark="snout" onRolled={(v) => setDg(rollDice(dg, v))} onBank={() => setDg(bankDice(dg))} onNext={() => setDg(nextTurn(dg))} />;
+    return <BankTable g={dg} players={players} dice={dg.dice} said={diceSaid(dg)} snout onRolled={(v) => setDg(rollDice(dg, v))} onBank={() => setDg(bankDice(dg))} onNext={() => setDg(nextTurn(dg))} />;
   }
 
   if (!g) {
@@ -704,11 +704,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
                 <Avatar name={p.name} color={p.color} photo={p.photo} />
               </span>
               <span className="sw-score-num">{g.scores[i]}</span>
-              {sniff?.who === i && (
-                <span key={sniff.at} className="sw-sniff" aria-hidden onAnimationEnd={() => setSniff(null)}>
-                  <Glyph name="snout" />
-                </span>
-              )}
+              {sniff?.who === i && <span key={sniff.at} className="sw-sniff" aria-hidden onAnimationEnd={() => setSniff(null)} />}
             </span>
           ))}
         </div>

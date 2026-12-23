@@ -54,7 +54,3 @@
   align-items: center;
   justify-content: center;
 }
-/* The mark over a banked score: that chip is taller than the pigs' pill. */
-.bank-dice .sw-sniff {
-  font-size: 2.8rem;
-}

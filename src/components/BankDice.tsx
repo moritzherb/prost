@@ -4,14 +4,12 @@ import { reducedMotion } from '../lib/cardFly';
 import { buzz, celebrate, sfx } from '../lib/fx';
 import { throwDice, type LuckGame } from '../lib/pushLuck';
 import { useTurnBubble } from '../lib/turn';
-import type { GlyphName } from '../lib/glyphs';
 import type { Player } from '../state/AppState';
 import FeltDice, { THROW_MS } from '../games/number-flip/FeltDice';
 import Avatar from './Avatar';
 import BigButton from './BigButton';
 import EndActions from './EndActions';
 import Finished from './Finished';
-import Glyph from './Glyph';
 import NextName from './NextName';
 import './BankDice.css';
 
@@ -46,7 +44,7 @@ export function Slip({ name, sub, bad = false }: { name: string; sub?: string; b
 }
 
 /** Everyone's banked points on the way to the target; the player on turn stands out. */
-function Scores({ g, players, bankMark }: { g: LuckGame; players: Player[]; bankMark?: GlyphName }) {
+function Scores({ g, players, snout }: { g: LuckGame; players: Player[]; snout?: boolean }) {
   const strip = useRef<HTMLDivElement>(null);
   const on = useRef<HTMLDivElement>(null);
   // Only the strip scrolls to the player on turn (scrollIntoView would move the page on iPhones).
@@ -70,11 +68,7 @@ function Scores({ g, players, bankMark }: { g: LuckGame; players: Player[]; bank
             <i style={{ transform: `scaleX(${Math.min(1, g.scores[i] / g.target)})` }} />
           </span>
           {/* Just banked: it sniffs once and is gone (the turn stays over until Next). */}
-          {bankMark && i === g.current && g.end?.kind === 'banked' && (
-            <span className="sw-sniff" aria-hidden>
-              <Glyph name={bankMark} />
-            </span>
-          )}
+          {snout && i === g.current && g.end?.kind === 'banked' && <span className="sw-sniff" aria-hidden />}
         </div>
       ))}
     </div>
@@ -86,14 +80,14 @@ function Scores({ g, players, bankMark }: { g: LuckGame; players: Player[]; bank
  * the turn's subtotal, what the last roll did, the dice, and Roll / Bank, or the hand-over once the
  * turn is over. The dice are drawn at the tap and handed to `onRolled` once they lie still.
  */
-export function BankTable({ g, players, dice, said, bankMark, onRolled, onBank, onNext }: {
+export function BankTable({ g, players, dice, said, snout, onRolled, onBank, onNext }: {
   g: LuckGame;
   players: Player[];
   dice: number;
   /** What the last roll or the end of the turn did (already translated). */
   said: ReactNode;
-  /** What passes over a player's score as they bank. */
-  bankMark?: GlyphName;
+  /** A pig's snout sniffs over a player's score as they bank. */
+  snout?: boolean;
   onRolled: (values: number[]) => void;
   onBank: () => void;
   onNext: () => void;
@@ -122,7 +116,7 @@ export function BankTable({ g, players, dice, said, bankMark, onRolled, onBank, 
 
   return (
     <div className="bd bank-dice">
-      <Scores g={g} players={players} bankMark={bankMark} />
+      <Scores g={g} players={players} snout={snout} />
       <OnTurn player={up} sub={t('your turn')}>
         <span className="mx-claim-value">+{g.turn}</span>
       </OnTurn>
