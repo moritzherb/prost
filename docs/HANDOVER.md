@@ -1,6 +1,6 @@
 # Handover: Prost Hub
 
-State on 2026-12-22, about 09:10 UTC. For a new Claude session that has none of the earlier conversation. Read this file completely, then the documents it names when their subject comes up. Check facts that can change (branch heads, staging, pull requests) before relying on them.
+State on 2026-12-23, after build 8. Sections that name an earlier date were not checked again. For a new Claude session that has none of the earlier conversation. Read this file completely, then the documents it names when their subject comes up. Check facts that can change (branch heads, staging, pull requests) before relying on them.
 
 ## 1. The task
 
@@ -21,13 +21,14 @@ git fetch origin claude/gallant-volta-mdhzp5 && git checkout claude/gallant-volt
 
 If the new session has been given another branch name to push to, start that branch from `claude/gallant-volta-mdhzp5`, never from `main`.
 
-Then check that the base is healthy: `npx tsc --noEmit -p .`, `npx vitest run`, `npm run test:mobile`. Expected: everything passes (1,831 and 29 tests on 2026-12-22).
+Then check that the base is healthy: `npx tsc --noEmit -p .`, `npx vitest run`, `npm run test:mobile`. Expected: everything passes. On `8a435c7`, 2026-12-23: 2,159 web tests and 70 store app tests, the same numbers in a cloud container and in GitHub's checks.
 
 | Branch or pull request | What it is |
 | --- | --- |
 | `claude/gallant-volta-mdhzp5` | **All current work.** Contains every branch below |
 | `claude/dice-rewards` | The state before the review of 2026-12-22 |
-| [Pull request 267](https://github.com/moritzherb/prost/pull/267) | Draft, only so that CI runs. **Do not merge** |
+| [Pull request 268](https://github.com/moritzherb/prost/pull/268) | Draft from `claude/gallant-volta-mdhzp5` to `main`, only so that CI runs on the current work. **Do not merge:** it would publish the website |
+| [Pull request 267](https://github.com/moritzherb/prost/pull/267) | The same for `claude/dice-rewards`, the older state. **Do not merge** |
 | Pull requests 263 to 266 | Earlier parts of the same work, stacked on each other, still open. Not to be closed or changed without the owner |
 | `main` | What the public website shows. **Every push to `main` publishes the website** (`.github/workflows/deploy.yml`) |
 
@@ -38,8 +39,9 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 | Area | State |
 | --- | --- |
 | Code | All 49 games and most features are built. Table: `docs/FEATURE_READINESS.md` |
-| Audit of December 2026 | 173 findings: 172 defects and one faulty test. **Not all are fixed:** 1 defect was fixed before; 159 defects and the test are corrected in the commits of 2026-12-23, in no build yet; 4 are corrected there and live on staging (two server functions); 5 are corrected on the owner's Mac only, not committed, and active on staging until the owner approves the migration `20270111000000`; 3 are not corrected (one of them, Party's speed, is reduced). Three open issues come on top (section 5, no. 15). **The 60 FPS baseline is not fully met** (Party, PF-1: 60 while playing on, 57 to 60 in the first five seconds; accepted by the owner for build 8 only). **Build 8 is NO-GO** until condition 1 in section T is settled (GitHub's checks green on these commits). Every defect, the changes in behaviour, what was measured, what still needs a phone: `docs/AUDIT.md` |
-| Phones | **No test on a physical phone is recorded.** Store builds exist: Android 2 to 5 and iOS 3 to 7. iOS 7 crashes at the start, and by its code Android 2 to 5 do too. The iOS fault is fixed on GitHub (`bab4d68`), the Android one in the commits of 2026-12-23; neither is in a build yet. The Android app started in an emulator on 2026-12-23. Table: `docs/NATIVE_RELEASE_CHECKS.md` |
+| Audit of December 2026 | 173 findings: 172 defects and one faulty test. **Not all are fixed:** 1 defect was fixed before; 159 defects and the test are corrected in the commits of 2026-12-23, which build 8 was made from; 4 are corrected there and live on staging (two server functions); 5 (DB-1 to DB-5) are active on staging, their correction is withheld (next row); 3 are not corrected: PF-1 (Party's speed, reduced), DB-7 and DB-8 (two rare server cases). Three open issues come on top (section 5, no. 15). **The 60 FPS baseline is not fully met** (Party, PF-1: 60 while playing on, 57 to 60 in the first five seconds; accepted by the owner for build 8 only). The conditions for build 8 are settled: GitHub's checks are green on `8a435c7`. No correction is confirmed on a phone. Every defect, the changes in behaviour, what was measured, what still needs a phone: `docs/AUDIT.md` |
+| Withheld migration ("T2"), `20270111000000_room_locks_refunds.sql` | Proposed for DB-1 to DB-5. The file, its rollback, its tests and its lines in the migration plan are **only on the owner's Mac**, on no GitHub branch, on purpose. Tried there on local databases only; never run by GitHub's checks, never applied to staging or production. Not fully tested, not resolved. **Do not write it again, commit it or apply it without the owner's explicit approval** |
+| Phones | **No test on a physical phone is recorded.** Builds exist: Android 2 to 5 and iOS 3 to 8. **iOS 8** (1.0.0, staging only) was made from `8a435c7`; whether it was uploaded, processed by Apple and installed is not recorded, and it is not fully tested on an iPhone. iOS 7 crashes at the start, and by its code Android 2 to 5 do too. The iOS fault is fixed in `bab4d68`, the Android one in the commits of 2026-12-23. Both are in the commit of iOS 8; no Android build has the fix yet. The Android app started in an emulator on 2026-12-23. Table: `docs/NATIVE_RELEASE_CHECKS.md` |
 | Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | All 40 migrations. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
 | Production, `prost` (`tjvbycnhkilhvvgmnfki`) | Only the first migration's two tables (`boards`, `backups`), an empty migration history, no Edge Functions. Holds real rows |
 | RevenueCat, AdMob staging unit, e-mail sender, Apple and Google sign-in | Not set up. Every test of them so far used a fake |
@@ -47,7 +49,7 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 ### The approved plan
 
 1. Groundwork: done.
-2. First phone builds on staging: iPhone through TestFlight (profile `testflight`), Android as an APK (`preview`). The two room migrations are applied and tested on staging. **Next: condition 1 in `docs/AUDIT.md`, section T: GitHub's checks green on the audit's commits; build 8 is NO-GO until then. Then the owner approves the iPhone and Android builds separately.** Prepare the plan, do not start a build.
+2. First phone builds on staging: iPhone through TestFlight (profile `testflight`), Android as an APK (`preview`). The two room migrations are applied and tested on staging. iOS build 8 exists (`docs/AUDIT.md`, section T). **Next: test it on the owner's iPhone with `docs/DEVICE_TEST_REQUIREMENTS.md`. The Android build, and any further build, needs the owner's separate approval.** Do not start a build.
 3. Real services on staging: e-mail, Apple, Google, RevenueCat, AdMob.
 4. Missing features and content.
 5. A complete test round on both phones.
@@ -113,7 +115,7 @@ Weak points of the work so far, most useful first.
 
 1. **`CLAUDE.md`: done on 2026-12-22.** Change a rule there and in section 4 together.
 2. **Too many documents.** 43 files and about 8,700 lines in `docs/`, several of them replaced by later ones. The same fact, such as the number of migrations, stands in up to eight files and had to be corrected in all of them. Aim for one place per fact, move finished plans to an archive folder, and keep numbers out of prose.
-3. **CI has no linter and no browser test.** Since 2026-12-22 the job `database` runs the races, the rehearsal and the Deno checks. Its steps were tried in a container; GitHub runs it with the next pull request.
+3. **CI has no linter and no browser test.** Since 2026-12-22 the job `database` runs the races, the rehearsal and the Deno checks. It is green on GitHub, last on `8a435c7`.
 4. **Browser tests were thrown away.** They were written for one task and lived outside the repository. The most useful ones are now in `docs/handover/`. Turn them into a real end-to-end suite, first for room games, the reward panel and sign-in.
 5. **One pull request of 600 files** cannot be reviewed. Propose to the owner how the stack gets to `main`, given that every merge publishes the website.
 6. **Preparation is repeated in every session:** PostgreSQL 17 and the Supabase CLI are fetched by hand. A setup script for the cloud environment would save that.

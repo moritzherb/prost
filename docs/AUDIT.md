@@ -1,14 +1,14 @@
 # Audit of the whole app, December 2026
 
-State: branch `claude/gallant-volta-mdhzp5`, commit `bab4d68`, plus the changes of this audit, which you approved and which were committed on 2026-12-23. **They are in no build and not in production.** On staging only two server functions are new (decision 3). **Not committed, on this Mac only:** the proposed migration with its rollback, its tests and its lines in the migration plan (decision 2). Finished on 2026-12-23, corrected the same day: Party's speed, two server defects, decisions 7, 8 and 20, the totals and the readiness; then five changes in behaviour (section P8), three open issues (section Q) and the counting of the faulty test.
+State: branch `claude/gallant-volta-mdhzp5`, commit `bab4d68`, plus the changes of this audit, which you approved and which were committed on 2026-12-23. **They are not in production.** iOS build 8 was made from the last of these commits, `8a435c7` (section T). On staging only two server functions are new (decision 3). **Withheld, not on GitHub, on this Mac only:** the proposed migration with its rollback, its tests and its lines in the migration plan (decision 2, also called T2). Finished on 2026-12-23, corrected the same day: Party's speed, two server defects, decisions 7, 8 and 20, the totals and the readiness; then five changes in behaviour (section P8), three open issues (section Q) and the counting of the faulty test.
 
 ## A. Summary
 
-**NO-GO for build 8 until GitHub's checks are green on the audit's commits** (condition 1 in section T, pull request 268). The other four conditions are settled. After that, the answer can become GO for a build that only you try first. The app is not ready for the store.
+**The five conditions for build 8 are settled, and build 8 exists** (section T): GitHub's checks are green on `8a435c7`, and iOS 1.0.0 (8) was made from that commit, for staging only. It is not fully tested on an iPhone yet. The app is not ready for the store.
 
-- **173 findings: 172 defects** (2 critical, 19 high, 79 medium, 72 low) **and one faulty test.** Of the defects, 1 was fixed before the audit, 159 are corrected in the commits of 2026-12-23, 4 are corrected there and live on staging since the same day (two server functions), 5 are corrected on this Mac only and stay active on the server until you approve the migration, and 3 are not corrected. The faulty test is corrected in the commits too (table in section P).
+- **173 findings: 172 defects** (2 critical, 19 high, 79 medium, 72 low) **and one faulty test.** Of the defects, 1 was fixed before the audit, 159 are corrected in the commits of 2026-12-23, 4 are corrected there and live on staging since the same day (two server functions), 5 have a proposed correction that is withheld (on this Mac only) and stay active on staging until you approve the migration, and 3 are not corrected (PF-1, DB-7, DB-8, section P7). The faulty test is corrected in the commits too (table in section P).
 - **Three open issues** come on top (OP-1 to OP-3, section Q). None blocks build 8, two should be settled before the store release.
-- **Build 7:** the cause is proven on the real build, and the fix removes it. It is on GitHub, but in no build yet (section B).
+- **Build 7:** the cause is proven on the real build, and the fix removes it. It is in the commit that build 8 was made from; that build 8 starts on an iPhone is not recorded yet (section B).
 - **Android would have crashed as well.** I started the Android app for the first time ever, in Google's emulator. It ended right after the start, every time. It runs now.
 - **All 49 games** were played through by tests, and all 24 room games also with four phones as browser windows. No game was played on a real phone.
 - **Rooms** had the most serious everyday faults: in simulated evenings with lost connections and restarts, everybody was back in only one of five. After the fixes it was all of 52, with one open doubt (section H).
@@ -144,7 +144,7 @@ Open sheets, alerts, the search, folders and the pass panel now share one list. 
 
 ## G. Accounts and sign-in
 
-19 defects, four of them high (section P3). All corrected, in no build yet. Open: a restored backup while sync is on (OP-1, section Q).
+19 defects, four of them high (section P3). All corrected in the commit of build 8, not confirmed on a phone. Open: a restored backup while sync is on (OP-1, section Q).
 
 | Way | How tested | Result |
 |---|---|---|
@@ -163,7 +163,7 @@ Open sheets, alerts, the search, folders and the pass panel now share one list. 
 
 ## H. Rooms and multiplayer
 
-20 defects, six of them high (section P2). All corrected, in no build yet.
+20 defects, six of them high (section P2). All corrected in the commit of build 8, not confirmed on a phone.
 
 - **Faults on purpose:** 52 simulated evenings with 3 to 8 phones: offline, restart, sleep, network change, server restart, the host too. After the fixes every room was complete again after 0 to 22 seconds, and no move was lost or made twice. Before them, only one of five trial evenings had everybody back.
 - **A long evening:** 8 phones, ten games, ten reconnects: nothing grows, nothing keeps running after leaving.
@@ -190,8 +190,8 @@ Open sheets, alerts, the search, folders and the pass panel now share one list. 
 - **Rehearsal of the production migration on PostgreSQL 17:** 32 of 32 checks, all 41 migrations.
 - **Rollbacks:** 33 of 41 migrations have one, and each restores the empty database exactly. With players in it, three refuse on purpose once their records exist.
 - **Do the tests notice a broken rule?** I broke nine guarantees one at a time. Six were noticed at once; three only by the two tests I added.
-- **Security defects:** private room key in backups (R7), forged states in Pub Quiz (G3-2), foreign ad rewards (AD-1). All corrected, in no build yet; AD-1 is also live on staging since 2026-12-23. The old backups of R7 are still to be cleaned (decision 4).
-- **New migration `20270111000000`:** proposed, tested, applied nowhere.
+- **Security defects:** private room key in backups (R7), forged states in Pub Quiz (G3-2), foreign ad rewards (AD-1). All corrected in the commit of build 8; AD-1 is also live on staging since 2026-12-23. The old backups of R7 are still to be cleaned (decision 4).
+- **New migration `20270111000000` (T2):** proposed, withheld, applied nowhere. It was tried only on this Mac, on local databases. It is not on GitHub, so GitHub's checks have never run it, and it was never tried on staging. DB-1 to DB-5 are therefore not resolved.
 - **Open:** DB-7 and DB-8, both low, are confirmed and not corrected (section P7).
 
 ## K. iOS and Android
@@ -227,6 +227,8 @@ Open sheets, alerts, the search, folders and the pass panel now share one list. 
 | Check | Result |
 |---|---|
 | Web tests | 2,169 of 2,169 in 292 files (14 of them added after the audit: 8 for decision 8, 6 for Party's speed). The commits hold 2,159 in 291 files, all passed: the 10 for the migration of decision 2 are not committed |
+| GitHub's own checks on `8a435c7`, 2026-12-23 ([run](https://github.com/moritzherb/prost/actions/runs/51318031769)) | all three jobs green: 2,159 web tests in 291 files, 70 store app tests, 178 race checks and 32 rehearsal checks. Without the withheld migration |
+| `8a435c7` once more in a cloud container, 2026-12-23 | 2,159 of 2,159 web tests in 291 files, 70 of 70 store app tests, types without an error. Races and rehearsal were not repeated there |
 | The same as GitHub sees the project, in a fresh copy | 2,155 of 2,155, without the store app's packages and generated page (before the last 14) |
 | Store app: tests, types, bundles for iOS and Android | 70 of 70, both bundles built |
 | Website build, types of the whole project | no error |
@@ -404,10 +406,10 @@ No animation was removed, and no new library was added. This cheaper die did not
 
 | State | Findings | Critical | High | Medium | Low | Faulty test | Which |
 |---|---|---|---|---|---|---|---|
-| Fixed on GitHub, in no build yet | 1 | 1 | 0 | 0 | 0 | 0 | B7 (`bab4d68`) |
-| Corrected in the commits of 2026-12-23, in no build yet | 160 | 1 | 18 | 75 | 65 | 1 | everything else in P1 to P6 |
+| Fixed on GitHub, in the commit of build 8 | 1 | 1 | 0 | 0 | 0 | 0 | B7 (`bab4d68`) |
+| Corrected in the commits of 2026-12-23, in the commit of build 8 | 160 | 1 | 18 | 75 | 65 | 1 | everything else in P1 to P6 |
 | Corrected in the same commits and live on staging since 2026-12-23, not on production | 4 | 0 | 1 | 1 | 2 | 0 | DB-6, AD-1 to AD-3 |
-| Corrected on this Mac only, not committed, **still active on the server** until deployed | 5 | 0 | 0 | 2 | 3 | 0 | DB-1 to DB-5 |
+| Correction proposed but withheld: on this Mac only, not on GitHub, **still active on staging** | 5 | 0 | 0 | 2 | 3 | 0 | DB-1 to DB-5 |
 | **Confirmed, not corrected** | 3 | 0 | 0 | 1 | 2 | 0 | PF-1 (reduced on this Mac, not gone), DB-7, DB-8 (section P7) |
 | Together | 173 | 2 | 19 | 79 | 72 | 1 | |
 
@@ -434,7 +436,7 @@ Not in these numbers: the changes in behaviour of section P8, which belong to de
 | DB-5 | L | `20270110000000_late_calls.sql:334` | A deleted account leaves its entitlement rows | Deleted too | `roomLocksRefunds.test.ts` |
 | DB-6 | L | `_shared/handlers.ts:83` | A refund notice that comes while RevenueCat still lists the purchase was lost | Answered with 500, so it comes again | `handlers.test.ts` |
 
-DB-1 to DB-5 are one new migration, `20270111000000_room_locks_refunds.sql`. **It is applied nowhere.** DB-6 is a change in the function `revenuecat-webhook`, AD-1 to AD-3 in `admob-ssv`; **both are on staging since 2026-12-23** (version 2, `docs/STAGING_SETUP.md`). Staging keeps DB-1 to DB-5 until you approve the migration. Production has none of these functions yet and must get them with the corrections.
+DB-1 to DB-5 are one new migration, `20270111000000_room_locks_refunds.sql`. **It is withheld and applied nowhere:** the file, its rollback and its tests are on the owner's Mac only, on no GitHub branch. "Cause and fix" and "Test" describe that local package; nobody can check them from GitHub. DB-6 is a change in the function `revenuecat-webhook`, AD-1 to AD-3 in `admob-ssv`; **both are on staging since 2026-12-23** (version 2, `docs/STAGING_SETUP.md`). Staging keeps DB-1 to DB-5 until you approve the migration. Production has none of these functions yet and must get them with the corrections.
 
 ### P2. Rooms
 
@@ -629,7 +631,7 @@ The severity of PF-1 is my judgement: the game stays playable.
 
 ### P8. Changed behaviour that comes with the corrections
 
-All five belong to defects listed above, so they add nothing to the count. None is an improvement for its own sake: each corrects a defect, and four of them also change what a player notices. You approved them with the commits on 2026-12-23. Like the rest, they are in no build yet.
+All five belong to defects listed above, so they add nothing to the count. None is an improvement for its own sake: each corrects a defect, and four of them also change what a player notices. You approved them with the commits on 2026-12-23. They are in the commit of build 8 and not confirmed on a phone.
 
 | No. | Kind | What was wrong | What changed, and what is different now | Files | How it was verified, and what was not |
 |---|---|---|---|---|---|
@@ -707,19 +709,31 @@ The exact steps are in `docs/DEVICE_TEST_REQUIREMENTS.md`.
 
 | Area | Assessment |
 |---|---|
-| Build 8, the next TestFlight build on staging, for you alone | **NO-GO at the moment**, five conditions below |
-| First Android test build | **NO-GO at the moment**, same conditions |
+| Build 8, a staging build for you alone | **Built** from `8a435c7`, the five conditions below are settled. Not fully tested on an iPhone |
+| First Android test build | Not built. The same five conditions are settled; the build needs your separate approval |
 | Testers from outside | not yet: first your own test on an iPhone, the privacy page, the mail sender and Sign in with Apple on staging |
 | Purchases, ads, challenges, Season 1 | built and tested here, never with the real services. They stay off. OP-3 comes before ads |
 | Production | not yet: 40 more migrations, the server functions and the store products are still to come, and OP-1 and OP-3 (section Q) are open |
 
 ### Conditions for build 8
 
-1. **Approved and committed on 2026-12-23**, with the five changes in behaviour of section P8 (decision 1). Settled as soon as GitHub's checks are green on these commits (pull request 268).
+1. **Approved and committed on 2026-12-23**, with the five changes in behaviour of section P8 (decision 1). **Settled on 2026-12-23:** all three of GitHub's checks are green on `8a435c7813dc6b6936295436fe9a814a366b37cd` ([run](https://github.com/moritzherb/prost/actions/runs/51318031769), pull request 268).
 2. **Settled on 2026-12-23:** the rule for Horse Race with 12 rows stays (decision 23), so the high defect G2-1 stays corrected.
 3. **Settled on 2026-12-23:** a phone waits up to 10 minutes for its host (decision 8), so the high defect R3 stays corrected.
 4. **Settled on 2026-12-23:** the two server functions are on staging (decision 3), so AD-1 is closed there. Ads stay off.
 5. **Settled on 2026-12-23, for build 8 only:** you accept what is left of PF-1 (Party: first five seconds 57 to 60 instead of always 60) as a known minor limitation of this private test build on staging. The 60 FPS baseline is not reached with that, and PF-1 stays partly unresolved. After build 8 Party is measured on your iPhone and judged again. This is no approval for testers from outside or for production.
+
+### Build 8
+
+| Step | State on 2026-12-23 |
+|---|---|
+| Built | Yes, iOS 1.0.0 (8), from `8a435c7813dc6b6936295436fe9a814a366b37cd`, for staging only, not a production release. EAS build `849d230e-5178-4c6d-b300-6a0a9f7e50fe`. The owner gave these facts; Expo could not be reached to check them |
+| Uploaded to App Store Connect | Not recorded |
+| Processed by Apple | Not recorded |
+| Installed and started on an iPhone | Not recorded |
+| Tested on an iPhone | Not fully. No result is recorded in `docs/DEVICE_TEST_REQUIREMENTS.md` |
+
+Write each step in here only when it is confirmed. One step does not prove the next.
 
 ### What only you can decide
 
@@ -783,4 +797,4 @@ A few rarer cases (the same name twice, a join link while in another room, a sec
 13. **Was 120 Hz examined without false promises?** Yes. Nothing is claimed as verified.
 14. **Is it written down which checks need real 60, 90 and 120 Hz phones?** Yes (sections O and R).
 
-**Result: NO-GO for build 8 until condition 1 above is settled: GitHub's checks green on the commits. The build itself needs your separate approval. Nothing was started.**
+**Result at the end of the audit: NO-GO for build 8 until condition 1 above was settled. It was settled on 2026-12-23, and build 8 was made from `8a435c7` (section T). These 14 answers are from before that build.**
