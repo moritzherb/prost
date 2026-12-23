@@ -45,6 +45,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Typing words in: the same place for everything from one player to the next, however long their names,
+   and the field so high up that the keyboard never reaches it (data-still, lib/keyboard.ts). */
+.play-screen > .bd.rc-words > .bd-head:first-child {
+  height: 98px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.rc-words .bd-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-words {
+  touch-action: none;
+}
 .rc-add {
   display: grid;
   grid-template-columns: 1fr auto;

@@ -125,7 +125,7 @@ export default function ReverseCharades({ players, exit }: GameProps) {
         setStage({ kind: 'ready' });
       };
       return (
-        <div className="bd rc">
+        <div className="bd rc rc-words" data-still>
           <div className="bd-head">
             <h2 className="bd-title">{stage.more ? t('More words') : t('{name}, your words', { name: who.name })}</h2>
             <p className="lead">{stage.more ? t('Anyone can add some. Keep them hidden from the guessers.') : t('Nobody else looks. Add as many as you like.')}</p>
