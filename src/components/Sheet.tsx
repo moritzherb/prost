@@ -18,6 +18,8 @@ interface Props {
    *  its field at the top and one list under it (.sheet-list), which alone scrolls. It comes up from
    *  the bottom and goes back down, solid. */
   still?: boolean;
+  /** Only its own buttons close it: not a tap outside, Escape, the back button or a pull. */
+  locked?: boolean;
   /** A main button above the close one, always in reach (a choice to confirm). */
   action?: ReactNode;
 }
@@ -36,7 +38,8 @@ let locks = 0;
 /** Bottom sheet with one big close button. Tapping outside also closes it, and so does pulling it
  *  down (as the grabber on top says). It slides back down the way it came when it closes, its
  *  dimmed backdrop (and the strip under the clock) with it. */
-export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall, still, action }: Props) {
+export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall, still, locked = false, action }: Props) {
+  const dismiss = locked ? () => {} : onClose;
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -65,7 +68,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   // The backdrop dims in and out (global.css), the strip under the clock with it, frame by frame,
   // until the sheet has gone.
   useTopTint(dimmer, open || shown);
-  useLayer(open, onClose, box);
+  useLayer(open, dismiss, box);
 
   // The page behind stands still while a sheet is open. Without this, a field in the sheet getting the
   // focus made iOS scroll the page underneath (the screen's header and rows slid into view behind the
@@ -147,7 +150,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     const begin = (x: number, y: number, target: EventTarget | null) => {
       const t = target as Element | null;
       // Not from the close button at the bottom (it stays put), nor from a field.
-      if (t?.closest?.('input, textarea, select, .sheet-foot, [data-sheet-nodrag]')) return;
+      if (locked || t?.closest?.('input, textarea, select, .sheet-foot, [data-sheet-nodrag]')) return;
       at = { x, y, t: performance.now(), decided: false, dragging: false };
       dy = 0;
       last = { y, t: performance.now() };
@@ -237,7 +240,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       el.removeEventListener('touchcancel', end);
       el.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [open, still]);
+  }, [open, still, locked]);
 
   // Turned round half way (closed while still coming up, or opened again while going down): it
   // goes on from where it is instead of jumping to the start. Read off the screen as it is before
@@ -268,7 +271,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const view = last.current;
   // Outside the screen it is asked from: nothing in the game (a card in flight, a pile) can lie over it.
   return createPortal(
-    <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}${still ? ' still' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : onClose}>
+    <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}${still ? ' still' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : dismiss}>
       <div className="sheet-dim" ref={dimmer} />
       <div
         ref={box}
@@ -279,7 +282,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="sheet-grabber" />
+        <span className="sheet-grabber" style={locked ? { visibility: 'hidden' } : undefined} />
         <h2 className="sheet-title" id={titleId}>
           {view.title}
         </h2>
