@@ -64,7 +64,7 @@ export default function GameNights() {
   };
 
   return (
-    <HubPage title={t('Game Nights')} lead={t('Start playing now, or plan a whole night of games.')}>
+    <HubPage centred title={t('Game Nights')} lead={t('Start playing now, or plan a whole night of games.')}>
       {running && active && (
         <section className="section hub-section">
           <h2 className="section-title">{t('Tonight: {name}', { name: running.name || t('Game night') })}</h2>
