@@ -76,7 +76,7 @@ function Scores({ g, players, snout }: { g: LuckGame; players: Player[]; snout?:
 }
 
 /**
- * A bank-or-roll dice game's table (Sevens Out, Pigs with dice): the banked scores, who's on with
+ * A bank-or-roll dice game's table (Pigs with dice): the banked scores, who's on with
  * the turn's subtotal, what the last roll did, the dice, and Roll / Bank, or the hand-over once the
  * turn is over. The dice are drawn at the tap and handed to `onRolled` once they lie still.
  */

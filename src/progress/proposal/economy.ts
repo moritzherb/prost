@@ -31,7 +31,10 @@ export interface GameProfile {
   estimated?: boolean;
 }
 
-/** Every game in the registry (a test checks the list is complete). */
+/** Taken out of the app in December 2026, but still in the server's catalog. */
+export const RETIRED = ['sevens-out', 'titanic'];
+
+/** Every game in the registry and the retired ones (a test checks the list is complete). */
 export const GAME_PROFILES: GameProfile[] = [
   { id: 'accordion', length: 'short', floor: 2, full: 5, win: 'solved', end: 'no move left, or one pile' },
   { id: 'beat-the-deck', length: 'short', floor: 2, full: 5, win: 'solved', end: 'deck played out, or every place closed' },

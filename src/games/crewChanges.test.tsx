@@ -16,7 +16,6 @@ const players = ['Anna', 'Ben', 'Cleo', 'Dan'].map((name) => ({ id: name, name, 
 /** The games whose crew can change while they are played. */
 describe.each([
   ['dice-roulette', { mode: 'classic', glass: 'tumbler', cups: [true, true, false, false, false, false], turn: 2, rolls: 2, last: { n: 1, by: 'Ben', filled: true } }],
-  ['titanic', { level: 0.1, sink: 0.5, mode: 'shot', turn: 2, pours: 2, sunk: null }],
 ])('%s: someone leaves the crew in the middle', (id, game) => {
   const up = async (...gone: string[]) => {
     phone.set('prost:players', JSON.stringify(players));

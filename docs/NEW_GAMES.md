@@ -1,6 +1,6 @@
 # New games and Shot-o-Clock
 
-Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette, Titanic and the app-wide Shot-o-Clock. The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
+Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette and the app-wide Shot-o-Clock. (Titanic came with them and was taken out again in December 2026, like Sevens Out.) The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
 
 ## Spin the Bottle (`src/games/spin-bottle/`)
 
@@ -13,10 +13,6 @@ A board with a bottle on it and a Spin button, nothing else. One phone only; the
 ## Dice Roulette (`src/games/dice-roulette/`)
 
 Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. Options sit behind the settings button next to the close button: the glass type (tumbler, beer mug, wine glass, water glass; can be changed any time) and the mode, chosen before the first roll: Classic, or Clean table (all six cups start full, an empty cup that comes up is skipped, and whoever empties the last one ends the game). The cups stand on the plain page, with no table drawn. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
-
-## Titanic (`src/games/titanic/`)
-
-A full pint with an empty shot glass floating in it. The "Full glass" mode (a plain glass poured to the brim) was removed from the app; a game saved in it before still plays to its end, and "Play again" starts a shot glass. The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes (the picture itself never zooms or moves). Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
 
 ## Quiz Board (`src/games/quiz-board/`)
 

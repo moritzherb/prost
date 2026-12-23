@@ -1,4 +1,4 @@
-// German for the newer games: Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette and Titanic.
+// German for the newer games: Spin the Bottle, Quiz Board, Geography Bee and Dice Roulette.
 const newGames: Record<string, string> = {
   // Spin the Bottle
   'Spin the Bottle': 'Flaschendrehen',
@@ -123,26 +123,7 @@ const newGames: Record<string, string> = {
   full: 'voll',
   empty: 'leer',
   Die: 'Würfel',
-  // Titanic
-  Titanic: 'Titanic',
-  'Pour in the shot. Don’t sink it.': 'Gieß in den Shot. Versenk ihn nicht.',
-  'Fill a pint glass and float an empty shot glass in it. Or play it right here on the screen.': 'Füllt ein großes Glas und lasst ein leeres Shotglas darin schwimmen. Oder spielt es gleich hier auf dem Bildschirm.',
-  'Take turns pouring into the shot glass: hold the button, as much or as little as you dare.': 'Gießt reihum ins Shotglas: Knopf gedrückt halten, so viel oder so wenig, wie du dich traust.',
-  'Whoever sinks the shot glass chugs the whole drink.': 'Wer das Shotglas versenkt, trinkt das ganze Glas auf ex.',
-  'Another way to end it: when it sinks, everyone runs to touch a door. The last one there finishes the glass.': 'Oder so: Wenn es sinkt, rennen alle los und berühren eine Tür. Wer zuletzt ankommt, trinkt das Glas aus.',
   pours: 'gießt',
-  '{name} sank it! Chug the whole glass.': '{name} hat ihn versenkt! Das ganze Glas auf ex.',
-  'Pouring…': 'Gießt …',
-  'Hold to pour. Let go when you dare.': 'Halten zum Gießen. Loslassen, wenn du dich traust.',
-  'Hold to pour': 'Halten zum Gießen',
-  'The small glass sank': 'Das kleine Glas ist gesunken',
-  'The small glass is {n}% full': 'Das kleine Glas ist zu {n} % voll',
-  'spilled it': 'hat es überlaufen lassen',
-  'sank it': 'hat es versenkt',
-  '{name} spilled it! Time to drink.': '{name} hat es überlaufen lassen! Jetzt wird getrunken.',
-  'Hold to pour. Don’t spill it.': 'Halten zum Eingießen. Nicht überlaufen lassen.',
-  'The glass spilled over': 'Das Glas ist übergelaufen',
-  'The glass is {n}% full': 'Das Glas ist zu {n} % voll',
   'Mode': 'Modus',
   'Glass & mode': 'Glas & Modus',
   'The mode is fixed once the first die has been rolled.': 'Der Modus steht fest, sobald der erste Würfel gerollt wurde.',
@@ -159,7 +140,6 @@ const newGames: Record<string, string> = {
   'Wine': 'Wein',
   'Water': 'Wasser',
   'Or play “clean table”: all six cups start full, empty ones are skipped, and whoever empties the last cup ends the game.': 'Oder spielt „Tisch leeren“: Alle sechs Becher starten voll, leere werden übersprungen, und wer den letzten Becher leert, beendet das Spiel.',
-  'Or fill a glass to the brim: whoever makes it spill drinks.': 'Oder füllt ein Glas bis zum Rand: Wer es überlaufen lässt, trinkt.',
   // Cross Out
   'Cross Out': 'Wegkreuzen',
   'Call a number, cross out fast.': 'Zahl ansagen, schnell wegkreuzen.',

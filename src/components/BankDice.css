@@ -1,4 +1,4 @@
-/* Bank-or-roll dice table (Sevens Out, Pigs with dice). Loaded with the games that use it. */
+/* Bank-or-roll dice table (Pigs with dice). Loaded with the game that uses it. */
 .bank-dice {
   display: flex;
   flex-direction: column;

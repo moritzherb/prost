@@ -1,6 +1,6 @@
-// German for the Phase 3 games: Pigs' dice mode, Sevens Out, Double Trouble, Ready Steady Go and Luck of the Irish.
+// German for the Phase 3 games: Pigs' dice mode, Double Trouble, Ready Steady Go and Luck of the Irish.
 const phase3: Record<string, string> = {
-  // Bank-or-roll dice table (Sevens Out, Pigs with dice)
+  // Bank-or-roll dice table (Pigs with dice)
   'Banked points': 'Gesicherte Punkte',
   'Bank {n} points': '{n} Punkte sichern',
   '{n} points banked.': '{n} Punkte gesichert.',
@@ -20,18 +20,6 @@ const phase3: Record<string, string> = {
   'A 1 (with two dice: a 1 on either die) loses the points of this turn and ends it; banked points are never lost. Any other roll adds the dice’s sum.':
     'Eine 1 (mit zwei Würfeln: eine 1 auf einem der beiden) kostet die Punkte dieses Zugs und beendet ihn; gesicherte Punkte gehen nie verloren. Jeder andere Wurf zählt die Augensumme dazu.',
   'In dice mode, first to 50 banked points wins.': 'Im Würfelmodus gewinnt, wer zuerst 50 gesicherte Punkte hat.',
-
-  // Sevens Out
-  'Sevens Out': 'Sieben raus',
-  'Roll on, until the seven banks it.': 'Würfle weiter, bis die Sieben sichert.',
-  'Seven! {n} points banked, the turn is over.': 'Sieben! {n} Punkte gesichert, der Zug ist vorbei.',
-  'Roll as long as you like. A 7 banks what you have.': 'Würfle, so lange du willst. Eine 7 sichert, was du hast.',
-  'Double {d}: +{n}': 'Pasch {d}: +{n}',
-  'Two dice. On your turn roll as often as you like: every roll adds to your turn.': 'Zwei Würfel. In deinem Zug würfelst du so oft du willst: Jeder Wurf zählt zu deinem Zug.',
-  'A roll counts the sum of the two dice. A double counts twice its sum: two 4s are 16.': 'Ein Wurf zählt die Augensumme. Ein Pasch zählt doppelt: zwei 4er sind 16.',
-  'A 7 adds nothing: it banks the points you had before it, and your turn is over.': 'Eine 7 zählt nichts: Sie sichert die Punkte, die du davor hattest, und dein Zug ist vorbei.',
-  'You may also bank your turn’s points yourself, before a 7 comes.': 'Du darfst die Punkte deines Zugs auch selbst sichern, bevor eine 7 kommt.',
-  'First to 500 banked points wins.': 'Wer zuerst 500 gesicherte Punkte hat, gewinnt.',
 
   // Double Trouble
   '36 squares. You write the rules.': '36 Felder. Ihr schreibt die Regeln.',
