@@ -153,7 +153,7 @@ restoreTesterPremium(); // TEMPORARY: see premium/tester.ts
 if (isNative) watchScreens();
 // Store purchases reach the server under this phone's backend user (premium/serverSync.ts).
 if (isNative && cloudOn) onNative(linker({ userId: cloudUserId, send: toNative, sync: syncEntitlements }));
-else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+else if (!isNative && import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });

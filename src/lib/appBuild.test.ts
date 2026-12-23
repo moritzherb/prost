@@ -21,6 +21,10 @@ describe('store app page', () => {
     expect(html).toContain('<script type="module">');
     expect(html.match(/__VITE_[A-Z_]+__/g) ?? []).toEqual([]);
     expect(() => parseAst(html.match(/<script type="module">([\s\S]*?)<\/script>/)![1])).not.toThrow();
+    // The build keeps only the last of the two names, and Android's WebView knows just the plain one.
+    const blurs = [...html.matchAll(/<style>[\s\S]*?<\/style>/g)].join('').split('}').filter((rule) => rule.includes('-webkit-backdrop-filter:'));
+    expect(blurs.length).toBeGreaterThan(0);
+    expect(blurs.filter((rule) => !/[{;]backdrop-filter:/.test(rule))).toEqual([]);
     // Still the one page: the script is inside it, no file beside it.
     expect(files.map((f) => f.fileName).sort()).toEqual(['html.d.ts', 'html.js', 'index.html']);
     // Several seconds on a busy machine: it bundles the whole app.
@@ -87,11 +91,14 @@ describe('start-up guard (index.html)', () => {
   function page(rootHasChildren = false) {
     const classes = new Set<string>();
     const kids: { tag: string; text?: string; onclick?: () => void }[] = [];
-    const boot = { classList: { contains: (c: string) => classes.has(c), add: (c: string) => classes.add(c) }, append: (...n: never[]) => kids.push(...n) };
-    const el = (tag: string) => ({ tag, className: '', textContent: '', append(...n: never[]) { kids.push(...n); } });
+    /** The start-up screen's own attributes, as the page writes them. */
+    const attrs = new Set([...readFileSync('index.html', 'utf8').match(/<div id="boot"([^>]*)>/)![1].matchAll(/([\w-]+)=/g)].map((m) => m[1]));
+    const boot = { removeAttribute: (n: string) => attrs.delete(n), classList: { contains: (c: string) => classes.has(c), add: (c: string) => classes.add(c) }, append: (...n: never[]) => kids.push(...n) };
+    const el = (tag: string) => ({ tag, setAttribute(k: string, v: string) { attrs.add(`${tag} ${k}=${v}`); }, className: '', textContent: '', append(...n: never[]) { kids.push(...n); } });
     const posted: string[] = [];
     const handlers: Record<string, (e: unknown) => void> = {};
-    let timer: () => void = () => {};
+    let timer: (() => void) | null = null;
+    const seen: (() => void)[] = [];
     const frames: (() => void)[] = [];
     const win = {
       ReactNativeWebView: { postMessage: (m: string) => posted.push(m) },
@@ -103,12 +110,14 @@ describe('start-up guard (index.html)', () => {
       navigator: { language: 'en-US' },
       console: { error: () => {} },
       setTimeout: (f: () => void) => (timer = f),
+      clearTimeout: () => (timer = null),
       requestAnimationFrame: (f: () => void) => frames.push(f),
-      document: { getElementById: (id: string) => (id === 'boot' ? boot : { firstChild: rootHasChildren ? {} : null }), createElement: el },
+      document: { hidden: false, addEventListener: (_t: string, f: () => void) => seen.push(f), getElementById: (id: string) => (id === 'boot' ? boot : { firstChild: rootHasChildren ? {} : null }), createElement: el },
     };
     runInNewContext(script, { ...ctx, window: Object.assign(win, ctx) });
+    const hide = (hidden: boolean) => ((ctx.document.hidden = hidden), seen.forEach((f) => f()));
     const frame = () => frames.splice(0).forEach((f) => f());
-    return { classes, kids, posted, handlers, timer: () => timer(), frame, win };
+    return { attrs, classes, kids, posted, handlers, timer: () => timer?.(), hide, frame, win };
   }
 
   it('shows the error and a retry instead of the spinner when the script fails early', () => {
@@ -133,6 +142,23 @@ describe('start-up guard (index.html)', () => {
     b.timer();
     expect(b.classes.has('failed')).toBe(true);
     expect(JSON.stringify(b.kids)).toContain('after 10 s');
+  });
+
+  it('hides the turning die from screen readers, never the message and its button', () => {
+    const p = page();
+    expect([...p.attrs]).toEqual(['aria-hidden']);
+    p.handlers.error({ message: 'boom' });
+    expect([...p.attrs]).toEqual(['div role=alert']);
+  });
+
+  it('gives the start its 10 s anew when the app was left meanwhile: a hidden page draws nothing', () => {
+    const p = page();
+    p.hide(true);
+    p.timer();
+    expect(p.classes.has('failed')).toBe(false);
+    p.hide(false);
+    p.timer();
+    expect(p.classes.has('failed')).toBe(true);
   });
 
   it('tells the store app once the turning die is drawn, so its still splash goes then', () => {

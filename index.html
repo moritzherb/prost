@@ -155,6 +155,7 @@
           var de = /^de/i.test(navigator.language || '');
           var box = document.createElement('div');
           box.className = 'fail';
+          box.setAttribute('role', 'alert');
           var p = document.createElement('p');
           p.textContent = de ? 'Der Start hat nicht geklappt.' : "Starting didn't work.";
           var b = document.createElement('button');
@@ -168,6 +169,8 @@
           pre.textContent = 'stage: ' + window.__bootStage + '\n' + why;
           box.append(p, b, pre);
           boot.classList.add('failed');
+          // Only the turning die was nothing for a screen reader.
+          boot.removeAttribute('aria-hidden');
           boot.append(box);
           console.error('start-up failed at stage ' + window.__bootStage + ': ' + why);
           // So the app (and a log) can see it too; unknown messages are ignored there.
@@ -183,10 +186,18 @@
           var r = e.reason;
           fail('unhandled rejection: ' + ((r && (r.stack || r.message)) || r));
         });
-        // Nothing wrong reported, still the start-up screen: the app is stuck somewhere.
-        setTimeout(function () {
-          fail('the start-up screen is still there after 10 s', true);
-        }, 10000);
+        // Nothing wrong reported, still the start-up screen: the app is stuck somewhere. A page that is
+        // out of sight draws nothing, so the time starts anew when it is back.
+        var stuck;
+        function watch() {
+          clearTimeout(stuck);
+          if (document.hidden) return;
+          stuck = setTimeout(function () {
+            fail('the start-up screen is still there after 10 s', true);
+          }, 10000);
+        }
+        document.addEventListener('visibilitychange', watch);
+        watch();
         // The store app's own splash is a still picture of this die: it goes as soon as the turning
         // one is on screen, so the die turns for as long as the app really takes to load.
         requestAnimationFrame(function () {
