@@ -49,7 +49,7 @@ export default function CrewSheet({ game, open, onClose }: { game: GameDefinitio
     motion.before();
     addPlayer(name);
     setName('');
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
   };
 
   return (

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { buzz } from './fx';
+import { endTyping } from './keyboard';
 import { ground, mix, STRIP_LAG, topColor, topLayer } from './themeColor';
 
 // Hash routing: works on any static host.
@@ -84,6 +85,7 @@ export function useRoute(): Route {
       // The app's own steps through the history can land on the screen already shown: stay put.
       if (window.location.hash === shown) return;
       // Still the old screen on display: remember how far down it was.
+      endTyping();
       scrolls.set(screenKey(shown), window.scrollY);
       shown = window.location.hash;
       // Inside a slide (see slide()): the new screen has to be on the page before this returns.

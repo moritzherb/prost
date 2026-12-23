@@ -30,6 +30,8 @@ export function usePageScrolls(ref: RefObject<HTMLElement | null>) {
     const el = ref.current;
     if (!el) return;
     const look = () => {
+      // Someone writes: the page scrolls inside itself for that long (lib/keyboard.ts).
+      if (document.documentElement.classList.contains('kb-open')) return;
       const page = document.scrollingElement ?? document.documentElement;
       setScrolls(page.scrollHeight > window.innerHeight + 1);
     };

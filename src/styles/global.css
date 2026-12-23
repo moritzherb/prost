@@ -1663,7 +1663,9 @@ li {
 
 .sheet-backdrop {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  /* The window as it was before the keyboard: Android makes it smaller, and the sheet would jump up. */
+  height: max(100%, var(--app-h, 0px));
   z-index: 1500; /* over everything a game draws */
   display: flex;
   align-items: center;
@@ -1730,15 +1732,8 @@ html[data-look='pop'] .sheet-dim {
   animation: none;
 }
 
-/* The crew (Sheet.tsx, `still`): one size in one place, whoever joins and whether or not the keyboard
-   lies over its lower end; only its list scrolls. It slides up from the bottom and back down, solid:
+/* The crew (Sheet.tsx, `still`): one size in one place, whoever joins; only its list scrolls. It slides up from the bottom and back down, solid:
    fading out where it stood, its names showed through the page's for a moment. */
-.sheet-backdrop.still {
-  bottom: auto;
-  /* The window as it was before the keyboard (Android makes it smaller). */
-  height: var(--app-h, 100dvh);
-}
-
 .sheet-backdrop.still > .sheet {
   height: min(560px, 100%);
   max-height: none;
@@ -1800,7 +1795,6 @@ html[data-look='pop'] .sheet-dim {
 .sheet {
   width: 100%;
   max-width: 440px;
-  /* Of the screen, or of the part over the keyboard (Sheet.tsx fits its backdrop to that). */
   max-height: min(86dvh, 100%);
   /* Only the text in the middle scrolls (.sheet-body): the grabber, title and close button stay put,
      however it scrolls or bounces. */
@@ -1855,9 +1849,10 @@ html[data-look='pop'] .sheet-dim {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  /* Out to the sheet's edges, so rows, rings and shadows aren't cut at the sides. */
+  /* Out to the sheet's edges, so rows, rings and shadows aren't cut at the sides. `--kb`: what the
+     keyboard covers of it (lib/keyboard.ts). */
   margin: 0 calc(var(--gutter) * -1);
-  padding: 2px var(--gutter);
+  padding: 2px var(--gutter) calc(2px + var(--kb, 0px));
 }
 
 .sheet-grabber,
@@ -13891,6 +13886,14 @@ html:not([data-table]) .play-screen:has(.kl) {
   background: linear-gradient(to top, var(--bg) 72%, transparent);
 }
 
+/* The card a rule is written on: from the first moment where the keyboard doesn't reach. */
+.pt-panel:has(.pt-input) {
+  bottom: auto;
+  top: 0;
+  padding: 4px var(--gutter);
+  background: none;
+}
+
 .pt-turn,
 .pt-card {
   display: flex;
@@ -14002,7 +14005,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 /* The card for a field: its colour round it. */
 .pt-card {
   --field: var(--accent);
-  max-height: min(56dvh, 500px);
+  max-height: min(56 * var(--app-h, 100dvh) / 100, 500px);
   overflow-y: auto;
   padding: 12px;
   /* The buttons' corners (10) plus the room round them (12): the corners run in parallel. */
@@ -19112,8 +19115,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
   list-style: none;
 }
 
-/* In the sheet that stays put, the list has the free height and scrolls in it; `--kb`: what the
-   keyboard covers of it, so its last names can be scrolled up into sight. */
+/* In the sheet that stays put, the list has the free height and scrolls in it. */
 .sheet-backdrop.still .crew-sheet {
   flex: 1 1 0;
   min-height: 0;
@@ -21457,11 +21459,59 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 /*
- * A text field has the focus (lib/keyboard.ts). Nothing changes size: the browser only keeps room
- * under the field when it scrolls to it, so a button row stuck to the bottom never covers it.
+ * Someone writes in a text field (lib/keyboard.ts): the page scrolls inside itself, as tall as the
+ * window was, instead of the window. What is stuck to its edges can't leave with the picture then.
  */
 html.kb-open {
-  scroll-padding-bottom: 120px;
+  overflow: hidden;
+}
+
+html.kb-open #root {
+  height: var(--app-h, 100dvh);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-bottom: var(--kb, 0px);
+}
+
+html.kb-open #root::-webkit-scrollbar {
+  display: none;
+}
+
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    html.kb-open #root {
+      height: calc(var(--app-h, 100dvh) + env(safe-area-inset-top));
+    }
+  }
+}
+
+/* The room for the keyboard goes in above a main button, not under it: scrolled to the end, the button
+   would come up over the keyboard instead of staying at the bottom. */
+html.kb-open #root:has(.sticky-action) {
+  padding-bottom: 0;
+}
+
+html.kb-open #root :has(> .sticky-action)::after {
+  content: '';
+  flex: none;
+  order: 1;
+  height: var(--kb, 0px);
+}
+
+html.kb-open #root .sticky-action {
+  order: 2;
+}
+
+/* A game's setup that fits the screen has its bar and button merely standing there (.scrolls): with a
+   field lifted over the keyboard it scrolls after all. */
+html.kb-open .screen.play-screen:not(.game-detail, .ended) > .top-bar,
+html.kb-open .screen.play-screen:not(.game-detail, .ended) .sticky-action {
+  position: sticky;
+}
+
+html.kb-open .screen.play-screen:not(.game-detail, .ended) > .top-bar {
+  top: 0;
 }
 
 /* A sheet is open (components/Sheet.tsx): the page behind it doesn't scroll, not even when the keyboard
@@ -21475,10 +21525,6 @@ html.sheet-open {
 html.sheet-open body {
   overflow: clip;
   overscroll-behavior: none;
-}
-
-html.kb-open .sheet-body {
-  scroll-padding-bottom: 12px;
 }
 
 /*

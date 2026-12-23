@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
-import { closesKeyboard } from './keyboard';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeNode, fire } from '../testDom';
+import { closesKeyboard, endTyping, watchKeyboard } from './keyboard';
 
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(dir, f.name)) : f.name.endsWith('.tsx') && !f.name.includes('.test.') ? [join(dir, f.name)] : []));
 
@@ -54,5 +55,189 @@ describe('the keyboard’s own key', () => {
     expect(press({ form: {}, value: ' ' }).closes).toBe(true);
     // Several lines (a story): Enter would only break the line there.
     expect(press({ form: {}, tagName: 'TEXTAREA' }).closes).toBe(true);
+  });
+});
+
+/* An iPhone of 844 px whose keyboard leaves 500 of them: it lies over the page and lets the finger pan the picture under it. */
+describe('a page while someone writes', () => {
+  const doc = document as unknown as FakeNode & { activeElement: FakeNode | null; body: FakeNode; documentElement: FakeNode };
+  const html = doc.documentElement;
+  const vv = Object.assign(new FakeNode(0, 'vv'), { height: 844, scale: 1, offsetTop: 0 });
+  let page: FakeNode;
+  let head: FakeNode;
+  let field: FakeNode;
+  let button: FakeNode;
+  let scrollTo: ReturnType<typeof vi.fn>;
+
+  const at = (n: FakeNode, top: number, bottom: number) => {
+    n.getBoundingClientRect = () => ({ left: 0, right: 340, width: 340, x: 0, y: top, top, bottom, height: bottom - top });
+  };
+  const add = (to: FakeNode, tag: string, over: Partial<FakeNode> & { className?: string } = {}) => {
+    const n = document.createElement(tag) as unknown as FakeNode;
+    Object.assign(n, tag === 'input' ? { type: 'text', focus: () => focus(n), blur: () => blur() } : {}, over);
+    to.appendChild(n);
+    return n;
+  };
+  const blur = () => {
+    const was = doc.activeElement;
+    doc.activeElement = null;
+    if (was) fire(was, 'focusout');
+  };
+  const focus = (n: FakeNode) => {
+    blur();
+    doc.activeElement = n;
+    fire(n, 'focusin');
+  };
+  const keyboard = (left: number) => {
+    vv.height = left;
+    fire(vv, 'resize');
+    vi.advanceTimersByTime(40);
+  };
+  const touch = (n: FakeNode, type: string, x = 0, y = 0) => fire(n, type, { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: y }] });
+  /** Whether a drag over it still scrolls anything. */
+  const drags = (n: FakeNode, dx: number, dy: number) => {
+    touch(n, 'touchstart', 100, 100);
+    return !touch(n, 'touchmove', 100 + dx, 100 + dy).defaultPrevented;
+  };
+  const room = (n: FakeNode) => (n.style['--kb'] as string | undefined) ?? '0px';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    scrollTo = vi.fn();
+    Object.assign(window, { visualViewport: vv, scrollTo, scrollY: 0, innerHeight: 844 });
+    vi.stubGlobal('HTMLInputElement', class { static [Symbol.hasInstance] = (n: FakeNode) => n?.localName === 'input'; });
+    vi.stubGlobal('HTMLTextAreaElement', class {});
+    vi.stubGlobal('getComputedStyle', (n: FakeNode) => ({ overflowX: 'visible', overflowY: 'visible', position: 'static', ...(n as unknown as { css?: object }).css }));
+    page = add(doc.body, 'div', { css: { overflowY: 'auto' }, scrollHeight: 844, clientHeight: 844 } as never);
+    page.setAttribute('id', 'root');
+    page.scrollBy = vi.fn();
+    at(page, 0, 844);
+    head = add(page, 'div', { className: 'screen-head' });
+    at(head, 0, 110);
+    field = add(page, 'input');
+    at(field, 200, 250);
+    button = add(page, 'button');
+    vv.height = 844;
+    watchKeyboard();
+  });
+  afterEach(() => {
+    endTyping();
+    page.remove();
+    for (const n of [doc, vv]) n.listeners = {};
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('scrolls inside itself, from where it was, so its bars never leave with the picture', () => {
+    Object.assign(window, { scrollY: 300 });
+    focus(field);
+    expect(html.classList.contains('kb-open')).toBe(true);
+    expect(page.scrollTop).toBe(300);
+    // The phone pans the picture under the keyboard anyway: put back at once.
+    vv.offsetTop = 120;
+    fire(vv, 'scroll');
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    vv.offsetTop = 0;
+    page.scrollTop = 340;
+    blur();
+    vi.advanceTimersByTime(100);
+    expect(html.classList.contains('kb-open')).toBe(false);
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 340);
+  });
+
+  it('that fits the screen stands still: no drag moves it', () => {
+    focus(field);
+    keyboard(500);
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(room(page)).toBe('0px');
+    expect(drags(button, 0, -80)).toBe(false);
+    expect(drags(field, 0, -80)).toBe(false);
+  });
+
+  it('keeps what scrolls: a list up and down, a strip sideways, a slider', () => {
+    const list = add(page, 'div', { css: { overflowY: 'auto' }, scrollHeight: 900, clientHeight: 300 } as never);
+    const strip = add(page, 'div', { css: { overflowX: 'auto', overflowY: 'auto' }, scrollWidth: 900, clientWidth: 300 } as never);
+    const slider = add(page, 'input', { type: 'range' } as never);
+    focus(field);
+    expect(drags(add(list, 'button'), 0, -80)).toBe(true);
+    expect(drags(add(strip, 'button'), -80, 0)).toBe(true);
+    expect(drags(add(strip, 'button'), 0, -80)).toBe(false);
+    expect(drags(slider, 40, 0)).toBe(true);
+  });
+
+  it('lifts only what is under the keyboard, just far enough', () => {
+    at(field, 600, 650);
+    focus(field);
+    keyboard(500);
+    expect(room(page)).toBe('344px');
+    expect((page.scrollBy as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0].top).toBe(650 + 16 - 500);
+  });
+
+  it('that scrolls can still be scrolled to its end above the keyboard', () => {
+    page.scrollHeight = 1500;
+    focus(field);
+    keyboard(500);
+    expect(room(page)).toBe('344px');
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(drags(button, 0, -80)).toBe(true);
+  });
+
+  it('with a field that must stand still moves for nothing', () => {
+    const note = add(page, 'div');
+    note.setAttribute('data-still', '');
+    page.scrollHeight = 1500;
+    const own = add(note, 'input');
+    at(own, 600, 650);
+    focus(own);
+    keyboard(500);
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(drags(own, 0, -80)).toBe(false);
+  });
+
+  it('a tapped field the keyboard will cover gets the focus without the phone moving the page', () => {
+    at(field, 600, 650);
+    const own = vi.spyOn(field, 'focus');
+    touch(field, 'touchstart', 50, 620);
+    expect(touch(field, 'touchend').defaultPrevented).toBe(true);
+    expect(own).toHaveBeenCalledWith({ preventScroll: true });
+    // Lifted right away, with the keyboard: how high it gets is guessed the first time.
+    expect(page.scrollBy).toHaveBeenCalled();
+  });
+
+  it('leaves a tap on a field in sight, and a drag that starts on one, to the phone', () => {
+    touch(field, 'touchstart', 50, 220);
+    expect(touch(field, 'touchend').defaultPrevented).toBe(false);
+    at(field, 600, 650);
+    touch(field, 'touchstart', 50, 620);
+    touch(field, 'touchmove', 50, 500);
+    expect(touch(field, 'touchend').defaultPrevented).toBe(false);
+  });
+
+  it('a sheet keeps its size and place, its text scrolls', () => {
+    const sheet = add(doc.body, 'div', { className: 'sheet', css: { height: '420.4px' } } as never);
+    const body = add(sheet, 'div', { className: 'sheet-body', css: { overflowY: 'auto' }, scrollHeight: 300, clientHeight: 300 } as never);
+    body.scrollBy = vi.fn();
+    at(body, 270, 570);
+    const own = add(body, 'input');
+    at(own, 480, 530);
+    focus(own);
+    keyboard(500);
+    expect(sheet.style.height).toBe('420.4px');
+    expect(room(body)).toBe('70px');
+    expect(body.scrollBy).toHaveBeenCalled();
+    blur();
+    vi.advanceTimersByTime(100);
+    expect(sheet.style.height).toBe('');
+    expect(room(body)).toBe('0px');
+    sheet.remove();
+  });
+
+  it('is let go when the field went with its screen', () => {
+    focus(field);
+    keyboard(500);
+    doc.activeElement = doc.body;
+    keyboard(844);
+    expect(html.classList.contains('kb-open')).toBe(false);
   });
 });

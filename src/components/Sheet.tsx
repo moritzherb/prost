@@ -14,9 +14,8 @@ interface Props {
   closeLabel?: string | null;
   /** Always as tall as it may be (a list to search through: it doesn't shrink with fewer matches). */
   tall?: boolean;
-  /** Always the same size in the same place, the keyboard simply over its lower end: for a sheet with
-   *  its field at the top and one list under it (.sheet-list), which alone scrolls. It comes up from
-   *  the bottom and goes back down, solid. */
+  /** Always the same size, whatever is in it: for a sheet with its field at the top and one list under
+   *  it (.sheet-list), which alone scrolls. It comes up from the bottom and goes back down, solid. */
   still?: boolean;
   /** Only its own buttons close it: not a tap outside, Escape, the back button or a pull. */
   locked?: boolean;
@@ -79,6 +78,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     const { scrollX, scrollY } = window;
     if (!locks++) root.classList.add('sheet-open');
     const hold = () => {
+      // Someone writes: the page is its own scroller then (lib/keyboard.ts).
+      if (root.classList.contains('kb-open')) return;
       if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
     };
     window.addEventListener('scroll', hold);
@@ -87,40 +88,6 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       if (!--locks) root.classList.remove('sheet-open');
     };
   }, [open]);
-
-  // The keyboard up (a field in the sheet): the sheet stands over it, in the part of the screen that
-  // still shows, instead of being pushed under it or the page scrolling away beneath it.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    const el = backdrop.current;
-    if (!open || !vv || !el) return;
-    let frame = 0;
-    const place = () => {
-      frame = 0;
-      const covered = window.innerHeight - vv.height > 1 || vv.offsetTop > 1;
-      const list = still && el.querySelector<HTMLElement>('.sheet-list');
-      if (list) return list.style.setProperty('--kb', covered ? `${Math.max(0, list.getBoundingClientRect().bottom - vv.offsetTop - vv.height)}px` : '0px');
-      el.style.top = covered ? `${vv.offsetTop}px` : '';
-      el.style.height = covered ? `${vv.height}px` : '';
-      el.style.bottom = covered ? 'auto' : '';
-      // The field being typed in stays in sight in the smaller sheet (its list scrolls, not the page).
-      const field = document.activeElement;
-      if (covered && field instanceof HTMLElement && el.contains(field)) field.scrollIntoView({ block: 'nearest' });
-    };
-    // Once a frame however often the keyboard's slide reports: no flicker of sizes in between.
-    const fit = () => {
-      if (!frame) frame = requestAnimationFrame(place);
-    };
-    place();
-    vv.addEventListener('resize', fit);
-    vv.addEventListener('scroll', fit);
-    return () => {
-      cancelAnimationFrame(frame);
-      vv.removeEventListener('resize', fit);
-      vv.removeEventListener('scroll', fit);
-      // It closes from where it stands: put back here, it jumped down while it went.
-    };
-  }, [open, still]);
 
   // Pulled down by a finger (or the mouse on its top): it follows, the dim fading with it; let go far
   // enough down, or flicked, it closes from there, else it springs back. From the top (the grabber
@@ -149,8 +116,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     };
     const begin = (x: number, y: number, target: EventTarget | null) => {
       const t = target as Element | null;
-      // Not from the close button at the bottom (it stays put), nor from a field.
-      if (locked || t?.closest?.('input, textarea, select, .sheet-foot, [data-sheet-nodrag]')) return;
+      // Not from the close button at the bottom (it stays put), nor from a field, nor while someone writes.
+      if (locked || document.documentElement.classList.contains('kb-open') || t?.closest?.('input, textarea, select, .sheet-foot, [data-sheet-nodrag]')) return;
       at = { x, y, t: performance.now(), decided: false, dragging: false };
       dy = 0;
       last = { y, t: performance.now() };
@@ -206,14 +173,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       begin(e.touches[0].clientX, e.touches[0].clientY, e.target);
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (move(e.touches[0].clientX, e.touches[0].clientY, touchTop) && e.cancelable) return e.preventDefault();
-      // The keyboard up and nothing here to scroll: a drag would pan the screen over the keyboard's
-      // picture and the sheet (which stands in what shows) would follow the finger anywhere. Not
-      // from a text field (it keeps its own touch).
-      const vv = window.visualViewport;
-      const body = scroller();
-      const typing = (e.target as Element | null)?.closest?.('input, textarea, select');
-      if (vv && window.innerHeight - vv.height > 1 && !typing && body && body.scrollHeight <= body.clientHeight + 1 && e.cancelable) e.preventDefault();
+      if (move(e.touches[0].clientX, e.touches[0].clientY, touchTop) && e.cancelable) e.preventDefault();
     };
     // The mouse: from the top only (inside, a mouse selects and scrolls).
     const onPointerDown = (e: PointerEvent) => {

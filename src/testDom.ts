@@ -40,6 +40,9 @@ export class FakeNode extends Target {
   parentNode: FakeNode | null = null;
   attrs: Record<string, string> = {};
   style: Record<string, unknown> = {
+    getPropertyValue(k: string) {
+      return (this as Record<string, unknown>)[k] ?? '';
+    },
     setProperty(k: string, v: string) {
       (this as Record<string, unknown>)[k] = v;
     },
@@ -206,9 +209,10 @@ export class FakeNode extends Target {
   animate() {
     return { cancel() {}, finished: Promise.resolve() };
   }
-  focus() {}
+  focus(_?: FocusOptions) {}
   blur() {}
   scrollTo() {}
+  scrollBy(_: ScrollToOptions) {}
   scrollIntoView() {}
   setPointerCapture() {}
   releasePointerCapture() {}
