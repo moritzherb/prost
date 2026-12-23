@@ -171,7 +171,7 @@ export const FEATURES = {
   'game-nights.planner': local(
     'game-nights',
     tx('Game Night Planner'),
-    tx('Plan a night of several games: their order, how long it should take, and a day it comes round again. Save, copy and change your plans.'),
+    tx('Plan a night of several games in the order you want, start it and go from game to game. Save and change your plans.'),
   ),
   'profile.long-term-stats': local(
     'profile',

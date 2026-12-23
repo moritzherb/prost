@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FEATURES, gated, unlocked, type FeatureId } from './catalog';
 import { isEntitlement } from './entitlements';
@@ -62,5 +63,15 @@ describe('gated', () => {
     gated(id, (n: number) => (ran = n), new Set(['premium']))(4);
     expect(ran).toBe(4);
     expect(getPaywall().open).toBe(false);
+  });
+});
+
+describe('the Game Night Planner', () => {
+  it('promises a day, a duration and copies only while its editor has them', () => {
+    const editor = readFileSync('src/hub/GameNightsView.tsx', 'utf8');
+    const promise = `${FEATURES['game-nights.planner'].description} ${/hint=\{t\('(Several games[^']+)'/.exec(editor)?.[1]}`;
+    if (!editor.includes('set({ date')) expect(promise).not.toMatch(/\bday\b|\btime\b/);
+    if (!editor.includes('set({ minutes')) expect(promise).not.toMatch(/how long/);
+    if (!editor.includes('duplicate(')) expect(promise).not.toMatch(/copy/);
   });
 });
