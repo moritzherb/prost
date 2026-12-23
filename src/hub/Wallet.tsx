@@ -11,11 +11,11 @@ import { navigate, paths } from '../lib/router';
 import { cloudOn } from '../net/cloud';
 import { ShopCard } from './ShopCard';
 
-/** A pile of Dice, one more for each bigger package. */
+/** Dice in tidy rows, one more for each bigger package. */
 const Pile = ({ size }: { size: number }) => (
-  <span className={`dice-pile n${size}`}>
+  <span className={`dice-pile${size === 5 ? ' three' : ''}`}>
     {Array.from({ length: size }, (_, i) => (
-      <AppDie key={i} size={32} />
+      <AppDie key={i} size={30} />
     ))}
   </span>
 );
@@ -29,7 +29,6 @@ export function Packs({ packs, busy, onBuy }: { packs: Pack[]; busy: string | nu
         {packs.map((p, i) => (
           <ShopCard
             key={p.product}
-            className="pack"
             name={<Dice n={p.coins} />}
             art={<Pile size={Math.min(i, 3) + 2} />}
             foot={busy === p.product ? <small>{t('Waiting for the store…')}</small> : p.price}
@@ -91,7 +90,7 @@ export default function Wallet({ open, onClose, balance, onBalance }: { open: bo
         <p className="wallet-balance">{balance === null ? <Die /> : <Dice n={balance} size="large" />}</p>
         {!cloudOn && <p className="notice">{t('The wallet needs the prost server, which this copy of the app isn’t connected to.')}</p>}
         <CoinsAd onBalance={onBalance} />
-        {isNative && <h3 className="wallet-title">{fill(t('Buy {dice}'), { dice: <Die /> })}</h3>}
+        {isNative && <h3 className="section-title">{fill(t('Buy {dice}'), { dice: <Die /> })}</h3>}
         {notice && (
           <p className={`notice ${notice.ok ? 'good' : 'bad'}`} role="status">
             {notice.text}

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Dice, { fill } from '../components/Dice';
 import { getLang, t } from '../i18n';
 import { CloudError } from '../net/cloud';
-import Glyph from '../components/Glyph';
-import { ShopCard } from '../hub/ShopCard';
+import { HubRow } from '../hub/HubPage';
 import { adsHere, coinConfirmation, fetchCoinOffer, openCoinTicket, playAd, type CoinOffer } from './ads';
 
 type Phase = 'idle' | 'busy' | 'done' | 'closed' | 'unavailable' | 'timeout' | 'limit' | 'late' | 'account' | 'error';
@@ -74,15 +73,14 @@ export default function CoinsAd({ onBalance }: { onBalance: (n: number) => void 
 
   return (
     <>
-      <ShopCard
-        wide
-        className="green"
-        name={fill(t('Watch an ad for {dice}'), { dice: <Dice n={offer.coins} /> })}
-        kind={hint}
-        art={<Glyph name="play" />}
-        foot={phase === 'busy' ? t('One moment…') : undefined}
-        onClick={ready && phase !== 'busy' ? () => void watch() : undefined}
-      />
+      <div className="settings-list">
+        <HubRow
+          icon="play"
+          label={fill(t('Watch an ad for {dice}'), { dice: <Dice n={offer.coins} /> })}
+          hint={phase === 'busy' ? t('One moment…') : hint}
+          onClick={ready && phase !== 'busy' ? () => void watch() : undefined}
+        />
+      </div>
       {n && (
         <p className={`notice ${n.ok ? 'good' : 'bad'}`} role="status">
           {n.text}

@@ -186,7 +186,7 @@ describe('the Store', () => {
     const s = await open();
     for (const [button, feature] of [
       [/^VelvetCard backsPremium/, 'cosmetics.card-backs'],
-      [/^Number FlipSurvival/, 'number-flip.survival'],
+      [/Number FlipSurvival/, 'number-flip.survival'],
       [/^prost Premium/, undefined],
       [/^No Ads/, 'no_ads'],
     ] as const) {

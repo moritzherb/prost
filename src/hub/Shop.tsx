@@ -10,7 +10,7 @@ import { RoundButton } from '../components/TopBar';
 import { fetchCoins } from '../economy/coins';
 import { buyItem, fetchCatalog, type Catalog } from '../economy/shop';
 import { findGame } from '../games/registry';
-import { GameGlyph } from '../home/AppIcon';
+import { GameGlyph, IconArt } from '../home/AppIcon';
 import { t, tx } from '../i18n';
 import { isNative, onNative, productsFrom, storeProducts, toNative, type StoreProduct } from '../lib/native';
 import { backTo, navigate, paths } from '../lib/router';
@@ -25,11 +25,12 @@ import { periodText, premiumOnly } from '../premium/Paywall';
 import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
 import { fetchSeason, reached, toNext, type Season } from '../progress/season';
-import { Ribbon, ShopCard } from './ShopCard';
+import { HubRow } from './HubPage';
+import { ShopCard } from './ShopCard';
 import Wallet from './Wallet';
 
 /** The top of the Store's own ground (global.css .shop), for the strip under the clock. */
-const GROUND = '#3a4d66';
+const GROUND = '#121211';
 
 /** The shelves with looks, in the order shown; every kind of look is on one of them. */
 export const SECTIONS: { title: string; looks: CosmeticCategory[] }[] = [
@@ -64,7 +65,7 @@ export function premiumByGame() {
 }
 
 const PremiumFoot = () => (
-  <span className="shop-premium">
+  <span className="shop-crown">
     <Glyph name="crown" />
     {t('Premium')}
   </span>
@@ -152,7 +153,6 @@ export default function ShopPage() {
   const short = pick && balance !== null ? pick.price! - balance : 0;
   return (
     <main className="screen hub-page shop">
-      <h1 className="sr-only">{t('Store')}</h1>
       <div className="screen-head">
         <header className="top-bar shop-top">
           <div className="top-bar-side">
@@ -169,26 +169,24 @@ export default function ShopPage() {
             aria-label={[season && (next ? t('Level {level}, {n} of {all} XP', { level: reached(season), n: next.have, all: next.need }) : t('Level {n}', { n: reached(season) })), season === null && t('No season'), t('Season Pass')].filter(Boolean).join('. ')}
             onClick={() => navigate(paths.hub('pass'), paths.hub('store'))}
           >
-            <span className="shop-star">
-              <svg viewBox="0 0 48 46" aria-hidden="true">
-                <path d="M24 2.5l6.4 12.6 14 2.2-9.9 10.1 2.1 14L24 35.1l-12.6 6.3 2.1-14L3.6 17.3l14-2.2z" />
-              </svg>
-              {season && <b>{reached(season)}</b>}
+            <span className="shop-level-text">
+              <b>{season ? t('Level {n}', { n: reached(season) }) : season === null ? t('No season') : ''}</b>
+              {season && <span>{t('{n} XP', { n: next ? `${next.have}/${next.need}` : season.xp })}</span>}
             </span>
             <span className="shop-xp">
               <i style={{ transform: `scaleX(${next ? next.have / Math.max(1, next.need) : season ? 1 : 0})` }} />
-              <b>{next ? t('{n} XP', { n: `${next.have}/${next.need}` }) : season ? t('{n} XP', { n: season.xp }) : season === null ? t('No season') : ''}</b>
             </span>
           </button>
           <button type="button" className="shop-dice" onClick={() => setWallet(true)}>
+            <span className="sr-only">{t('Wallet')} </span>
+            {balance === null ? <Die /> : <Dice n={balance} />}
             <span className="shop-plus" aria-hidden="true">
               <PlusIcon />
             </span>
-            <span className="sr-only">{t('Wallet')} </span>
-            {balance === null ? <Die /> : <Dice n={balance} />}
           </button>
         </header>
       </div>
+      <h1 className="large-title">{t('Store')}</h1>
 
       {!cloudOn && <p className="notice">{t('The shop needs the prost server, which this copy of the app isn’t connected to.')}</p>}
       {error && (
@@ -202,40 +200,47 @@ export default function ShopPage() {
         </>
       )}
 
-      <section className="shop-shelf">
-        <ShopCard wide className="gold" name={t('prost Premium')} kind={t('Premium modes and looks, no ads')} art={<Glyph name="crown" />} foot={premium ? t('Active') : storePrice(products?.filter((p) => p.period) ?? [])} owned={premium} onClick={() => openPaywall()} />
-        <ShopCard
-          wide
-          className="red"
-          name={t('No Ads')}
-          kind={t('One payment, no subscription')}
-          art={<Glyph name="ban" />}
-          foot={premium ? t('Included in Premium') : owned.has('no_ads') ? t('Active') : storePrice(products?.filter((p) => !p.period) ?? [])}
-          owned={premium || owned.has('no_ads')}
-          onClick={() => openPaywall('no_ads')}
-        />
+      <section className="shop-offers">
+        <button type="button" className="shop-premium" onClick={() => openPaywall()}>
+          <span className="section-title">{t('prost Premium')}</span>
+          <span>{t('Premium modes and looks, no ads')}</span>
+          <b>{premium ? t('Active') : storePrice(products?.filter((p) => p.period) ?? [])}</b>
+          <Glyph name="crown" />
+        </button>
+        <div className="settings-list">
+          <HubRow
+            icon="ban"
+            label={t('No Ads')}
+            hint={t('One payment, no subscription')}
+            trailing={<span className="shop-price">{premium ? t('Included in Premium') : owned.has('no_ads') ? t('Active') : storePrice(products?.filter((p) => !p.period) ?? [])}</span>}
+            onClick={() => openPaywall('no_ads')}
+          />
+        </div>
       </section>
 
       {SECTIONS.map((s) => (
         <section key={s.title} className="shop-section">
-          <Ribbon>{t(s.title)}</Ribbon>
+          <h2 className="section-title">{t(s.title)}</h2>
           <div className="shop-shelf">{goods(s.looks, catalog, owned).map(lookCard)}</div>
         </section>
       ))}
 
       <section className="shop-section">
-        <Ribbon>{t('Modes')}</Ribbon>
-        <div className="shop-shelf two">
+        <h2 className="section-title">{t('Modes')}</h2>
+        <div className="settings-list">
           {premiumByGame().map(({ game, features }) => {
             const mine = unlocked(features[0], owned);
             return (
-              <ShopCard
+              <HubRow
                 key={game.id}
-                className="mode"
-                name={t(game.name)}
-                kind={features.map((f) => t(FEATURES[f].name)).join(', ')}
-                art={<GameGlyph game={game} />}
-                foot={mine ? t('Play') : <PremiumFoot />}
+                icon={
+                  <IconArt color={game.color}>
+                    <GameGlyph game={game} />
+                  </IconArt>
+                }
+                label={t(game.name)}
+                hint={features.map((f) => t(FEATURES[f].name)).join(', ')}
+                trailing={<span className="shop-price">{mine ? t('Play') : <PremiumFoot />}</span>}
                 onClick={() => (mine ? navigate(paths.game(game.id), paths.hub('store')) : openPaywall(features[0]))}
               />
             );
