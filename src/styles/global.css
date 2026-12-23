@@ -23134,7 +23134,8 @@ button.shop-card:active {
 }
 
 .shop-premium b {
-  margin-top: 12px;
+  /* Below the crown, so the prices of two plans get the whole width. */
+  margin: 12px -52px 0 0;
   font-size: 1.0625rem;
   font-weight: 600;
 }

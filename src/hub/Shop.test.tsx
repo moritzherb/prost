@@ -39,7 +39,7 @@ const rpc = vi.hoisted(() => async (fn: string, args?: { p_item?: string }) => {
 });
 vi.mock('../net/cloud', async (original) => ({ ...(await original<object>()), cloudOn: true, alreadySignedIn: async () => null, signedIn: async () => ({ rpc }) }));
 
-const { goods, SECTIONS, default: ShopPage } = await import('./Shop');
+const { goods, premiumPrice, SECTIONS, default: ShopPage } = await import('./Shop');
 const { default: Hub } = await import('./Hub');
 const { galleryLooks } = await import('../premium/Collection');
 const { COSMETICS, selectedCosmetic } = await import('../premium/cosmetics');
@@ -65,6 +65,16 @@ const open = async (ui = <ShopPage />) => {
 const read = (s: { text: () => string }) => s.text().replace(/\s+/g, ' ');
 
 describe('what the Store sells', () => {
+  it('names the price of every Premium plan, by the month and by the year, and never breaks one in two', () => {
+    const month = { id: 'm', title: 'prost Premium', price: '5,99 €', period: 'P1M' };
+    const year = { id: 'y', title: 'prost Premium', price: '39,99 €', period: 'P1Y' };
+    const noAds = { id: 'n', title: 'No Ads', price: '4,99 €' };
+    expect(premiumPrice([month, year, noAds])).toBe('5,99_€_per_month or 39,99_€_per_year'.replace(/_/g, '\u00a0'));
+    expect(premiumPrice([month, noAds])).toBe('5,99_€_per_month'.replace(/_/g, '\u00a0'));
+    expect(premiumPrice([noAds])).toBe('See what’s on offer');
+    expect(premiumPrice(null)).toBe('See what’s on offer');
+  });
+
   it('has a section for every kind of look, each in one only', () => {
     const kinds = SECTIONS.flatMap((s) => s.looks);
     expect([...kinds].sort()).toEqual([...new Set(COSMETICS.map((c) => c.category))].sort());

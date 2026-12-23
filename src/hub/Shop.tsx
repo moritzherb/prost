@@ -72,8 +72,18 @@ const PremiumFoot = () => (
   </span>
 );
 
-/** The store's price when there is one product to name it for (No Ads: the same shortcut as in Paywall.tsx). */
-const storePrice = (products: StoreProduct[]) => (products.length === 1 ? [products[0].price, periodText(products[0].period)].join(' ').trim() : t('See what’s on offer'));
+/** What Premium costs in the store, every plan of it: by the month or by the year. */
+export const premiumPrice = (products: StoreProduct[] | null) =>
+  products
+    ?.filter((p) => p.period)
+    .map((p) => `${p.price} ${periodText(p.period)}`.replace(/ /g, '\u00a0'))
+    .join(` ${t('or')} `) || t('See what’s on offer');
+
+/** What No Ads costs, while it is the only one-time purchase (the same shortcut as in Paywall.tsx). */
+const noAdsPrice = (products: StoreProduct[] | null) => {
+  const once = products?.filter((p) => !p.period) ?? [];
+  return once.length === 1 ? once[0].price : t('See what’s on offer');
+};
 
 /**
  * #/hub/store: looks for Dice, Premium, No Ads and, behind the "+", the wallet. Prices in Dice and
@@ -218,7 +228,7 @@ export default function ShopPage() {
         <button type="button" className="shop-premium" onClick={() => openPaywall()}>
           <span className="section-title">{t('prost Premium')}</span>
           <span>{t('Premium modes and looks, no ads')}</span>
-          <b>{premium ? t('Active') : storePrice(products?.filter((p) => p.period) ?? [])}</b>
+          <b>{premium ? t('Active') : premiumPrice(products)}</b>
           <Glyph name="crown" />
         </button>
         <div className="settings-list">
@@ -226,7 +236,7 @@ export default function ShopPage() {
             icon="ban"
             label={t('No Ads')}
             hint={t('One payment, no subscription')}
-            trailing={<span className="shop-price">{premium ? t('Included in Premium') : owned.has('no_ads') ? t('Active') : storePrice(products?.filter((p) => !p.period) ?? [])}</span>}
+            trailing={<span className="shop-price">{premium ? t('Included in Premium') : owned.has('no_ads') ? t('Active') : noAdsPrice(products)}</span>}
             onClick={() => openPaywall('no_ads')}
           />
         </div>

@@ -292,7 +292,7 @@ Multiplier rules (replaced by E3 and E4: the multiplier now applies to the game 
 
 Rewarded ads: optional; reward shown before watching; paid only after the ad network confirms completion; nothing on skip, failure or early close; duplicate protection; server validation (no daily limit, E2); Premium users may watch. Premium never grants coins. XP and coins never convert into each other. No banner ads. No new interstitial placements.
 
-Season model A (unchanged): 56 days, 40 levels, 9,480 XP, daily cap 1,000, weekly limit 1,800, weekly achievement release 600, player-anchored weeks, 10:00 UTC game day, minimum completion 36 days. Premium €5.99 a month, €39.99 a year, separate No Ads purchase.
+Season model A (unchanged): 56 days, 40 levels, 9,480 XP, daily cap 1,000, weekly limit 1,800, weekly achievement release 600, player-anchored weeks, 10:00 UTC game day, minimum completion 36 days. Premium €5.99 a month, €39.99 a year; No Ads €4.99, bought once (No Ads price decided by the owner on 23 December 2026).
 
 ### Decisions that could not be recovered
 
