@@ -121,9 +121,31 @@
 }
 .qb-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
   gap: 5px;
   width: 100%;
+}
+/* The setup: which categories the board gets. */
+.qb-pick {
+  display: grid;
+  gap: 12px;
+}
+.qb-pick .pq-chips {
+  justify-content: center;
+}
+.qb-pick .chip:disabled {
+  opacity: 0.4;
+}
+.qb-pick-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+.qb-pick-rest {
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .qb-col {
   display: grid;
@@ -506,8 +528,13 @@
   gap: 6px;
   min-height: 0;
   margin: 0;
+  /* As wide as the screen, however long a name or its line: a table a finger can push sideways was cut
+     off at the left. Up and down only, and only when there are more rows than fit. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 /* ---------- Dice Roulette ---------- */
@@ -598,176 +625,7 @@
   }
 }
 
-/* ---------- Titanic ---------- */
-.tt {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
-}
-.tt .kc-status,
-.tt .sticky-action,
-.tt .end-actions,
-.tt .tt-modes {
-  align-self: stretch;
-}
-/* The glass and what is said under it share one box that takes the room between the player and the
-   buttons, so nothing in it ever moves the rest. */
-.tt-stage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.tt-stage {
-  position: relative;
-  --tt-w: min(48vw, 32vh, 210px);
-}
-.tt-glass {
-  display: block;
-  width: var(--tt-w);
-  height: auto;
-  overflow: visible;
-}
-.tt-shot {
-  transform-box: view-box;
-  transform-origin: 80px 24px;
-}
-.tt-glass.sunk .tt-shot {
-  transition: transform 900ms cubic-bezier(0.5, 0, 0.75, 0);
-}
-.tt-glass.sunk {
-  animation: tt-shake 520ms ease-in-out 700ms both;
-}
-.tt-splash circle {
-  fill: #f2b43a;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: tt-drop 900ms cubic-bezier(0.2, 0.7, 0.3, 1) 650ms both;
-}
-@keyframes tt-drop {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.4);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-46px) scale(1);
-  }
-}
-@keyframes tt-shake {
-  0%, 100% {
-    transform: none;
-  }
-  20% {
-    transform: translateX(-6px) rotate(-2deg);
-  }
-  45% {
-    transform: translateX(6px) rotate(2deg);
-  }
-  70% {
-    transform: translateX(-3px) rotate(-1deg);
-  }
-}
-/* The foam rises over the rim, beer runs down the outside in streams, drops fall from their ends and a
-   puddle spreads under the glass. Everything eases out: nothing bounces or overshoots. */
-.tt-foam {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: tt-foam 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-@keyframes tt-foam {
-  from {
-    transform: scale(0.9, 0.15);
-  }
-  to {
-    transform: none;
-  }
-}
-.tt-stream {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: tt-stream 1300ms cubic-bezier(0.45, 0, 0.6, 1) 250ms forwards;
-}
-.tt-stream.d2 {
-  animation-duration: 1000ms;
-  animation-delay: 420ms;
-}
-.tt-stream.front {
-  animation-duration: 900ms;
-  animation-delay: 380ms;
-}
-@keyframes tt-stream {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.tt-fall {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: tt-fall 520ms cubic-bezier(0.55, 0, 0.9, 0.6) 1250ms forwards;
-}
-.tt-fall.d2 {
-  animation-delay: 1100ms;
-}
-.tt-fall.d3 {
-  animation-delay: 1700ms;
-}
-@keyframes tt-fall {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1, 1.2);
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(30px) scale(1, 1.5);
-  }
-}
-.tt-puddle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: tt-puddle 2200ms cubic-bezier(0.2, 0.6, 0.3, 1) 900ms both;
-}
-@keyframes tt-puddle {
-  from {
-    transform: scale(0.05, 0.4);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-.tt-says {
-  /* Under the glass without taking part in centring it: the glass itself is in the middle. */
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(50% + var(--tt-w) * 0.906 + 8px);
-  min-height: 3em;
-  margin: 0 16px;
-  font-weight: 800;
-  font-size: 1.15rem;
-}
-.tt-modes {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  flex-shrink: 0;
-}
+/* ---------- The pills of a choice (Dice Roulette, Cross Out) and the foot with one button ---------- */
 .tt-mode-note {
   margin: 8px 0 0;
   text-align: center;
@@ -795,35 +653,6 @@
 }
 .tt-mode:disabled:not(.on) {
   opacity: 0.4;
-}
-.tt-pour {
-  width: 100%;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-.tt-pour.on {
-  transform: scale(0.97);
-}
-@media (prefers-reduced-motion: reduce) {
-  .tt-glass.sunk .tt-shot {
-    transition: none;
-  }
-  .tt-glass.sunk,
-  .tt-splash circle,
-  .tt-foam,
-  .tt-stream,
-  .tt-fall,
-  .tt-puddle {
-    animation: none;
-  }
-  .tt-stream {
-    stroke-dashoffset: 0;
-  }
-  .tt-fall {
-    opacity: 0;
-  }
 }
 
 /* Quiz Board: the clue stands free (no card), and nothing below it ever changes size. */
@@ -931,7 +760,7 @@
 .bd.qb:has(.qb-foot) > .qb-foot {
   margin-top: auto;
 }
-/* The pour button and the end screen's buttons share one box, so the glass never shifts. */
+/* The main button and the end screen's buttons share one box, so what is above never shifts. */
 .tt-foot {
   align-self: stretch;
   flex: none;

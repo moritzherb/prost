@@ -250,9 +250,9 @@ function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; s
           )}
         </div>
         <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
-        <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
       </div>
-      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')}>
+      {/* locked: scrolling the list back up pulled the whole sheet shut. */}
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')} locked>
         <div className="gb-countries" role="radiogroup" aria-label={t('Country')}>
           {list.map((c) => (
             <button

@@ -1,7 +1,6 @@
 // German translations for this game. Keys are the exact English text.
 const maexchen: Record<string, string> = {
   // Game info (index.ts)
-  'Max und Moritz': 'Max und Moritz',
   Max: 'Max',
   'Two dice, one cup, a lot of lying.': 'Zwei Würfel, ein Becher und viele Lügen.',
   'Two dice under a cup on a beer mat. The phone is the cup: it goes round to the left.':

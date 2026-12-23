@@ -12,7 +12,7 @@ import { GAMES } from './registry';
 const RENAMED: [id: string, en: string, de: string, storeEn: string, storeDe: string][] = [
   ['schweinerei', 'Pigs', 'Pigs', 'Pigs', 'Pigs'],
   ['arschloch', 'Fool', 'Arschloch', 'Fool', 'Bettler'],
-  ['maexchen', 'Max und Moritz', 'Max und Moritz', 'Max und Moritz', 'Max und Moritz'],
+  ['maexchen', 'Max', 'Max', 'Max', 'Max'],
   ['rat-screw', 'ERS', 'ERS', 'ERS', 'ERS'],
   ['klatschen', 'Rulebreaker', 'Rulebreaker', 'Rulebreaker', 'Rulebreaker'],
 ];
@@ -48,7 +48,7 @@ describe('renamed games', () => {
 
   it('no German or English text shows the old names', () => {
     const shown = [...Object.keys(de), ...Object.values(de), ...Object.values(STORE).flatMap((s) => [s.en, s.de])];
-    for (const old of ['Schweinerei', 'Mäxchen', 'Maexchen']) expect(shown.filter((x) => x.includes(old))).toEqual([]);
+    for (const old of ['Schweinerei', 'Mäxchen', 'Maexchen', 'Moritz']) expect(shown.filter((x) => x.includes(old))).toEqual([]);
     // Rulebreaker's word for drinking is now "kippen" / "kip" (terminology.test.ts); "Klatschen" is gone.
     expect(shown.filter((x) => x === 'Klatschen')).toEqual([]);
   });

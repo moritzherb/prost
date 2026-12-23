@@ -129,8 +129,8 @@ export default function HouseRules({ open, onClose, onCancel, setup, onChange }:
                     </button>
                     {editing === v && (
                       <div className="kc-rule-edit">
-                        <input className="friends-input preset-input" value={own?.title ?? ''} maxLength={30} placeholder={t(CARD_RULES[v].title)} aria-label={t('Name of the rule')} onChange={(e) => setRule(v, 'title', e.target.value)} />
-                        <textarea className="friends-input preset-input kc-rule-text" value={own?.text ?? ''} maxLength={200} rows={3} placeholder={t(CARD_RULES[v].text)} aria-label={t('What happens')} onChange={(e) => setRule(v, 'text', e.target.value)} />
+                        <input enterKeyHint="done" className="friends-input preset-input" value={own?.title ?? ''} maxLength={30} placeholder={t(CARD_RULES[v].title)} aria-label={t('Name of the rule')} onChange={(e) => setRule(v, 'title', e.target.value)} />
+                        <textarea enterKeyHint="done" className="friends-input preset-input kc-rule-text" value={own?.text ?? ''} maxLength={200} rows={3} placeholder={t(CARD_RULES[v].text)} aria-label={t('What happens')} onChange={(e) => setRule(v, 'text', e.target.value)} />
                         {(v === 8 || v === 11 || v === 12 || v === KING) && <p className="nf-opt-note on">{t('The card still does its job in the game (mate, rule, Question Master or the cup); your text is what it says.')}</p>}
                         {own && (
                           <button type="button" className="text-btn" onClick={() => classicRule(v)}>

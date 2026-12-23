@@ -60,7 +60,7 @@ export default function RideEditor({ initial, onDone }: { initial: { id: string 
             {t('That’s the most rides this phone keeps. Delete one to save another.')}
           </p>
         )}
-        <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
         <div className="panel nf-opts">
           {pills(t('Road'), ['classic', 'diamond', 'zigzag'] as const, ride.road, ROAD_NAME, (road) => setRide({ ...ride, road, questions: road === 'classic' ? ride.questions : undefined, rows: undefined }))}
           {pills(t('Length'), ['short', 'classic', 'long'] as const, ride.length, LENGTH_NAME, (length) => setRide({ ...ride, length, questions: undefined, rows: undefined }))}

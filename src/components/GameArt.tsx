@@ -656,11 +656,6 @@ const ART: Record<string, Art> = {
       }
     />
   ),
-  titanic: () => (
-    <Flat id="pint" box={[12, 4, 52, 62]} shape={<path d="M12 4h40l-4 54c0 2-2 4-4 4H20c-2 0-4-2-4-4z" />}
-      cut={<path d="M25 20h14l-1.5 16h-11z" />}
-    />
-  ),
   'cross-out': () => (
     <Flat id="xout" box={[4, 4, 60, 60]} shape={<rect x="4" y="4" width="56" height="56" rx="9" />}
       cut={
@@ -703,24 +698,6 @@ const ART: Record<string, Art> = {
       />
     );
   },
-  'sevens-out': () => (
-    // Two dice, 3 and 4: a seven.
-    <Flat id="sev" box={[3, 11, 61, 53]}
-      shape={
-        <>
-          <rect x="5" y="13" width="28" height="28" rx="6" transform="rotate(-10 19 27)" />
-          <rect x="29" y="22" width="32" height="32" rx="7.5" transform="rotate(10 45 38)" fill="#000" />
-          <rect x="31" y="24" width="28" height="28" rx="6" transform="rotate(10 45 38)" />
-        </>
-      }
-      cut={
-        <>
-          <g transform="rotate(-10 19 27)">{[[12, 20], [19, 27], [26, 34]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" />)}</g>
-          <g transform="rotate(10 45 38)">{[[38, 31], [52, 31], [38, 45], [52, 45]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" />)}</g>
-        </>
-      }
-    />
-  ),
   'ready-steady-go': () => (
     // The die that matters: a 6.
     <Flat id="rsg" box={[6, 6, 58, 58]} shape={<rect x="9" y="9" width="46" height="46" rx="11" transform="rotate(-8 32 32)" />}
@@ -749,19 +726,6 @@ const ART: Record<string, Art> = {
             <path key={a} transform={`translate(32 30) rotate(${a}) scale(0.62) translate(-12 -22.6)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />
           ))}
           <path d="M31 31h2.2c.6 5 2 8.6 4.6 12h-3c-2.3-3-3.5-6.6-3.8-12z" />
-        </>
-      }
-    />
-  ),
-  'twenty-words': () => (
-    // A speech bubble with three lines of words, each shorter than the last.
-    <Flat id="tw" box={[4, 8, 60, 58]}
-      shape={<path d="M12 8h40a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H26l-12 12v-12h-2a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" />}
-      cut={
-        <>
-          <rect x="13" y="17" width="38" height="4.6" rx="2.3" />
-          <rect x="13" y="25" width="28" height="4.6" rx="2.3" />
-          <rect x="13" y="33" width="17" height="4.6" rx="2.3" />
         </>
       }
     />

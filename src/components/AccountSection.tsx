@@ -349,7 +349,7 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
               })
             }
           >
-            <input className="friends-input" type="text" name="code" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="go" placeholder={t('Code')} aria-label={t('Code from the e-mail')} value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} />
+            <input className="friends-input" type="text" name="code" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="one-time-code" enterKeyHint="go" placeholder={t('Code')} aria-label={t('Code from the e-mail')} value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} />
           </Step>
           <button type="button" className="text-btn" onClick={reset}>
             {t('Use another e-mail')}

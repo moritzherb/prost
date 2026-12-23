@@ -257,6 +257,7 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
             <div key={k} className="pq-team" style={{ '--chip': colorOf(k) } as CSSProperties}>
               <button type="button" className="pq-team-color" aria-label={t('Change colour')} onClick={() => recolor(k)} />
               <input
+                enterKeyHint="done"
                 className="pq-team-name"
                 value={names[k] ?? ''}
                 placeholder={t(TEAM_NAMES[hues[k]])}

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanCoins } from '../economy/coins';
 import * as page from './Coins';
 import { cleanChallenges } from '../economy/challenges';
-import { Balance, Challenges, coinLabel, Earn, Packs } from './Coins';
+import { Balance, Challenges, coinLabel, Earn } from './Coins';
 
 const coins = cleanCoins({
   balance: 1250,
@@ -51,29 +51,7 @@ describe('rewarded ads on the wallet page', () => {
   });
 });
 
-describe('coin packages on the wallet page', () => {
-  const packs = [
-    { product: 'dice_coins_500', coins: 500, price: '0,99 €' },
-    { product: 'dice_coins_10000', coins: 10000, price: '12,99 €' },
-  ];
-  it('shows nothing without packages (outside the store app, or none sold yet)', () => {
-    expect(renderToStaticMarkup(<Packs packs={[]} busy={null} onBuy={() => {}} />)).toBe('');
-  });
-  it('shows the server amount with the store price, and no buttons while one purchase runs', () => {
-    const idle = renderToStaticMarkup(<Packs packs={packs} busy={null} onBuy={() => {}} />);
-    expect(read(idle)).toContain('10,000 Dice');
-    expect(idle).toContain('12,99 €');
-    expect([...idle.matchAll(/<button/g)]).toHaveLength(2);
-    const busy = renderToStaticMarkup(<Packs packs={packs} busy="dice_coins_500" onBuy={() => {}} />);
-    expect(busy).toContain('Waiting for the store');
-    expect(busy).not.toContain('<button');
-  });
-
-  it('says refunds go through Apple or Google under their policies, without promising one (E14)', () => {
-    const h = renderToStaticMarkup(<Packs packs={packs} busy={null} onBuy={() => {}} />);
-    expect(h).toContain('You can ask Apple or Google for a refund under their refund policies; if they grant it, what is still unspent from that purchase is taken back.');
-  });
-
+describe('challenges on the wallet page', () => {
   it('shows challenges only when there are some, with progress and a claim once done', () => {
     expect(renderToStaticMarkup(<Challenges list={[]} busy={null} onClaim={() => {}} />)).toBe('');
     const list = cleanChallenges({

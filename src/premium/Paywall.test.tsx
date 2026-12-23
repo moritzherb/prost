@@ -29,6 +29,18 @@ describe('paywall', () => {
     expect(out).toContain('per month');
   });
 
+  it('No Ads: says what it is, sells the one-time purchase and not the subscription, and promises no Premium', () => {
+    const one: StoreProduct = { id: 'no_ads', title: 'No Ads', price: '2,99 €' };
+    const out = html({ feature: 'no_ads', products: [sub, one] });
+    expect(out).toContain('2,99 €');
+    expect(out).not.toContain('4,99 €');
+    expect(out).toContain('One payment, no subscription.');
+    expect(out).not.toContain('Premium modes in');
+    expect(html({ feature: 'no_ads', products: [one], state: 'ok' })).not.toContain('Premium is on');
+    expect(html({ feature: 'no_ads', products: null })).toContain('Not available yet.');
+    expect(html({ feature: 'no_ads', products: [sub] })).toContain('Not available yet.');
+  });
+
   it('offers no purchase in a browser', () => {
     const out = html({ native: false, products: [sub] });
     expect(out).toContain('Premium is bought in the prost app');
