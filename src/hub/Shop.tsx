@@ -261,12 +261,7 @@ export default function ShopPage() {
               </>
             ) : (
               <>
-                <p className="lead">{fill(t('Buy this look for {price}?'), { price: <Dice n={pick.price!} /> })}</p>
-                <p className="fine-print">
-                  {short > 0
-                    ? fill(t('You have {have}; {need} more needed.'), { have: <Dice n={balance} />, need: <Dice n={short} /> })
-                    : fill(t('You have {have}; {left} left after.'), { have: <Dice n={balance} />, left: <Dice n={-short} /> })}
-                </p>
+                {short > 0 && <p className="fine-print">{fill(t('You have {have}; {need} more needed.'), { have: <Dice n={balance} />, need: <Dice n={short} /> })}</p>}
                 {problem && (
                   <p className="notice bad" role="status">
                     {problem}

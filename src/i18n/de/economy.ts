@@ -51,8 +51,6 @@ const economy: Record<string, string> = {
   'History and how to earn': 'Verlauf und Belohnungen',
   'In use': 'In Benutzung',
   'Use': 'Benutzen',
-  'Buy this look for {price}?': 'Diesen Look für {price} kaufen?',
-  'You have {have}; {left} left after.': 'Du hast {have}, danach bleiben {left}.',
   'You have {have}; {need} more needed.': 'Du hast {have}, es fehlen noch {need}.',
   'Buy for {price}': 'Für {price} kaufen',
   'Wheel of Luck bonus': 'Glücksrad-Bonus',

@@ -121,13 +121,13 @@ describe('the Store', () => {
     await s.close();
   });
 
-  it('asks before it charges, says what is left, and has the look ready to use', async () => {
+  it('asks before it charges, with the price on the button only, and has the look ready to use', async () => {
     server.items = [{ id: 'card-back.gold', category: 'card_back', price: 300 }];
     const s = await open();
     s.tap(/^GoldCard backs300/);
     await s.wait(50);
-    expect(read(s)).toContain('Buy this look for 300 Dice?');
-    expect(read(s)).toContain('You have 1,000 Dice; 700 Dice left after.');
+    const sheet = document.querySelector('.shop-confirm')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(sheet).toBe('Buy for 300 Dice');
     expect(server.calls.some(([fn]) => fn === 'shop_buy')).toBe(false);
     s.tap(/^Buy for 300/);
     await s.wait(50);
