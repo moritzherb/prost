@@ -120,7 +120,8 @@ describe('Pizza Box', () => {
       next = s.coin();
     }
     expect(next).not.toEqual(c);
-    for (const type of ['pointerdown', 'pointerup', 'click']) fire(s.q('.pz-pen')!, type, { pointerId: 1, detail: 1, clientX: c.x * W, clientY: c.y * W });
+    // No finger holds quite still.
+    ['pointerdown', 'pointermove', 'pointerup', 'click'].forEach((type, i) => fire(s.q('.pz-pen')!, type, { pointerId: 1, detail: 1, clientX: c.x * W + i, clientY: c.y * W }));
     expect(s.q('.spot-bubble')!.textContent).toBe('Swap seats');
     expect(s.text()).not.toContain('Go all the way round the coin');
     await s.close();

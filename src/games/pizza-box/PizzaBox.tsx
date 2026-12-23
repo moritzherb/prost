@@ -169,7 +169,7 @@ function Box({
   const drag = useRef<{ id: number; dx: number; dy: number; at: Point; pts: { x: number; y: number; t: number }[] } | null>(null);
   // The pen lies over the circles: a tap with it reads the one below.
   const tapped = useRef(false);
-  const line = useRef<{ id: number; line: Line; d: string } | null>(null);
+  const line = useRef<{ id: number; line: Line; d: string; from: Point } | null>(null);
   const timers = useRef<number[]>([]);
   // Between letting go and lying still; between the last stroke and the note.
   const [busy, setBusy] = useState(false);
@@ -307,7 +307,8 @@ function Box({
   const penDown = (e: ReactPointerEvent) => {
     if (!drawing || line.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    line.current = { id: e.pointerId, line: newLine(), d: '' };
+    line.current = { id: e.pointerId, line: newLine(), d: '', from: onTable(e) };
+    tapped.current = false;
     stroke(e);
   };
   const penUp = (e: ReactPointerEvent) => {
@@ -316,7 +317,9 @@ function Box({
     if (nearlyClosed(l.line)) return finish(outline(l.line));
     line.current = null;
     ink.current?.setAttribute('d', '');
-    tapped.current = !l.d.includes('L');
+    // No finger holds quite still.
+    const to = onTable(e);
+    tapped.current = Math.hypot(to.x - l.from.x, to.y - l.from.y) < 0.03;
     if (!tapped.current) onOpenLine?.();
   };
 
@@ -326,77 +329,77 @@ function Box({
     <div className="pz-table">
       <img className="pz-box" src={box} alt="" draggable={false} />
       <div className="pz-floor" ref={floor}>
-      <svg className={`pz-ink${g.hit != null ? ' hitting' : ''}`} viewBox="0 0 100 100" role="group" aria-label={t('Rules in the box: {n}', { n: g.spots.length })}>
-        {fresh && g.coin && <path className="pz-spot new" d={closedPath(edge({ ...g.coin, reach: fresh }))} style={{ color: g.color }} />}
-        {/* The oldest last: it lies on top, as it does in logic.ts. */}
-        {g.spots
-          .map((s, i) => (
-            <path
-              key={i}
-              className={`pz-spot${g.hit === i ? ' hit' : ''}`}
-              d={closedPath(edge(s))}
-              style={{ color: s.color }}
-              role="button"
-              tabIndex={0}
-              aria-label={t('Rule {n}', { n: i + 1 })}
-              aria-expanded={peek === i}
-              onClick={(e) => {
-                e.stopPropagation();
-                onPeek(i);
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter' && e.key !== ' ') return;
-                e.preventDefault();
-                onPeek(i);
-              }}
-            />
-          ))
-          .reverse()}
-        {drawing && <path className="pz-line" ref={ink} style={{ color: g.color }} />}
-      </svg>
-      {g.phase !== 'over' && (
-        <>
-          <span className="pz-shadow" ref={shadow} aria-hidden="true" />
-          {/* A key or a screen reader's tap (no pointer, so detail is 0) throws it too. */}
+        <svg className={`pz-ink${g.hit != null ? ' hitting' : ''}`} viewBox="0 0 100 100" role="group" aria-label={t('Rules in the box: {n}', { n: g.spots.length })}>
+          {fresh && g.coin && <path className="pz-spot new" d={closedPath(edge({ ...g.coin, reach: fresh }))} style={{ color: g.color }} />}
+          {/* The oldest last: it lies on top, as it does in logic.ts. */}
+          {g.spots
+            .map((s, i) => (
+              <path
+                key={i}
+                className={`pz-spot${g.hit === i ? ' hit' : ''}`}
+                d={closedPath(edge(s))}
+                style={{ color: s.color }}
+                role="button"
+                tabIndex={0}
+                aria-label={t('Rule {n}', { n: i + 1 })}
+                aria-expanded={peek === i}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPeek(i);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return;
+                  e.preventDefault();
+                  onPeek(i);
+                }}
+              />
+            ))
+            .reverse()}
+          {drawing && <path className="pz-line" ref={ink} style={{ color: g.color }} />}
+        </svg>
+        {g.phase !== 'over' && (
+          <>
+            <span className="pz-shadow" ref={shadow} aria-hidden="true" />
+            {/* A key or a screen reader's tap (no pointer, so detail is 0) throws it too. */}
+            <button
+              type="button"
+              className={`pz-coin${ready ? ' ready' : ''}`}
+              ref={coin}
+              disabled={!ready}
+              aria-label={t('Coin: throw it into the box')}
+              onPointerDown={grab}
+              onPointerMove={move}
+              onPointerUp={letGo}
+              onPointerCancel={back}
+              onClick={(e) => ready && !e.detail && fling(START, { x: Math.random() - 0.5, y: -1 - 2 * Math.random() })}
+            >
+              <GoldCoin ref={body} />
+            </button>
+          </>
+        )}
+        {drawing && (
           <button
             type="button"
-            className={`pz-coin${ready ? ' ready' : ''}`}
-            ref={coin}
-            disabled={!ready}
-            aria-label={t('Coin: throw it into the box')}
-            onPointerDown={grab}
-            onPointerMove={move}
-            onPointerUp={letGo}
-            onPointerCancel={back}
-            onClick={(e) => ready && !e.detail && fling(START, { x: Math.random() - 0.5, y: -1 - 2 * Math.random() })}
-          >
-            <GoldCoin ref={body} />
-          </button>
-        </>
-      )}
-      {drawing && (
-        <button
-          type="button"
-          className="pz-pen"
-          aria-label={t('Draw a circle round the coin')}
-          onPointerDown={penDown}
-          onPointerMove={stroke}
-          onPointerUp={penUp}
-          onPointerCancel={penUp}
-          onClick={(e) => {
-            if (!e.detail && g.coin) return finish(evenCircle(g.coin));
-            const i = tapped.current ? g.spots.findIndex((s) => within(s, onTable(e))) : -1;
-            if (i < 0) return;
-            e.stopPropagation();
-            onPeek(i);
-          }}
-        />
-      )}
-      {seen && (
-        <Bubble key={peek} x={seen.x} y={Math.min(...edge(seen).map((p) => p.y))}>
-          {seen.rule}
-        </Bubble>
-      )}
+            className="pz-pen"
+            aria-label={t('Draw a circle round the coin')}
+            onPointerDown={penDown}
+            onPointerMove={stroke}
+            onPointerUp={penUp}
+            onPointerCancel={penUp}
+            onClick={(e) => {
+              if (!e.detail && g.coin) return finish(evenCircle(g.coin));
+              const i = tapped.current ? g.spots.findIndex((s) => within(s, onTable(e))) : -1;
+              if (i < 0) return;
+              e.stopPropagation();
+              onPeek(i);
+            }}
+          />
+        )}
+        {seen && (
+          <Bubble key={peek} x={seen.x} y={Math.min(...edge(seen).map((p) => p.y))}>
+            {seen.rule}
+          </Bubble>
+        )}
       </div>
     </div>
   );
