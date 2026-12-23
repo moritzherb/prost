@@ -18973,8 +18973,27 @@ html[data-look] .play-screen > .top-bar .round-btn {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  /* Two lines of info, always; Play again joins them once the game is won. */
-  min-height: 2.7em;
+  /* Its full room from the first move on (the info and Play again, a match's score, the clock): nothing
+     that comes or goes in it moves the board, also not at the end. */
+  height: 108px;
+}
+
+.mt-foot.match {
+  height: 134px;
+}
+
+.mt-foot.blitz {
+  height: 156px;
+}
+
+.mt-foot > .big-btn {
+  margin-top: auto;
+}
+
+/* An end screen has no room of its own at the bottom, a running game has: without it the board, in the
+   middle of the screen, came down by half of it as the game was won. */
+.screen.play-screen.ended > .mt-play {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
 }
 
 .mt-slot {
