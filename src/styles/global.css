@@ -9042,7 +9042,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 /*
  * On the turn of the player opposite the middle faces them: each piece turned on its own, in
  * reverse order, which looks the same as the whole row turned. The row itself isn't turned, so
- * the stock can nudge (and the discard pile shake) just as for the player at the bottom: a moving
+ * the stock's top card can lift (and the discard pile shake) just as for the player at the bottom: a moving
  * piece inside a turned row made iPhones leave things out and stutter, and the stand-in for it (an
  * outline blinking in steps) looked like lag. The nudge goes away from the player who is on.
  */
@@ -9092,10 +9092,6 @@ html:not([data-table]) .play-screen:has(.kl) {
   z-index: 3;
 }
 
-.tr-middle.flipped .tr-stock.ready {
-  animation: tr-nudge-turned 1.4s ease-in-out infinite;
-}
-
 /* The pile isn't turned itself, so the same nudge (away from the player who is on) points the other way. */
 .tr-middle.flipped .tr-discard.drop-here {
   animation: tr-nudge-turned-pile 1.4s ease-in-out infinite;
@@ -9108,16 +9104,6 @@ html:not([data-table]) .play-screen:has(.kl) {
   }
   50% {
     top: 6px;
-  }
-}
-
-@keyframes tr-nudge-turned {
-  0%,
-  100% {
-    top: 0;
-  }
-  50% {
-    top: 6px; /* (top is applied before the piece's own half turn) */
   }
 }
 
@@ -9136,8 +9122,28 @@ html:not([data-table]) .play-screen:has(.kl) {
   box-shadow: inset 0 0 0 calc(var(--mw) * 0.07) #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
 }
 
-.tr-stock.ready {
-  animation: nudge 1.4s ease-in-out infinite;
+/* Your turn to draw: the top card lifts off the deck and sinks back (also away from the player opposite:
+   the deck is turned as a whole for them). It moves by a transform, which glides; the whole deck moved by
+   `top` before, which steps from pixel to pixel. The deck itself stays drawn below it, so nothing is
+   missing on an iPhone that leaves a moving layer out. */
+.tr-stock.ready::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  box-shadow: inset 0 0 0 calc(var(--mw) * 0.07) #fff, 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.tr-stock.ready::before,
+.tr-stock.ready::after {
+  animation: tr-lift 1.4s ease-in-out infinite;
+}
+
+@keyframes tr-lift {
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 .tr-count {
