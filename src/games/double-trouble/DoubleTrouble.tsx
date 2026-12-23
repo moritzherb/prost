@@ -21,6 +21,8 @@ import type { GameProps } from '../types';
 import { cellIndex, CELLS, cleanGame, done, filled, MAX_RULE, newGame, rolled, SIZE, tint, write, type Game } from './logic';
 import './DoubleTrouble.css';
 
+/** How long row and column both stay lit before the square says what to do. */
+const CROSS_MS = 1500;
 const SIDE = Array.from({ length: SIZE }, (_, i) => i + 1);
 
 export default function DoubleTrouble({ players, exit }: GameProps) {
@@ -34,6 +36,8 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
   const [thrown, setThrown] = useState<number[] | null>(null);
   const [throws, setThrows] = useState(0);
   const [lastDie, setLastDie] = useState<number[] | null>(null);
+  /** The column was just rolled: only the board shows it so far. */
+  const [crossing, setCrossing] = useState(false);
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   usePlaying(!!g);
@@ -79,6 +83,7 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
 
   const up = players[g.current] ?? players[0];
   const rolling = thrown != null;
+  const doing = g.phase === 'do' && !crossing;
   const roll = () => {
     if (rolling || (g.phase !== 'row' && g.phase !== 'col')) return;
     const v = throwDice(1);
@@ -90,6 +95,9 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
         setThrown(null);
         setLastDie(v);
         setG(rolled(g, v[0]));
+        if (g.phase !== 'col') return;
+        setCrossing(true);
+        timer.current = window.setTimeout(() => setCrossing(false), CROSS_MS);
       },
       reducedMotion() ? 150 : THROW_MS,
     );
@@ -101,11 +109,11 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
   return (
     <div className="bd dt" onClick={() => setPeek(null)}>
       <OnTurn player={up} sub={sub} />
-      <Board g={g} peek={peek} onPeek={(i) => setPeek(i === peek ? null : i)} />
+      <Board g={g} lit={crossing || g.col == null} peek={peek} onPeek={(i) => setPeek(i === peek ? null : i)} />
       <p className="dt-count center">{t('Rules on the board: {n} of {total}', { n: filled(g), total: CELLS })}</p>
 
       {/* Before the button row: that keeps its place only as the last thing on the screen. */}
-      {g.phase === 'write' && (
+      {g.phase === 'write' && !crossing && (
         <RuleNote
           title={t('An empty square: write its rule')}
           sub={where}
@@ -119,7 +127,7 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
       )}
       {/* One room for the die and for what a square says: the board never moves. */}
       <div className="dt-room">
-        {g.phase === 'do' && g.row != null && g.col != null ? (
+        {doing && g.row != null && g.col != null ? (
           <section className="dt-do" aria-live="polite">
             <span className="kicker">{t('Do what it says')}</span>
             <p className="dt-rule">{g.cells[cellIndex(g.row, g.col)]}</p>
@@ -129,8 +137,8 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
         )}
       </div>
       {/* Keyed: without it Roll became Next, still green while it changed over. */}
-      <div key={g.phase === 'do' ? 'next' : 'roll'} className="sticky-action">
-        {g.phase === 'do' ? (
+      <div key={doing ? 'next' : 'roll'} className="sticky-action">
+        {doing ? (
           <BigButton
             size="xl"
             variant="light"
@@ -142,7 +150,7 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
             <NextName text={t('Next: {name} →')} name={next.name} />
           </BigButton>
         ) : (
-          <BigButton size="xl" disabled={rolling || g.phase === 'write'} onClick={roll}>
+          <BigButton size="xl" disabled={rolling || g.phase === 'write' || crossing} onClick={roll}>
             {g.phase === 'row' ? t('Roll the row') : t('Roll the column')}
           </BigButton>
         )}
@@ -158,6 +166,7 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
             // A die still rolling belongs to the old board.
             window.clearTimeout(timer.current);
             setThrown(null);
+            setCrossing(false);
             setLastDie(null);
             setG(null);
           }}
@@ -168,9 +177,9 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
   );
 }
 
-/** The 6 × 6 board: squares with a rule each have a colour; the row and square just rolled stand out.
+/** The 6 × 6 board: squares with a rule each have a colour; the row, column and square just rolled stand out.
  *  Tapped, a square says in a bubble what is on it. */
-function Board({ g, peek = null, onPeek }: { g: Game; peek?: number | null; onPeek?: (i: number) => void }) {
+function Board({ g, lit = false, peek = null, onPeek }: { g: Game; lit?: boolean; peek?: number | null; onPeek?: (i: number) => void }) {
   return (
     <div className="dt-board" role="grid" aria-label={t('Board')}>
       <span className="dt-corner" aria-hidden="true" />
@@ -188,7 +197,7 @@ function Board({ g, peek = null, onPeek }: { g: Game; peek?: number | null; onPe
             const i = cellIndex(r, c);
             const rule = g.cells[i];
             const here = g.row === r && g.col === c;
-            const lane = g.row === r && g.col == null;
+            const lane = lit && (g.row === r || g.col === c);
             return (
               <button
                 key={c}

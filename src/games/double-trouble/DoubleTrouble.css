@@ -56,6 +56,9 @@
 .dt-cell.here {
   box-shadow: 0 0 0 3px var(--ink);
 }
+.dt-cell.here.lane:not(.full) {
+  background: color-mix(in srgb, var(--ink) 30%, var(--surface));
+}
 .dt-count {
   margin: 8px 16px 0;
   font-size: 0.9rem;

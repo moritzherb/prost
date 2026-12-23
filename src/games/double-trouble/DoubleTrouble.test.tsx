@@ -41,6 +41,32 @@ describe('Double Trouble', () => {
     expect(write.at(-1)).toBe('sticky-action');
   });
 
+  it.each([['an empty square', null], ['a rule', 'Sing']])('lights up the row, then row and column together for a moment, before %s', async (_, rule) => {
+    const s = await play({ cells: [...Array(35).fill(rule), null], phase: 'row' });
+    const lit = () => s.box.querySelectorAll('.lane').length;
+    s.tap('Roll the row');
+    await s.wait(3000);
+    expect(lit()).toBe(6);
+    // Not the one empty square, not the one full board: any column but the last.
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.3);
+    s.tap('Roll the column');
+    for (let i = 0; i < 40 && lit() === 6; i++) await s.wait(100);
+    random.mockRestore();
+    // 6 in the row, 6 in the column, the square rolled in both.
+    expect(lit()).toBe(11);
+    expect(s.box.querySelectorAll('.here')).toHaveLength(1);
+    expect(s.box.querySelector('.rule-note')).toBe(null);
+    expect(s.text()).not.toContain('Do what it says');
+    await s.wait(800);
+    expect(lit()).toBe(11);
+    await s.wait(1200);
+    expect(lit()).toBe(0);
+    expect(s.box.querySelectorAll('.here')).toHaveLength(1);
+    expect(!!s.box.querySelector('.rule-note')).toBe(!rule);
+    expect(s.text().includes('Do what it says')).toBe(!!rule);
+    await s.close();
+  });
+
   it('says in a bubble what is on a square, or that it is empty', async () => {
     const s = await play({ phase: 'row' });
     const cells = s.box.querySelectorAll('.dt-cell');
