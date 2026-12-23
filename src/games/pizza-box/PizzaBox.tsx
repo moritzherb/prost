@@ -105,6 +105,7 @@ export default function PizzaBox({ players, exit }: GameProps) {
         <>
           <section className="panel pz-card">
             <textarea
+              enterKeyHint="done"
               className="friends-input preset-input pz-input"
               value={draft}
               maxLength={MAX_RULE}

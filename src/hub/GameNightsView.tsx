@@ -183,7 +183,7 @@ function NightEditor({ night, onChange }: { night: GameNight; onChange: (n: Game
     <div className="gn-editor">
       <label className="me-field">
         <span className="me-label">{t('Name')}</span>
-        <input className="me-input" value={night.name} maxLength={NAME_MAX} placeholder={t('Game night')} onChange={(e) => set({ name: e.target.value })} />
+        <input enterKeyHint="done" className="me-input" value={night.name} maxLength={NAME_MAX} placeholder={t('Game night')} onChange={(e) => set({ name: e.target.value })} />
       </label>
 
       <button

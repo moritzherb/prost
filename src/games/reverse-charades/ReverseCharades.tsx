@@ -140,7 +140,12 @@ export default function ReverseCharades({ players, exit }: GameProps) {
               aria-label={t('A word')}
               placeholder={t('A word')}
               onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && add()}
+              onKeyDown={(e) => {
+                // With a word: into the bowl, and on to the next one. Empty: the key closes the keyboard (lib/keyboard.ts).
+                if (e.key !== 'Enter' || !draft.trim()) return;
+                e.preventDefault();
+                add();
+              }}
             />
             <BigButton size="lg" variant="glass" disabled={!draft.trim()} onClick={add}>
               {t('Add')}
