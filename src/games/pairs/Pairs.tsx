@@ -26,7 +26,7 @@ const SHOW_MISS_MS = 1300;
 /** What the setup says it is, in one line, so the variant is clear before the deal. */
 function variantLine(s: Setup) {
   const n = s.decks * 52;
-  return s.match === 'fours' ? t('{n} cards. A set is four cards of the same rank.', { n }) : t('{n} cards. A pair is two cards of the same rank and colour.', { n });
+  return s.match === 'fours' ? t('{n} cards. A set is four cards of the same rank.', { n }) : t('{n} cards. A pair is two cards of the same rank.', { n });
 }
 
 export default function Pairs({ players, exit }: GameProps) {
@@ -207,21 +207,23 @@ function Table({ g, seats, duel, startedAt, onTurn, onSettle }: { g: Game; seats
         {g.shown === 'hit' ? (g.need === 4 ? t('Four of a kind!') : t('A pair!')) : g.shown === 'miss' ? t('No match') : duel ? <span className="sr-only">{t('{name}’s turn', { name: seats[g.turn]?.name ?? '' })}</span> : t('Turn over {n} cards', { n: g.need })}
       </p>
       <div className={`pr-board${g.cards.length > 52 ? ' big' : ''}`}>
-        {g.cards.map((c, i) => {
-          const open = g.open.includes(i);
-          return (
-            <button
-              key={i}
-              type="button"
-              className={`pr-cell${g.gone[i] ? ' gone' : ''}${open && g.shown ? ` ${g.shown}` : ''}`}
-              disabled={g.gone[i] || open || !!g.shown}
-              onClick={() => onTurn(i)}
-              aria-label={open ? undefined : t('Card {n}', { n: i + 1 })}
-            >
-              <PlayingCard card={c} faceUp={open} />
-            </button>
-          );
-        })}
+        <div className="pr-grid">
+          {g.cards.map((c, i) => {
+            const open = g.open.includes(i);
+            return (
+              <button
+                key={i}
+                type="button"
+                className={`pr-cell${g.gone[i] ? ' gone' : ''}${open && g.shown ? ` ${g.shown}` : ''}`}
+                disabled={g.gone[i] || open || !!g.shown}
+                onClick={() => onTurn(i)}
+                aria-label={open ? undefined : t('Card {n}', { n: i + 1 })}
+              >
+                <PlayingCard card={c} faceUp={open} />
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
