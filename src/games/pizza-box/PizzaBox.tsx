@@ -17,7 +17,7 @@ import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import box from './box.webp?inline';
-import { circled, closed, done, edge, evenCircle, IN_A_ROW, land, MAX_RULE, nearlyClosed, newGame, newLine, outline, pen, START, write, type Game, type Line, type Point } from './logic';
+import { circled, closed, done, edge, evenCircle, IN_A_ROW, land, MAX_RULE, nearlyClosed, newGame, newLine, outline, pen, START, within, write, type Game, type Line, type Point } from './logic';
 import './PizzaBox.css';
 import { toss, type Frame } from './toss';
 
@@ -167,6 +167,8 @@ function Box({
   const shadow = useRef<HTMLSpanElement>(null);
   const ink = useRef<SVGPathElement>(null);
   const drag = useRef<{ id: number; dx: number; dy: number; at: Point; pts: { x: number; y: number; t: number }[] } | null>(null);
+  // The pen lies over the circles: a tap with it reads the one below.
+  const tapped = useRef(false);
   const line = useRef<{ id: number; line: Line; d: string } | null>(null);
   const timers = useRef<number[]>([]);
   // Between letting go and lying still; between the last stroke and the note.
@@ -314,7 +316,8 @@ function Box({
     if (nearlyClosed(l.line)) return finish(outline(l.line));
     line.current = null;
     ink.current?.setAttribute('d', '');
-    onOpenLine?.();
+    tapped.current = !l.d.includes('L');
+    if (!tapped.current) onOpenLine?.();
   };
 
   const fresh = shape ?? (g.phase === 'write' ? g.reach : null);
@@ -380,7 +383,13 @@ function Box({
           onPointerMove={stroke}
           onPointerUp={penUp}
           onPointerCancel={penUp}
-          onClick={(e) => !e.detail && g.coin && finish(evenCircle(g.coin))}
+          onClick={(e) => {
+            if (!e.detail && g.coin) return finish(evenCircle(g.coin));
+            const i = tapped.current ? g.spots.findIndex((s) => within(s, onTable(e))) : -1;
+            if (i < 0) return;
+            e.stopPropagation();
+            onPeek(i);
+          }}
         />
       )}
       {seen && (

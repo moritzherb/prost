@@ -111,6 +111,18 @@ describe('Pizza Box', () => {
     expect(s.q('.spot-bubble')!.textContent).toBe('Swap seats');
     fire(s.q('.pz')!, 'click');
     expect(s.q('.spot-bubble')).toBe(null);
+    // Also while the pen is out: a tap is no line.
+    let next = c;
+    for (let i = 0; i < 20 && !s.q('.pz-pen'); i++) {
+      await s.toss(i % 2 ? 1 : -1, -0.3);
+      if (s.has(/Next/) && !s.q('.pz-pen')) s.tap(/Next/);
+      await s.wait(600);
+      next = s.coin();
+    }
+    expect(next).not.toEqual(c);
+    for (const type of ['pointerdown', 'pointerup', 'click']) fire(s.q('.pz-pen')!, type, { pointerId: 1, detail: 1, clientX: c.x * W, clientY: c.y * W });
+    expect(s.q('.spot-bubble')!.textContent).toBe('Swap seats');
+    expect(s.text()).not.toContain('Go all the way round the coin');
     await s.close();
   });
 
