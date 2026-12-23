@@ -2,31 +2,35 @@
 
 How to build and check the widgets and shortcuts. Everything else that needs a phone, separately for iPhone and Android, is in `docs/DEVICE_TEST_REQUIREMENTS.md`.
 
-As of 2026-12-22. Nothing on this page has a recorded test on a phone.
+As of 2026-12-23. Nothing on this page has a recorded test on a phone.
 
 ## Build history
 
-All finished builds at Expo used the `production` profile. No `preview` build exists, and no iPhone is registered for one.
+All finished builds at Expo up to iOS 6 used the `production` profile, iOS 7 used `testflight`. No `preview` build exists, and no iPhone is registered for one.
 
 | Platform | Builds | Finished | Commit | What they compiled |
 |---|---|---|---|---|
 | Android | 2, 3, 4, 5 | 2026-12-01 | `770c905` (2 and 3), `d858e9c`, `b148c7d` | The app with ads. Made before the widget, the shortcuts and the purchases existed |
 | iOS | 3 | 2026-12-11 | `b148c7d` | The same code. On TestFlight it stayed on the start screen; the cause was fixed after it (pull request #259) |
 | iOS | 4, 5, 6 | 2026-12-12 | `b25f5c4`, `ae20652`, `1c7a365` (`main`) | Also the widget, the Quick Actions and the purchases. Compiled and signed for the App Store |
+| iOS | 7 | 2026-12-22 | `1799969` | Staging only, also Sign in with Apple and Google. **Crashes at the start** (broken page script, fixed in `bab4d68`); not for testers |
+| Android | none, on a computer | 2026-12-23 | `bab4d68` plus the audit changes, before they were committed | The first compile of the widget, the shortcuts, Google sign-in and the purchases on Android |
 
-**Still to be compiled:** on iOS `expo-apple-authentication` and `@react-native-google-signin/google-signin`, both added after build 6. Their pods install (tried on 2026-12-22 in a scratch copy, without Xcode's version check), which does not prove that they compile. On Android the same Google library, the purchases, and the Kotlin of the widget and the shortcuts.
+Every native part has now been compiled at least once on each platform.
 
 ## Android: what is built
 
 `mobile/plugins/withHubLinks.js` (a local config plugin, no new dependency) adds at `expo prebuild`:
 
-- **Static app shortcuts** (`res/xml/prost_shortcuts.xml`, linked from the launcher activity): four (Discover, Friends, Game Nights, My Profile), each opening `prost://hub/<area>`.
+- **Static app shortcuts** (`res/xml/prost_shortcuts.xml`, linked from the main activity and from the launcher entry of every app icon: `expo-alternate-app-icons` gives each icon its own `activity-alias`, and Android reads shortcuts only there): four (Discover, Friends, Game Nights, My Profile), each opening `prost://hub/<area>`.
 - **A home-screen widget** `ProstHubWidget` (Kotlin `AppWidgetProvider`, 4×1 cells, min 250dp wide): four buttons, one per shortcut, each opening `prost://hub/<area>`.
 - English and German labels.
 
 The deep link reaches the page through `mobile/src/links.ts` (`linkRoute`), held in `App.tsx` until the page is ready, then sent as `{type: 'route', path}`. Unit-tested on both sides (`mobile/src/links.test.ts`, `src/hub/areas.test.ts`).
 
-**Verified here:** `expo prebuild` generates the files and manifest entries. **Not verified:** that the Kotlin compiles (the Android builds are older than it), and anything on a device.
+**Verified on 2026-12-23, in the Android 17 emulator without network:** the release app compiles, starts and survives a cold start by link. The four shortcuts are registered and their links open the right area. The widget is offered in the launcher's list (4×1), can be placed, and "Friends" (app closed) and "Game Nights" (app open) lead to their areas. **Not verified:** a phone, a long press on the icon, resizing the widget, sign-in, purchases, ads.
+
+The first start in the emulator crashed: `decelerationRate="normal"` is a word only iOS understands (`mobile/App.tsx`, test in `mobile/src/app.test.ts`). Android builds 2 to 5 have the same line and the same library versions, so they should crash too; that was not tried.
 
 ## Android: build and device test (owner)
 

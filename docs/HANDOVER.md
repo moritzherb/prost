@@ -38,7 +38,8 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 | Area | State |
 | --- | --- |
 | Code | All 49 games and most features are built. Table: `docs/FEATURE_READINESS.md` |
-| Phones | **No test on a physical phone is recorded.** Store builds exist: Android 2 to 5 and iOS 3 to 6. iOS 4 to 6 compiled the widget and the Quick Actions. Never compiled: the Kotlin widget and shortcuts, and the Apple and Google sign-in libraries. Table: `docs/NATIVE_RELEASE_CHECKS.md` |
+| Audit of December 2026 | 173 findings: 172 defects and one faulty test. **Not all are fixed:** 1 defect was fixed before; 159 defects and the test are corrected in the commits of 2026-12-23, in no build yet; 4 are corrected there and live on staging (two server functions); 5 are corrected on the owner's Mac only, not committed, and active on staging until the owner approves the migration `20270111000000`; 3 are not corrected (one of them, Party's speed, is reduced). Three open issues come on top (section 5, no. 15). **The 60 FPS baseline is not fully met** (Party, PF-1: 60 while playing on, 57 to 60 in the first five seconds; accepted by the owner for build 8 only). **Build 8 is NO-GO** until condition 1 in section T is settled (GitHub's checks green on these commits). Every defect, the changes in behaviour, what was measured, what still needs a phone: `docs/AUDIT.md` |
+| Phones | **No test on a physical phone is recorded.** Store builds exist: Android 2 to 5 and iOS 3 to 7. iOS 7 crashes at the start, and by its code Android 2 to 5 do too. The iOS fault is fixed on GitHub (`bab4d68`), the Android one in the commits of 2026-12-23; neither is in a build yet. The Android app started in an emulator on 2026-12-23. Table: `docs/NATIVE_RELEASE_CHECKS.md` |
 | Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | All 40 migrations. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
 | Production, `prost` (`tjvbycnhkilhvvgmnfki`) | Only the first migration's two tables (`boards`, `backups`), an empty migration history, no Edge Functions. Holds real rows |
 | RevenueCat, AdMob staging unit, e-mail sender, Apple and Google sign-in | Not set up. Every test of them so far used a fake |
@@ -46,7 +47,7 @@ A React 19, TypeScript and Vite web app with 49 drinking games in English and Ge
 ### The approved plan
 
 1. Groundwork: done.
-2. First phone builds on staging: iPhone through TestFlight (profile `testflight`), Android as an APK (`preview`). The two room migrations are applied and tested on staging. **Next: the owner approves the iPhone and Android builds separately.** Prepare the plan, do not start a build.
+2. First phone builds on staging: iPhone through TestFlight (profile `testflight`), Android as an APK (`preview`). The two room migrations are applied and tested on staging. **Next: condition 1 in `docs/AUDIT.md`, section T: GitHub's checks green on the audit's commits; build 8 is NO-GO until then. Then the owner approves the iPhone and Android builds separately.** Prepare the plan, do not start a build.
 3. Real services on staging: e-mail, Apple, Google, RevenueCat, AdMob.
 4. Missing features and content.
 5. A complete test round on both phones.
@@ -87,7 +88,7 @@ Ordered by what they can cost. Numbers of gaps refer to "Known gaps" in `docs/FE
 
 | # | Problem | Where | What to do |
 | --- | --- | --- | --- |
-| 1 | Never tried on a phone: widgets, shortcuts, sign-in, ads, purchases. Not even compiled: the sign-in libraries and the Kotlin widget and shortcuts | `mobile/` | Largest unknown. Needs the approved build. Until then read the native code critically against the current Expo documentation |
+| 1 | Never tried on a phone: widgets, shortcuts, sign-in, ads, purchases | `mobile/` | Largest unknown. Needs the approved build. Until then read the native code critically against the current Expo documentation |
 | 2 | **Fixed, on staging since 2026-12-22:** late purchases, refunds, sync and deletion around a merge (gap 6) | `20270110000000_late_calls.sql` | Not in production. Apply before purchases go live |
 | 3 | No single list says what the public build shows; friends, stories, usernames and sync have no switch on the server (gap 5) | app and SQL | Design it before step 6. The scope is the owner's decision |
 | 4 | Rooms whose players close the app early never settle the winner (gap 4) | `src/progress/roomSession.ts`, `session_settle` | Changes who earns what: ask the owner |
@@ -101,6 +102,8 @@ Ordered by what they can cost. Numbers of gaps refer to "Known gaps" in `docs/FE
 | 12 | The newer `delete-account` function is not deployed on staging | `supabase/functions/delete-account` | Separate approval |
 | 13 | RevenueCat's fields and prices were never compared with its current documentation (the host was blocked) | `docs/PREMIUM_BILLING_SETUP.md` | Before billing |
 | 14 | Older open items | `docs/PREMIUM_OPEN_ISSUES.md` | 231 lines, many fixed or outdated. Sort them first |
+| 15 | A restored backup is mostly overwritten while account sync is on (OP-1); teams in Kemp's and 4er show only after the deal (OP-2); Apple's privacy details are incomplete (OP-3) | `docs/AUDIT.md`, section Q | None blocks build 8. OP-1 and OP-3 before the store release, OP-3 also before ads |
+| 16 | Approved for later: when the host has been missing for one minute, a guest gets a clear "Leave" beside "Reconnecting". It is only an offer: nobody is removed by it, and the phone goes on trying to reach the host | `src/screens/Room.tsx`, `src/screens/OnlinePlay.tsx` | Not built yet, not needed for build 8. The wait of 10 minutes (`GUEST_GIVE_UP_MS`) stays |
 
 Open owner decisions are listed at the end of `docs/FEATURE_READINESS.md`.
 

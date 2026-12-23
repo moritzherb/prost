@@ -81,12 +81,13 @@ D17 to D25 wait for the services and server settings named in `docs/STAGING_SETU
 | I15 | Hidden content after scrolling and after animations | Nothing disappears (an old problem of the iPhone's web view) |
 | I16 | Scan a staging room's QR code with the camera app | It offers to open prost and joins the room |
 | I17 | "Ask to Buy" with a child account | The purchase waits and arrives after the approval |
+| I18 | Party's speed, right after build 8 (PF-1 in `docs/AUDIT.md`). Low Power Mode off, six players, board Classic. Do each part three times: (a) open the setup, wait three seconds, tap "Let's go" and roll at once: the first five seconds; (b) play ten turns; (c) roll and tap the round view button several times while the die is in the air. Once by eye, then once more with the iPhone's screen recording on | By eye: no freeze after "Let's go", the die and the board move smoothly, also in (c). Keep the recordings: pictures that came late are counted in them. The build cannot be opened with Safari's tools (`webviewDebuggingEnabled` is on in developer builds only), and recording is work for the phone too, so the count is an estimate. Write down the iPhone and whether its screen does 60 or 120. Then PF-1 is judged again |
 
 ## Only Android
 
 | # | Test | Expected |
 | --- | --- | --- |
-| N1 | The build compiles | First time that the widget's Kotlin code meets a compiler |
+| N1 | The app starts | The code of Android builds 2 to 5 crashes at the start (`docs/NATIVE_RELEASE_CHECKS.md`). Fixed, and seen in the emulator only |
 | N2 | Sign in with Google | The guest becomes the account. Needs the signing key's SHA-1 in the Google client |
 | N3 | Delete an account that was made with Apple on an iPhone | Not possible to sign in with Apple here. An Apple account with a password too can be deleted and tells how to remove prost at Apple |
 | N4 | Back button and back gesture on every page, in sheets, dialogs, games and on Home | Closes the top layer first, a game asks before it ends, Home leaves the app |

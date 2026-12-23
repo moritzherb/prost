@@ -36,7 +36,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 | Challenges, seasons, shop items | server and screens yes, content partly | Season 1 content, shop items, a way to test with time passing |
 | Purchases and Premium | yes, some Premium extras not built | RevenueCat, both stores |
 | Ads | yes | A staging AdMob unit, both platforms |
-| Widgets, shortcuts, links | yes, two widget ideas not built | Phones. The Swift code compiled in iOS builds 4 to 6, the Kotlin code never did |
+| Widgets, shortcuts, links | yes, two widget ideas not built | Phones. Android's widget and links were tried in the emulator, iOS's only compiled |
 
 ## Games
 
@@ -205,8 +205,8 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Feature | Built | Local | Staging | Real service | iPhone | Android | Visible, switch | Evidence and what is missing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Hub widget, small and medium | yes | part | n/a | n/a | no | n/a | iPhone home screen | Compiled in iOS builds 4 to 6, `docs/NATIVE_RELEASE_CHECKS.md` |
-| Hub widget with four buttons | yes | part | n/a | n/a | n/a | no | Android home screen | Kotlin never compiled |
-| Shortcuts on the app icon | yes | part | n/a | n/a | no | no | both | iOS compiled in builds 4 to 6, Android never |
+| Hub widget with four buttons | yes | part | n/a | n/a | n/a | no | Android home screen | Placed and tapped in the emulator |
+| Shortcuts on the app icon | yes | part | n/a | n/a | no | no | both | iOS compiled only, Android registered and opened by link in the emulator |
 | Links `prost://hub/...` and `prost://join/...` | yes | yes | n/a | n/a | no | no | both | |
 | Season Pass page left of the first home page | yes | yes | no | n/a | no | no | visible with a season | P6-C |
 | Menu to arrange home screen widgets (P6-A) | no | no | n/a | n/a | no | no | not in the app | Owner |
