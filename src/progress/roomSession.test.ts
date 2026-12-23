@@ -5,9 +5,12 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 const SEAT = uuid(500);
 const calls: { fn: string; args: Record<string, unknown> }[] = [];
 let fails: Record<string, string> = {};
+let openMs = 0;
 let next = 0;
 const server = {
   rpc: async (fn: string, args: Record<string, unknown>) => {
+    // Counted when they get to the server.
+    if (fn === 'session_open' && openMs) await new Promise((r) => setTimeout(r, openMs));
     calls.push({ fn, args });
     if (fails[fn]) return { data: null, error: { code: fails[fn] } };
     return { data: fn === 'session_open' ? uuid(++next) : fn === 'session_seat' ? SEAT : null, error: null };
@@ -41,6 +44,7 @@ beforeEach(() => {
   sent = [];
   others = ['ben'];
   fails = {};
+  openMs = 0;
   vi.stubGlobal('localStorage', storage);
   vi.stubGlobal('sessionStorage', storage);
 });
@@ -149,6 +153,16 @@ describe('a guest', () => {
     await g.finishGame('gin', false, true, 'ana');
     expect(names()).toEqual(['session_open', 'session_join', 'session_seat', 'session_finish']);
     expect(finish()).toEqual([{ p_session: uuid(70), p_completed: true, p_winner: uuid(1), p_solved: false }]);
+  });
+
+  it('joins the room’s session only after its own has got to the server (opening one gives up every other seat)', async () => {
+    openMs = 400;
+    const g = await enter(false);
+    g.startGame('gin');
+    await wait(100);
+    g.hear({ type: 'offer', id: uuid(70), game: 'gin' });
+    await wait(2000);
+    expect(names()).toEqual(['session_open', 'session_join', 'session_seat']);
   });
 
   it('sends its last game’s report before it joins the next one (joining closes open seats)', async () => {

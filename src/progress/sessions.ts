@@ -102,12 +102,16 @@ function start(game: string, next: boolean, offer: string | null) {
   run.opening = open(run, RETRY_MS);
 }
 
+/** This phone's last session_open, on its way: taken after a join, it would give up the seat in the room's session. */
+let ownOpen: Promise<unknown> = Promise.resolve();
+
 async function open(run: Run, wait: number) {
   run.why = 'server';
   try {
     const sb = await signedIn();
     // Opening a session abandons this phone's unfinished one on the server: a finished game's report goes first.
     await flushFinishes();
+    if (run.offer) await ownOpen;
     if (run !== latest) return;
     if (!pending().length) {
       if (!run.asked && inRoom()) {
@@ -120,7 +124,9 @@ async function open(run: Run, wait: number) {
         }
       }
       forgetRoom();
-      const { data, error } = await sb.rpc('session_open', { p_game: run.game, p_room: false });
+      const asked = Promise.resolve(sb.rpc('session_open', { p_game: run.game, p_room: false }));
+      ownOpen = asked.catch(() => {});
+      const { data, error } = await asked;
       if (!error && typeof data === 'string') {
         run.id = data;
         run.late = Date.now() - run.at >= RETRY_MS;

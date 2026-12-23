@@ -77,14 +77,22 @@ export class RealtimeBus {
 
   constructor(opts: { timeout?: number } = {}) {
     if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('Supabase is not set up');
-    this.client = new RealtimeClient(`${SUPABASE_URL.replace(/^http/, 'ws').replace(/\/$/, '')}/realtime/v1`, {
-      params: { apikey: SUPABASE_KEY },
-      vsn: '1.0.0',
-      timeout: 8000,
-      heartbeatIntervalMs: 15_000,
-      // relay.ts reconnects (with its own backoff, and fresh channels): the client itself doesn't.
-      reconnectAfterMs: () => 24 * 3600_000,
-    });
+    // The library opens its socket again by itself when the page shows again, also that of a line closed
+    // here, and never takes its page listeners away: it gets none. relay.ts watches the page.
+    const listen = window.addEventListener;
+    window.addEventListener = () => {};
+    try {
+      this.client = new RealtimeClient(`${SUPABASE_URL.replace(/^http/, 'ws').replace(/\/$/, '')}/realtime/v1`, {
+        params: { apikey: SUPABASE_KEY },
+        vsn: '1.0.0',
+        timeout: 8000,
+        heartbeatIntervalMs: 15_000,
+        // relay.ts reconnects (with its own backoff, and fresh channels): the client itself doesn't.
+        reconnectAfterMs: () => 24 * 3600_000,
+      });
+    } finally {
+      window.addEventListener = listen;
+    }
     this.client.onHeartbeat((status) => {
       if (status === 'timeout' || status === 'error') this.close();
     });
@@ -131,6 +139,9 @@ export class RealtimeBus {
     // Another phone's inbox: through our pair channel once it's up, else by REST.
     const pair = this.pairWith(topic);
     if (!pair) return this.restSend(topic, payload);
+    // Knocking (relay.ts): the one in the pair may be its old, dead socket, there until the server notices
+    // (about a minute). It counts as there again once it's heard, or once somebody comes in.
+    if (payload.includes('"k":"hi"')) pair.here = false;
     if (pair.joined && pair.here) {
       if (pair.sending || pair.queue.length) pair.queue.push(payload);
       else this.pairSend(pair, payload);
@@ -253,6 +264,7 @@ export class RealtimeBus {
     this.pairs.set(topic, pair);
     ch.on('broadcast', { event: 'm' }, (msg: { payload?: { p?: unknown } }) => {
       const p = msg.payload?.p;
+      pair.here = true;
       if (typeof p === 'string' && this.inbox) this.onMessage?.(this.inbox, p);
     });
     ch.on('presence', { event: 'sync' }, () => {

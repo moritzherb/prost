@@ -42,7 +42,7 @@ This is trust on first use backed by the rooms server. It is not authenticated i
 
 **The safety code.** Both room screens show the first 12 characters of the fingerprint, in groups of four. If the guest's code differs from the host's, the guest is talking to someone else. The host's screen also warns when another phone puts up a claim for its room.
 
-Keys are kept for a reload: the guest keeps the host's key for this room, the host keeps which key each member proved and whether the room is locked (both in `sessionStorage`, cleared when leaving). Each phone's own key pair stays in `localStorage`.
+Keys are kept for a reload: the guest keeps the host's key for this room, the host keeps which key each member proved and whether the room is locked (both in `sessionStorage`, cleared when leaving). Each phone's own key pair stays in `localStorage`, out of the account sync and out of backups.
 
 ## Who can join
 
@@ -88,7 +88,7 @@ The phones tell each other the id of the room's session on the server and one ra
 - The host is trusted with everything.
 - Typed-code joins depend on the rooms server for the host's identity (see above). Joining with the QR code or link does not.
 - Metadata is visible to the rooms server.
-- Denial of service is possible for anyone on the rooms server: ending connections, making messages get lost, or flooding the claim so that typed-code guests refuse to join. Fixing that needs authenticated channels on the server side.
+- Denial of service is possible for anyone on the rooms server: ending connections (also with a guest's recorded messages, which open again because the two keys stay the same), making messages get lost, or flooding the claim so that typed-code guests refuse to join. A recorded move is not played again: the host remembers each phone's last one, also over a reload (Cross Out, Pants Down and Palace only until the host reloads). Fixing that needs authenticated channels on the server side.
 - Older apps play in the clear and their seats are unauthenticated.
 - Quiz content ships inside the app. Pub Quiz's question list, Quiz Board's clues and Geography Bee's places are part of every install, so someone who reads the app's code knows every possible question and answer. What the room keeps back is which question is asked now and what comes next (Pub Quiz, Quiz Board), and the other players' pins (Geography Bee). A Geography Bee question names its place, and the app's map data has that place, so a player who looks it up outside the game can find it: the room can't stop that.
 - The safety code shows 60 bits of the fingerprint, the link carries 80. Faking a key with the same fingerprint means a second preimage on SHA-256 for that many bits, which is not practical.

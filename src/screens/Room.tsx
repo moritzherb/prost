@@ -38,7 +38,8 @@ function Start({ joinCode }: { joinCode: string | null }) {
   const [linkCode, linkFp] = (joinCode ?? '').split('.');
   const [code, setCode] = useState(() => (joinCode ? normalizeCode(linkCode) : (failed ?? '')));
   const [nameMissing, setNameMissing] = useState(false);
-  const fromLink = !!joinCode;
+  // A link that was cut off on its way: type the code instead.
+  const fromLink = normalizeCode(linkCode).length === 4;
 
   const ready = () => {
     if (profile.name.trim()) return true;
@@ -77,7 +78,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
         <Tap
           className="player-avatar me-avatar"
           style={{ '--chip': profile.color } as CSSProperties}
-          onClick={profile.photo ? () => navigate(paths.profile) : rerollColor}
+          onClick={profile.photo ? () => navigate(paths.profile, window.location.hash.slice(1)) : rerollColor}
           ariaLabel={profile.photo ? t('Your profile') : t('New colour')}
         >
           <Avatar name={profile.name} color={profile.color} photo={profile.photo} />
@@ -101,7 +102,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
           />
         </label>
       </section>
-      <button type="button" className="text-btn me-profile-link" onClick={() => navigate(paths.profile)}>
+      <button type="button" className="text-btn me-profile-link" onClick={() => navigate(paths.profile, window.location.hash.slice(1))}>
         {profile.photo ? t('Edit your profile') : t('Add a photo to your profile')}
       </button>
 
@@ -276,7 +277,7 @@ function Lobby() {
                 <span className="member-name">{m.name}</span>
                 <span className="member-tags">
                   {m.host && <span className="tag-pill">{t('Host')}</span>}
-                  {m.id === profile.clientId && <span className="tag-pill you">{t('You')}</span>}
+                  {m.id === room.myId && <span className="tag-pill you">{t('You')}</span>}
                   {!m.online && <span className="tag-pill off">{t('Offline')}</span>}
                 </span>
               </span>
@@ -361,8 +362,8 @@ function Lobby() {
             variant="glass"
             disabled={room.members.length < 2}
             onClick={() => {
-              replacePlayers(room.members.map((m) => ({ name: m.name, avatar: m.avatar, color: m.color, photo: m.photo, personId: m.id })));
-              navigate(paths.players());
+              replacePlayers(room.members.map((m) => ({ name: m.name, avatar: m.avatar, color: m.color, photo: m.photo, personId: m.id === room.myId ? profile.clientId : m.id })));
+              navigate(paths.players(), paths.room);
             }}
           >
             {t('Use as player list')}

@@ -3,9 +3,11 @@ import { t } from '../i18n';
 import { rememberPeople } from '../lib/people';
 import { buzz, sfx } from '../lib/fx';
 import { load } from '../lib/storage';
+import { hash } from './accountSync';
 import { cloudOn } from './cloud';
 import { capsWith, cleanCaps, cleanToHost, newRoomCode, peerIdFor, SEALED_CAP, sealedOnly, type Member, type Profile, type ToGuest, type ToHost } from './protocol';
 import { SUPABASE_LINE } from './realtime';
+import { roomId } from './profile';
 import { DataConnection, Peer, type PeerError } from './relay';
 import { forgetSavedGames } from './saved';
 import { fingerprint, hostKeyVerdict, inOrder, isPublicKey, LEGACY, myKeyPair, pairKey, seal, sealContext, seatVerdict, unseal } from './seal';
@@ -208,8 +210,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     setMembers(list);
     // Everyone met here can join the crew for the one-phone games later; the ones already in it
     // look as they do now (a photo put up since, say).
-    rememberPeople(list, profileRef.current?.clientId);
-    refreshProfiles.current(list.map((m) => ({ personId: m.id, name: m.name, avatar: m.avatar, color: m.color, photo: m.photo })));
+    // This phone's owner is in the crew under the profile's id, whatever this phone's seat is called;
+    // another phone of theirs may have that one as its seat.
+    const seat = profileRef.current?.clientId;
+    const owner = load<Profile | null>('me', null)?.clientId ?? seat;
+    rememberPeople(list.filter((m) => m.id !== owner), seat);
+    refreshProfiles.current(list.map((m) => ({ personId: m.id === seat && owner ? owner : m.id, name: m.name, avatar: m.avatar, color: m.color, photo: m.photo })));
   };
 
   const emitGame = (data: unknown, fromId: string | null) => listeners.current.forEach((l) => l(data, fromId));
@@ -259,7 +265,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const hostSend = (memberId: string, msg: ToGuest) => sendOn(guests.current.get(memberId), memberId, msg);
 
   const host = useCallback(
-    (profile: Profile, preferredCode?: string, attempt = 0) => {
+    (me: Profile, preferredCode?: string, attempt = 0) => {
+      const profile = { ...me, clientId: roomId(me.clientId) };
       teardown();
       profileRef.current = profile;
       setRole('host');
@@ -357,7 +364,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const handle = (msg: ToHost) => {
           if (!memberId) return;
           if (msg.t === 'sync') {
-            hostSend(memberId, lobbyMsg());
+            // Every phone asks every few seconds: the whole list (photos) goes only to one that has another.
+            const now = lobbyMsg();
+            if (msg.have !== hash(JSON.stringify(now))) hostSend(memberId, now);
           } else if (msg.t === 'cheers') {
             const from = membersRef.current.find((m) => m.id === memberId)?.name ?? t('Someone');
             showCheers(from);
@@ -436,19 +445,23 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         if (!p.destroyed) window.setTimeout(() => !p.destroyed && p.reconnect(), 1500);
       });
 
+      const tryAgain = () => {
+        p.destroy();
+        hostTimer.current = window.setTimeout(() => host(profile, preferredCode, attempt + 1), 2000);
+      };
       p.on('error', (err) => {
         if (err.type === 'unavailable-id') {
           // Reopening our own room after a reload: the server may still hold the old
           // connection for a few seconds, so keep trying the same code (guests are waiting
           // on it). Otherwise someone else has this code: pick another one.
-          if (preferredCode && attempt < HOST_SAME_CODE_TRIES) {
-            p.destroy();
-            hostTimer.current = window.setTimeout(() => host(profile, preferredCode, attempt + 1), 2000);
-          } else host(profile);
+          if (preferredCode && attempt < HOST_SAME_CODE_TRIES) tryAgain();
+          else host(profile);
           return;
         }
         if (err.type === 'network') {
           if (membersRef.current.length) return; // room already running; 'disconnected' handles it
+          // Reopening it without a connection (a dead spot, the server restarting): the guests are waiting.
+          if (preferredCode && attempt < HOST_SAME_CODE_TRIES) return tryAgain();
         }
         saveRoom(null);
         setStatus('error');
@@ -477,6 +490,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     let answered = false;
     let helloAgain: number | undefined;
     let lobbySync: number | undefined;
+    /** Which member list this phone has. */
+    let have: string | undefined;
     // Sealed to the host once its key is known (seal.ts); `heard`: the host has sent something sealed.
     let link: Link | null = null;
     let heard = false;
@@ -570,16 +585,13 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       void run(async () => {
         mine = await myKeyPair();
         if (toHost.current !== conn || !conn.open) return;
-        window.clearTimeout(joinTimer.current);
-        everConnected.current = true;
         saveRoom({ role: 'guest', code: roomCode });
         retry.current.since = undefined;
         sendHost.current = send;
         hello();
         helloAgain = window.setInterval(() => !answered && hello(), HELLO_RETRY_MS);
-        lobbySync = window.setInterval(() => document.visibilityState === 'visible' && send({ t: 'sync' }), LOBBY_SYNC_MS);
-        // Already in the room (on another link before): open as before; else once the host lets us in.
-        if (membersRef.current.some((m) => m.id === profile.clientId)) setStatus('open');
+        lobbySync = window.setInterval(() => document.visibilityState === 'visible' && send({ t: 'sync', have }), LOBBY_SYNC_MS);
+        // (Open once the host lists this phone: before that nothing can be sent, on a new link too.)
         setMessage(null);
       }),
     );
@@ -599,11 +611,17 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       } else if (!legacy) {
         return; // a phone that seals takes nothing in the clear but the host's key
       }
+      // Left, or on another link by now: what still comes in here changes nothing.
+      if (toHost.current !== conn) return;
       if (msg.t === 'lobby') {
         if (!Array.isArray(msg.members)) return;
+        have = hash(JSON.stringify(msg));
         if (msg.members.some((m) => m.id === profile.clientId)) {
           answered = true;
           window.clearInterval(helloAgain);
+          // In the room, not just linked to it: the host may refuse this phone without a word.
+          window.clearTimeout(joinTimer.current);
+          everConnected.current = true;
           setStatus('open');
         }
         setAllMembers(msg.members);
@@ -652,7 +670,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   }, [teardown, connectToHost]);
 
   const join = useCallback(
-    (roomCode: string, profile: Profile, fp?: string | null) => {
+    /** `back`: this phone was in the room before its app started again. It waits for the host as after a lost link (scheduleRetry). */
+    (roomCode: string, me: Profile, fp?: string | null, back = false) => {
+      const profile = { ...me, clientId: roomId(me.clientId) };
       teardown();
       profileRef.current = profile;
       codeRef.current = roomCode;
@@ -664,7 +684,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       setSeatAlert(null);
       setLockedState(false);
       if (keys.current.host) void fingerprint(keys.current.host).then((f) => codeRef.current === roomCode && setHostFp(f));
-      everConnected.current = false;
+      everConnected.current = back;
       setCode(roomCode);
       setRole('guest');
       setStatus('connecting');
@@ -683,9 +703,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         setMessage(text);
       };
       const check = () => {
-        if (everConnected.current || peer.current !== p) return;
-        const late = Date.now() - started >= JOIN_GIVE_UP_MS;
+        // (Cancelled once the host lists this phone.)
+        if (peer.current !== p) return;
+        const late = !back && Date.now() - started >= JOIN_GIVE_UP_MS;
         if (!p.open) {
+          p.reconnect();
           if (late) fail(t('No connection to the room server. Check your internet and try again.'));
           else joinTimer.current = window.setTimeout(check, JOIN_RETRY_MS);
           return;
@@ -753,7 +775,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       setGame(saved.game ?? null);
       host(profile, saved.code);
     }
-    else join(saved.code, profile);
+    else join(saved.code, profile, null, true);
   }, []);
 
   useEffect(() => teardown, [teardown]);
@@ -772,8 +794,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         saveRoom(null);
         if (role === 'host') {
           guests.current.forEach((c, id) => sendOn(c, id, { t: 'bye', reason: 'closed' }));
-          // Give the goodbye a moment to go out before the connections close.
-          window.setTimeout(teardown, 300);
+          // Give the goodbye a moment to go out before the connections close (these ones: a new room may be open by then).
+          const p = peer.current;
+          peer.current = null;
+          guests.current.clear();
+          teardown();
+          window.setTimeout(() => p?.destroy(), 300);
         } else {
           // Tell the host we're gone for good (not just a locked phone), then close a moment later.
           const conn = toHost.current;

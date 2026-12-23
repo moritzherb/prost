@@ -56,7 +56,8 @@ export type ToHost =
   /** Leaving for good (Leave room): off the member list, not just offline. */
   | { t: 'leave' }
   /** Who's in, again (the host answers with 'lobby'): a guest that missed a change catches up. */
-  | { t: 'sync' }
+  /** `have`: a short hash of the member list this phone shows; the host answers only with another one. */
+  | { t: 'sync'; have?: string }
   /** Anything a game wants to tell the host (a move, an answer). */
   | { t: 'game'; data: unknown };
 
@@ -110,9 +111,10 @@ export function cleanToHost(raw: unknown): ToHost | null {
       return typeof m.key === 'string' ? { t: 'hi', key: m.key } : null;
     case 'sealed':
       return 'x' in m ? { t: 'sealed', x: m.x } : null;
+    case 'sync':
+      return typeof m.have === 'string' ? { t: 'sync', have: m.have } : { t: 'sync' };
     case 'cheers':
     case 'leave':
-    case 'sync':
       return { t: m.t };
     case 'game':
       return 'data' in m ? { t: 'game', data: m.data } : null;

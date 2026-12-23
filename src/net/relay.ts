@@ -121,19 +121,24 @@ export class InOrder<T> {
   }
 
   private flush() {
+    const from = this.next;
     while (this.held.has(this.next)) {
       const data = this.held.get(this.next) as T;
       this.held.delete(this.next);
       this.next++;
       this.deliver(data);
     }
-    window.clearTimeout(this.timer);
-    this.timer = this.held.size
-      ? window.setTimeout(() => {
-          this.next = Math.min(...this.held.keys());
-          this.flush();
-        }, this.waitMs)
-      : undefined;
+    // The wait goes on while more messages come for the same gap: started over with each one, it would never end in a fast game.
+    if (this.next !== from || !this.held.size) {
+      window.clearTimeout(this.timer);
+      this.timer = undefined;
+    }
+    if (this.held.size)
+      this.timer ??= window.setTimeout(() => {
+        this.timer = undefined;
+        this.next = Math.min(...this.held.keys());
+        this.flush();
+      }, this.waitMs);
   }
 }
 

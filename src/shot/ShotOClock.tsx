@@ -113,7 +113,8 @@ function useAlarmBuzz(on: boolean) {
 
 export default function ShotOClock() {
   const room = useRoom();
-  if (room.role && room.code) return <RoomShot key={`${room.code}:${room.role}`} />;
+  // A room that closed or was lost keeps its code (for the join screen), but has no host to wait for.
+  if (room.role && room.code && room.status !== 'closed' && room.status !== 'error') return <RoomShot key={`${room.code}:${room.role}`} />;
   return <LocalShot />;
 }
 
@@ -205,7 +206,8 @@ function RoomShot() {
     return (
       <Waiting
         host={hostMember?.name}
-        hostAway={!hostMember?.online}
+        // The host is never offline in its own list: that it is gone shows on this phone's link to it.
+        hostAway={room.status !== 'open' || !hostMember?.online}
         onRelease={() => {
           save(RELEASED, event.id);
           setReleased(event.id);

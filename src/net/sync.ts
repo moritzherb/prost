@@ -51,9 +51,12 @@ export function useMoveNumbers() {
   return useCallback(() => ++next.current, []);
 }
 
-/** Host side of useMoveNumbers: remembers each phone's last move and says whether a move is new. */
-export function useFreshMoves() {
-  const seen = useRef(new Map<string, number>());
+/**
+ * Host side of useMoveNumbers: remembers each phone's last move and says whether a move is new.
+ * `known`: the ones saved with the game, so a move is not made again after the host's app restarted.
+ */
+export function useFreshMoves(known?: Record<string, number> | null) {
+  const seen = useRef(new Map<string, number>(Object.entries(known ?? {})));
   return useCallback((from: string, n: number | undefined) => {
     if (n == null) return true;
     if (n <= (seen.current.get(from) ?? 0)) return false;

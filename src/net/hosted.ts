@@ -23,8 +23,11 @@ type Msg<A, V> =
       e: string;
       /** The guest's last action the host has dealt with. */
       ack?: number;
+      /** Which game this is: the same after a reload of the host, another one for the next game. */
+      r?: string;
     }
-  | { g: string; type: 'act'; a: A; n: number }
+  /** `r`: the game the action is for (older apps don't say). */
+  | { g: string; type: 'act'; a: A; n: number; r?: string }
   | { g: string; type: 'sync' };
 
 /** What a game needs: its next state after an action (null: not allowed), and what one phone sees. */
@@ -38,12 +41,13 @@ export interface Hosted<S, A, V> {
 interface Box<S> {
   s: S | null;
   v: number;
+  r?: string;
 }
 
 /** Host: whether an action changes the game, and the new box. Kept apart from React for tests. */
 export function hostStep<S, A, V>(game: Hosted<S, A, V>, box: Box<S>, a: A, from: string, host: boolean): Box<S> | null {
   const next = game.apply(box.s, a, from, host);
-  return next == null || next === box.s ? null : { s: next, v: box.v + 1 };
+  return next == null || next === box.s ? null : { ...box, s: next, v: box.v + 1 };
 }
 
 export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
@@ -57,7 +61,7 @@ export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
 
   /* ---------- Host ---------- */
   const storeKey = `${key}:hosted`;
-  const [box, setBoxState] = useState<Box<S>>(() => savedFor<Box<S>>(storeKey, 'box', isHost, code) ?? { s: null, v: 0 });
+  const [box, setBoxState] = useState<Box<S>>(() => savedFor<Box<S>>(storeKey, 'box', isHost, code) ?? { s: null, v: 0, r: Math.random().toString(36).slice(2, 10) });
   const boxRef = useRef(box);
   const setBox = useCallback((b: Box<S>) => {
     boxRef.current = b;
@@ -73,12 +77,14 @@ export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
     if (saved?.code === code) setBox(saved.box);
   }, [isHost, code, storeKey, setBox]);
   useEffect(() => {
-    if (isHost && code && restored.current) save(storeKey, { code, box });
+    if (isHost && code && restored.current) save(storeKey, { code, box, acks: Object.fromEntries(acks.current) });
   }, [isHost, code, storeKey, box]);
 
-  const acks = useRef(new Map<string, number>());
+  /** Each guest's last action dealt with, saved with the game: none is played twice after a reload. */
+  const [known] = useState(() => savedFor<Record<string, number>>(storeKey, 'acks', isHost, code));
+  const acks = useRef(new Map<string, number>(Object.entries(known ?? {})));
   const viewMsg = useCallback(
-    (id: string): Msg<A, V> => ({ g: key, type: 'view', view: gameRef.current.viewFor(boxRef.current.s, id), v: boxRef.current.v, e: epoch, ack: acks.current.get(id) }),
+    (id: string): Msg<A, V> => ({ g: key, type: 'view', view: gameRef.current.viewFor(boxRef.current.s, id), v: boxRef.current.v, e: epoch, ack: acks.current.get(id), r: boxRef.current.r }),
     [key, epoch],
   );
   useEffect(() => {
@@ -86,13 +92,14 @@ export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
     for (const m of members) if (m.id !== myId && m.online) sendTo(m.id, viewMsg(m.id));
   }, [isHost, box, members, myId, sendTo, viewMsg]);
 
-  const fresh = useFreshMoves();
+  const fresh = useFreshMoves(known);
   useEffect(() => {
     if (!isHost) return;
     return onGame((data, fromId) => {
       if (!isMsg(data) || !fromId) return;
       if (data.type === 'act') {
-        if (fresh(fromId, data.n)) {
+        // One that waited for a connection may come when the next game is on: heard, but not played.
+        if (fresh(fromId, data.n) && (!data.r || data.r === boxRef.current.r)) {
           const next = hostStep(gameRef.current, boxRef.current, data.a, fromId, false);
           if (next) setBox(next);
         }
@@ -111,7 +118,8 @@ export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
   const seen = useRef<{ e: string; v: number } | null>(null);
   const nextMove = useMoveNumbers();
   // An action is sent again until the host confirms it; the host applies each one only once.
-  const pending = useRef<{ a: A; n: number; timer?: number } | null>(null);
+  const pending = useRef<{ a: A; n: number; r?: string; timer?: number } | null>(null);
+  const run = useRef<string | undefined>(undefined);
   const [waiting, setWaiting] = useState(false);
   const clearPending = useCallback(() => {
     window.clearTimeout(pending.current?.timer);
@@ -123,7 +131,7 @@ export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
     const p = pending.current;
     if (!p) return;
     window.clearTimeout(p.timer);
-    sendToHost({ g: key, type: 'act', a: p.a, n: p.n } satisfies Msg<A, V>);
+    sendToHost({ g: key, type: 'act', a: p.a, n: p.n, r: p.r } satisfies Msg<A, V>);
     p.timer = window.setTimeout(sendPending, 2500);
   }, [sendToHost, key]);
   useEffect(() => {
@@ -134,6 +142,7 @@ export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
       // Late or twice: never back to an older view.
       if (!freshState(seen.current, data.e, data.v)) return;
       seen.current = { e: data.e, v: data.v };
+      run.current = data.r;
       take(data.view);
     });
     // isMsg only depends on key.
@@ -153,7 +162,7 @@ export function useHosted<S, A, V>(key: string, game: Hosted<S, A, V>) {
         return;
       }
       clearPending();
-      pending.current = { a, n: nextMove() };
+      pending.current = { a, n: nextMove(), r: run.current };
       setWaiting(true);
       sendPending();
     },

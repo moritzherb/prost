@@ -16,6 +16,8 @@ interface Box<S> {
   s: S;
   /** Counts up with every change, so a change made from an old state can be told apart. */
   v: number;
+  /** Which game this is: the same after a reload of the host, another one for the next game. */
+  r?: string;
 }
 
 type Msg<S> =
@@ -28,8 +30,14 @@ type Msg<S> =
       ack: number;
       /** This run of the host's game (new after a reload): versions only compare within one. */
       e?: string;
+      /** The game (Box). */
+      r?: string;
     }
-  | { g: string; type: 'set'; s: S; base: number; n: number }
+  /**
+   * `r`: the game the move is for. `on`: the move before it, if the host had not confirmed that one
+   * yet, so `base` counts this phone's own state. (Older apps say neither.)
+   */
+  | { g: string; type: 'set'; s: S; base: number; n: number; r?: string; on?: number }
   | { g: string; type: 'sync' };
 
 export type SetShared<S> = (next: S | ((prev: S) => S)) => void;
@@ -127,7 +135,7 @@ export function useShared<S>(
 
   const storeKey = `${key}:shared`;
   // The host's saved copy (after a reload, or coming back to the game), read right away.
-  const [box, setBoxState] = useState<Box<S>>(() => savedFor<Box<S>>(storeKey, 'box', isHost, code) ?? { s: initial, v: 0 });
+  const [box, setBoxState] = useState<Box<S>>(() => savedFor<Box<S>>(storeKey, 'box', isHost, code) ?? { s: initial, v: 0, r: isHost ? Math.random().toString(36).slice(2, 10) : undefined });
   // Messages can arrive faster than React renders: always build on the latest state.
   const boxRef = useRef(box);
   // Host: its last states by version, for a guest move made from one of them (see Rebase).
@@ -141,9 +149,13 @@ export function useShared<S>(
   }, []);
 
   /* ---------- Host ---------- */
-  const acks = useRef(new Map<string, number>());
+  /** Each guest's last move dealt with, saved with the game: none is made twice after a reload. */
+  const [known] = useState(() => savedFor<Record<string, number>>(storeKey, 'acks', isHost, code));
+  const acks = useRef(new Map<string, number>(Object.entries(known ?? {})));
   const [epoch] = useState(() => Math.random().toString(36).slice(2, 10));
-  const fresh = useFreshMoves();
+  const fresh = useFreshMoves(known);
+  /** Each guest's last move that was turned down. */
+  const refused = useRef(new Map<string, number>());
   const restored = useRef(isHost && !!code);
   useEffect(() => {
     if (!isHost || !code || restored.current) return;
@@ -152,11 +164,11 @@ export function useShared<S>(
     if (saved?.code === code) setBox(saved.box);
   }, [isHost, code, storeKey, setBox]);
   useEffect(() => {
-    if (isHost && code && restored.current) save(storeKey, { code, box });
+    if (isHost && code && restored.current) save(storeKey, { code, box, acks: Object.fromEntries(acks.current) });
   }, [isHost, code, storeKey, box]);
 
   const stateFor = useCallback(
-    (id: string): Msg<S> => ({ g: key, type: 'state', s: hide ? hide(boxRef.current.s, id) : boxRef.current.s, v: boxRef.current.v, ack: acks.current.get(id) ?? 0, e: epoch }),
+    (id: string): Msg<S> => ({ g: key, type: 'state', s: hide ? hide(boxRef.current.s, id) : boxRef.current.s, v: boxRef.current.v, ack: acks.current.get(id) ?? 0, e: epoch, r: boxRef.current.r }),
     [key, epoch, hide],
   );
 
@@ -174,18 +186,25 @@ export function useShared<S>(
       if (data.type !== 'set' || !fresh(fromId, data.n)) return;
       acks.current.set(fromId, data.n);
       const cur = boxRef.current;
+      const refuse = () => {
+        refused.current.set(fromId, data.n);
+        sendTo(fromId, stateFor(fromId));
+      };
+      // Meant for an earlier game, or built on a move that was turned down: its version number says
+      // nothing about the state here, even when it is the same number.
+      if ((data.r && data.r !== cur.r) || (data.on != null && data.on === refused.current.get(fromId))) return refuse();
       const caps = members.find((m) => m.id === fromId)?.caps;
       // A state the host can't take (rules changed, or an older app in a custom game), or a move this
       // guest may not make: checked on what the host would end up with.
       const check = (next: S) => acceptsGuest(cur.s, next, caps, rulesOf, cap) && (!guestMove || guestMove(cur.s, next, fromId));
       // Made on what this phone was sent: the hidden cards come back from the state it was made from.
       const base = data.base === cur.v ? cur.s : history.current.get(data.base);
-      if (hide && base === undefined) return void sendTo(fromId, stateFor(fromId));
+      if (hide && base === undefined) return refuse();
       const msg = hide ? { ...data, s: restoreHidden(base, hide(base as S, fromId), data.s) as S } : data;
       const next = hostTakes(cur, msg, fromId, history.current, check, rebase);
-      if (next != null) setBox({ s: next, v: cur.v + 1 });
+      if (next != null) setBox({ ...cur, s: next, v: cur.v + 1 });
       // Turned down: this phone gets the real one back.
-      else sendTo(fromId, stateFor(fromId));
+      else refuse();
     });
     // isMsg only depends on key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,7 +215,7 @@ export function useShared<S>(
   const lastSent = useRef(0);
   // The latest move the host hasn't confirmed yet: sent again with every resync, so a move made
   // while the host was away (reloading, on another screen) still gets there.
-  const pending = useRef<Msg<S> | null>(null);
+  const pending = useRef<(Msg<S> & { type: 'set' }) | null>(null);
   const queued = useQueuedSend(sendToHost);
   // The newest version this phone has had from the host (in that run of its game).
   const seen = useRef<{ e: string; v: number } | null>(null);
@@ -208,12 +227,12 @@ export function useShared<S>(
       if (!freshState(seen.current, data.e, data.v)) return;
       if (typeof data.e === 'string') seen.current = { e: data.e, v: data.v };
       // Still waiting for the host to hear this phone's latest move: keep showing it (it's sent
-      // again with the next resync).
-      if (data.ack < lastSent.current) return;
+      // again with the next resync). Only then: a host that reloaded has forgotten the moves it confirmed.
+      if (pending.current && data.ack < lastSent.current) return;
       pending.current = null;
       const cur = boxRef.current;
-      if (data.v === cur.v && JSON.stringify(data.s) === JSON.stringify(cur.s)) return;
-      setBox({ s: data.s, v: data.v });
+      if (data.v === cur.v && data.r === cur.r && JSON.stringify(data.s) === JSON.stringify(cur.s)) return;
+      setBox({ s: data.s, v: data.v, r: data.r });
     });
     // isMsg only depends on key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -229,11 +248,11 @@ export function useShared<S>(
       const cur = boxRef.current;
       const s = typeof next === 'function' ? (next as (prev: S) => S)(cur.s) : next;
       if (s === cur.s) return;
-      setBox({ s, v: cur.v + 1 });
+      setBox({ ...cur, s, v: cur.v + 1 });
       if (isHost) return;
       const n = nextMove();
       lastSent.current = n;
-      const msg: Msg<S> = { g: key, type: 'set', s, base: cur.v, n };
+      const msg: Msg<S> & { type: 'set' } = { g: key, type: 'set', s, base: cur.v, n, r: cur.r, on: pending.current?.n };
       pending.current = msg;
       queued(msg);
     },
