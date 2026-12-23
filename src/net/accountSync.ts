@@ -19,6 +19,8 @@ import { cloudFail, CloudError, signedIn } from './cloud';
 
 export const COUNTERS = ['prost:stats', 'prost:crew-stats', 'prost:hose-runter:stats'];
 const HISTORY = 'prost:history';
+const PRESETS = 'prost:presets';
+const LEGACY = 'prost:party-legacy';
 const HISTORY_MAX = 2000;
 const STATE_KEY = 'prost:account-sync';
 const DEVICE_KEY = 'prost:device';
@@ -35,11 +37,20 @@ export function syncAfterRestore(storage: Storage = localStorage) {
   storage.removeItem(DEVICE_KEY);
   storage.setItem(RESTORED_KEY, '1');
 }
+
+/**
+ * This account's copy on the server is gone (Delete my data): the next sync starts over and sends
+ * everything again, of the counters only this phone's own part (as for another account).
+ */
+export function forgetSynced(storage: Storage = localStorage) {
+  const s = loadState(storage);
+  if (s) saveState(storage, { ...s, user: '', pending: [] });
+}
 const MAX_VALUE = 262144;
 
 /** Never synced: the sign-in and other phone-only keys, sync's own state, games in progress. */
 export function syncable(key: string, phoneOnly: Set<string>) {
-  return key.startsWith('prost:') && !phoneOnly.has(key) && ![STATE_KEY, DEVICE_KEY, RESTORED_KEY].includes(key) && !/^prost:room-keys?$|:(match|game|session|shared)$|-active$/.test(key) && /^prost:[A-Za-z0-9:._-]{1,70}$/.test(key);
+  return key.startsWith('prost:') && !phoneOnly.has(key) && ![STATE_KEY, DEVICE_KEY, RESTORED_KEY].includes(key) && !/^prost:room-keys?$|:(match|game|session|shared|hosted)$|-active$/.test(key) && /^prost:[A-Za-z0-9:._-]{1,70}$/.test(key);
 }
 
 interface Row {
@@ -103,11 +114,21 @@ const sumParts = (parts: Record<string, string> = {}) => Object.values(parts).re
 
 /**
  * Two versions of a value, both kept where that makes sense: history as a union (in time order),
- * lists of items with ids by id (the server's item wins for the same id). Otherwise null: no merge.
+ * lists of items with ids by id (the server's item wins for the same id), also the presets in their
+ * envelope (premium/presets.ts) and the notes of which old boards stay free (party/boards.ts).
+ * Otherwise null: no merge.
  */
 export function mergeValues(key: string, local: string, server: string): string | null {
   const l = parse(local);
   const s = parse(server);
+  if (key === PRESETS && isObj(l) && isObj(s) && l.v === s.v) {
+    const items = mergeValues('', JSON.stringify(l.items), JSON.stringify(s.items));
+    return items && JSON.stringify({ ...s, items: JSON.parse(items) });
+  }
+  if (key === LEGACY && isObj(l) && isObj(s) && [l.boards, l.drafts, s.boards, s.drafts].every(Array.isArray)) {
+    const both = (field: string) => [...new Set([...(s[field] as unknown[]), ...(l[field] as unknown[])])];
+    return JSON.stringify({ ...s, boards: both('boards'), drafts: both('drafts') });
+  }
   if (!Array.isArray(l) || !Array.isArray(s)) return null;
   if (key === HISTORY) {
     const seen = new Map([...s, ...l].map((e) => [JSON.stringify(e), e]));
@@ -155,49 +176,54 @@ export function applyPending(storage: Storage = localStorage): string[] {
   const me = deviceId(storage);
   const restored = storage.getItem(RESTORED_KEY) === '1';
   const changed: string[] = [];
+  const left: Row[] = [];
   for (const row of s.pending) {
-    s.revs[row.key] = row.rev;
-    const at = row.key.indexOf('@');
-    if (at > 0) {
-      // A counter's part. Ours went up from here; another phone's changes the total, not our part.
-      const key = row.key.slice(0, at);
-      const device = row.key.slice(at + 1);
-      if (!COUNTERS.includes(key) || device === me) continue;
-      // After a restore the counters on this phone came from a phone whose part is on the server.
-      const own = restored ? '{}' : ownPart(storage, s, key);
-      const parts = { ...s.parts[key] };
-      if (row.value == null) delete parts[device];
-      else parts[device] = row.value;
-      s.parts[key] = parts;
-      storage.setItem(key, JSON.stringify(addCounts(parse(own), sumParts(parts))));
-      // Our own part is untouched (whether it went up is still to be seen by localChanges).
-      changed.push(key);
-      continue;
+    try {
+      const key = putRow(storage, s, row, me, restored);
+      s.revs[row.key] = row.rev;
+      if (key) changed.push(key);
+    } catch {
+      // No room for it now: it waits for the next start, and what is in place already is noted below.
+      left.push(row);
     }
-    const local = storage.getItem(row.key);
-    const known = row.key in s.hashes;
-    const localChanged = local !== null ? !known || s.hashes[row.key] !== hash(local) : known;
-    if (localChanged && known) continue; // changed here since the last sync: ours goes up next
-    if (local !== null && row.value !== null) {
-      const merged = mergeValues(row.key, local, row.value);
-      if (merged !== null) {
-        storage.setItem(row.key, merged);
-        // Hash of the server's copy: if the merge added anything, it goes up next.
-        s.hashes[row.key] = hash(row.value);
-        changed.push(row.key);
-        continue;
-      }
-    }
-    if (row.value === null) storage.removeItem(row.key);
-    else storage.setItem(row.key, row.value);
-    if (row.value === null) delete s.hashes[row.key];
-    else s.hashes[row.key] = hash(row.value);
-    changed.push(row.key);
   }
-  s.pending = [];
+  s.pending = left;
   saveState(storage, s);
-  if (restored) storage.removeItem(RESTORED_KEY);
+  if (restored && !left.length) storage.removeItem(RESTORED_KEY);
   return changed;
+}
+
+/** One row from the server put in place. The notes in `s` change only after the value is stored. Returns the key it changed. */
+function putRow(storage: Storage, s: SyncState, row: Row, me: string, restored: boolean): string | null {
+  const at = row.key.indexOf('@');
+  if (at > 0) {
+    // A counter's part. Ours went up from here; another phone's changes the total, not our part.
+    const key = row.key.slice(0, at);
+    const device = row.key.slice(at + 1);
+    if (!COUNTERS.includes(key) || device === me) return null;
+    // After a restore the counters on this phone came from a phone whose part is on the server.
+    const own = restored ? '{}' : ownPart(storage, s, key);
+    const parts = { ...s.parts[key] };
+    if (row.value == null) delete parts[device];
+    else parts[device] = row.value;
+    // Our own part is untouched (whether it went up is still to be seen by localChanges).
+    storage.setItem(key, JSON.stringify(addCounts(parse(own), sumParts(parts))));
+    s.parts[key] = parts;
+    return key;
+  }
+  const local = storage.getItem(row.key);
+  const known = row.key in s.hashes;
+  const localChanged = local !== null ? !known || s.hashes[row.key] !== hash(local) : known;
+  // Lists are merged only where this phone has something of its own: else what the other phone deleted would come back.
+  const merged = localChanged && local !== null && row.value !== null ? mergeValues(row.key, local, row.value) : null;
+  if (merged === null && localChanged && known) return null; // changed here since the last sync: ours goes up next
+  const next = merged ?? row.value;
+  if (next === null) storage.removeItem(row.key);
+  else storage.setItem(row.key, next);
+  // Hash of the server's copy: if the merge added anything, it goes up next.
+  if (row.value === null) delete s.hashes[row.key];
+  else s.hashes[row.key] = hash(row.value);
+  return row.key;
 }
 
 /** What changed on this phone since it last synced: [server key, value or null, local key, hash]. */
@@ -238,6 +264,8 @@ export function accountSyncNow(phoneOnly: Set<string>, storage: Storage = localS
       const user = (await sb.auth.getSession()).data.session?.user;
       if (!user || user.is_anonymous || guestUser === user.id) return false;
       let s = loadState(storage);
+      // Damaged notes: which counts are this phone's own isn't known any more, as after a restore.
+      if (!s && storage.getItem(STATE_KEY) !== null) syncAfterRestore(storage);
       // Another user than last time: start over, keeping only this phone's own counts (the other
       // account's phones' parts are not this account's).
       if (s && s.user !== user.id) for (const key of COUNTERS) if (storage.getItem(key) !== null) storage.setItem(key, ownPart(storage, s, key));

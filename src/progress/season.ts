@@ -1,6 +1,6 @@
 import { forgetShop } from '../economy/shop';
 import { load, save } from '../lib/storage';
-import { cloudFail, cloudOn, signedIn } from '../net/cloud';
+import { cloudFail, cloudOn, keptUser, signedIn } from '../net/cloud';
 import { setRewards } from '../premium/store';
 import { flushFinishes, forgetSessions } from './sessions';
 
@@ -103,7 +103,7 @@ export const weekOf = (s: Season, now: number) => ({
 
 /* ---------- Server ---------- */
 
-/** Set once anything was claimed: the rewards are fetched on every start from then on. */
+/** Set once anything was claimed: a guest's app fetches the rewards on every start from then on. */
 const CLAIMED = 'season-claimed';
 
 /** Open the pass: the running season (null: none). */
@@ -130,9 +130,9 @@ export async function claim(level: number, track: Track, season: string) {
   await fetchRewards();
 }
 
-/** Started with the app: rewards claimed earlier are owned again (only once something was claimed). */
+/** Started with the app: rewards claimed earlier are owned again. An account may have claimed them on another phone. */
 export function loadRewards() {
-  if (cloudOn && load<unknown>(CLAIMED, false) === true) void fetchRewards().catch(() => undefined);
+  if (cloudOn && (load<unknown>(CLAIMED, false) === true || keptUser()?.is_anonymous === false)) void fetchRewards().catch(() => undefined);
   // Games finished while a report failed go out now.
   if (cloudOn) void flushFinishes();
 }

@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { isNative, toNative } from '../lib/native';
 import { load } from '../lib/storage';
 import { syncAfterRestore } from './accountSync';
@@ -87,6 +87,9 @@ export async function alreadySignedIn(): Promise<SupabaseClient | null> {
   const { data } = await sb.auth.getSession();
   return data.session ? sb : null;
 }
+
+/** Who this phone is signed in as, read on the phone itself: also when the server can't be asked (offline, a sign-in to refresh). */
+export const keptUser = () => load<{ user?: User } | null>(AUTH_KEY.slice('prost:'.length), null)?.user ?? null;
 
 /** This phone's backend user id (signing in if needed); null when the backend is off or unreachable. */
 export async function cloudUserId(): Promise<string | null> {
@@ -198,10 +201,10 @@ export async function reportContent(code: string, reason: string) {
 /**
  * Tied to this phone's sign-in, never part of a backup (and kept when one is brought in): the
  * sign-in, Cloud Sync's switch, the joined friend code, the joined season, its unsent games,
- * and an account merge still to finish.
+ * an account merge still to finish, and this phone's private key and seat in rooms (net/seal.ts, net/profile.ts).
  * Another phone is another user on the server; these would point it at the old one's data.
  */
-export const PHONE_ONLY = new Set([...Object.values(AUTH_KEYS), 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:session-finish', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored']);
+export const PHONE_ONLY = new Set([...Object.values(AUTH_KEYS), 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:session-finish', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored', 'prost:room-key', 'prost:room-id']);
 
 /** Everything the app keeps on this phone, except what belongs to its sign-in. */
 export function collectBackup(storage: Storage = localStorage): Record<string, string> {
@@ -220,11 +223,18 @@ export function applyBackup(data: unknown, storage: Storage = localStorage) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new CloudError('not-found');
   const entries = Object.entries(data).filter(([k, v]) => k.startsWith('prost:') && !PHONE_ONLY.has(k) && typeof v === 'string');
   if (!entries.length) throw new CloudError('not-found');
-  for (let i = storage.length - 1; i >= 0; i--) {
-    const key = storage.key(i);
-    if (key?.startsWith('prost:') && !PHONE_ONLY.has(key)) storage.removeItem(key);
+  const before = Object.entries(collectBackup(storage));
+  const put = (all: [string, unknown][]) => {
+    for (const key of Object.keys(collectBackup(storage))) storage.removeItem(key);
+    for (const [k, v] of all) storage.setItem(k, v as string);
+  };
+  try {
+    put(entries);
+  } catch (e) {
+    // No room for all of it: what was here comes back.
+    put(before);
+    throw e;
   }
-  for (const [k, v] of entries) storage.setItem(k, v as string);
 }
 
 /** Back this phone up: returns the code (a new one each time; the old one stops working). */
@@ -235,9 +245,10 @@ export async function backUp(): Promise<string> {
   return String(data);
 }
 
-/** Bring a backup onto this phone, then start the app again with it. */
-export async function restore(code: string) {
+/** Bring a backup onto this phone, then start the app again with it. Not `wanted` any more when it comes (cancelled): nothing happens. */
+export async function restore(code: string, wanted: () => boolean = () => true) {
   const { data, error } = await db().rpc('load_backup', { p_code: cleanCode(code) });
+  if (!wanted()) return;
   if (error) cloudFail(error);
   if (data == null) throw new CloudError('not-found');
   applyBackup(data);

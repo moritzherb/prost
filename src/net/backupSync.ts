@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { load, save } from '../lib/storage';
-import { accountSyncNow } from './accountSync';
+import { accountSyncNow, applyPending } from './accountSync';
 import { CloudError, cloudFail, cloudOn, collectBackup, PHONE_ONLY, signedIn } from './cloud';
 
 /**
@@ -22,7 +22,8 @@ export function cleanSync(raw: unknown): SyncState {
   return { on: r.on === true, at: typeof r.at === 'number' && Number.isFinite(r.at) && r.at > 0 ? r.at : 0, lost: r.lost === true };
 }
 
-export const due = (s: SyncState, now: number) => s.on && !s.lost && now - s.at >= SYNC_GAP_MS;
+// Either way: `at` lies ahead once the phone's clock was set back.
+export const due = (s: SyncState, now: number) => s.on && !s.lost && Math.abs(now - s.at) >= SYNC_GAP_MS;
 
 const listeners = new Set<() => void>();
 let current = cleanSync(load(KEY, null));
@@ -63,6 +64,20 @@ export function syncNow(): Promise<void> {
     }
   })();
   return running;
+}
+
+/**
+ * The last chance to send what isn't synced yet, before the sign-in (and perhaps the phone's data) goes.
+ * Twice if another phone's changes came in: what both changed goes up only once it is merged. Never
+ * stops the leaving, and never holds it up for long.
+ */
+export async function syncBeforeLeaving() {
+  if (!current.on || current.lost) return;
+  const sent = (async () => {
+    await syncNow();
+    if (applyPending().length) await syncNow();
+  })().catch(() => undefined);
+  await Promise.race([sent, new Promise((done) => setTimeout(done, 10_000))]);
 }
 
 /** Started once with the app: sync when due, on the way to the background and back (an account's other phones' changes come in on return). */

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RowIcon, type RowGlyph } from './Icons';
 import { getLang, t } from '../i18n';
 import {
@@ -141,6 +141,7 @@ function ConnectRow({ provider }: { provider: Provider }) {
     <button
       type="button"
       className="setting-row"
+      disabled={note === '…'}
       onClick={() => {
         setNote('…');
         providerSignIn(provider).then(
@@ -266,8 +267,17 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
     setPw('');
     setCode('');
   };
+  // With the recovery code the phone is the account's. Closed or left before the new password, even
+  // while the code is still being checked, the app has to start again as that account.
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = open;
+    return () => {
+      here.current = false;
+      void finishRecovery(null);
+    };
+  }, [open]);
   const closeAll = () => {
-    if (step.at === 'new-password') void finishRecovery(null);
     // Closing at the password step: the account exists already, go on to its username.
     if (step.at === 'choose-password') return (reset(), onUpgraded());
     reset();
@@ -335,7 +345,7 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
               verifyCode(step.pending, code).then((r) => {
                 // A new account picks its password next; a code keeps working as well.
                 if (r === 'upgraded') setStep({ at: 'choose-password' });
-                else if (r === 'recovered') setStep({ at: 'new-password' });
+                else if (r === 'recovered') return here.current ? setStep({ at: 'new-password' }) : finishRecovery(null);
               })
             }
           >

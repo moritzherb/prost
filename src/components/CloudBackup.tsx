@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { RowIcon, type RowGlyph } from './Icons';
 import { getLang, t } from '../i18n';
 import { backUp, deleteMyData, groupCode, restore } from '../net/cloud';
-import { useAccount } from '../net/account';
+import { refreshAccount, useAccount } from '../net/account';
+import { forgetSynced } from '../net/accountSync';
 import { backupMade, setSyncOn, useSync } from '../net/backupSync';
 import { forgetJoined } from '../net/social';
 import { forgetProgress } from '../progress/season';
@@ -43,8 +44,8 @@ function SyncRow() {
       <Switch
         label={t('Sync with my account')}
         hint={sync.on && sync.at ? t('Last synced {when}. Your other phones get changes the next time they start.', { when: new Date(sync.at).toLocaleString(getLang(), { dateStyle: 'medium', timeStyle: 'short' }) }) : t('Players, boards, settings and stats on every phone you sign in on')}
-        on={sync.on}
-        onToggle={() => setSyncOn(!sync.on)}
+        on={sync.on && !sync.lost}
+        onToggle={() => setSyncOn(!(sync.on && !sync.lost))}
       />
     );
   const hint = sync.lost
@@ -84,17 +85,26 @@ function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
 function RestoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const asked = useRef(0);
+  const close = () => {
+    asked.current++;
+    setBusy(false);
+    setError('');
+    onClose();
+  };
   return (
-    <Sheet open={open} onClose={onClose} title={t('Bring in a backup')} closeLabel={t('Cancel')}>
+    <Sheet open={open} onClose={close} title={t('Bring in a backup')} closeLabel={t('Cancel')}>
       <p className="lead">{t('Type the 12-letter backup code. Everything on this phone is replaced by the backup.')}</p>
       <CodeForm
         length={12}
         label={t('Backup code')}
         busy={busy}
         onSubmit={(code) => {
+          const mine = ++asked.current;
           setBusy(true);
           setError('');
-          restore(code).catch((e) => {
+          restore(code, () => mine === asked.current).catch((e) => {
+            if (mine !== asked.current) return;
             setError(cloudMessage(e));
             setBusy(false);
           });
@@ -134,6 +144,9 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
                   setSyncOn(false);
                   forgetJoined();
                   forgetProgress();
+                  forgetSynced();
+                  // The username went too: "Delete account" asks for the e-mail now.
+                  void refreshAccount().catch(() => undefined);
                   setState('done');
                 },
                 (e) => setState(cloudMessage(e)),

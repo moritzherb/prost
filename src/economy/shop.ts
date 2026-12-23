@@ -1,5 +1,5 @@
 import { load, save } from '../lib/storage';
-import { CloudError, cloudFail, cloudOn, signedIn } from '../net/cloud';
+import { CloudError, cloudFail, cloudOn, keptUser, signedIn } from '../net/cloud';
 import { setShopItems } from '../premium/store';
 
 /*
@@ -25,7 +25,7 @@ export interface Bought {
   balance: number;
 }
 
-// Set once something was bought: only then does the app ask for the items on start.
+// Set once something was bought: a guest's app asks for the items on start only then.
 const BOUGHT = 'shop-bought';
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -77,9 +77,9 @@ export async function buyItem(id: string): Promise<Bought> {
   return { item: id, fresh: r.new === true, balance: typeof r.balance === 'number' ? r.balance : 0 };
 }
 
-/** Started with the app: items bought earlier are owned again (only once something was bought). */
+/** Started with the app: items bought earlier are owned again. An account may have bought them on another phone. */
 export function loadShopItems() {
-  if (cloudOn && load<unknown>(BOUGHT, false) === true) void fetchShopItems().catch(() => undefined);
+  if (cloudOn && (load<unknown>(BOUGHT, false) === true || keptUser()?.is_anonymous === false)) void fetchShopItems().catch(() => undefined);
 }
 
 /** The server forgot this user's data (Delete my data): so does this phone. */

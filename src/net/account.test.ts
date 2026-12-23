@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,13 +33,16 @@ const fake = vi.hoisted(() => {
     asked: [] as Record<string, unknown>[],
     /** The CAPTCHA: off, its tokens, or a challenge that fails. */
     captcha: 'off' as 'off' | 'on' | 'fails' | 'closed',
+    /** The connection is gone when the next guest would be made. */
+    noGuest: false,
   };
   /** ' t' after a call that carried a token. */
   const t = (o?: { captchaToken?: string }) => (o?.captchaToken ? ` ${o.captchaToken}` : '');
   const answer = (name: string) => ({ data: {}, error: s.errors[name] ?? null });
   const client = {
     auth: {
-      getUser: async () => ({ data: { user: s.user } }),
+      // Not reached: Supabase answers no user and an error (the sign-in on the phone stays).
+      getUser: async () => (s.errors.getUser ? { data: { user: null }, error: s.errors.getUser } : { data: { user: s.user }, error: null }),
       updateUser: async (a: object) => (s.log.push(`updateUser ${JSON.stringify(a)}`), answer('updateUser')),
       signInWithOtp: async (a: { email: string; options: { captchaToken?: string } }) => (s.log.push(`signInWithOtp ${a.email}${t(a.options)}`), answer('signInWithOtp')),
       resetPasswordForEmail: async (e: string, o: { captchaToken?: string }) => (s.log.push(`reset ${e}${t(o)}`), answer('reset')),
@@ -80,12 +84,14 @@ vi.mock('./cloud', () => ({
   signedIn: async (check?: () => Promise<{ captchaToken?: string }>) => {
     if (!fake.s.user) {
       const { captchaToken } = (await check?.()) ?? {};
+      if (fake.s.noGuest) throw new Error('offline');
       if (captchaToken) fake.s.log.push(`guest ${captchaToken}`);
       fake.s.user = { id: 'fresh', is_anonymous: true };
     }
     return fake.client;
   },
   alreadySignedIn: async () => (fake.s.user ? fake.client : null),
+  keptUser: () => fake.s.user,
   restart: () => fake.s.log.push('restart'),
 }));
 vi.mock('./captcha', async (original) => ({
@@ -110,11 +116,12 @@ vi.mock('./social', () => ({ forgetJoined: () => fake.s.log.push('forgetJoined')
 vi.mock('../progress/season', () => ({ forgetProgress: () => fake.s.log.push('forgetProgress') }));
 const flush = vi.hoisted(() => ({ fn: vi.fn(async () => undefined) }));
 vi.mock('../progress/sessions', () => ({ flushFinishes: flush.fn }));
-vi.mock('./backupSync', () => ({ setSyncOn: (on: boolean) => fake.s.log.push(`sync ${on}`) }));
+const lastSync = vi.hoisted(() => ({ fn: vi.fn(async () => undefined) }));
+vi.mock('./backupSync', () => ({ setSyncOn: (on: boolean) => fake.s.log.push(`sync ${on}`), syncBeforeLeaving: lastSync.fn }));
 const owned = vi.hoisted(() => ({ set: new Set<string>() }));
 vi.mock('../premium/store', () => ({ getEntitlements: () => owned.set }));
 
-import { AccountError, accountFail, deleteAccount, finishRecovery, providerSignIn, providersOffered, refreshAccount, resumeMerge, sendCode, sendRecovery, setPassword, setUsername, signInWithPassword, signOut, useAccount, verifyCode } from './account';
+import { AccountError, accountFail, deleteAccount, finishRecovery, providerSignIn, providersOffered, refreshAccount, resumeMerge, sendCode, sendRecovery, setPassword, setUsername, signInWithPassword, signOut, useAccount, verifyCode, watchMerge } from './account';
 
 const kind = (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanceof AccountError ? e.kind : String(e)));
 const s = fake.s;
@@ -130,6 +137,7 @@ beforeEach(() => {
   s.reply = { result: 'ok', token: 'id-token' };
   s.asked = [];
   s.captcha = 'off';
+  s.noGuest = false;
   localStorage.clear();
 });
 
@@ -436,5 +444,96 @@ describe('with a CAPTCHA switched on', () => {
     s.errors.signInWithPassword = { code: 'captcha_failed', status: 400 };
     expect(await kind(signInWithPassword('a@example.com', 'hunter22'))).toBe('captcha-down');
     expect(s.user?.id).toBe('guest');
+  });
+});
+
+/* The connection drops, or the server doesn't answer, at one single step. */
+describe('when one step does not get through', () => {
+  const down = { message: 'Failed to fetch', status: 0 };
+  /** What the delete sheet asks for (AccountSection). */
+  const asks = () => renderToStaticMarkup(createElement(() => { const a = useAccount(); return a.username ?? a.email; }));
+
+  it('not knowing who the phone is stops the sign-in: a guest is never left behind with its data', async () => {
+    s.errors.getUser = { message: 'upstream', status: 503 };
+    expect(await kind(verifyCode({ email: 'a@example.com', flow: 'sign-in' }, '123456'))).toBe('failed');
+    expect(await kind(signInWithPassword('a@example.com', 'hunter22'))).toBe('failed');
+    expect(s.log.filter((l) => /verifyOtp|signInWithPassword/.test(l))).toEqual([]);
+    expect(s.user?.id).toBe('guest');
+  });
+
+  it('a new e-mail is not told that it has no account, a guest not that its Google account is taken', async () => {
+    s.errors.getUser = down;
+    s.errors.signInWithOtp = { code: 'otp_disabled' };
+    expect(await kind(sendCode('new@example.com'))).toBe('offline');
+    s.errors.linkIdentity = { code: 'identity_already_exists' };
+    expect(await kind(providerSignIn('google'))).toBe('offline');
+  });
+
+  it('an account without a connection is still shown as that account', async () => {
+    s.user = { id: 'acct', is_anonymous: false, email: 'a@example.com' };
+    await refreshAccount();
+    s.errors.getUser = down;
+    s.errors.account_me = down;
+    expect(await refreshAccount()).toMatchObject({ signedIn: true, permanent: true, email: 'a@example.com', username: 'ben' });
+    // Gone on the server: a guest.
+    s.errors.getUser = { code: 'user_not_found', status: 403 };
+    expect(await refreshAccount()).toMatchObject({ signedIn: false, permanent: false });
+  });
+
+  it('signing out and deleting finish on the phone even if the next guest can’t be made yet', async () => {
+    s.user = { id: 'acct', is_anonymous: false };
+    s.noGuest = true;
+    localStorage.setItem('prost:players', '[1]');
+    expect(await kind(signOut(true))).toBe('ok');
+    expect(localStorage.getItem('prost:players')).toBeNull();
+    expect(s.log).toEqual(['signOut {"scope":"local"}', 'forgetJoined', 'forgetProgress', 'sync false', 'restart']);
+
+    s.user = { id: 'acct', is_anonymous: false };
+    expect(await kind(deleteAccount('ben'))).toBe('ok');
+    expect(s.log.at(-1)).toBe('restart');
+  });
+
+  it('a merge left over is finished by the next start or once there is a connection, not only in Settings', async () => {
+    localStorage.setItem('prost:merge-pending', JSON.stringify({ ticket: 'secret', until: Date.now() + 60_000 }));
+    s.user = { id: 'acct', is_anonymous: false };
+    const on = new Map<string, () => void>();
+    vi.stubGlobal('window', { addEventListener: (type: string, fn: () => void) => on.set(type, fn), removeEventListener: () => {} });
+    s.errors.account_merge = down;
+    watchMerge();
+    await vi.waitFor(() => expect(s.log).toEqual(['rpc account_merge {"p_ticket":"secret"}']));
+    s.errors.account_merge = null;
+    on.get('online')?.();
+    await vi.waitFor(() => expect(localStorage.getItem('prost:merge-pending')).toBeNull());
+    vi.unstubAllGlobals();
+    expect(readFileSync('src/App.tsx', 'utf8')).toMatch(/useEffect\(watchMerge, \[\]\)/);
+  });
+
+  it('what is not synced yet goes up before the sign-in and the phone’s data go', async () => {
+    s.user = { id: 'acct', is_anonymous: false };
+    localStorage.setItem('prost:players', '[1]');
+    lastSync.fn.mockImplementationOnce(async () => void s.log.push(`synced ${localStorage.getItem('prost:players')}`));
+    await signOut(true);
+    expect(s.log.slice(0, 2)).toEqual(['synced [1]', 'signOut {"scope":"local"}']);
+  });
+
+  it('after a refused confirmation the sheet asks for what the server takes now', async () => {
+    s.user = { id: 'acct', is_anonymous: false, email: 'a@example.com' };
+    await refreshAccount();
+    expect(asks()).toBe('ben');
+    // "Delete my data", or the account's other phone, took the username.
+    s.rpcData.account_me = { username: null, changeable_at: null };
+    s.fnError = { message: 'x', context: { status: 403 } };
+    expect(await kind(deleteAccount('ben'))).toBe('mismatch');
+    expect(asks()).toBe('a@example.com');
+  });
+
+  it('looks bought with Dice Coins or earned in a season are no store purchase to restore', async () => {
+    owned.set = new Set(['shop_item:frame-gold', 'season_item:s1:gold']);
+    await signInWithPassword('a@example.com', 'hunter22');
+    expect(s.log).not.toContain('native {"type":"restore"}');
+    s.user = { id: 'guest', is_anonymous: true };
+    owned.set = new Set(['shop_item:frame-gold', 'premium']);
+    await signInWithPassword('a@example.com', 'hunter22');
+    expect(s.log).toContain('native {"type":"restore"}');
   });
 });

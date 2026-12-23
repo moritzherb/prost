@@ -5,9 +5,9 @@ import { load, save } from '../lib/storage';
 import { getEntitlements } from '../premium/store';
 import { forgetProgress } from '../progress/season';
 import { flushFinishes } from '../progress/sessions';
-import { setSyncOn } from './backupSync';
+import { setSyncOn, syncBeforeLeaving } from './backupSync';
 import { captcha, captchaDown } from './captcha';
-import { alreadySignedIn, cloudOn, restart, signedIn } from './cloud';
+import { alreadySignedIn, cloudOn, keptUser, restart, signedIn } from './cloud';
 import { forgetJoined } from './social';
 
 /*
@@ -99,17 +99,28 @@ const set = (next: Account) => {
 const snapshot = () => state;
 export const useAccount = () => useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), snapshot, snapshot);
 
+/** The server didn't say who this is (offline, busy, down), as against "nobody": no sign-in, or one that is gone there. */
+const unanswered = (error: { status?: number } | null) => !!error && ![400, 401, 403, 404].includes(error.status ?? 0);
+
+/** This phone's user on the server. Throws without an answer: taken for "no guest", a guest's data would be left behind. */
+async function userOf(sb: SupabaseClient) {
+  const { data, error } = await sb.auth.getUser();
+  if (unanswered(error)) accountFail(error);
+  return data.user;
+}
+
 /** Re-read who this phone is. Never makes a user: a phone that has none stays a guest without one. */
 export async function refreshAccount(sb?: SupabaseClient | null): Promise<Account> {
   const client = sb ?? (await alreadySignedIn());
-  if (!client) return (set(GUEST), GUEST);
-  const user = (await client.auth.getUser()).data.user;
+  const asked = client && (await client.auth.getUser());
+  // Without an answer an account stays shown as that account, not as a guest.
+  const user = !asked || unanswered(asked.error) ? keptUser() : asked.data.user;
   if (!user) return (set(GUEST), GUEST);
   const permanent = !user.is_anonymous;
   let username: string | null = null;
   let changeableAt: string | null = null;
   if (permanent) {
-    const { data, error } = await client.rpc('account_me');
+    const { data, error } = client ? await client.rpc('account_me') : { data: null, error: true };
     // Not answered (offline): the name known so far, not "none".
     const me = (error ? { username: state.username, changeable_at: state.changeableAt } : (data ?? {})) as { username?: string | null; changeable_at?: string | null };
     username = me.username ?? null;
@@ -141,7 +152,7 @@ export async function sendCode(typed: string): Promise<Pending> {
   const email = cleanEmail(typed);
   if (!looksLikeEmail(email)) throw new AccountError('bad-email');
   const sb = await signedIn(check);
-  const user = (await sb.auth.getUser()).data.user;
+  const user = await userOf(sb);
   if (user?.is_anonymous) {
     const { error } = await sb.auth.updateUser({ email });
     if (!error) return { email, flow: 'upgrade' };
@@ -262,7 +273,7 @@ async function providerToken(provider: Provider) {
 export async function providerSignIn(provider: Provider): Promise<'linked' | 'switched'> {
   const { credentials } = await providerToken(provider);
   const sb = await signedIn(check);
-  const user = (await sb.auth.getUser()).data.user;
+  const user = await userOf(sb);
   const { error } = await sb.auth.linkIdentity(credentials);
   if (!error) {
     await refreshAccount(sb);
@@ -324,6 +335,14 @@ export async function resumeMerge() {
   if (sb) await redeem(sb, left.ticket).catch(() => {});
 }
 
+/** Started once with the app: a merge left over is finished now, or once there is a connection (its ticket lasts minutes). */
+export function watchMerge() {
+  const go = () => void resumeMerge();
+  go();
+  window.addEventListener('online', go);
+  return () => window.removeEventListener('online', go);
+}
+
 /**
  * Sign in as another user. A guest's server data follows: the ticket is made while still the guest
  * (the only moment the guest can prove it is the guest), the sign-in runs, then the ticket is
@@ -333,7 +352,7 @@ export async function resumeMerge() {
 async function switchAccount(sb: SupabaseClient, signIn: () => Promise<{ error: { code?: string; message?: string; status?: number } | null }>) {
   // A finished game still to report belongs to the user leaving.
   await flushFinishes();
-  const before = (await sb.auth.getUser()).data.user;
+  const before = await userOf(sb);
   let ticket: string | null = null;
   if (before?.is_anonymous) {
     const { data, error } = await sb.rpc('account_merge_ticket');
@@ -351,7 +370,8 @@ async function switchAccount(sb: SupabaseClient, signIn: () => Promise<{ error: 
   return () => userChanged(after?.id ?? null, restore);
 }
 
-const hadPurchases = () => getEntitlements().size > 0;
+/** Bought in the store: what Dice Coins or a season gave moves with the account, and a restore can ask for the store password. */
+const hadPurchases = () => [...getEntitlements()].some((e) => !/^(shop|season)_item:/.test(e));
 
 /**
  * This phone now belongs to another user: what it remembered about the old one goes (joined friend
@@ -371,6 +391,10 @@ async function userChanged(userId: string | null, restore: boolean, last = resta
 
 /* ---------- Signing out, deleting ---------- */
 
+/** The guest this phone goes on as. None now (offline): the next game makes it, and leaving is finished all the same. */
+const nextGuest = (check: Awaited<ReturnType<typeof captcha>>) =>
+  signedIn(async () => check).then(async (sb) => (await sb.auth.getUser()).data.user?.id ?? null, () => null);
+
 /**
  * Sign out on this phone only (other phones stay signed in). The phone continues as a new guest.
  * `clear`: also remove everything this phone keeps (a shared phone); otherwise it stays and joins
@@ -381,6 +405,7 @@ export async function signOut(clear: boolean, storage: Storage = localStorage) {
   // For the guest that follows, while it can still be called off.
   const next = await check();
   await flushFinishes();
+  await syncBeforeLeaving();
   await sb.auth.signOut({ scope: 'local' });
   if (clear) {
     for (let i = storage.length - 1; i >= 0; i--) {
@@ -388,8 +413,7 @@ export async function signOut(clear: boolean, storage: Storage = localStorage) {
       if (key?.startsWith('prost:')) storage.removeItem(key);
     }
   }
-  const fresh = await signedIn(async () => next);
-  await userChanged((await fresh.auth.getUser()).data.user?.id ?? null, false);
+  await userChanged(await nextGuest(next), false);
 }
 
 /**
@@ -402,7 +426,7 @@ export async function signOut(clear: boolean, storage: Storage = localStorage) {
  */
 export async function deleteAccount(confirm: string, withoutApple = false): Promise<(() => void) | null> {
   const sb = await signedIn();
-  const apple = !!(await sb.auth.getUser()).data.user?.identities?.some((i) => i.provider === 'apple');
+  const apple = !!(await userOf(sb))?.identities?.some((i) => i.provider === 'apple');
   let code: string | undefined;
   if (apple && offered.apple && !withoutApple) {
     code = await providerToken('apple').then(
@@ -417,15 +441,15 @@ export async function deleteAccount(confirm: string, withoutApple = false): Prom
   const { data, error } = await sb.functions.invoke('delete-account', { method: 'POST', body: { confirm: confirm.trim(), ...(code ? { apple: code } : {}) } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
-    if (status === 403) throw new AccountError('mismatch');
-    // The data may be gone and only the sign-in left: the server then takes the e-mail, not the username.
+    // The username may be gone (Delete my data, or only the sign-in left): the server then takes the e-mail.
     await refreshAccount(sb).catch(() => {});
+    if (status === 403) throw new AccountError('mismatch');
     accountFail(error as { message?: string });
   }
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
-  const fresh = await signedIn(async () => next);
+  const guest = await nextGuest(next);
   const left = apple && (data as { apple?: unknown } | null)?.apple !== 'revoked';
-  await userChanged((await fresh.auth.getUser()).data.user?.id ?? null, false, left ? () => {} : restart);
+  await userChanged(guest, false, left ? () => {} : restart);
   return left ? restart : null;
 }
 

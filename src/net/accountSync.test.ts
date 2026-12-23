@@ -28,7 +28,7 @@ vi.mock('./cloud', () => ({
   CloudError: class extends Error {},
 }));
 
-import { accountSyncNow, addCounts, applyPending, COUNTERS, mergeValues, syncable, syncAfterRestore } from './accountSync';
+import { accountSyncNow, addCounts, applyPending, COUNTERS, forgetSynced, mergeValues, syncable, syncAfterRestore } from './accountSync';
 
 class Phone implements Storage {
   map = new Map<string, string>();
@@ -100,7 +100,7 @@ describe('merge rules', () => {
   });
 
   it('never syncs phone-only keys, its own state, or games in progress', () => {
-    for (const k of ['prost:cloud-auth', 'prost:account-sync', 'prost:device', 'prost:room-keys', 'prost:speed:match', 'prost:hose-runter:game', 'prost:ftd:session', 'prost:game-night-active', 'other:x']) expect(syncable(k, PHONE_ONLY)).toBe(false);
+    for (const k of ['prost:cloud-auth', 'prost:account-sync', 'prost:device', 'prost:room-keys', 'prost:speed:match', 'prost:hose-runter:game', 'prost:ftd:session', 'prost:kc:hosted', 'prost:game-night-active', 'other:x']) expect(syncable(k, PHONE_ONLY)).toBe(false);
     for (const k of ['prost:settings', 'prost:stats', 'prost:presets', 'prost:schweinerei:setup']) expect(syncable(k, PHONE_ONLY)).toBe(true);
   });
 });
@@ -236,5 +236,117 @@ describe('two phones', () => {
     await round(a);
     expect(a.json('prost:stats').played).toEqual({ trash: 1, speed: 0 });
     expect(COUNTERS).toContain('prost:stats');
+  });
+});
+
+describe('what two phones do to each other’s lists', () => {
+  const ids = (p: Phone, k: string) => (p.json(k) as { id: string }[]).map((x) => x.id).sort();
+
+  it('something deleted on one phone stays deleted once the other phone has started again', async () => {
+    const a = new Phone();
+    const b = new Phone();
+    a.setItem('prost:players', '[{"id":"ann"},{"id":"ben"}]');
+    a.setItem('prost:history', '[{"g":"trash","at":1}]');
+    await round(a);
+    await round(b);
+    a.setItem('prost:players', '[{"id":"ann"}]');
+    a.setItem('prost:history', '[]');
+    await round(a);
+    await round(b);
+    await round(a);
+    for (const p of [a, b]) {
+      expect(ids(p, 'prost:players')).toEqual(['ann']);
+      expect(p.json('prost:history')).toEqual([]);
+    }
+  });
+
+  it('what both phones added since the last sync is kept, whoever sends last', async () => {
+    const a = new Phone();
+    const b = new Phone();
+    a.setItem('prost:party-boards', '[{"id":"old"}]');
+    await round(a);
+    await round(b);
+    a.setItem('prost:party-boards', '[{"id":"old"},{"id":"a1"}]');
+    b.setItem('prost:party-boards', '[{"id":"old"},{"id":"b1"}]');
+    await sync(a);
+    await round(b);
+    await round(a);
+    for (const p of [a, b]) expect(ids(p, 'prost:party-boards')).toEqual(['a1', 'b1', 'old']);
+  });
+
+  it('presets as the app stores them (premium/presets.ts) and the free old boards are kept from both phones', async () => {
+    const a = new Phone();
+    const b = new Phone();
+    a.setItem('prost:presets', '{"v":1,"items":[{"id":"a1"}]}');
+    b.setItem('prost:presets', '{"v":1,"items":[{"id":"b1"}]}');
+    a.setItem('prost:party-legacy', '{"v":2,"boards":["a"],"drafts":[]}');
+    b.setItem('prost:party-legacy', '{"v":2,"boards":["b"],"drafts":["d"]}');
+    await round(a);
+    await round(b);
+    await round(a);
+    for (const p of [a, b]) {
+      expect(p.json('prost:presets').items.map((x: { id: string }) => x.id).sort()).toEqual(['a1', 'b1']);
+      expect(p.json('prost:party-legacy')).toEqual({ v: 2, boards: ['a', 'b'], drafts: ['d'] });
+    }
+  });
+});
+
+describe('when something goes wrong on the phone', () => {
+  it('a full storage at the start never counts the other phone’s games twice', async () => {
+    const a = new Phone();
+    const b = new Phone();
+    a.setItem('prost:stats', stats({ trash: 5 }));
+    a.setItem('prost:party-boards', '[{"id":"big"}]');
+    b.setItem('prost:stats', stats({ trash: 1 }));
+    await round(a);
+    await sync(b);
+    const put = b.setItem;
+    b.setItem = (k, v) => {
+      if (k === 'prost:party-boards') throw new Error('QuotaExceededError');
+      put(k, v);
+    };
+    // main.tsx starts the app whatever happens here.
+    for (let i = 0; i < 3; i++)
+      try {
+        applyPending(b);
+      } catch {
+        /* the next start tries again */
+      }
+    expect(b.json('prost:stats').played).toEqual({ trash: 6 });
+    // Room again: what waited comes in.
+    b.setItem = put;
+    applyPending(b);
+    expect(b.json('prost:party-boards')).toEqual([{ id: 'big' }]);
+    expect(b.json('prost:stats').played).toEqual({ trash: 6 });
+  });
+
+  it('damaged sync notes start over without counting anything twice', async () => {
+    const a = new Phone();
+    const b = new Phone();
+    a.setItem('prost:stats', stats({ trash: 5 }));
+    b.setItem('prost:stats', stats({ trash: 1 }));
+    await round(a);
+    await round(b);
+    await round(a);
+    b.setItem('prost:account-sync', '{"user":"ac');
+    for (let i = 0; i < 2; i++) await round(b);
+    await round(a);
+    for (const p of [a, b]) expect(p.json('prost:stats').played).toEqual({ trash: 6 });
+  });
+
+  it('after "Delete my data" the next sync sends everything again, only this phone’s own counts', async () => {
+    const a = new Phone();
+    const b = new Phone();
+    a.setItem('prost:stats', stats({ trash: 5 }));
+    a.setItem('prost:settings', '{"lang":"de"}');
+    b.setItem('prost:stats', stats({ trash: 1 }));
+    await round(a);
+    await round(b);
+    await round(a);
+    fake.server.rows.clear(); // delete_my_data
+    forgetSynced(a);
+    await round(a);
+    expect(fake.server.rows.get('prost:settings')?.value).toBe('{"lang":"de"}');
+    expect([...fake.server.rows].filter(([k]) => k.startsWith('prost:stats@')).map(([, r]) => JSON.parse(r.value!).played)).toEqual([{ trash: 5 }]);
   });
 });

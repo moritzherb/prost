@@ -51,6 +51,16 @@ describe('backups', () => {
     expect(s.getItem('prost:cloud-auth')).toBeNull();
   });
 
+  it('keeps this phone’s private room key and its seat in rooms on this phone', () => {
+    const own = { 'prost:room-key': '{"jwk":"secret"}', 'prost:room-id': '"this-phone"' };
+    expect(collectBackup(memory({ ...phone, ...own }))).toEqual({ 'prost:players': '[1]', 'prost:settings': '{}' });
+    const s = memory(own);
+    // A backup made by an older version still holds them.
+    applyBackup({ 'prost:players': '[3]', 'prost:room-key': '{"jwk":"old phone"}', 'prost:room-id': '"old-phone"' }, s);
+    expect(s.getItem('prost:room-key')).toBe(own['prost:room-key']);
+    expect(s.getItem('prost:room-id')).toBe(own['prost:room-id']);
+  });
+
   it('keeps what belongs to this phone’s sign-in out of a backup, and on the phone when one comes in', () => {
     const own = { 'prost:social': '"ABCDEFGH"', 'prost:season': '{"until":1}', 'prost:season-claimed': 'true', 'prost:xp-pending': '["game:1"]', 'prost:backup-sync': '{"on":true}' };
     expect(collectBackup(memory({ ...phone, ...own }))).toEqual({ 'prost:players': '[1]', 'prost:settings': '{}' });
@@ -59,6 +69,18 @@ describe('backups', () => {
     expect(s.getItem('prost:social')).toBe('"NEWPHONE"');
     expect(s.getItem('prost:xp-pending')).toBeNull();
     expect(s.getItem('prost:players')).toBe('[3]');
+  });
+
+  it('a backup that does not fit leaves everything on the phone as it was', () => {
+    const s = memory({ ...phone, 'prost:stats': 'mine' });
+    const put = s.setItem;
+    s.setItem = (k, v) => {
+      if (k === 'prost:wallpaper-photo') throw new Error('QuotaExceededError');
+      put(k, v);
+    };
+    const before = collectBackup(s);
+    expect(() => applyBackup({ 'prost:players': '[2]', 'prost:wallpaper-photo': 'x'.repeat(100) }, s)).toThrow();
+    expect(collectBackup(s)).toEqual(before);
   });
 
   it('refuses something that is no backup, and changes nothing then', () => {

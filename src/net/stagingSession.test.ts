@@ -84,3 +84,45 @@ describe('sign-ins of staging and production on one phone', () => {
     for (const k of Object.values(KEY)) expect(syncable(k, PHONE_ONLY)).toBe(false);
   });
 });
+
+describe('a kept sign-in the server can’t confirm now', () => {
+  const account = (over: object = {}) => {
+    const s = session('player');
+    return JSON.stringify({ ...s, expires_at: 1, user: { ...s.user, is_anonymous: false, email: 'a@example.com' }, ...over });
+  };
+  const answers = (answer: () => Promise<Response>) => vi.stubGlobal('fetch', async (url: string | URL) => (calls.push({ url: String(url), body: '' }), answer()));
+  const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  /** The client tries a refresh again for half a minute. */
+  const patiently = async <T>(work: Promise<T>) => {
+    const done = work.finally(() => (over = true));
+    let over = false;
+    for (let i = 0; i < 100 && !over; i++) await vi.advanceTimersByTimeAsync(1000);
+    return done;
+  };
+
+  it.each([
+    ['without a connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['while the server is down', async () => json(503, { message: 'down' })],
+  ])('stays, and is shown as that account %s', async (_when, answer) => {
+    vi.useFakeTimers();
+    store.set('prost:cloud-auth', account());
+    answers(answer);
+    const cloud = await app(PRODUCTION);
+    const { refreshAccount } = await import('./account');
+    expect(await patiently(cloud.cloudUserId())).toBeNull();
+    expect(await patiently(refreshAccount())).toMatchObject({ signedIn: true, permanent: true, email: 'a@example.com' });
+    expect(store.get('prost:cloud-auth')).toBe(account());
+    expect(calls.some((c) => c.url.includes('/signup'))).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('is given up only when the server refuses it, or when it can’t be read at all', async () => {
+    store.set('prost:cloud-auth', account());
+    answers(async () => (calls.at(-1)!.url.includes('/signup') ? json(200, session('new-guest')) : json(400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' })));
+    expect(await (await app(PRODUCTION)).cloudUserId()).toBe('new-guest');
+    for (const damaged of ['{"access_to', '"text"', '{}', 'null']) {
+      store.set('prost:cloud-auth', damaged);
+      expect(await (await app(PRODUCTION)).cloudUserId(), damaged).toBe('new-guest');
+    }
+  });
+});
