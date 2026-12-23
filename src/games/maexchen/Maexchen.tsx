@@ -628,39 +628,13 @@ function Coaster() {
               <stop offset="0" stopColor="#f8f2e1" />
               <stop offset="1" stopColor="#e8dec2" />
             </radialGradient>
-            <radialGradient id="mx-grape" cx="0.35" cy="0.3" r="0.8">
-              <stop offset="0" stopColor="#a8508f" />
-              <stop offset="1" stopColor="#5a1f4d" />
-            </radialGradient>
           </defs>
           <circle cx="50" cy="50" r="50" fill="url(#mx-mat-paper)" />
-          {/* A Heuriger's round mat: a red band, a green one, and a bunch of grapes on a vine leaf, no words. */}
+          {/* A Heuriger's round mat: a red band and a green one, nothing in the middle, where the cup stands and the dice lie. */}
           <circle cx="50" cy="50" r="46.6" fill="none" stroke="#c0282d" strokeWidth="5.6" />
           <circle cx="50" cy="50" r="46.6" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeDasharray="0.1 4.6" opacity="0.9" />
           <circle cx="50" cy="50" r="41" fill="none" stroke="#2f6b3a" strokeWidth="1.2" />
           <circle cx="50" cy="50" r="38.6" fill="none" stroke="#c9a23a" strokeWidth="0.7" strokeDasharray="1.6 2.2" />
-          <path
-            d="M50 17c-4 0-6 4-6 7-4-3-9-1-8 4 1 3 4 3 5 4-4 1-7 5-4 9 3 3 8 0 10-1l3 6 3-6c2 1 7 4 10 1 3-4 0-8-4-9 1-1 4-1 5-4 1-5-4-7-8-4 0-3-2-7-6-7z"
-            fill="#3f8a43"
-            stroke="#2a5f2e"
-            strokeWidth="0.6"
-          />
-          <path d="M50 24v22M50 33l-6-4M50 33l6-4M50 41l-7-3M50 41l7-3" fill="none" stroke="#2a5f2e" strokeWidth="0.7" strokeLinecap="round" />
-          <g fill="url(#mx-grape)" stroke="#4a1740" strokeWidth="0.5">
-            {[
-              [39.5, 52.5], [45.5, 52.5], [51.5, 52.5], [57.5, 52.5],
-              [42.5, 58.5], [48.5, 58.5], [54.5, 58.5],
-              [45.5, 64.5], [51.5, 64.5],
-              [48.5, 70.5],
-            ].map(([x, y]) => (
-              <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" />
-            ))}
-          </g>
-          <g fill="#fff" opacity="0.55">
-            {[[38.6, 51.4], [44.6, 51.4], [50.6, 51.4], [56.6, 51.4], [41.6, 57.4], [47.6, 57.4], [53.6, 57.4]].map(([x, y]) => (
-              <circle key={`${x}-${y}`} cx={x} cy={y} r="0.8" />
-            ))}
-          </g>
         </svg>
       </span>
     </span>

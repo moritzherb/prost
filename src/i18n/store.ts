@@ -219,20 +219,9 @@ export const STORE: Record<string, { en: string; de: string }> = {
   'Another Shot-o-Clock?': { en: 'Another Color Alarm?', de: 'Noch ein Farbalarm?' },
   'Turn Shot-o-Clock off': { en: 'Turn Color Alarm off', de: 'Farbalarm ausschalten' },
 
-  /* ---------- Dice Roulette, Titanic: a small glass, and a drink instead of a whole one ---------- */
+  /* ---------- Dice Roulette: a drink instead of a whole glass ---------- */
   'Six cups, one die. Fill it or drink it.': { en: 'Six cups, one die. Fill it or drink it.', de: 'Sechs Becher, ein Würfel. Auffüllen oder trinken.' },
   'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.': { en: 'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.', de: 'Ist er voll: trinken. Dann ist er wieder leer, und du würfelst weiter, bis du einen leeren Becher triffst.' },
-  'Pour in the shot. Don’t sink it.': { en: 'Pour into the small glass. Don’t sink it.', de: 'Gieß ins kleine Glas. Versenk es nicht.' },
-  'Fill a pint glass and float an empty shot glass in it. Or play it right here on the screen.': {
-    en: 'Fill a big glass and float an empty small glass in it. Or play it right here on the screen.',
-    de: 'Füllt ein großes Glas und lasst ein leeres kleines Glas darin schwimmen. Oder spielt es gleich hier auf dem Bildschirm.',
-  },
-  'Take turns pouring into the shot glass: hold the button, as much or as little as you dare.': {
-    en: 'Take turns pouring into the small glass: hold the button, as much or as little as you dare.',
-    de: 'Gießt reihum ins kleine Glas: Knopf gedrückt halten, so viel oder so wenig, wie du dich traust.',
-  },
-  'Whoever sinks the shot glass chugs the whole drink.': { en: 'Whoever sinks the small glass drinks.', de: 'Wer das kleine Glas versenkt, trinkt.' },
-  '{name} sank it! Chug the whole glass.': { en: '{name} sank it! Time to drink.', de: '{name} hat es versenkt! Jetzt wird getrunken.' },
 };
 
 /** Game emojis that don't go in the store app (swearing, toilet humour, pants). */

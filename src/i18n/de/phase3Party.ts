@@ -86,27 +86,28 @@ const phase3Party: Record<string, string> = {
 
   // Pizza Box
   'Pizza Box': 'Pizzakarton',
-  'Flick the coin, write the rules, live with them.': 'Münze schnipsen, Regeln schreiben, damit leben.',
-  'Take turns flicking the coin onto the pizza box: swipe it up and let go.':
-    'Schnipst abwechselnd die Münze auf den Pizzakarton: nach oben wischen und loslassen.',
-  'Lands on an empty part of the box: a circle goes there and you write a rule in it.':
-    'Landet sie auf einer freien Stelle: Dort kommt ein Kreis hin, und du schreibst eine Regel hinein.',
+  'Throw the coin, write the rules, live with them.': 'Münze werfen, Regeln schreiben, damit leben.',
+  'Take turns throwing the coin into the pizza box: hold it, swing and let go. It always stays in the box.':
+    'Werft abwechselnd die Münze in den Pizzakarton: festhalten, Schwung holen, loslassen. Sie bleibt immer im Karton.',
+  'Lands on an empty part of the floor: draw a circle round the coin and write a rule for it.':
+    'Landet sie auf einer freien Stelle: Zieh einen Kreis um die Münze und schreib eine Regel dafür.',
   'Lands inside a circle: do what that rule says.': 'Landet sie in einem Kreis: Tu, was die Regel sagt.',
-  'Misses the box or slides off: you miss your next turn.': 'Verfehlt sie den Karton oder rutscht herunter: Du setzt deinen nächsten Zug aus.',
-  'Too close to a circle for a new one: nothing happens, next player.': 'Zu nah an einem Kreis für einen neuen: Nichts passiert, der Nächste ist dran.',
-  'The game ends when no new circle fits on the box.': 'Das Spiel endet, wenn kein neuer Kreis mehr auf den Karton passt.',
-  'Flick the coin onto the box. Then it goes round to the left.': 'Schnipst die Münze auf den Karton. Danach geht es nach links weiter.',
-  'Rules on the box: {n}': 'Regeln auf dem Karton: {n}',
+  'Tap a circle to read its rule.': 'Tippe auf einen Kreis, um seine Regel zu lesen.',
+  'The game ends when the box is full of circles, or when 12 throws in a row hit a circle.':
+    'Das Spiel endet, wenn der Karton voller Kreise ist oder 12 Würfe hintereinander einen Kreis treffen.',
+  'No free spot left to hit': 'Niemand trifft mehr eine freie Stelle',
+  'Throw the coin into the box. Then it goes round to the left.': 'Wirf die Münze in den Karton. Danach geht es nach links weiter.',
+  'Hold the coin and throw it into the box': 'Halt die Münze fest und wirf sie in den Karton',
+  'Draw a circle round the coin': 'Zieh einen Kreis um die Münze',
+  'Go all the way round the coin': 'Einmal ganz um die Münze herum',
+  'Write a rule for your circle': 'Schreib eine Regel für deinen Kreis',
+  'Whoever lands in it has to do it.': 'Wer darin landet, muss sie befolgen.',
+  'Rules in the box: {n}': 'Regeln im Karton: {n}',
   'The box is full': 'Der Karton ist voll',
-  'Off the box: {name} misses the next turn.': 'Daneben: {name} setzt den nächsten Zug aus.',
-  'Too close to a circle for a new one. Nothing happens.': 'Zu nah an einem Kreis für einen neuen. Nichts passiert.',
-  'Swipe the coin up onto the box': 'Wisch die Münze nach oben auf den Karton',
-  'An empty spot: write a rule for it': 'Eine freie Stelle: Schreib eine Regel dafür',
   'A rule: do what it says': 'Eine Regel: Tu, was sie sagt',
-  '{names} misses this turn.': '{names} setzt diesen Zug aus.',
   'Rule {n}': 'Regel {n}',
-  'Every rule on the box is wiped.': 'Alle Regeln auf dem Karton werden gelöscht.',
-  'Coin: swipe it up': 'Münze: nach oben wischen',
+  'Every rule in the box is wiped.': 'Alle Regeln im Karton werden gelöscht.',
+  'Coin: throw it into the box': 'Münze: in den Karton werfen',
 };
 
 export default phase3Party;

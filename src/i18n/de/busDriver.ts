@@ -64,7 +64,8 @@ const busDriver: Record<string, string> = {
   'Who’s dealing?': 'Wer gibt?',
   'Play starts left of the dealer. The dealer plays too and goes last.': 'Links vom Geber geht’s los. Der Geber spielt mit und ist als Letzter dran.',
   Dealer: 'Geber',
-  'Pick a random dealer': 'Zufälligen Geber wählen',
+  // Trash says Dealer in German too, so this one names neither.
+  'Pick random Dealer': 'Zufällig wählen',
   'Risky mode': 'Risiko-Modus',
   'Adds a 5th question: guess the exact suit.': 'Mit 5. Frage: Rate das genaue Symbol.',
   'Deal the cards': 'Karten austeilen',
@@ -171,7 +172,7 @@ const busDriver: Record<string, string> = {
   'Back to question 1.': 'Zurück zu Frage 1.',
   'Start over': 'Nochmal von vorn',
   'Question {n} of {total}': 'Frage {n} von {total}',
-  'Attempt {n} · {sips} sips': 'Versuch {n} · {sips} getrunken',
+  'Attempt {n}: {sips} sips': 'Versuch {n}: {sips} getrunken',
   'Next row: {question}': 'Nächste Reihe: {question}',
   'Next row →': 'Nächste Reihe →',
   'Turned cards get covered. Back to the bottom.': 'Aufgedeckte Karten werden zugedeckt. Zurück nach unten.',

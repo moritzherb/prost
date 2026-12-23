@@ -4,6 +4,7 @@ import type { GameDefinition } from '../types';
 
 const schweinerei: GameDefinition = {
   id: 'schweinerei',
+  table: 'full',
   name: tx('Pigs'),
   emoji: '🐷',
   tagline: tx('Two little pigs. Know when to stop.'),

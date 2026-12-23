@@ -143,6 +143,11 @@ export default function TwentyWords({ players, exit }: GameProps) {
                 aria-label={t('Answer {n}', { n: i + 1 })}
                 placeholder={t('Answer {n}', { n: i + 1 })}
                 onChange={(e) => setAnswers(answers.map((x, j) => (j === i ? e.target.value : x)))}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || i === ANSWERS - 1) return;
+                  e.preventDefault();
+                  e.currentTarget.closest('ol')?.querySelectorAll('input')[i + 1]?.focus();
+                }}
               />
             </li>
           ))}

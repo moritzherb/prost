@@ -128,8 +128,8 @@ export default function RulesPanel({ rules, presetId, onChange }: { rules: FtdRu
 
           <section className="section">
             <h3 className="section-title">{t('House rules')}</h3>
-            <input className="friends-input preset-input" value={rules.onRight} maxLength={120} placeholder={t('After a right guess (optional)')} aria-label={t('After a right guess')} onChange={(e) => set({ onRight: e.target.value })} />
-            <input className="friends-input preset-input" value={rules.onWrong} maxLength={120} placeholder={t('After a miss (optional)')} aria-label={t('After a miss')} onChange={(e) => set({ onWrong: e.target.value })} />
+            <input enterKeyHint="done" className="friends-input preset-input" value={rules.onRight} maxLength={120} placeholder={t('After a right guess (optional)')} aria-label={t('After a right guess')} onChange={(e) => set({ onRight: e.target.value })} />
+            <input enterKeyHint="done" className="friends-input preset-input" value={rules.onWrong} maxLength={120} placeholder={t('After a miss (optional)')} aria-label={t('After a miss')} onChange={(e) => set({ onWrong: e.target.value })} />
 
             <PresetShelf
               feature="fuck-the-dealer.rules"

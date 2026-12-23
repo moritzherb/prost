@@ -27,6 +27,10 @@ export default function Play({ game }: { game: GameDefinition }) {
   const [showCrew, setShowCrew] = useState(false);
   // The crew button: only while the game shows its setup menu (it says so).
   const [crewButton, setCrewButton] = useState<CrewButton>(null);
+  const crewOpen = showCrew && !!crewButton;
+  // The page behind the crew sheet stands still while names are added: it takes them once the sheet goes.
+  const table = useRef(players);
+  if (!crewOpen) table.current = players;
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
   // Whether the game is past its setup screen (a game that doesn't say: always).
@@ -65,7 +69,7 @@ export default function Play({ game }: { game: GameDefinition }) {
     <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}${ended ? ' ended' : ''}`}>
       <GameBar game={game} turn={turn} playing={playing} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} options={bar.options} undo={bar.undo} />
 
-      <CrewContext.Provider value={players}>
+      <CrewContext.Provider value={table.current}>
         <TurnContext.Provider value={setTurn}>
           <PlayingContext.Provider value={setPlaying}>
             <EndedContext.Provider value={setEnded}>
@@ -74,7 +78,7 @@ export default function Play({ game }: { game: GameDefinition }) {
                 <CrewButtonContext.Provider value={setCrewButton}>
                   <GameLoadBoundary onBack={() => navigate(paths.home)}>
                     <Suspense fallback={<GameLoading />}>
-                      <Game players={players} exit={exit} />
+                      <Game players={table.current} exit={exit} />
                     </Suspense>
                   </GameLoadBoundary>
                 </CrewButtonContext.Provider>
@@ -89,7 +93,7 @@ export default function Play({ game }: { game: GameDefinition }) {
         <RulesList rules={game.rules} />
       </Sheet>
 
-      <CrewSheet game={game} open={showCrew && !!crewButton} onClose={() => setShowCrew(false)} />
+      <CrewSheet game={game} open={crewOpen} onClose={() => setShowCrew(false)} />
 
       <Sheet
         open={confirmExit}

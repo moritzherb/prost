@@ -223,7 +223,7 @@ function Composer({ onDone }: { onDone: () => void }) {
       <label className="setting-hint" htmlFor="story-text">
         {t('Friends see it for 24 hours.')}
       </label>
-      <textarea id="story-text" className="friends-input hub-story-input" value={body} maxLength={STORY_MAX} rows={3} onChange={(e) => setBody(e.target.value)} placeholder={t('What’s up tonight?')} enterKeyHint="send" />
+      <textarea id="story-text" className="friends-input hub-story-input" value={body} maxLength={STORY_MAX} rows={3} onChange={(e) => setBody(e.target.value)} placeholder={t('What’s up tonight?')} enterKeyHint="done" />
       <p className="fine-print" aria-live="polite">
         {t('{n} left', { n: STORY_MAX - body.length })}
       </p>

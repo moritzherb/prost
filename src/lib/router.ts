@@ -256,8 +256,9 @@ function slide(from: string, to: string, show: () => void): boolean {
     // Home zooms in on its own, as an iPhone's does (lib/intro.ts): no veil over it.
     pathOf(to) === '#/' ||
     pathOf(from) === pathOf(to) ||
-    // Back from one of the Hub's areas onto the Hub: it just shows (HubOverlay fades in), no veil.
-    (pathOf(to) === '#/hub' && pathOf(from).startsWith('#/hub/')) ||
+    // The Hub's start page is a layer over home, and blurs it itself: a veil first darkened home for a
+    // moment. Back from one of the Hub's areas onto it: it just shows (HubOverlay fades in), no veil.
+    (pathOf(to) === '#/hub' && (isHome(pathOf(from)) || pathOf(from).startsWith('#/hub/'))) ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return false;
