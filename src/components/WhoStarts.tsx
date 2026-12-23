@@ -19,7 +19,7 @@ export interface TeamChip {
 }
 
 /**
- * "Who starts?" before a game (5000 is the model; Max und Moritz, Pigs alike): everyone as a chip,
+ * "Who starts?" before a game (5000 is the model; Max, Pigs alike): everyone as a chip,
  * the one who starts marked, and Pick random under them. A game with teams says per chip what it
  * shows, and what goes under the chips instead of Pick random.
  */

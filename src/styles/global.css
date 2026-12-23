@@ -395,14 +395,14 @@ li {
 }
 
 /* Games whose button row is their own box rather than a .sticky-action: the same, last in its column. */
-/* A game's own button row (Bus Driver, Pub Quiz, 10/10) stands where a game page's Start game button does:
+/* A game's own button row (Bus Driver, Pub Quiz, 10/10, Treatment) stands where a game page's Start game button does:
    2px and the phone's bottom area above the edge, which is the screen's bottom room (20px and that area)
    less --foot-gap. */
 .screen.play-screen:not(.game-detail) {
   --foot-gap: 18px;
 }
 
-.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq-judge, .vt-next):last-child {
+.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq-judge, .vt-next, .ph-choices):last-child {
   margin-bottom: calc(-1 * var(--foot-gap));
   padding-bottom: 0;
 }
@@ -4979,12 +4979,29 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .kc-idea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 40px;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   animation: kc-chip-in 0.3s var(--spring) backwards;
+}
+
+.kc-idea .glyph {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* It rolls with every new idea. */
+.kc-idea .glyph.rolled {
+  animation: kc-idea-roll 0.35s var(--ease-out);
+}
+
+@keyframes kc-idea-roll {
+  from {
+    transform: rotate(-180deg);
+  }
 }
 
 /* Writing the Jack's rule: in the strip above the circle, out of the keyboard's way. */
@@ -5143,8 +5160,6 @@ html[data-look='pop'] .sheet-dim {
 @keyframes kc-chip-settle {
   from {
     transform: scale(1.45);
-    background: var(--accent);
-    color: var(--on-accent);
   }
 }
 
@@ -6545,9 +6560,20 @@ html:not([data-table]) .play-screen .kl-table {
   box-shadow: none;
 }
 
-/* The bar takes the pop-art's top colour (KL_TOP), as it takes a picked table's. */
-html:not([data-table]) .play-screen:has(.kl) > .top-bar {
-  background: #ffb03a;
+/* The pop-art runs under the bar and the Next button too: a ground of their own (one flat orange, one
+   the page's white) stood out as a band and a box. Nothing scrolls under either of them here. */
+html:not([data-table]) .play-screen:has(.kl) > .top-bar,
+html:not([data-table]) .play-screen .kl > .sticky-action {
+  background: none;
+}
+
+/* Next drawn like the cards and the tag over the stack: the grey see-through button was lost on the pink. */
+html:not([data-table]) .play-screen .kl > .sticky-action .big-btn {
+  box-shadow: inset 0 0 0 3px #151612, 4px 5px 0 #151612;
+}
+
+html:not([data-table]) .play-screen .kl > .sticky-action .big-btn-light {
+  background: #fff;
 }
 
 html:not([data-table]) .play-screen:has(.kl) {
@@ -13440,7 +13466,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   min-height: 0;
   /* Its own layer for good: when it only had one while dealing, iOS left a sliver of the old card behind on the next one. */
   will-change: transform;
-  animation: vt-deal 0.5s var(--spring) backwards;
+  animation: vt-deal 0.3s var(--spring) backwards;
 }
 
 @keyframes vt-deal {

@@ -33,7 +33,7 @@ describe('the way back', () => {
     navigate(paths.games('dice'));
     const ui = await show(<Library category="dice" />);
     expect(ui.box.querySelectorAll('.chip').filter((c) => c.getAttribute('aria-pressed') === 'true').length).toBe(1);
-    ui.tap(/Max und Moritz/);
+    ui.tap(/MaxTwo dice/);
     await ui.close();
     expect(at()).toMatch(/^\/games\/\w/);
     back();
