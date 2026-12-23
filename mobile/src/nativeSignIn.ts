@@ -33,6 +33,8 @@ export async function nativeSignIn(provider: Provider, nonce?: string): Promise<
     const ids = googleIds();
     GoogleSignin.configure({ webClientId: ids.web, iosClientId: Platform.OS === 'ios' ? ids.ios : undefined });
     if (Platform.OS === 'android') await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Android goes on as the last account without asking, on a shared phone somebody else's.
+    await GoogleSignin.signOut().catch(() => {});
     const r = await GoogleSignin.signIn();
     if (r.type !== 'success') return reply('cancelled');
     return r.data.idToken ? { type: 'sign-in', provider, result: 'ok', token: r.data.idToken } : reply('error');

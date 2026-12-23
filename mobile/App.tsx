@@ -11,7 +11,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import html from './web/html';
 import { adBreak, privacyChoices, showRewarded, startAds, type AdsState } from './src/ads';
-import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, type ToPage } from './src/bridge';
+import { beforeLoadScript, isOwnPage, parseMessage, toPageScript, withScript, type ToPage } from './src/bridge';
 import { WEB_URL } from './src/config';
 import { playPattern } from './src/haptics';
 import { adFree, isUserId, notConfigured, revenueCatKey, type Purchases } from './src/purchases';
@@ -75,6 +75,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
   noAdsRef.current = noAds;
   // A new WebView after the system ended its process (memory pressure): the page starts again.
   const [webKey, setWebKey] = useState(0);
+  // What the page keeps for this visit (the room it is in): sessionStorage goes with the old WebView.
+  const visit = useRef<Record<string, string>>({});
 
   const script = useMemo(
     () =>
@@ -86,11 +88,15 @@ function Shell({ quickAction }: { quickAction?: string }) {
           rewarded: true,
         },
         loadSaved(),
+        visit.current,
       ),
     // The saved copy is read again for a restarted WebView.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [webKey],
   );
+  // Android's WebView runs an injected script from onPageStarted (react-native-webview), which may be
+  // after the page asked who it is talking to: there it is the first script of the page itself.
+  const source = useMemo(() => (Platform.OS === 'android' ? { ...SOURCE, html: withScript(html, script) } : SOURCE), [script]);
 
   const send = useCallback((msg: ToPage) => web.current?.injectJavaScript(toPageScript(msg)), []);
 
@@ -128,7 +134,7 @@ function Shell({ quickAction }: { quickAction?: string }) {
     }
   }
   const purchases = store.current;
-  // A buy or restore waits for a logIn still running, so it lands on the right user.
+  // A buy or restore waits for a logIn still running, and fails with it, so it lands on the right user.
   const identified = useRef<Promise<unknown>>(Promise.resolve());
 
   const adsAsked = useRef(false);
@@ -166,6 +172,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
   // Android's back button: the page decides (close a sheet, the escape button, or leave the app).
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // No page to decide (still starting, or it failed to start): the phone's own back, out of the app.
+      if (!pageReady.current) return false;
       send({ type: 'back' });
       return true;
     });
@@ -193,6 +201,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
 
   const restart = useCallback(() => {
     pageReady.current = false;
+    // The game that kept the screen on is gone with the page.
+    void deactivateKeepAwake('game').catch(() => {});
     setBars(BOOT_BARS);
     setWebKey((k) => k + 1);
   }, []);
@@ -255,14 +265,13 @@ function Shell({ quickAction }: { quickAction?: string }) {
           break;
         case 'identity':
           // shortcut: trusts any UUID the page sends, upgrade to a server-signed token if the page ever renders untrusted HTML.
-          if (isUserId(msg.userId))
-            identified.current = purchases.identify(msg.userId).then(
-              () => {
-                send({ type: 'identified' });
-                return refreshOwned();
-              },
-              () => {},
-            );
+          if (!isUserId(msg.userId)) break;
+          identified.current = purchases.identify(msg.userId).then(() => {
+            send({ type: 'identified' });
+            return refreshOwned();
+          });
+          // Kept rejected for a buy or restore; the page sends the user again before the next one.
+          identified.current.catch(() => {});
           break;
         case 'bars':
           if (typeof msg.dark === 'boolean') setBars({ dark: msg.dark, ground: typeof msg.ground === 'string' && /^#[0-9a-f]{6}$/i.test(msg.ground) ? msg.ground : BOOT_BARS.ground });
@@ -332,6 +341,11 @@ function Shell({ quickAction }: { quickAction?: string }) {
           if (msg.key === 'prost:age-ok' && msg.value === 'true') setAdult(true);
           if (msg.key === 'prost:settings') syncHubWidget(loadSaved());
           break;
+        case 'session':
+          if (typeof msg.key !== 'string') break;
+          if (typeof msg.value === 'string') visit.current[msg.key] = msg.value;
+          else delete visit.current[msg.key];
+          break;
         case 'store-all':
           if (msg.items && typeof msg.items === 'object') {
             replaceAll(msg.items);
@@ -359,9 +373,9 @@ function Shell({ quickAction }: { quickAction?: string }) {
           key={webKey}
           ref={web}
           style={[styles.fill, { backgroundColor: bg }]}
-          source={SOURCE}
+          source={source}
           originWhitelist={['*']}
-          injectedJavaScriptBeforeContentLoaded={script}
+          injectedJavaScriptBeforeContentLoaded={Platform.OS === 'ios' ? script : undefined}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly
           onMessage={onMessage}
           onShouldStartLoadWithRequest={onShouldStart}
@@ -378,7 +392,8 @@ function Shell({ quickAction }: { quickAction?: string }) {
           automaticallyAdjustContentInsets={false}
           hideKeyboardAccessoryView
           textZoom={100}
-          decelerationRate="normal"
+          // iPhones only: the library turns the word into a number just there, and Android's app dies of it.
+          decelerationRate={Platform.OS === 'ios' ? 'normal' : undefined}
           webviewDebuggingEnabled={__DEV__}
         />
       </KeyboardAvoidingView>

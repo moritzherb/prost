@@ -28,7 +28,7 @@ vi.mock('react-native-google-mobile-ads', () => {
       gatherConsent: async () => (mock.calls.push('consent'), info()),
       showPrivacyOptionsForm: async () => (mock.calls.push('choices'), info()),
     },
-    InterstitialAd: { createForAdRequest: () => ({ addAdEventListener: () => {}, load: () => {}, destroy: () => {} }) },
+    InterstitialAd: { createForAdRequest: (unit: string | null) => ({ addAdEventListener: () => {}, load: () => void (unit ?? mock.calls.push('no unit')), destroy: () => {}, loaded: true, show: async () => void mock.calls.push('shown') }) },
     RewardedAd: {},
   };
 });
@@ -82,5 +82,16 @@ describe("Apple's tracking question", () => {
   it('has its reason in German too', () => {
     const config = readFileSync(join(__dirname, '../app.config.ts'), 'utf8');
     expect(config).toMatch(/de: \{\s*ios: \{[^}]*NSUserTrackingUsageDescription: '[^']*Werbung/);
+  });
+});
+
+describe('without an ad unit', () => {
+  it('nothing is loaded or shown: a break goes by, and an asked-for ad is unavailable at once', async () => {
+    Object.assign(mock.ads, { interstitial: null, rewarded: null });
+    const ads = await fresh();
+    await ads.startAds(false);
+    expect(ads.adBreak()).toBe(false);
+    expect(await ads.showRewarded('ticket', 'user')).toBe('unavailable');
+    expect(mock.calls).toEqual(['consent', 'sdk']);
   });
 });

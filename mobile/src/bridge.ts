@@ -30,6 +30,8 @@ export type FromPage =
   | { type: 'bars'; dark: boolean; ground: string | null }
   | { type: 'store'; key: string; value: string | null }
   | { type: 'store-all'; items: Record<string, string> }
+  /** What the page keeps for this visit only (sessionStorage): the room it is in. */
+  | { type: 'session'; key: string; value: string | null }
   | { type: 'settings' }
   | { type: 'review' }
   | { type: 'icon'; name: string | null }
@@ -79,21 +81,25 @@ export const toPageScript = (msg: ToPage) => `window.__prostNative && window.__p
 
 /**
  * Runs in the page before anything else: who it is talking to, the saved copy of its storage
- * (put back only if the page lost its own), and a watch on every storage change.
+ * (put back only if the page lost its own), and a watch on every storage change. `visit`: the same
+ * for sessionStorage, which a new WebView starts without.
  */
-export function beforeLoadScript(info: NativeInfo, saved: Record<string, string>) {
-  // Plain JSON is valid JavaScript (U+2028/2029 included, since ES2019).
-  const json = (v: unknown) => JSON.stringify(v);
+export function beforeLoadScript(info: NativeInfo, saved: Record<string, string>, visit: Record<string, string> = {}) {
+  // Plain JSON is valid JavaScript (U+2028/2029 included, since ES2019). `<` escaped: inside the page
+  // (withScript) a name like "</script>" would end the script.
+  const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   return `(function () {
   window.__PROST_NATIVE__ = ${json(info)};
   var post = function (m) { try { window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {} };
   try {
-    var ls = window.localStorage, has = false;
+    var ls = window.localStorage, ss = window.sessionStorage, has = false;
     for (var i = 0; i < ls.length; i++) { if (String(ls.key(i)).indexOf('prost:') === 0) { has = true; break; } }
     if (!has) { var saved = ${json(saved)}; for (var k in saved) ls.setItem(k, saved[k]); }
+    if (!ss.length) { var visit = ${json(visit)}; for (var v in visit) ss.setItem(v, visit[v]); }
     var S = Storage.prototype, set = S.setItem, rem = S.removeItem, clr = S.clear;
-    S.setItem = function (k, v) { set.call(this, k, v); if (this === ls) post({ type: 'store', key: String(k), value: String(v) }); };
-    S.removeItem = function (k) { rem.call(this, k); if (this === ls) post({ type: 'store', key: String(k), value: null }); };
+    var told = function (s, k, v) { if (s === ls || s === ss) post({ type: s === ls ? 'store' : 'session', key: String(k), value: v }); };
+    S.setItem = function (k, v) { set.call(this, k, v); told(this, k, String(v)); };
+    S.removeItem = function (k) { rem.call(this, k); told(this, k, null); };
     S.clear = function () { clr.call(this); if (this === ls) post({ type: 'store-all', items: {} }); };
     window.addEventListener('load', function () {
       var all = {};
@@ -104,6 +110,9 @@ export function beforeLoadScript(info: NativeInfo, saved: Record<string, string>
 })();
 true;`;
 }
+
+/** The page with a script of ours before its first one. */
+export const withScript = (html: string, script: string) => html.replace('<script', () => `<script>${script}</script><script`);
 
 /** The frames a CAPTCHA puts into the page, if the build has one (docs/CAPTCHA.md). Their links ("Privacy") go to the browser. */
 const CAPTCHA_FRAME = /^https:\/\/(challenges\.cloudflare\.com|newassets\.hcaptcha\.com)\//;

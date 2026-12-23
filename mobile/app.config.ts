@@ -17,6 +17,9 @@ export const ANDROID_SPLASH_DP = 288;
 // One id drives the app, the widget extension and their shared App Group, so they cannot drift apart.
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.moritzherb.prost';
 
+// Expo's dev client is only in the development build (eas.json; a build on this Mac names no profile).
+const DEV_CLIENT = [undefined, 'development'].includes(process.env.EAS_BUILD_PROFILE);
+
 const config: ExpoConfig = {
   name: 'Prost Hub',
   slug: 'prost',
@@ -74,6 +77,9 @@ const config: ExpoConfig = {
   plugins: [
     // Android launcher shortcuts and the Hub widget, iOS Quick Actions (prost://hub/<area>).
     './plugins/withHubLinks',
+    // Listed before the dev client: the change of a plugin listed earlier runs later.
+    ...(DEV_CLIENT ? [] : ['./plugins/withoutDevClient']),
+    ['expo-dev-client', { addGeneratedScheme: DEV_CLIENT }],
     // The iOS Hub widget (widgets/HubWidget.tsx), the same links. Android keeps its own widget above.
     [
       'expo-widgets',

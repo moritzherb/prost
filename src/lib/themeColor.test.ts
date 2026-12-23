@@ -47,11 +47,11 @@ describe('what the store app is told about the edges', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   /** The page as the app's WebView has it, with `--bg` as given; returns what was posted to the app. */
-  async function inApp(bg: string) {
+  async function inApp(bg: string, platform = 'ios') {
     vi.resetModules();
     const posted: unknown[] = [];
     vi.stubGlobal('window', {
-      __PROST_NATIVE__: { platform: 'ios', version: '1.0.0', storeSafe: true },
+      __PROST_NATIVE__: { platform, version: '1.0.0', storeSafe: true },
       ReactNativeWebView: { postMessage: (m: string) => posted.push(JSON.parse(m)) },
       addEventListener: () => {},
     });
@@ -75,6 +75,14 @@ describe('what the store app is told about the edges', () => {
     expect(posted.at(-1)).toEqual({ type: 'bars', dark: false, ground: '#262624' });
     release();
     expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
+  });
+
+  it('goes by the ground on Android: the app paints it behind the clock there, whatever lies over the page', async () => {
+    const { theme, posted } = await inApp('#f2f2f7', 'android');
+    // The Hub's dim over a light home screen: a light clock was drawn on the light bar.
+    const dim = theme.topLayer('rgba(12, 12, 14, 0.55)');
+    dim.set('#20211c');
+    expect(posted).toEqual([{ type: 'bars', dark: false, ground: '#f2f2f7' }]);
   });
 
   it('keeps the clock as it was while a splash passes over (no white, black, white flip)', async () => {

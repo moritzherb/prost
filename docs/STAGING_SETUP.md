@@ -132,7 +132,7 @@ VITE_SUPABASE_URL=https://ogbcrkazhvsjiiuxuiay.supabase.co VITE_SUPABASE_ANON_KE
 
 **`testflight` is the same test app for TestFlight** (iPhone only). It extends `preview`, so it has the same address, key and check; only the way to the phone and its own build number differ. The check covers every EAS profile except `production` and `development`, also one that is added later.
 
-**Sign-ins stay apart.** The staging app replaces the store app on a phone and may find its data, or the other way round. Staging keeps its sign-in in `prost:cloud-auth-staging`, production in `prost:cloud-auth`, and neither goes into a backup or the account sync (`src/net/stagingSession.test.ts`). Players, settings and local stats are not kept apart.
+**Sign-ins stay apart.** The staging app replaces the store app on a phone and may find its data, or the other way round. Staging keeps its sign-in in `prost:cloud-auth-staging`, production in `prost:cloud-auth`, and neither goes into a backup or the account sync (`src/net/stagingSession.test.ts`). Players, settings and local stats stay apart too: each app's page has its own address and so its own storage, and the copy the app keeps of it is a file per environment (`mobile/src/storage.ts`, `mobile/src/storage.test.ts`).
 
 | Variable | Staging value |
 | --- | --- |

@@ -7,7 +7,7 @@
  * element alone, so nothing else is styled again when it changes); elsewhere the theme-color tag.
  */
 
-import { toNative } from './native';
+import { native, toNative } from './native';
 
 /** The ground colour of each look (light, dark): the browser's bar and the strip under the clock take it. */
 export const GROUND = ['#f2f2f7', '#262624'] as const;
@@ -72,11 +72,14 @@ export function holdIcons(): () => void {
  * is all there is to colour them. It only needs to hear two things: whether the clock reads light
  * or dark over what is at the top now, and the ground (the colour at the bottom edge, under the
  * home indicator). Said when either changes, not with every frame of a fade.
+ *
+ * Android's page ends below the clock, and the app paints the ground behind it (mobile/App.tsx).
  */
 function tellApp(top: string | undefined) {
   const base = ground();
   const g = parseColor(base);
-  const msg = { type: 'bars' as const, dark: heldIcons ?? lightIconsOn(top ?? base), ground: g ? hexOf(g) : null };
+  const behind = native?.platform === 'android' ? base : (top ?? base);
+  const msg = { type: 'bars' as const, dark: heldIcons ?? lightIconsOn(behind), ground: g ? hexOf(g) : null };
   const key = JSON.stringify(msg);
   if (key === told) return;
   told = key;
