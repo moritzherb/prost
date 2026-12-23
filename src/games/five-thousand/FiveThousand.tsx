@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import FitText from '../../components/FitText';
 import BigButton from '../../components/BigButton';
-import EndActions from '../../components/EndActions';
+import EndActions, { useDelivered } from '../../components/EndActions';
 import NextName from '../../components/NextName';
 import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useHeld } from '../../lib/hold';
 import { pick } from '../../lib/random';
-import { useCrewButton, usePlaying, useYourTurn } from '../../lib/turn';
+import { useCrewButton, useEnded, usePlaying, useYourTurn } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Finished from '../../components/Finished';
@@ -31,11 +31,8 @@ import WhoStarts from '../../components/WhoStarts';
 import Glyph from '../../components/Glyph';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
-import { useFkSetup } from './Setup';
+import { teamPicks, useFkSetup } from './Setup';
 import { allowedRules } from './premium';
-
-/** One colour per team on the start screen. */
-const TEAM_COLORS = ['#ff5d73', '#4da3ff', '#ffc233', '#3ddc97', '#b36bff', '#ff8a3d'];
 
 
 /** Letters on the dice; German poker dice say B (Bube) and D (Dame). */
@@ -66,18 +63,7 @@ export default function FiveThousand({ players, exit }: GameProps) {
           starterId={starterId}
           onPick={setStarterId}
           lead={!known && t('Then the cup goes round to the left. First to exactly {n} wins.', { n: fmt(setup.target) })}
-          // Team mode: a tap moves the player to the next team; else it picks who starts.
-          team={(_, i) => {
-            const team = setup.sides?.[i];
-            return team == null ? null : { color: TEAM_COLORS[team % TEAM_COLORS.length], label: t('Team {n}', { n: team + 1 }), onTap: () => setup.cycleTeam(i) };
-          }}
-          below={
-            setup.sides ? (
-              <button type="button" className="text-btn random-btn" onClick={() => setStarterId(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
-                {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
-              </button>
-            ) : undefined
-          }
+          {...teamPicks(setup, players, starterId, setStarterId)}
         />
 
         {setup.view}
@@ -151,6 +137,8 @@ export function FiveThousandTable({
   const [shaking, setShaking] = useState(false);
   // After a win the winning roll stays on the table with the big 5000; standings come on a tap.
   const [podium, setPodium] = useState(false);
+  // The game is reported with the win, usually before the standings are opened.
+  const delivered = useDelivered();
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -215,6 +203,7 @@ export function FiveThousandTable({
             })
           }
           exit={exit}
+          delivered={delivered}
         />
       </div>
     );
@@ -473,6 +462,7 @@ function Scoreboard({ g, players }: { g: Game; players: GameProps['players'] }) 
 }
 
 function Standings({ g, players }: { g: Game; players: GameProps['players'] }) {
+  useEnded();
   return (
     <section className="panel">
       <h3 className="section-title">{t('Final scores')}</h3>

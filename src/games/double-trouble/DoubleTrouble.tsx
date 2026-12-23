@@ -173,6 +173,9 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
           action={t('Start over')}
           onConfirm={() => {
             setAsking(false);
+            // A die still rolling belongs to the old board.
+            window.clearTimeout(timer.current);
+            setThrown(null);
             setDraft('');
             setLastDie(null);
             setG(null);

@@ -190,6 +190,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
             <button
               type="button"
               className={`pt-board-card pt-board-new${making ? ' on' : ''}`}
+              aria-pressed={making}
               onClick={() => {
                 if (making) return;
                 sfx.tick();
@@ -380,6 +381,7 @@ export default function Setup({ players, boards, boardId, onBoard, pawns, onPawn
                 key={def.id}
                 type="button"
                 className={`pt-pawn-choice${chosen?.id === def.id ? ' on' : ''}`}
+                aria-pressed={chosen?.id === def.id}
                 style={owner ? ({ '--chip': owner.color } as CSSProperties) : undefined}
                 disabled={!!owner && owner.id !== picking?.id}
                 onClick={() => setChosen(def)}

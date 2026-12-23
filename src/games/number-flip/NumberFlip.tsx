@@ -96,7 +96,7 @@ const MODE_INFO: Record<Pick, { name: string; text: string; icon: GlyphName }> =
   classic: { name: tx('Classic'), text: tx('Everyone plays one box a round. Lowest score wins the round.'), icon: 'dice' },
   survival: { name: tx('Survival'), text: tx('3 lives each. The highest score of a round loses one. Last one standing wins.'), icon: 'heart' },
   daily: { name: tx('Daily challenge'), text: tx('Today’s dice, the same for everyone who plays today. One box each: beat the others, and your best.'), icon: 'calendar' },
-  time: { name: tx('Time attack'), text: tx('45 seconds for your whole box. Whatever is still open when time runs out counts.'), icon: 'timer' },
+  time: { name: tx('Time attack'), text: tx('{n} seconds for your whole box. Whatever is still open when time runs out counts.'), icon: 'timer' },
   challenge: { name: tx('Challenges'), text: tx('Your own row of dice: everyone plays the same rolls. Make one, or load one a friend shared.'), icon: 'target' },
 };
 
@@ -147,7 +147,7 @@ const SHIVER_STAGGER = 40;
 
 export default function NumberFlip({ players, exit }: GameProps) {
   const known = useApp().knows('number-flip');
-  const [setup, setSetup] = useState<Setup>(() => load<Setup>('number-flip-setup', { mode: 'classic', size: 9, level: 'normal' }));
+  const [setup, setSetup] = useState<Setup>(() => load<Setup | null>('number-flip-setup', null) ?? { mode: 'classic', size: 9, level: 'normal' });
   const [m, setM] = useState<Match | null>(null);
   const byId = (id: string) => players.find((p) => p.id === id)!;
   const solo = players.length < 2;
@@ -254,7 +254,7 @@ function SetupScreen({ setup, onChange, solo, count, onStart, may }: { setup: Se
             const on = id === 'solo' ? solo && allowed === 'survival' : id === picked && !(solo && allowed === 'survival');
             return (
               <p key={id} className={`nf-mode-text${on ? ' on' : ''}`} aria-hidden={!on}>
-                {id === 'solo' ? t('Survival needs 2 or more players.') : t(MODE_INFO[id].text)}
+                {id === 'solo' ? t('Survival needs 2 or more players.') : t(MODE_INFO[id].text, { n: shown.timeLimit ?? FREE_TIME })}
               </p>
             );
           })}
@@ -424,7 +424,7 @@ function Play({ m, setM, players, byId, known, onSetup, onAgain, exit }: PlayPro
     sfx.boo();
     buzz([40, 60, 40]);
     update((x) => ({ ...x, box: { ...x.box, rolling: false, over: true } }));
-    window.setTimeout(() => update((x) => (x.phase === 'turn' ? endTurn(x) : x)), SHIVER_MS + SHIVER_STAGGER * Math.max(0, open - 1) + 350);
+    window.setTimeout(() => update((x) => (x.phase === 'turn' && x.box.over ? endTurn(x) : x)), SHIVER_MS + SHIVER_STAGGER * Math.max(0, open - 1) + 350);
   };
 
   const roll = () => {
@@ -834,7 +834,9 @@ function RoundEnd({
     ? final && final.best.length === 1
       ? solo
         ? t('{n} left open', { n: scores[final.best[0]] })
-        : t('{name} wins', { name: winnerName(final.best[0]) })
+        : teams
+          ? t('{names} win', { names: winnerName(final.best[0]) })
+          : t('{name} wins', { name: winnerName(final.best[0]) })
       : t('A tie')
     : tour
       ? t('Round {n} of {total}', { n: m.round, total: rounds })

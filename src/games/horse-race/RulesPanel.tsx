@@ -38,7 +38,7 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
           <h3 className="section-title">{t('Track length')}</h3>
           <div className="seg">
             {ROW_OPTIONS.map((n) => (
-              <button key={n} type="button" className={`seg-btn${shown.rows === n ? ' active' : ''}`} onClick={() => set({ rows: n, sides: n })}>
+              <button key={n} type="button" className={`seg-btn${shown.rows === n ? ' active' : ''}`} aria-pressed={shown.rows === n} onClick={() => set({ rows: n, sides: n })}>
                 <span className="seg-main">{n}</span>
                 <span className="seg-sub">{t('rows')}</span>
               </button>

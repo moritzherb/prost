@@ -6,7 +6,9 @@ import Finished from '../../components/Finished';
 import { t } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
 import { pick, shuffle } from '../../lib/random';
-import { useCrewButton } from '../../lib/turn';
+import { useTapGuard } from '../../lib/tapGuard';
+import { useCrewButton, useEnded } from '../../lib/turn';
+import { finishGame } from '../../progress/sessions';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import Glyph from '../../components/Glyph';
@@ -86,6 +88,16 @@ function useFit(stage: RefObject<HTMLDivElement | null>, card: unknown) {
   }, [stage, card]);
 }
 
+/**
+ * The whole deck played: the server hears of the end now, not only once the game is left. (This
+ * phone's own numbers counted the game from its second card on.)
+ */
+function DeckEnd({ game }: { game: string }) {
+  useEnded();
+  useEffect(() => void finishGame(game), [game]);
+  return null;
+}
+
 /** How long the table's tap stays on screen (the stamp, the hop) before the next card. */
 const CHOSEN_MS = 900;
 
@@ -120,6 +132,8 @@ export default function CardGame<C>(props: CardGameProps<C>) {
   // Without anything to pick first, the first card is on the table right away.
   const [s, setS] = useState<State<C> | null>(() => (modes ? null : deal('')));
   useCrewButton(s ? null : 'crew');
+  // A double tap on Next would put a card away nobody has read.
+  const guard = useTapGuard();
 
   /** The next card (with the next reader), or the end once the cards are out. */
   const advance = (prev: State<C>): State<C> => {
@@ -191,6 +205,8 @@ export default function CardGame<C>(props: CardGameProps<C>) {
   }
 
   const next = () => {
+    if (!guard.ready()) return;
+    guard.mark();
     sfx.pop();
     buzz(10);
     setS(advance(s));
@@ -199,7 +215,7 @@ export default function CardGame<C>(props: CardGameProps<C>) {
   if (s.over) {
     return (
       <div className="bd vt">
-        <Finished game={game} end />
+        <DeckEnd game={game} />
         <div className="bd-head center">
           <span className="kicker">{t('Game over')}</span>
           <h2 className="bd-title big">{t('All cards played')}</h2>

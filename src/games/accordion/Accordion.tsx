@@ -258,7 +258,7 @@ export default function Accordion({ exit }: GameProps) {
       </SoloSheet>
       <div ref={felt} className="sol-felt acc-line">
         {g.piles.map((p, i) => (
-          <button key={`${p[0].value}${p[0].suit}`} data-key={`${p[0].value}${p[0].suit}`} type="button" className={`acc-pile${pick === i ? ' picked' : ''}${open.includes(i) ? ' target' : ''}`} onClick={() => tap(i)}>
+          <button key={`${p[0].value}${p[0].suit}`} data-key={`${p[0].value}${p[0].suit}`} type="button" className={`acc-pile${pick === i ? ' picked' : ''}${open.includes(i) ? ' target' : ''}`} aria-pressed={pick === i} onClick={() => tap(i)}>
             <PileUnder cards={p.slice(0, -1)} />
             <SoloCard key={p.length} card={p[p.length - 1]} className="acc-top" style={lie(p[p.length - 1])} />
             {p.length > 1 && <span className="acc-n">{p.length}</span>}

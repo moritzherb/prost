@@ -60,7 +60,6 @@ export const FLAWS: string[] = [
   tx('walks really, really slowly'),
   tx('takes calls on speaker in public'),
   tx('keeps their shoes on in the flat'),
-  tx('pours the milk in before the cereal'),
   tx('sleeps with socks on'),
   tx('has never seen Star Wars'),
   tx('reads the last page of a book first'),

@@ -31,8 +31,9 @@ export function spinPlan(n: number, winner: number, extraLap: boolean) {
 }
 
 export default function WhoDrinks({ players }: GameProps) {
-  const [highlight, setHighlight] = useState<number | null>(null);
-  const [result, setResult] = useState<{ index: number; fate: string } | null>(null);
+  // By id: the crew can change between two spins.
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [result, setResult] = useState<{ id: string; fate: string } | null>(null);
   const [setup, setSetup] = useStored<WhoSetup & { id?: string }>('who-drinks:setup', (raw) => ({ ...cleanWho(raw), id: typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id : undefined }));
   const [open, setOpen] = useState(false);
   // The settings when the sheet opened: Cancel puts them back.
@@ -43,8 +44,8 @@ export default function WhoDrinks({ players }: GameProps) {
   const [spinning, setSpinning] = useState(false);
   const timer = useRef<number>(undefined);
 
-  // Someone joins the table mid-game: the crew button beside the rules.
-  useCrewButton('crew');
+  // Someone joins the table mid-game: the crew button beside the rules (not while the wheel turns).
+  useCrewButton(spinning ? null : 'crew');
   // Wheel & fates live behind an options button in the bar, so the wheel keeps the whole screen.
   useBarButton('options', { label: t('Wheel & fates'), icon: 'options', run: () => (setBefore(setup), setOpen(true)) });
 
@@ -59,7 +60,7 @@ export default function WhoDrinks({ players }: GameProps) {
     const { steps, delay } = spinPlan(players.length, winner, randomInt(0, 1) === 1);
     let step = 0;
     const tick = () => {
-      setHighlight(step % players.length);
+      setHighlight(players[step % players.length].id);
       if (look.sound === 'pop') sfx.pop();
       else sfx.tick();
       buzz(5);
@@ -69,7 +70,7 @@ export default function WhoDrinks({ players }: GameProps) {
         const w = allowedWho(setup, may);
         const slice = pick(wheelPool(w, true));
         const fate = slice.kind === 'fate' ? slice.make(winner, players.length).text : t(slice.text);
-        setResult({ index: winner, fate });
+        setResult({ id: players[winner].id, fate });
         setSpun(true);
         celebrate();
         return;
@@ -80,7 +81,7 @@ export default function WhoDrinks({ players }: GameProps) {
     tick();
   };
 
-  const winner = result ? players[result.index] : null;
+  const winner = result && players.find((p) => p.id === result.id);
 
   return (
     // More than 12: smaller chips, four a row, so a crew of 20 fits under the board without scrolling.
@@ -103,10 +104,10 @@ export default function WhoDrinks({ players }: GameProps) {
       )}
 
       <div className="spin-grid">
-        {players.map((p, i) => (
+        {players.map((p) => (
           <div
             key={p.id}
-            className={`spin-chip${highlight === i ? ' lit' : ''}${result?.index === i ? ' chosen' : ''}`}
+            className={`spin-chip${highlight === p.id ? ' lit' : ''}${result?.id === p.id ? ' chosen' : ''}`}
             style={{ '--chip': p.color } as CSSProperties}
           >
             <span className="spin-chip-avatar"><Avatar name={p.name} color={p.color} photo={p.photo} /></span>

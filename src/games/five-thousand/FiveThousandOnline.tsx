@@ -6,7 +6,7 @@ import { useApp, type Player } from '../../state/AppState';
 import { FiveThousandTable } from './FiveThousand';
 import { type Game } from './logic';
 import { checkedGame, roomGame, roomRulesOf } from './premium';
-import { fmt, useFkSetup } from './Setup';
+import { fmt, teamPicks, useFkSetup } from './Setup';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 import { OldPhones } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
@@ -66,6 +66,7 @@ export default function FiveThousandOnline() {
           onPick={setStarterId}
           lead={!known && t('Everyone rolls on their own phone, the others watch. First to exactly {n} wins.', { n: fmt(old ? 5000 : setup.target) })}
           below={null}
+          {...teamPicks(setup, seats, starter?.id, setStarterId)}
         />
         {setup.view}
         {/* Said before the deal: with an older app in the room, the classic rules are played. */}

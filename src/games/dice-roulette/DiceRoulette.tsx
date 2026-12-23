@@ -8,14 +8,14 @@ import FeltDice, { THROW_MS } from '../number-flip/FeltDice';
 import { buzz, sfx } from '../../lib/fx';
 import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
-import { useBarButton, useCrewButton } from '../../lib/turn';
+import { useBarButton, useCrewButton, useTurnStays } from '../../lib/turn';
 import type { GameProps } from '../types';
 import EndActions from '../../components/EndActions';
 import { again, cleanRoulette, CUPS, GLASS_KINDS, isClean, newRoulette, roll, rollerOf, type GlassKind, type Mode, type Roulette } from './logic';
 import { useApp } from '../../state/AppState';
 
 
-export default function DiceRoulette({ players }: GameProps) {
+export default function DiceRoulette({ players, exit }: GameProps) {
   const known = useApp().knows('dice-roulette');
   const [r, setR] = usePersistentState<Roulette>('dice-roulette:game', newRoulette(), cleanRoulette);
   // The roll is drawn at the tap and shown once the die has stopped.
@@ -29,6 +29,7 @@ export default function DiceRoulette({ players }: GameProps) {
   const [sheet, setSheet] = useState(false);
   useBarButton('options', { label: t('Glass & mode'), icon: 'options', run: () => setSheet(true) });
   const ids = players.map((p) => p.id);
+  useTurnStays(ids, r.turn, (turn) => setR({ ...r, turn }));
   const who = (id: string) => players.find((p) => p.id === id);
   const up = who(rollerOf(r, ids));
   const last = r.last;
@@ -45,7 +46,8 @@ export default function DiceRoulette({ players }: GameProps) {
     sfx.tick();
     timer.current = window.setTimeout(
       () => {
-        setR(next);
+        // Glasses picked while the die was rolling stay picked.
+        setR((cur) => ({ ...next, glass: cur.glass }));
         setRolling(false);
         setThrown(null);
         sfx.pop();
@@ -57,7 +59,8 @@ export default function DiceRoulette({ players }: GameProps) {
 
   return (
     <div className="bd dr">
-      {(clean ? <Finished game="dice-roulette" end /> : r.rolls > 0 && <Finished game="dice-roulette" />)}
+      {/* A clean table has an end; the classic game goes on and on and counts from its first roll. */}
+      {r.mode === 'clean' ? clean && <Finished game="dice-roulette" end /> : r.rolls > 0 && <Finished game="dice-roulette" />}
       <div className="kc-status">
         {up && (
           <div className="bd-player">
@@ -115,7 +118,7 @@ export default function DiceRoulette({ players }: GameProps) {
       </Sheet>
       <div className="tt-foot">
         {clean ? (
-          <EndActions again={() => setR(again(r))} />
+          <EndActions again={() => setR(again(r))} exit={exit} />
         ) : (
           <div className="sticky-action">
             <BigButton size="xl" disabled={rolling} onClick={go}>

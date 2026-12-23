@@ -8,13 +8,14 @@ import { t } from '../../i18n';
 import { rankLabel } from '../../lib/cards';
 import Alert from '../../components/Alert';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useBarButton, useResetButton } from '../../lib/turn';
 import type { GameProps } from '../types';
 import { flyIn } from '../../lib/cardFly';
 import Bump from '../../components/Bump';
 import SoloCard, { lie, PileUnder } from '../solo/SoloCard';
 import SoloEnd from '../solo/SoloEnd';
-import { alive, guess, newGame, over, won, type Game, type Guess } from './logic';
+import { alive, guess, newGame, over, resting, won, type Game, type Guess } from './logic';
 import { newDeck } from '../../lib/cards';
 import { allowedBtd, CLASSIC_BTD, cleanBtd, isClassic, PLACE_COUNTS, TIME_LIMIT_S, type BtdRules } from './premium';
 import SoloSheet, { dealOrder, deckOf, type SoloStart } from '../../premium/SoloSheet';
@@ -85,8 +86,12 @@ export default function BeatTheDeck({ exit }: GameProps) {
   }, [gameNo, g.rules?.mode, held]);
   useEffect(() => {
     if (left === 0 && !over(g)) setG({ ...g, failed: true });
-  }, [left, g]);
+    // Only when the clock moves: a new game is dealt while it still says 0.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left]);
   const [pick, setPick] = useState<number | null>(null);
+  // A double tap on Higher or Lower would guess on the card just drawn, still flying.
+  const guard = useTapGuard();
   const [asking, setAsking] = useState(false);
   // A wrong guess: the card lands, shows red a moment and the place lifts and turns over (.turning),
   // then lies face down (.down, the turn's second half). Worked out in the render, so the very
@@ -148,9 +153,10 @@ export default function BeatTheDeck({ exit }: GameProps) {
     );
 
   const play = (how: Guess) => {
-    if (pick == null) return;
+    if (pick == null || !guard.ready()) return;
     const next = guess(g, pick, how);
     if (next === g) return;
+    guard.mark();
     if (next.last?.right) {
       sfx.pop();
       buzz(10);
@@ -162,7 +168,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
     if (from) flight.current = { place: pick, from };
     setPlayed([...played, { card: next.places[pick].top, right: !!next.last?.right }]);
     setG(next);
-    if (next.places[pick].dead) setPick(null);
+    if (next.places[pick].dead || resting(next, pick)) setPick(null);
   };
   const sel = pick != null ? g.places[pick] : null;
 
@@ -190,6 +196,7 @@ export default function BeatTheDeck({ exit }: GameProps) {
             g.lives != null ? t('Lives: {n}', { n: g.lives }) : null,
             left != null ? t('{n} s left', { n: Math.max(0, left) }) : null,
             g.rules?.mode === 'perfect' ? t('Perfect run') : null,
+            g.rules?.level === 'hard' ? t('Hard: never the same place twice in a row') : g.rules?.level === 'easy' ? t('Easy: the same rank counts as right') : null,
           ]
             .filter(Boolean)
             .join(', ')}
@@ -271,7 +278,8 @@ export default function BeatTheDeck({ exit }: GameProps) {
               key={i}
               type="button"
               className={`btd-place${pick === i ? ' picked' : ''}${showing === i ? (over(g) ? ' turning last' : ' turning') : p.dead ? ' down' : ''}`}
-              disabled={p.dead}
+              aria-pressed={pick === i}
+              disabled={p.dead || resting(g, i)}
               onClick={() => setPick(pick === i ? null : i)}
             >
               <PileUnder cards={p.below} up={face} />

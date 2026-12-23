@@ -54,6 +54,8 @@ const horseRace: Record<string, string> = {
   // An Ace nobody bet on crosses the line: the race goes on.
   'An Ace nobody bet on doesn’t win: it’s through, and the race goes on until an Ace somebody bet on crosses the line.':
     'Ein Ass, auf das keiner gesetzt hat, gewinnt nicht: Es ist durch, und das Rennen geht weiter, bis ein Ass ins Ziel kommt, auf das jemand gesetzt hat.',
+  'If the deck runs out before that, the turned cards are shuffled and the race goes on.':
+    'Ist der Stapel vorher leer, werden die aufgedeckten Karten gemischt und das Rennen geht weiter.',
   '{suit} is through': '{suit} ist durch',
   '{suit} is through already': '{suit} ist schon durch',
   'Nobody bet on it, so the race goes on.': 'Keiner hat drauf gesetzt, also geht das Rennen weiter.',
@@ -76,7 +78,7 @@ const horseRace: Record<string, string> = {
   'NEW HIGH SCORE!': 'NEUER HIGHSCORE!',
   'Championship: race {n} of {m}': 'Meisterschaft: Rennen {n} von {m}',
   'Everyone picks a suit and stakes points on it. If its Ace wins, you get double. If not, you lose your stake.': 'Alle wählen eine Farbe und setzen Punkte darauf. Gewinnt ihr Ass, bekommst du das Doppelte. Wenn nicht, verlierst du deinen Einsatz.',
-  '{names} bet right and get double.': '{names} lagen richtig und bekommen das Doppelte.',
+  '{names} bet right and get double.': 'Richtig gesetzt, das Doppelte bekommen: {names}.',
   'Nobody bet on it. Everyone loses their stake.': 'Keiner hat darauf gesetzt. Alle verlieren ihren Einsatz.',
   'Next race': 'Nächstes Rennen',
   'Row {row}: mystery card': 'Reihe {row}: Mysterykarte',

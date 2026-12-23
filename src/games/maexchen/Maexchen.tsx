@@ -104,6 +104,7 @@ export default function Maexchen({ players, exit }: GameProps) {
               ))}
           </div>
         </section>
+        <Finished game="maexchen" end />
         <EndActions again={start} exit={exit}>
           <BigButton variant="glass" onClick={() => setResult(null)}>
             {t('Change the rules')}
@@ -251,6 +252,8 @@ function MaexchenTable({
   const [lifted, setLifted] = useState(false);
   const [picking, setPicking] = useState(false);
   const [choice, setChoice] = useState<Value | null>(null);
+  // The verdict lies there: only then the next round, whose button stands where "Lift the cup" was.
+  const [landed, setLanded] = useState(false);
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -261,7 +264,8 @@ function MaexchenTable({
   useTurnBubble(who);
   const open = r.phase === 'reveal';
   const mustLift = r.phase === 'pass' && claim?.value === MAEXCHEN;
-  // Rounds go on and on: the game counts once a first round is decided.
+  // Rounds go on and on: the game counts once a first round is decided (with points or lives it
+  // counts at its end).
   const [decided, setDecided] = useState(false);
   useEffect(() => {
     if (r.verdict) setDecided(true);
@@ -318,8 +322,10 @@ function MaexchenTable({
   const doReveal = () => {
     const out = reveal(r, n, house);
     setR(out);
+    setLanded(false);
     // The cup flies off first, then the verdict lands like a stamp.
     timer.current = window.setTimeout(() => {
+      setLanded(true);
       if (out.verdict?.truth) sfx.boo();
       else sfx.tada();
       buzz([60, 40, 120]);
@@ -348,7 +354,7 @@ function MaexchenTable({
 
   return (
     <div className="mx fill">
-      {decided && <Finished game="maexchen" />}
+      {decided && !onRoundOver && <Finished game="maexchen" />}
       {/* Who lost the round stays up even on a clean table (class verdict). */}
       <div className={`mx-status${r.phase === 'reveal' && r.verdict ? ' verdict' : ''}`}>
         <div className="bd-player">
@@ -474,7 +480,7 @@ function MaexchenTable({
         {r.phase === 'reveal' && r.verdict && (
           <>
             <span className="mx-slot" />
-            <BigButton onClick={() => (onRoundOver ? onRoundOver(r.verdict!.loser, r.verdict!.sips) : setR(newRound(r.verdict!.loser)))}>
+            <BigButton disabled={!landed} onClick={() => (onRoundOver ? onRoundOver(r.verdict!.loser, r.verdict!.sips) : setR(newRound(r.verdict!.loser)))}>
               {onRoundOver ? t('Count it and go on') : t('New round: {name} starts', { name: players[r.verdict.loser].name })}
             </BigButton>
           </>

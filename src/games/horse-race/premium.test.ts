@@ -29,6 +29,24 @@ describe('Horse Race Premium', () => {
     expect(r.side).toHaveLength(12);
   });
 
+  it('every track is won in the end: an empty deck is made again of the turned cards', () => {
+    for (const rows of [3, 8, 12])
+      for (const mystery of [false, true])
+        for (let i = 0; i < 20; i++) {
+          let r = newRace(rows, shuffle(newDeck()), ['hearts'], { mystery });
+          for (let n = 0; !r.winner && n < 1000; n++) r = step(r);
+          expect(r.winner).toBe('hearts');
+        }
+  });
+
+  it('no Ace and no side card gets into the new deck', () => {
+    const r = step({ ...newRace(12, shuffle(newDeck()), undefined, { sides: 5 }), deck: [] });
+    const all = [...r.deck, r.last!.card, ...r.side.flatMap((s) => (s ? [s.card] : []))];
+    expect(new Set(all.map((x) => `${x.value}${x.suit}`)).size).toBe(48);
+    expect(all).toHaveLength(48);
+    expect(all.some((x) => x.value === 14)).toBe(false);
+  });
+
   /** A Mystery race whose row-1 side card is `card` with `effect`. */
   const mystery = (card: Card, effect: 'boost' | 'back' | 'still', deck: Card[]): Race => {
     const r = newRace(4, newDeck(), undefined, { mystery: true });

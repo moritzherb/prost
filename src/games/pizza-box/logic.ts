@@ -79,6 +79,10 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Does a circle there stay clear of every other circle? */
 export const fits = (spots: Point[], c: Point) => spots.every((s) => dist(s, c) >= 2 * R - 1e-9);
 
+/** Every place looked at for a circle's centre: a fine grid over the lid. */
+const STEPS = Math.round((1 - 2 * R) / 0.01);
+const GRID: Point[] = Array.from({ length: (STEPS + 1) ** 2 }, (_, i) => ({ x: R + (i % (STEPS + 1)) * 0.01, y: R + Math.floor(i / (STEPS + 1)) * 0.01 }));
+
 /**
  * Where a new circle for a coin stopped at `p` goes: round the coin if there's room, otherwise the
  * nearest place within one radius where it fits (the circle is drawn a little to the side), or null
@@ -87,27 +91,21 @@ export const fits = (spots: Point[], c: Point) => spots.every((s) => dist(s, c) 
 export function spotFor(spots: Point[], p: Point): Point | null {
   const c = circleAt(p);
   if (fits(spots, c)) return c;
-  const step = 0.01;
+  // The same grid as full() below: as long as that finds room, a coin next to it gets it.
   let best: Point | null = null;
   let bestD = R + 1e-9;
-  for (let dy = -R; dy <= R + 1e-9; dy += step)
-    for (let dx = -R; dx <= R + 1e-9; dx += step) {
-      const q = circleAt({ x: c.x + dx, y: c.y + dy });
-      const d = dist(q, c);
-      if (d < bestD && fits(spots, q)) {
-        best = q;
-        bestD = d;
-      }
+  for (const q of GRID) {
+    const d = dist(q, c);
+    if (d < bestD && fits(spots, q)) {
+      best = q;
+      bestD = d;
     }
+  }
   return best;
 }
 
-/** No new circle fits anywhere on the lid (checked on a fine grid). */
-export function full(spots: Point[]) {
-  const step = 0.01;
-  for (let y = R; y <= 1 - R + 1e-9; y += step) for (let x = R; x <= 1 - R + 1e-9; x += step) if (fits(spots, { x, y })) return false;
-  return true;
-}
+/** No new circle fits anywhere on the lid (on the grid). */
+export const full = (spots: Point[]) => !GRID.some((p) => fits(spots, p));
 
 /** The next player, passing over anyone who has to miss a turn (that miss is then used up). */
 function advance(g: Game): Game {

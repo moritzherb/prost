@@ -507,8 +507,8 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
       const [x, y] = i ? b : a;
       return { x, y, rot: at[i].rot };
     };
-    if (speed < 0.45 || v.y > 0.3) {
-      // Not a throw: they're just put down where the finger let go.
+    if (e.type === 'pointercancel' || speed < 0.45 || v.y > 0.3) {
+      // Not a throw (or the phone took the touch away): they're just put down where the finger let go.
       setAt([here(0), here(1)]);
       setMode('rest');
       setDropped(true);
@@ -658,6 +658,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
   const doBank = () => {
     sfx.tada();
     buzz([30, 30, 60]);
+    setDropped(false);
     setSniff({ who: g.turn, at: Date.now() });
     setG(bank(g));
   };
@@ -801,7 +802,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
             {g.bonusNow && <span className="sw-result-bonus">{t('Bonus throw. {what}: +{n}', { what: bonusLabel(bonusOf(g)), n: bonusOf(g).points })}</span>}
             <span className="sw-result-sub">
               {th.kind === 'score'
-                ? t('+{n}', { n: th.points })
+                ? t('+{n}', { n: th.points * (g.rules?.risk ? 2 : 1) })
                 : th.kind === 'pig-out'
                   ? g.freeThrow
                     ? t('First throw: 0 points, throw again.')

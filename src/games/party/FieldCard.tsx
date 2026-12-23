@@ -145,7 +145,7 @@ export default function FieldCard({ field: f, pos, g, target, players, lander, c
     case 'double':
       return <DoubleCard {...{ f, pos, lander }} order={inTurnOrder(g, lander.id).map(byId)} onDone={onDone} chosen={chosen} />;
     case 'choose':
-      return <ChooseCard {...{ f, pos, lander }} fields={g.fields} onChoose={onChoose} />;
+      return <ChooseCard {...{ f, pos, lander }} fields={g.fields} onChoose={onChoose} onDone={onDone} />;
   }
 
   return (
@@ -670,7 +670,7 @@ function DoubleCard({ f, pos, lander, chosen, order, onDone }: Sub & { order: Pl
   );
 }
 
-function ChooseCard({ f, pos, lander, fields, onChoose }: Omit<Sub, 'onDone'> & { fields: Field[]; onChoose: (f: Field) => void }) {
+function ChooseCard({ f, pos, lander, fields, onChoose, onDone }: Sub & { fields: Field[]; onChoose: (f: Field) => void }) {
   // Every field on this board that gives no advantage and moves nobody, once each.
   const seen = new Set<string>();
   const options = fields.filter((x) => {
@@ -701,6 +701,14 @@ function ChooseCard({ f, pos, lander, fields, onChoose }: Omit<Sub, 'onDone'> & 
           </button>
         ))}
       </div>
+      {/* A board of your own may have nothing to choose from. */}
+      {!options.length && (
+        <div className="pt-card-actions">
+          <BigButton size="xl" onClick={() => onDone({ then: 'next' })}>
+            {t('Done')}
+          </BigButton>
+        </div>
+      )}
     </Card>
   );
 }

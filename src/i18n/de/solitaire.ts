@@ -38,6 +38,8 @@ const solitaire: Record<string, string> = {
   'Every card played, in order': 'Jede gespielte Karte, der Reihe nach',
   'No cards played yet.': 'Noch keine Karte gespielt.',
   '{n} cards played': '{n} Karten gespielt',
+  'Hard: never the same place twice in a row': 'Schwer: nie zweimal hintereinander derselbe Platz',
+  'Easy: the same rank counts as right': 'Leicht: Gleicher Wert zählt als richtig',
   'Moves so far': 'Bisherige Züge',
 };
 

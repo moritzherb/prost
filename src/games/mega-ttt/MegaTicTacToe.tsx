@@ -48,11 +48,13 @@ export default function MegaTicTacToe({ players }: GameProps) {
 }
 
 function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, Player]) => void }) {
-  const [picked, setPicked] = useState<Player[]>(() => players.slice(0, 2));
+  const [chosen, setPicked] = useState<Player[]>(() => players.slice(0, 2));
+  // The crew can change while this shows: only who is still in it, as they are now.
+  const picked = chosen.flatMap((c) => players.filter((p) => p.id === c.id));
   const toggle = (p: Player) => {
     sfx.tick();
     buzz(8);
-    setPicked((list) => (list.some((q) => q.id === p.id) ? list.filter((q) => q.id !== p.id) : [...list, p].slice(-2)));
+    setPicked(picked.some((q) => q.id === p.id) ? picked.filter((q) => q.id !== p.id) : [...picked, p].slice(-2));
   };
   return (
     <div className="bd mt-pick">
@@ -146,9 +148,6 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
     // A new move (or game) starts the clock again.
   }, [g.moves, g.winner, blitz, score.played]);
   useEffect(() => {
-    setPaused(false);
-  }, [score.played]);
-  useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => setLeft((n) => (n == null ? n : n - 1)), 1000);
     return () => window.clearInterval(id);
@@ -185,6 +184,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
 
   const restart = (swap: boolean, newMatch = true) => {
     setNote(null);
+    setPaused(false);
     const next = fresh();
     setG(next);
     if (newMatch) setScore({ wins: {}, played: 0, match: next.rules?.match ?? 'single' });

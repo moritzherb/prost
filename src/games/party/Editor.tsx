@@ -569,6 +569,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
               <button
                 type="button"
                 className={`pt-kind pt-kind-goal${f?.kind === 'goal' ? ' on' : ''}`}
+                aria-pressed={f?.kind === 'goal'}
                 style={{ '--field': FIELDS.goal.color } as CSSProperties}
                 onClick={() => {
                   setKind(editing, field('goal'));
@@ -591,7 +592,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
                 </span>
                 <div className="pt-param-values">
                   {FIELDS[f.kind].param!.values.map((v) => (
-                    <button key={v} type="button" className={`pt-param-btn${param(f) === v ? ' on' : ''}`} onClick={() => setKind(editing, field(f.kind, v))}>
+                    <button key={v} type="button" className={`pt-param-btn${param(f) === v ? ' on' : ''}`} aria-pressed={param(f) === v} onClick={() => setKind(editing, field(f.kind, v))}>
                       {FIELDS[f.kind].param!.label(v)}
                     </button>
                   ))}
@@ -623,6 +624,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
                         key={k}
                         type="button"
                         className={`pt-kind${f?.kind === k ? ' on' : ''}`}
+                        aria-pressed={f?.kind === k}
                         style={{ '--field': FIELDS[k].color } as CSSProperties}
                         disabled={jump && to == null}
                         onClick={() => setKind(editing, field(k as FieldKind, f?.kind === k ? f.n : undefined))}

@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import { buzz, sfx } from "../../lib/fx";
 import { useHeld } from "../../lib/hold";
 import { usePersistentState } from "../../lib/storage";
-import { useCrewButton } from "../../lib/turn";
+import { useCrewButton, useTurnStays } from "../../lib/turn";
 import type { GameProps } from "../types";
 import { useApp } from "../../state/AppState";
 import {
@@ -20,7 +20,7 @@ import {
   type Glass,
 } from "./logic";
 
-export default function Titanic({ players }: GameProps) {
+export default function Titanic({ players, exit }: GameProps) {
   const known = useApp().knows('titanic');
   const [g, setG] = usePersistentState<Glass>(
     "titanic:game",
@@ -38,6 +38,7 @@ export default function Titanic({ players }: GameProps) {
   const held = useHeld();
   useCrewButton(g.sunk ? null : "crew");
   const ids = players.map((p) => p.id);
+  useTurnStays(ids, g.turn, (turn) => setG({ ...g, turn }));
   const who = (id: string | null) => players.find((p) => p.id === id);
   const up = who(pourerOf(g, ids));
   const sunkBy = who(g.sunk);
@@ -68,7 +69,8 @@ export default function Titanic({ players }: GameProps) {
       if (!p) return;
       const now = performance.now();
       // In a plain glass the pour slows down near the brim, so it is stepped frame by frame.
-      p.level = advance(p.level, (now - p.last) / 1000, g.mode);
+      // A frame that comes late (the app was away) counts for a tenth of a second at most.
+      p.level = advance(p.level, Math.min(now - p.last, 100) / 1000, g.mode);
       p.last = now;
       if (p.level >= g.sink) return stop(g.sink);
       setLive(p.level);
@@ -147,7 +149,7 @@ export default function Titanic({ players }: GameProps) {
       </div>
       <div className="tt-foot">
         {g.sunk ? (
-          <EndActions again={() => setG(newGlass())} />
+          <EndActions again={() => setG(newGlass())} exit={exit} />
         ) : (
           <div className="sticky-action">
             <button

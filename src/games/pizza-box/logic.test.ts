@@ -81,6 +81,16 @@ describe('Pizza Box', () => {
     expect(g.spots).toHaveLength(4);
   });
 
+  it('takes the last gap wherever in it the coin stops, as long as the box counts as not full', () => {
+    // Four circles round a gap with room for exactly one more, at 0.5 / 0.5.
+    const spots = [[0.3, 0.5], [0.7, 0.5], [0.5, 0.3], [0.5, 0.7]].map(([x, y]) => ({ x, y, rule: 'Drink' }));
+    expect(fits(spots, { x: 0.5, y: 0.5 })).toBe(true);
+    const g = land({ ...newGame(2), spots }, { x: 0.504, y: 0.497 });
+    expect(g.phase).toBe('write');
+    expect(g.at!.x).toBeCloseTo(0.5);
+    expect(g.at!.y).toBeCloseTo(0.5);
+  });
+
   it('ends when no new circle fits', () => {
     expect(full([])).toBe(false);
     const grid: { x: number; y: number }[] = [];

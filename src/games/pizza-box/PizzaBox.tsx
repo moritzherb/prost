@@ -180,7 +180,8 @@ function Lid({ g, onLanded }: { g: Game; onLanded?: (p: Point) => void }) {
     const el = coin.current;
     if (el) el.style.transform = `translate(${p.x * 100}cqw, ${p.y * 100}cqw) translate(-50%, -50%)`;
   };
-  useEffect(() => place(rest), [rest.x, rest.y]);
+  // Also when a slide ends in the next flick (off the box): the slide left the coin where it stopped.
+  useEffect(() => place(rest), [rest.x, rest.y, canFlick]);
 
   const toLid = (e: { clientX: number; clientY: number }) => {
     const box = table.current!.getBoundingClientRect();

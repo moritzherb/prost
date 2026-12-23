@@ -14,6 +14,20 @@ import { allowedRules, cleanRules, DEFAULT_RULES, LIMITS, nextTeam, teamCounts, 
 const RULES_SPEC = { game: 'five-thousand', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanRules(raw) : null) };
 export const fmt = (n: number) => n.toLocaleString(getLang() === 'de' ? 'de-DE' : 'en-US');
 
+/** One colour per team on the start screen. */
+const TEAM_COLORS = ['#ff5d73', '#4da3ff', '#ffc233', '#3ddc97', '#b36bff', '#ff8a3d'];
+
+/** "Who starts?" in team mode: a tap moves a player to the next team, and a button picks who starts. */
+export const teamPicks = ({ sides, cycleTeam }: ReturnType<typeof useFkSetup>, players: { id: string; name: string }[], starterId: string | undefined, onStarter: (id: string) => void) =>
+  sides && {
+    team: (_: unknown, i: number) => ({ color: TEAM_COLORS[sides[i] % TEAM_COLORS.length], label: t('Team {n}', { n: sides[i] + 1 }), onTap: () => cycleTeam(i) }),
+    below: (
+      <button type="button" className="text-btn random-btn" onClick={() => onStarter(players[(Math.max(0, players.findIndex((p) => p.id === starterId)) + 1) % players.length].id)}>
+        {t('Starts: {name}', { name: players.find((p) => p.id === starterId)?.name ?? '' })}
+      </button>
+    ),
+  };
+
 /**
  * 5000's Premium setup, the same on one phone and in a room: the rules played to (with rule sets),
  * team mode, and the dice and table looks. Kept for next time; Premium is checked again at the deal.

@@ -285,6 +285,8 @@ export default function KingsCup({ players, exit }: GameProps) {
   );
 
   if (s.over) {
+    // Nobody once they have left the crew.
+    const cup = s.cupBy ? byId(s.cupBy) : undefined;
     return (
       <div className="kc kc-end">
         <div className="bd-head">
@@ -292,10 +294,10 @@ export default function KingsCup({ players, exit }: GameProps) {
         <Finished game="kings-cup" end />
           <h2 className="bd-title big">{t('Deck’s empty')}</h2>
           <p className="lead">
-            {s.cupBy
+            {cup
               ? s.kingsTotal === 4
-                ? t('{name} drank the King’s Cup', { name: byId(s.cupBy)?.name ?? '' })
-                : t('{name} drew the last King', { name: byId(s.cupBy)?.name ?? '' })
+                ? t('{name} drank the King’s Cup', { name: cup.name })
+                : t('{name} drew the last King', { name: cup.name })
               : t('{n} cards drawn.', { n: s.cards.length - left })}
           </p>
         </div>
@@ -470,6 +472,7 @@ export default function KingsCup({ players, exit }: GameProps) {
                   key={p.id}
                   type="button"
                   className={`pick-chip${myMate === p.id ? ' selected' : ''}`}
+                  aria-pressed={myMate === p.id}
                   style={{ '--chip': p.color } as CSSProperties}
                   onClick={() => {
                     sfx.pop();
@@ -509,7 +512,7 @@ export default function KingsCup({ players, exit }: GameProps) {
       {/* Always there (hidden while picking) so the circle doesn't jump when a card is drawn. */}
       <div className={`sticky-action${s.current ? '' : ' kc-idle'}`}>
         <BigButton size="xl" variant={lastKing ? 'primary' : 'light'} onClick={next} disabled={!s.current}>
-          {left === 0 ? t('Finish game') : <NextName text={t('Next: {name} →')} name={players[(s.turn + 1) % players.length].name} />}
+          {left === 0 ? t('Finish game') : <NextName text={t('Next: {name} →')} name={players[(seat + 1) % players.length].name} />}
         </BigButton>
       </div>
     </div>

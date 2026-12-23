@@ -18,6 +18,7 @@ const numberFlip: Record<string, string> = {
   'Today’s dice, the same for everyone who plays today. One box each: beat the others, and your best.':
     'Die Würfel von heute, für alle gleich, die heute spielen. Ein Kasten pro Person: Schlag die anderen und deinen Bestwert.',
   '45 seconds for your whole box. Whatever is still open when time runs out counts.': '45 Sekunden für deinen ganzen Kasten. Was offen ist, wenn die Zeit um ist, zählt.',
+  '{n} seconds for your whole box. Whatever is still open when time runs out counts.': '{n} Sekunden für deinen ganzen Kasten. Was offen ist, wenn die Zeit um ist, zählt.',
   Mode: 'Modus',
   Box: 'Kasten',
   Level: 'Stufe',
@@ -54,7 +55,7 @@ const numberFlip: Record<string, string> = {
   'Roll, then flip flaps that add up to the dice': 'Würfle, dann leg Klappen um, die zusammen die Augen ergeben',
   '{n} still open': 'Noch {n} offen',
   'Classic: the round’s lowest score wins. Shut the box and you win it outright.': 'Klassisch: Die niedrigste Punktzahl gewinnt die Runde. Wer alle Klappen schließt, gewinnt sie sofort.',
-  'Survival: 3 lives, the round’s highest loses one. Daily challenge: the same dice for everyone today. Time attack: 45 seconds per box.': 'Überleben: 3 Leben, der Höchste der Runde verliert eins. Tageschallenge: heute für alle dieselben Würfel. Zeitangriff: 45 Sekunden pro Kasten.',
+  'Survival: 3 lives, the round’s highest loses one. Daily challenge: the same dice for everyone today. Time attack: 45 seconds per box.': 'Überleben: 3 Leben, der Höchste der Runde verliert eins. Tages-Challenge: heute für alle dieselben Würfel. Zeitrennen: 45 Sekunden pro Kasten.',
   'Everyone plays one box a round. Lowest score wins the round.': 'Jeder spielt einen Kasten pro Runde. Die niedrigste Punktzahl gewinnt die Runde.',
   'Scores add up over the rounds. Lowest total wins.': 'Die Punkte zählen über alle Runden. Die niedrigste Summe gewinnt.',
   '3 lives each. The highest score of a round loses one. Last one standing wins.': 'Jeder hat 3 Leben. Die höchste Punktzahl einer Runde verliert eins. Wer übrig bleibt, gewinnt.',

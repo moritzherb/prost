@@ -15,7 +15,7 @@ import { useCrewButton } from '../../lib/turn';
 
 /** Everyone's pawn: the one they had last time, else the next free classic one. */
 function pawnsFor(ids: string[]): Record<string, PawnDef> {
-  const saved = load<Record<string, string>>('party-pawns', {});
+  const saved = load<Record<string, string> | null>('party-pawns', {}) ?? {};
   const out: Record<string, PawnDef> = {};
   const used = new Set<string>();
   for (const id of ids) {

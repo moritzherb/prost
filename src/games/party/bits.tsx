@@ -55,16 +55,18 @@ export interface Roller {
 export function useRoll(): Roller {
   const [die, setDie] = useState<{ value: number | null; rolling: boolean; busy: boolean; flip: number }>({ value: null, rolling: false, busy: false, flip: 0 });
   const pending = useRef<Promise<number> | null>(null);
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   const roll = (value = 1 + Math.floor(Math.random() * 6)) => {
     if (pending.current) return pending.current;
     const p = new Promise<number>((done) => {
       sfx.tick();
       setDie((d) => ({ value, rolling: true, busy: true, flip: d.flip + 1 }));
-      window.setTimeout(() => {
+      timer.current = window.setTimeout(() => {
         setDie((d) => ({ ...d, value, rolling: false }));
         buzz(20);
         sfx.pop();
-        window.setTimeout(() => {
+        timer.current = window.setTimeout(() => {
           pending.current = null;
           setDie((d) => ({ ...d, busy: false }));
           done(value);
@@ -343,6 +345,7 @@ export function PickPlayer({ players, onPick, picked }: { players: Player[]; onP
           key={p.id}
           type="button"
           className={`pick-chip${picked === p.id ? ' selected' : ''}`}
+          aria-pressed={picked === p.id}
           style={{ '--chip': p.color } as CSSProperties}
           onClick={() => {
             sfx.pop();

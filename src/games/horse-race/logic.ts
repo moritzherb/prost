@@ -14,6 +14,7 @@ import { shuffle } from '../../lib/random';
  *   everyone who bet on another suit drinks their stake.
  * - An Ace nobody bet on doesn't win: it's through, and the race goes on until an Ace
  *   somebody bet on crosses the line. Its cards from then on move nothing.
+ * - The deck runs out first (a long track): the turned cards, not the side cards, are shuffled into a new one.
  */
 
 export const ROW_OPTIONS = [5, 6, 7, 8];
@@ -134,8 +135,8 @@ export function step(r: Race): Race {
     // A mystery card that stops the Ace has nothing left to do.
     return effect === 'still' ? opened : { ...opened, pending: { suit: card.suit, ...(effect ? { effect } : {}) } };
   }
-  const [card, ...deck] = r.deck;
-  if (!card) return r;
+  // A long track (Premium) can use up the deck before anyone is home: the turned cards make a new one.
+  const [card, ...deck] = r.deck.length ? r.deck : shuffle(newDeck().filter((c) => c.value !== ACE && !r.side.some((x) => x?.card.value === c.value && x.card.suit === c.suit)));
   const s: Step = { kind: 'draw', card };
   return advance({ ...r, note: null, deck, last: s, log: [...r.log, s] }, card.suit);
 }

@@ -62,10 +62,10 @@ export function nextTeam(side: number[], i: number, teams: number): number[] {
  * The game the host deals: Premium checked now. The classic game (no Premium, nothing changed, or
  * a phone with an older app in the room) carries no `rules`/`side`, so every phone plays it as before.
  */
-export function roomGame(players: number, starter: number, setup: { rules: Rules; teams: number }, unlocked: (id: FeatureId) => boolean, oldPhones: boolean): Game {
+export function roomGame(players: number, starter: number, setup: { rules: Rules; teams: number; sides?: number[] | null }, unlocked: (id: FeatureId) => boolean, oldPhones: boolean): Game {
   if (oldPhones) return newGame(players, starter);
   const rules = allowedRules(setup.rules, unlocked);
-  const seats = unlocked('five-thousand.teams') && setup.teams ? teamSeats(players, setup.teams) : null;
+  const seats = unlocked('five-thousand.teams') && setup.teams ? teamSeats(players, setup.teams, setup.sides) : null;
   if (!seats && JSON.stringify(rules) === JSON.stringify(DEFAULT_RULES)) return newGame(players, starter);
   return newGame(players, starter, { rules, ...(seats ? { teams: seats } : {}) });
 }

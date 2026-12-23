@@ -6,6 +6,7 @@ import Finished from '../../components/Finished';
 import Sheet from '../../components/Sheet';
 import { getLang, t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useTurnBubble } from '../../lib/turn';
 import type { Player } from '../../state/AppState';
 import { BigDie, BigRoll, BigToss, PawnIcon, TossStage, useRoll } from './bits';
@@ -18,8 +19,8 @@ import { FIELDS, param, type Field, type FieldPic } from './fields';
 import { AceCard, FieldIcon } from './FieldIcon';
 import { current, finish, newGame, nextTurn, setPawn, walk, walkBack, type Game } from './logic';
 import type { PawnDef } from './pawns';
-import { Scene } from './scene';
 import { labelsOf } from './pictures';
+import { Scene } from './scene';
 import Glyph from '../../components/Glyph';
 import type { GlyphName } from '../../lib/glyphs';
 
@@ -159,10 +160,12 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
   };
 
   /** One thing at a time from the buttons: a second tap while the first is still going on (a roll,
-   *  a move, a crossing) does nothing. */
+   *  a move, a crossing) does nothing, nor does a double tap on Done: it would roll for the next. */
   const acting = useRef(false);
+  const guard = useTapGuard();
   const act = (fn: () => unknown) => async () => {
-    if (acting.current) return;
+    if (acting.current || !guard.ready()) return;
+    guard.mark();
     acting.current = true;
     try {
       await fn();
