@@ -12,7 +12,10 @@ import { closePaywall, usePaywall } from './paywallStore';
 import { setDevEntitlements, useEntitlements } from './store';
 
 /** The store's answer, and two the page works out after a restore: it failed, or found nothing. */
-export type PaywallState = 'idle' | 'loading' | 'busy' | PurchaseResult | 'restore-error' | 'restored-none';
+export type PaywallState = 'idle' | 'loading' | 'no-answer' | 'busy' | PurchaseResult | 'restore-error' | 'restored-none';
+
+/** How long the store and the server may take before the sheet stops waiting for them (ms). */
+const PATIENCE = 10_000;
 
 /** What to tell the user after the store answered a purchase or a restore (owned: undefined if unknown). */
 export function purchaseState(result: PurchaseResult, action: 'buy' | 'restore', owned: number | undefined): PaywallState {
@@ -55,6 +58,7 @@ function benefits() {
 
 const STATUS: Partial<Record<PaywallState, string>> = {
   loading: tx('Asking the store…'),
+  'no-answer': tx('The store isn’t answering. Check your connection, then open this again.'),
   busy: tx('One moment…'),
   pending: tx('Your purchase is waiting for the store. Premium turns on once it’s through.'),
   ok: tx('Premium is on.'),
@@ -109,7 +113,7 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
                 <Skeleton className="paywall-product-skel" />
               </div>
             ) : (
-              <p className="paywall-note">{t('Not available yet. Premium is coming to the store soon.')}</p>
+              state !== 'no-answer' && <p className="paywall-note">{t('Not available yet. Premium is coming to the store soon.')}</p>
             )
           ) : (
             <div className="paywall-products">
@@ -172,7 +176,7 @@ export default function Paywall() {
       if (msg.type === 'products') {
         // Dice Coin packages are sold on the Dice Coins page, never as part of Premium.
         setProducts(premiumOnly(productsFrom(msg.items)));
-        setState((s) => (s === 'loading' ? 'idle' : s));
+        setState((s) => (s === 'loading' || s === 'no-answer' ? 'idle' : s));
       }
       if (msg.type === 'purchase' && !isCoinPack(msg.product)) setState(purchaseState(msg.result, action.current, msg.owned));
       if (msg.type === 'manage') setManage(msg.available === true);
@@ -191,6 +195,18 @@ export default function Paywall() {
       if (userId) toNative({ type: 'identity', userId });
       setLinked(true);
     });
+    const late = window.setTimeout(() => {
+      setLinked(true);
+      setState((s) => (s === 'loading' ? 'no-answer' : s));
+    }, PATIENCE);
+    return () => window.clearTimeout(late);
+  }, [open]);
+
+  // Mounted over every screen: when another one shows (swiped back under it), the sheet goes too.
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener('hashchange', closePaywall);
+    return () => window.removeEventListener('hashchange', closePaywall);
   }, [open]);
 
   return (

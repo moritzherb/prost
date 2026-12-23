@@ -398,10 +398,21 @@ const pathKey = (hash: string) => hash.replace(/^#/, '').split('?')[0] || '/';
 /** The screen to go back to from the one on show: the one it was opened from (see navigate), else `fallback`. */
 export const backTo = (fallback: string) => returns.get(pathKey(window.location.hash)) ?? fallback;
 
-/** Opens `to`; `from` is the screen its back button leads to (omit it for the screen's usual parent). */
+/** Whether `to` is the screen `from`, or one that its back buttons lead to. */
+function onTheWayBack(to: string, from: string): boolean {
+  const before = returns.get(pathKey(from));
+  return pathKey(from) === pathKey(to) || (before !== undefined && onTheWayBack(to, before));
+}
+
+/**
+ * Opens `to`; `from` is the screen its back button leads to (omit it for the screen's usual parent).
+ * Going back, the screen keeps its own way back: two screens never lead to each other in a circle.
+ */
 export function navigate(to: string, from?: string) {
-  if (from) returns.set(pathKey(to), from);
-  else returns.delete(pathKey(to));
+  if (!onTheWayBack(to, from ?? window.location.hash)) {
+    if (from) returns.set(pathKey(to), from);
+    else returns.delete(pathKey(to));
+  }
   step(to);
 }
 

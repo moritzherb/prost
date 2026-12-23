@@ -37,6 +37,7 @@ export default function Library({ category }: { category: CategoryId | null }) {
       key={id ?? 'all'}
       type="button"
       className={`chip${category === id ? ' active' : ''}`}
+      aria-pressed={category === id}
       onClick={() => {
         sfx.pop();
         buzz();
@@ -61,7 +62,7 @@ export default function Library({ category }: { category: CategoryId | null }) {
       <div className="library-scroll" ref={list}>
         <div className="ticket-list">
           {games.map((g) => (
-            <GameCard key={g.id} game={g} onOpen={() => navigate(paths.game(g.id))} />
+            <GameCard key={g.id} game={g} onOpen={() => navigate(paths.game(g.id), paths.games(category ?? undefined))} />
           ))}
           <div className="ticket-more">{t('More games on the way')}</div>
         </div>

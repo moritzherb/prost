@@ -8,7 +8,7 @@ import BigButton from './BigButton';
 const GameReward = lazy(() => import('../economy/GameReward'));
 
 /** The session of the game this end screen finished, once the server has taken it. */
-function useDelivered() {
+export function useDelivered() {
   const [session, setSession] = useState<string | null>(null);
   useEffect(() => onDelivered((d) => setSession(d.session)), []);
   return session;
@@ -20,7 +20,7 @@ function useDelivered() {
  * a room only the host gets the buttons (pass neither `again` nor `exit`): everyone else reads that
  * the host decides, instead of an empty bottom.
  */
-export default function EndActions({ again, againLabel, exit, children, waiting }: {
+export default function EndActions({ again, againLabel, exit, children, waiting, delivered = null }: {
   again?: () => void;
   /** Already translated; "Play again" by default. */
   againLabel?: string;
@@ -29,8 +29,10 @@ export default function EndActions({ again, againLabel, exit, children, waiting 
   children?: ReactNode;
   /** What a room's other phones read while the host decides; "Waiting for the host…" by default. */
   waiting?: string;
+  /** The session, in a game that shows its win before these buttons and may have heard of it by then (useDelivered). */
+  delivered?: string | null;
 }) {
-  const session = useDelivered();
+  const session = useDelivered() ?? delivered;
   return (
     <div className="sticky-action stack end-actions">
       {session && (

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { GameGlyph } from '../home/AppIcon';
 import Avatar from '../components/Avatar';
 import PhotoCrop from '../components/PhotoCrop';
@@ -12,7 +12,7 @@ import { buzz, sfx } from '../lib/fx';
 import { reducedMotion } from '../lib/cardFly';
 import { EASE_OUT } from '../lib/listMotion';
 import { keepHd, loadImage, releaseImage, sharp } from '../lib/photo';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
 import { unfill } from '../lib/noAutofill';
 import { loadStats, resetStats } from '../lib/stats';
 import { useProfile } from '../net/profile';
@@ -25,13 +25,18 @@ import MyVerifiedStats from '../hub/VerifiedStats';
 const RANKS: Rank[] = ['president', 'vice', 'citizen', 'vice-arschloch', 'arschloch'];
 
 /** This phone's own profile: name, photo or emoji, colour (what the others see in a room), and its numbers. */
-export default function Profile({ onBack = () => navigate(paths.home) }: { onBack?: () => void } = {}) {
+export default function Profile({ onBack = () => navigate(backTo(paths.home)) }: { onBack?: () => void } = {}) {
   const { profile, setName, setColor, setPhoto } = useProfile();
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [stats, setStats] = useState(loadStats);
   const [confirmReset, setConfirmReset] = useState(false);
+  useEffect(() => {
+    if (!confirmReset) return;
+    const timeout = setTimeout(() => setConfirmReset(false), 3000);
+    return () => clearTimeout(timeout);
+  }, [confirmReset]);
   // A picked photo, waiting for its part to be chosen.
   const [cropping, setCropping] = useState<HTMLImageElement | null>(null);
   // A new photo (or none) fades in where the old one was, instead of swapping in one frame.

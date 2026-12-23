@@ -1,4 +1,5 @@
 import { applyNative } from '../premium/store';
+import { closeTop } from './layers';
 
 /*
  * The store app (mobile/, React Native) shows this same web app in a WebView. Before the page loads
@@ -153,10 +154,14 @@ export let privacyOptions = false;
  * the app.
  */
 export function goBack(home: boolean) {
-  if (document.querySelector('.sheet-backdrop, .crop-backdrop')) {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    return 'sheet';
+  // Shot-o-Clock holds everything under it (shot/ShotOClock.tsx): only its own way out counts, if it has one.
+  const shot = document.querySelector('.shot, .shot-wait');
+  if (shot) {
+    (shot.querySelector<HTMLElement>('.shot-ask .quiet') ?? shot.querySelector<HTMLElement>('.shot-x'))?.click();
+    return 'shot';
   }
+  // Sheets, alerts, home's own layers: the one on top (lib/layers.ts).
+  if (closeTop()) return 'sheet';
   const escape = document.querySelector<HTMLButtonElement>('.top-bar .top-bar-side:not(.right) .round-btn');
   if (escape) {
     escape.click();
@@ -179,12 +184,6 @@ export let appIcon: { supported: boolean; current: string | null } = { supported
 /** "Manage subscription" has somewhere to go (as last heard from the store app). */
 export let canManage = false;
 
-let backHandler: (() => boolean) | null = null;
-/** While set, the phone's back button asks it first (true: it closed something, nothing more happens). */
-export function setBackHandler(fn: (() => boolean) | null) {
-  backHandler = fn;
-}
-
 if (isNative) {
   window.__prostNative = (msg) => {
     if (msg.type === 'ads') privacyOptions = msg.privacyOptions;
@@ -193,7 +192,7 @@ if (isNative) {
     if (msg.type === 'products') storeProducts = productsFrom(msg.items);
     if (msg.type === 'manage') canManage = msg.available === true;
     if (msg.type === 'route' && isLinkRoute(msg.path)) window.location.hash = msg.path;
-    if (msg.type === 'back' && !backHandler?.()) {
+    if (msg.type === 'back') {
       const hash = window.location.hash.replace(/^#/, '');
       goBack(hash === '' || hash === '/');
     }

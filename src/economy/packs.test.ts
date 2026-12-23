@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanPacks, packsFor } from './packs';
 
 const server = [
@@ -26,5 +26,32 @@ describe('coin packages', () => {
       { product: 'dice_coins_4000', coins: 4000, price: '5,99 €' },
     ]);
     expect(packsFor(server, null)).toEqual([]);
+  });
+});
+
+describe('coin packages in the store app', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('are asked for again after the store could not be reached: the Wallet had none until the next start of the app', async () => {
+    vi.resetModules();
+    const listen = { addEventListener: () => {}, removeEventListener: () => {} };
+    let online = false;
+    const sold = [{ id: 'dice_coins_500', title: '500', price: '0,99 €', coins: true }];
+    vi.stubGlobal('window', {
+      __PROST_NATIVE__: { platform: 'ios', version: '1.0.0', storeSafe: true },
+      location: { hash: '#/hub/coins' },
+      ReactNativeWebView: {
+        postMessage: (m: string) => {
+          if (JSON.parse(m).type === 'products') queueMicrotask(() => window.__prostNative!({ type: 'products', items: online ? sold : null } as never));
+        },
+      },
+      ...listen,
+    });
+    vi.stubGlobal('document', { documentElement: { classList: { add: () => {} } }, ...listen });
+    vi.doMock('../net/cloud', () => ({ signedIn: async () => ({ rpc: async () => ({ data: server, error: null }) }) }));
+    const { fetchPacks } = await import('./packs');
+    expect(await fetchPacks()).toEqual([]);
+    online = true;
+    expect(await fetchPacks()).toEqual([{ product: 'dice_coins_500', coins: 500, price: '0,99 €' }]);
   });
 });

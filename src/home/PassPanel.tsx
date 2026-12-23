@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
 import { BackIcon } from '../components/Icons';
 import { t } from '../i18n';
 import { loadPass } from '../hub/loadPass';
-import { setBackHandler } from '../lib/native';
+import { useLayer } from '../lib/layers';
 
 // The pass loads only once someone swipes towards it: the home screen's own code stays as small.
 const PassBody = lazy(() => loadPass().then((m) => ({ default: m.PassBody })));
@@ -30,7 +30,6 @@ export function usePassPanel() {
   const el = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
-  const openRef = useRef(false);
 
   const place = (x: string, slide: boolean) => {
     const p = el.current;
@@ -39,7 +38,6 @@ export function usePassPanel() {
     p.style.transform = `translate3d(${x}, 0, 0)`;
   };
   const settle = useCallback((to: boolean) => {
-    openRef.current = to;
     setOpen(to);
     place(to ? '0' : '-100%', true);
   }, []);
@@ -58,17 +56,7 @@ export function usePassPanel() {
     [settle],
   );
 
-  // Shut: Escape, or the phone's back button, close it.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && settle(false);
-    window.addEventListener('keydown', onKey);
-    setBackHandler(() => (openRef.current ? (settle(false), true) : false));
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      setBackHandler(null);
-    };
-  }, [open, settle]);
+  useLayer(open, () => settle(false));
 
   // A finger on the open panel: sideways to the left takes it back with the finger.
   const swipe = useRef<{ x: number; y: number; mode?: 'close' | 'scroll'; dx: number; trail: [number, number][] } | null>(null);

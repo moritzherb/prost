@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n';
+import { useLayer } from '../lib/layers';
 import { useTopTint } from '../lib/useTopTint';
 
 /**
@@ -26,23 +27,13 @@ export default function Alert({
   // The strip under the clock dims with the backdrop.
   useTopTint(wrap);
 
-  // The latest Cancel, for the key listener set up once.
-  const cancel = useRef(onCancel);
-  useEffect(() => {
-    cancel.current = onCancel;
-  });
-
   // Focus on Cancel (the safe one) while it's open, and back where it was after.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     wrap.current?.querySelector<HTMLElement>('.os-alert-btn:last-child')?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancel.current();
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      before?.focus?.({ preventScroll: true });
-    };
+    return () => before?.focus?.({ preventScroll: true });
   }, []);
+  useLayer(true, onCancel, wrap);
 
   return createPortal(
     <div ref={wrap} className="sheet-backdrop os-alert-wrap" onClick={(e) => e.target === e.currentTarget && onCancel()}>

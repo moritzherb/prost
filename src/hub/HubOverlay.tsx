@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import Glyph from '../components/Glyph';
 import { AppButton } from '../home/AppIcon';
 import { t } from '../i18n';
 import { reducedMotion } from '../lib/cardFly';
+import { useLayer } from '../lib/layers';
 import { navigate, paths } from '../lib/router';
 import { useTopTint } from '../lib/useTopTint';
 import { HUB_AREAS } from './areas';
@@ -119,11 +120,7 @@ export default function HubOverlay({ still = false }: { still?: boolean }) {
     Promise.all(anims.map((a) => a.finished)).then(go, go);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useLayer(true, close);
 
   return (
     <div ref={root} className={`hub-over${still ? ' still' : ''}`} role="dialog" aria-modal="true" aria-label={t('prost Hub')}>

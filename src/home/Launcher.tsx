@@ -5,6 +5,7 @@ import { GAMES } from '../games/registry';
 import { CATEGORIES, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
+import { useLayer } from '../lib/layers';
 import { navigate, paths } from '../lib/router';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp } from './AppIcon';
@@ -258,11 +259,8 @@ function Drawer({
     setClosing(true);
     window.setTimeout(onClose, 230);
   }, [onClose]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+  useLayer(true, close, sheet);
+  useLayer(!!menu, () => setMenu(null));
   const sorted = [...GAMES].sort((a, b) => t(a.name).localeCompare(t(b.name)));
   const shown = query.trim()
     ? searchGames(query, sorted, (g) => [t(g.name), t(g.tagline), ...g.categories.map((c) => t(CATEGORIES.find((x) => x.id === c)?.label ?? ''))])

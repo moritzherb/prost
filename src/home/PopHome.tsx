@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sharp } from '../lib/photo';
+import Alert from '../components/Alert';
 import { initialOf } from '../components/Avatar';
 import { DiceIcon, PeopleIcon, PersonIcon, SlidersIcon } from '../components/Icons';
 import { findGame, GAMES, playableGames } from '../games/registry';
@@ -8,6 +9,7 @@ import { getLang, t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
 import { playIntro } from '../lib/intro';
 import { launch, lastLaunched } from '../lib/launch';
+import { useLayer } from '../lib/layers';
 import { lineup } from '../lib/lineup';
 import { pick } from '../lib/random';
 import { recentGames, suggested } from '../lib/recent';
@@ -85,11 +87,15 @@ export default function PopHome() {
   // The games taken off the home screen (still in the App Library, the search and the drawer).
   const [hidden, setHidden] = useState(() => loadHidden(os));
   const [removing, setRemoving] = useState<GameDefinition | null>(null);
-  // Over the shuffle and the alert, the strip under the clock dims with them.
+  // Over the shuffle, the strip under the clock dims with it.
   const roulette = useRef<HTMLDivElement>(null);
-  const alert = useRef<HTMLDivElement>(null);
   useTopTint(roulette, !!rolling);
-  useTopTint(alert, !!removing);
+  const stopShuffle = () => {
+    window.clearInterval(timer.current);
+    window.clearTimeout(landing.current);
+    setRolling(null);
+  };
+  useLayer(!!rolling, stopShuffle);
   const ordered = order
     .filter((id) => !hidden.includes(id))
     .map(findGame)
@@ -195,20 +201,13 @@ export default function PopHome() {
       {os === 'android' ? <Launcher {...common} favorites={ordered} date={date} /> : <Springboard {...common} games={ordered} />}
       {searching && <Search suggestions={suggested(recent.map((g) => g.id), favorites.map((g) => g.id)).map(findGame).filter((g): g is GameDefinition => !!g)} pulledBy={searching.pulledBy} onClose={closeSearch} />}
       {removing && (
-        <div ref={alert} className="sheet-backdrop os-alert-wrap" onClick={(e) => e.target === e.currentTarget && setRemoving(null)}>
-          <div className="os-alert" role="alertdialog" aria-modal="true" aria-labelledby="os-alert-title">
-            <div className="os-alert-text">
-              <h2 id="os-alert-title">{t('Remove “{name}”?', { name: t(removing.name) })}</h2>
-              <p>{os === 'android' ? t('It stays with all games and in the search.') : t('It stays in the App Library and in the search.')}</p>
-            </div>
-            <button type="button" className="os-alert-btn danger" onClick={() => remove(removing.id)}>
-              {t('Remove')}
-            </button>
-            <button type="button" className="os-alert-btn" onClick={() => setRemoving(null)}>
-              {t('Cancel')}
-            </button>
-          </div>
-        </div>
+        <Alert
+          title={t('Remove “{name}”?', { name: t(removing.name) })}
+          text={os === 'android' ? t('It stays with all games and in the search.') : t('It stays in the App Library and in the search.')}
+          action={t('Remove')}
+          onConfirm={() => remove(removing.id)}
+          onCancel={() => setRemoving(null)}
+        />
       )}
       {rolling && (
         <div ref={roulette} className="os-roulette" aria-live="polite">

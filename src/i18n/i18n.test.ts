@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { systemLang, translate } from '.';
 import de from './de';
+import { ONE } from './one';
+import { BANNED } from './store';
 
 /** Every t('…') / tx('…') literal in the source, with the file it came from. */
 function literals(dir: string, found: { text: string; file: string }[] = []) {
@@ -45,6 +47,18 @@ describe('i18n', () => {
       expect(systemLang()).toBe(lang);
     }
     vi.unstubAllGlobals();
+  });
+
+  it('says one of a thing in the singular', () => {
+    expect(translate('en', '{n} cards', { n: 1 }, false)).toBe('1 card');
+    expect(translate('de', '{from} gives {to} {n} cards.', { from: 'Lea', to: 'Tim', n: 1 }, true)).toBe('Lea gibt Tim 1 Karte.');
+    expect(translate('de', '{n} cards', { n: 2 }, false)).toBe('2 Karten');
+  });
+
+  it('has only singulars of texts the app really has, with the same placeholders and nothing the store app may not say', () => {
+    const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => k !== 'n').sort().join(',');
+    const broken = Object.entries(ONE).filter(([key, one]) => !(key in de) || names(one.en) !== names(key) || names(one.de) !== names(key) || BANNED.en.test(one.en) || BANNED.de.test(one.de));
+    expect(broken.map(([key]) => key)).toEqual([]);
   });
 
   it('has a German translation for every t()/tx() string', () => {

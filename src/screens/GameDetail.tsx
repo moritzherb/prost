@@ -103,11 +103,11 @@ export default function GameDetail({ game }: { game: GameDefinition }) {
             {t('Coming soon')}
           </BigButton>
         ) : missing > 0 ? (
-          <BigButton variant="light" size="xl" onClick={() => navigate(paths.players(paths.game(game.id)))}>
+          <BigButton variant="light" size="xl" onClick={() => navigate(paths.players(paths.game(game.id)), paths.game(game.id))}>
             {missing > 1 ? t('Add {n} more players', { n: missing }) : t('Add {n} more player', { n: missing })}
           </BigButton>
         ) : tooMany ? (
-          <BigButton variant="light" onClick={() => navigate(paths.players(paths.game(game.id)))}>
+          <BigButton variant="light" onClick={() => navigate(paths.players(paths.game(game.id)), paths.game(game.id))}>
             {t('Max {n} players', { n: game.maxPlayers ?? 0 })}
           </BigButton>
         ) : (

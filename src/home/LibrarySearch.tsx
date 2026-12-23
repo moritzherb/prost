@@ -5,6 +5,7 @@ import { CATEGORIES } from '../games/types';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
 import { launch } from '../lib/launch';
+import { useLayer } from '../lib/layers';
 import { navigate, paths } from '../lib/router';
 import { useTopTint } from '../lib/useTopTint';
 import { GameGlyph, glyphsOf, IconArt } from './AppIcon';
@@ -23,10 +24,8 @@ export default function LibrarySearch({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     input.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
+  useLayer(true, onClose, root);
 
   const sorted = [...GAMES].sort((a, b) => t(a.name).localeCompare(t(b.name)));
   const shown = query.trim()

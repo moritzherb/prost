@@ -33,9 +33,9 @@ export const packsFor = (server: { product: string; coins: number }[], store: St
     })
     .sort((a, b) => a.coins - b.coins);
 
-/** The store's products, asked for once when not known yet. */
+/** The store's products, asked for when not known yet (null: it could not be reached, or sells nothing). */
 function products(): Promise<StoreProduct[] | null> {
-  if (storeProducts !== undefined) return Promise.resolve(storeProducts);
+  if (storeProducts) return Promise.resolve(storeProducts);
   return new Promise((resolve) => {
     const stop = onNative((msg) => {
       if (msg.type !== 'products') return;

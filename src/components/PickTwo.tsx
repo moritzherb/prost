@@ -35,5 +35,6 @@ export default function PickTwo({ players, picked, onChange, lead }: { players: 
   );
 }
 
-/** The picked players, in the order they were picked. */
-export const pickedOf = (players: Player[], ids: string[]) => ids.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p);
+/** The picked players, in the order they were picked; a crew of two needs no picking (and shows no picker). */
+export const pickedOf = (players: Player[], ids: string[]) =>
+  players.length === 2 ? players : ids.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p);

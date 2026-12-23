@@ -354,7 +354,7 @@ function AccountNeeded() {
   return (
     <div className="hub-card">
       <p className="setting-hint">{t('Adding friends and posting stories needs an account. It’s free, and what this phone earned stays with you. Your crew on this phone works without one.')}</p>
-      <BigButton variant="light" onClick={() => navigate(paths.settings)}>
+      <BigButton variant="light" onClick={() => navigate(paths.settings, paths.hub('friends'))}>
         {t('Make an account')}
       </BigButton>
     </div>
@@ -520,7 +520,11 @@ function Groups({ groups, busy, act }: { groups: Group[]; busy: boolean; act: Ac
   useEffect(() => {
     setBoard(null);
     setBoardError(null);
-    if (open && stats.unlocked) groupBoard(open.id).then(setBoard, (e) => setBoardError(boardProblem(e)));
+    if (!open || !stats.unlocked) return;
+    // Another group opened before the answer came: it isn't that one's.
+    let live = true;
+    groupBoard(open.id).then((b) => live && setBoard(b), (e) => live && setBoardError(boardProblem(e)));
+    return () => void (live = false);
   }, [openId, stats.unlocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

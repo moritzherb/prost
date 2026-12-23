@@ -17,7 +17,7 @@ import { openLegal } from '../lib/legal';
 import { useShareNote } from '../lib/share';
 import { appIcon, isNative, onNative, privacyOptions, toNative } from '../lib/native';
 import { type PhoneSetting } from '../lib/platform';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
 import { loadPhoto, openPhoto, photoFrom, savePhoto, WALLPAPERS } from '../lib/wallpaper';
 import PhotoCrop from '../components/PhotoCrop';
 import { cloudOn } from '../net/cloud';
@@ -369,7 +369,7 @@ export default function Settings() {
     <main className="screen settings-page">
       {/* Back and title stay at the top while the page scrolls under them. */}
       <div className="screen-head">
-        <TopBar onBack={() => navigate(paths.home)} />
+        <TopBar onBack={() => navigate(backTo(paths.home))} />
         <h1 className="large-title">{t('Settings')}</h1>
       </div>
 
@@ -474,7 +474,7 @@ export default function Settings() {
               <span className="setting-hint">{t('How the dice, the tables, the Number Flip box and the Party worlds look')}</span>
             </span>
           </button>
-          <button type="button" className="setting-row" onClick={() => navigate(paths.hub('friends'))}>
+          <button type="button" className="setting-row" onClick={() => navigate(paths.hub('friends'), paths.settings)}>
             <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
             <span className="setting-text">
               <span className="setting-label">{t('Friends')}</span>

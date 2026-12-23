@@ -15,6 +15,7 @@ import Tap from '../components/Tap';
 import { CATEGORIES, type Category, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import type { Player } from '../state/AppState';
+import { useLayer } from '../lib/layers';
 import { EASE, SETTLE as GLIDE, tween } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp, GameGlyph, IconArt } from './AppIcon';
@@ -385,7 +386,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         <div className="sb-dots-bar" aria-label={t('Page {n}', { n: page + 1 })}>
           <span className="sb-dots">
             {Array.from({ length: count }, (_, i) => (
-              <button key={i} type="button" className={i === page ? 'on' : ''} onClick={() => go(i)} aria-label={t('Page {n}', { n: i + 1 })} />
+              <button key={i} type="button" className={i === page ? 'on' : ''} aria-current={i === page || undefined} onClick={() => go(i)} aria-label={t('Page {n}', { n: i + 1 })} />
             ))}
           </span>
         </div>
@@ -454,11 +455,7 @@ function LibraryFolder({ category, from, onClose }: { category: Category; from: 
     setClosing(true);
     window.setTimeout(onClose, 180);
   }, [onClose]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+  useLayer(true, close, panel);
   return (
     <div ref={wrap} className={`sb-folder-wrap${closing ? ' closing' : ''}`} onClick={(e) => e.target === e.currentTarget && close()}>
       <h2 className="sb-folder-title" onClick={close}>

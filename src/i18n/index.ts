@@ -13,6 +13,7 @@
  */
 import { storeSafe } from '../lib/native';
 import de from './de';
+import { ONE } from './one';
 import { STORE } from './store';
 
 export type Lang = 'en' | 'de';
@@ -42,7 +43,7 @@ export function getLang(): Lang {
 
 /** `store`: the store app's wording (i18n/store.ts) where it differs. */
 export function translate(lang: Lang, text: string, vars?: Vars, store = storeSafe): string {
-  const swap = store ? STORE[text] : undefined;
+  const swap = (vars?.n === 1 ? ONE[text] : undefined) ?? (store ? STORE[text] : undefined);
   const out = swap ? swap[lang] : lang === 'de' ? (de[text] ?? untag(text)) : untag(text);
   return vars ? out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : out;
 }

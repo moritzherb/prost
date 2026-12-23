@@ -93,3 +93,39 @@ describe('links into the app', () => {
     expect(native.isLinkRoute('/join/AB2C.ABCDEFGH23456789')).toBe(true);
   });
 });
+
+describe("Android's back button", () => {
+  /** What happened, on a page that has just these on it (each named by the selector it answers to). */
+  async function back(at: string, on: Record<string, object>) {
+    const { native } = await load(true);
+    const did: string[] = [];
+    const find = (els: Record<string, object>) => ({
+      querySelector: (sel: string) => {
+        const name = sel.split(',').map((s) => s.trim()).find((s) => s in els);
+        return name ? { click: () => did.push(name), ...find(els[name] as Record<string, object>) } : null;
+      },
+    });
+    vi.stubGlobal('document', find(on));
+    vi.stubGlobal('history', { back: () => did.push('history') });
+    Object.assign(window, { ReactNativeWebView: { postMessage: (m: string) => did.push(m) } });
+    native.goBack(at === 'home');
+    return did;
+  }
+  const escape = '.top-bar .top-bar-side:not(.right) .round-btn';
+  const exit = '{"type":"exit"}';
+
+  it('leaves the screen, and the app from home (what lies over them goes first: layers.test.tsx)', async () => {
+    expect(await back('game', { [escape]: {} })).toEqual([escape]);
+    expect(await back('hub', {})).toEqual(['history']);
+    expect(await back('home', {})).toEqual([exit]);
+  });
+
+  it('is the X of a Shot-o-Clock, never the button of the game held under it', async () => {
+    const x = { '.shot-x': {} };
+    for (const at of ['home', 'game']) expect(await back(at, { '.shot': x, [escape]: {} })).toEqual(['.shot-x']);
+    // The question after the X: its "Back".
+    expect(await back('game', { '.shot': { ...x, '.shot-ask .quiet': {} }, [escape]: {} })).toEqual(['.shot-ask .quiet']);
+    // A guest waiting for the host: nothing to press.
+    expect(await back('game', { '.shot-wait': {}, [escape]: {} })).toEqual([]);
+  });
+});

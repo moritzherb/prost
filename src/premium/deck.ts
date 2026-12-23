@@ -71,7 +71,8 @@ export interface PoolCard {
 export function poolOf(deck: Deck, packs: readonly Pack[], premium: boolean): PoolCard[] {
   const free = packs.filter((p) => p.free).flatMap((p) => p.cards.map((text) => ({ text })));
   if (!premium) return free;
-  const pool = packs.filter((p) => deck.packs.includes(p.id) && !deck.off.includes(p.id)).flatMap((p) => p.cards.map((text) => ({ text })));
+  // A card in two packs is dealt once.
+  const pool = [...new Set(packs.filter((p) => deck.packs.includes(p.id) && !deck.off.includes(p.id)).flatMap((p) => p.cards))].map((text) => ({ text }));
   return pool.length ? pool : free;
 }
 

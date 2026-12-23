@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { t } from '../i18n';
 import { buzz } from '../lib/fx';
+import { useLayer } from '../lib/layers';
 import { useTopTint } from '../lib/useTopTint';
 import { cropPhoto, cropPhotoHd } from '../lib/photo';
 import BigButton from './BigButton';
@@ -42,6 +43,7 @@ export default function PhotoCrop({
 }) {
   const backdrop = useRef<HTMLDivElement>(null);
   useTopTint(backdrop);
+  useLayer(true, onCancel, backdrop);
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(260);
   /** The frame's height: as wide as high, or the screen's shape for a wallpaper. */

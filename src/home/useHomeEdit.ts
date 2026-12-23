@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject, type SyntheticEvent } from 'react';
 import { buzz } from '../lib/fx';
+import { useLayer } from '../lib/layers';
 import { moveTo } from './order';
 
 /** Holding an app this long starts moving the apps (as on an iPhone). */
@@ -291,12 +292,7 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [root]);
 
-  useEffect(() => {
-    if (!editing) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setEditing(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [editing]);
+  useLayer(editing, () => setEditing(false));
 
   // Leaving home mid-drag: nothing left floating.
   useEffect(() => () => drop(), []); // eslint-disable-line react-hooks/exhaustive-deps
