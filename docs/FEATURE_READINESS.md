@@ -76,12 +76,12 @@ All 46 are visible in the app and need no switch. "Unit tests; browser click-thr
 | 30 | Geography Bee (`geo-bee`) | one phone and room, 2+ | yes | yes | no | no | no | no | Browser: three phones, world map only | City rounds in a room; names no winner |
 | 31 | Dice Roulette (`dice-roulette`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 32 | Cross Out (`cross-out`) | room, 2+ | yes | part | no | no | no | no | Room logic tests | No browser run of a room on record |
-| 33 | Double Trouble (`double-trouble`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 33 | Rows (`double-trouble`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 34 | Ready Steady Go (`ready-steady-go`) | one phone, 3+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 35 | Luck of the Irish (`luck-of-the-irish`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 35 | Luck (`luck-of-the-irish`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 36 | War (`war`) | one phone, 2 | yes | yes | yes | n/a | no | no | Unit tests; browser click-through |  |
 | 37 | Pairs (`pairs`) | one phone, 1 to 2 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 38 | Reverse Charades (`reverse-charades`) | one phone, 6 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 38 | Pantomime (`reverse-charades`) | one phone, 6 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 39 | Pizza Box (`pizza-box`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 40 | King’s Corner (`kings-corner`) | room, 2 to 4 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
 | 41 | Elevens (`elevens`) | room, 2 to 5 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |

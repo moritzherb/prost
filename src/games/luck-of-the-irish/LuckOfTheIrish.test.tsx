@@ -42,7 +42,7 @@ const flip = async (s: Screen, came: logic.Side) => {
 const up = (s: Screen) => s.box.querySelector('.loi-up-name')!.textContent;
 const seat = (s: Screen, k: number) => s.box.querySelectorAll('.loi-seat')[k];
 
-describe('Luck of the Irish: the table', () => {
+describe('Luck: the table', () => {
   it('says what both sides mean for the round, then keeps the one that came up in the corner', async () => {
     const s = await round('tails');
     expect(s.box.querySelector('.on')!.textContent).toContain('2 flips each');

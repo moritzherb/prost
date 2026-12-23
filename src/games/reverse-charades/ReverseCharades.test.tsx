@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe('Reverse Charades: the crew changes on the teams screen', () => {
+describe('Pantomime: the crew changes on the teams screen', () => {
   it('goes on without a player who is taken out, and keeps the others in their teams', async () => {
     const s = await show(screen(crew));
     s.tap(/Lena/);
@@ -39,7 +39,7 @@ describe('Reverse Charades: the crew changes on the teams screen', () => {
   });
 });
 
-describe('Reverse Charades: typing words', () => {
+describe('Pantomime: typing words', () => {
   it('stands still (lib/keyboard.ts), and has no clean-table switch', async () => {
     const s = await show(screen(crew.slice(0, 6)));
     s.tap('On to the words');
@@ -49,7 +49,7 @@ describe('Reverse Charades: typing words', () => {
   });
 });
 
-describe('Reverse Charades: words and turns', () => {
+describe('Pantomime: words and turns', () => {
   type Screen = Awaited<ReturnType<typeof show>>;
   /** Types into the word field (React's own handler: the test page has no keyboard). */
   async function type(s: Screen, value: string) {

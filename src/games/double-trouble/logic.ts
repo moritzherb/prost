@@ -1,5 +1,5 @@
 /*
- * Double Trouble (approved rules): a 6 × 6 board, both sides numbered 1 to 6. On your turn roll a
+ * Rows (id double-trouble; approved rules): a 6 × 6 board, both sides numbered 1 to 6. On your turn roll a
  * die twice: the first roll picks the row, the second the column. An empty square: you write a rule
  * of your own into it. A square with a rule: do what it says. The game ends when all 36 squares
  * have a rule.

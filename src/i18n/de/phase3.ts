@@ -1,4 +1,4 @@
-// German for the Phase 3 games: Pigs' dice mode, Double Trouble, Ready Steady Go and Luck of the Irish.
+// German for the Phase 3 games: Pigs' dice mode, Rows, Ready Steady Go and Luck.
 const phase3: Record<string, string> = {
   // Bank-or-roll dice table (Pigs with dice)
   'Banked points': 'Gesicherte Punkte',
@@ -21,7 +21,7 @@ const phase3: Record<string, string> = {
     'Eine 1 (mit zwei Würfeln: eine 1 auf einem der beiden) kostet die Punkte dieses Zugs und beendet ihn; gesicherte Punkte gehen nie verloren. Jeder andere Wurf zählt die Augensumme dazu.',
   'In dice mode, first to 50 banked points wins.': 'Im Würfelmodus gewinnt, wer zuerst 50 gesicherte Punkte hat.',
 
-  // Double Trouble
+  // Rows (its name is in horseRace.ts: a race's rows)
   '36 squares. You write the rules.': '36 Felder. Ihr schreibt die Regeln.',
   'The board has 6 × 6 squares; rows and columns are numbered 1 to 6. All squares start empty.': 'Das Brett hat 6 × 6 Felder; Reihen und Spalten sind von 1 bis 6 nummeriert. Am Anfang sind alle Felder leer.',
   'On your turn roll the die twice: the first roll picks the row, the second the column.': 'In deinem Zug würfelst du zweimal: Der erste Wurf bestimmt die Reihe, der zweite die Spalte.',
@@ -80,8 +80,7 @@ const phase3: Record<string, string> = {
   'Who did what': 'Wer was gemacht hat',
   'Chose {a} · Bought {b} · Drank {c}': 'Gewählt {a} · Gezahlt {b} · Getrunken {c}',
 
-  // Luck of the Irish
-  'Luck of the Irish': 'Irisches Glück',
+  Luck: 'Glück',
   'Call the coin in the air. Miss, and it goes in the middle.': 'Sag die Münze in der Luft an. Daneben, und sie kommt in die Mitte.',
   'Everyone has a coin. Before you start, agree on a penalty everyone is fine with.': 'Alle haben eine Münze. Einigt euch vor dem Start auf eine Strafe, mit der alle einverstanden sind.',
   'The round’s starter flips a coin for the round: heads, everyone gets one flip; tails, two.': 'Wer die Runde beginnt, wirft eine Münze für die Runde: Kopf, alle haben einen Wurf; Zahl, zwei.',

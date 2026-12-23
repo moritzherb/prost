@@ -6,7 +6,7 @@ import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 const reverseCharades: GameDefinition = {
   id: 'reverse-charades',
   table: 'full',
-  name: tx('Reverse Charades'),
+  name: tx('Pantomime'),
   emoji: '🎭',
   tagline: tx('One guesses, the whole team acts.'),
   color: 'var(--c-pink)',

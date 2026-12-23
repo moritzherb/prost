@@ -24,7 +24,7 @@ const play = async (game: object) => {
   return s;
 };
 
-describe('Double Trouble', () => {
+describe('Rows', () => {
   it('keeps the same parts in the same order whatever is rolled, so the board never moves', async () => {
     const parts = async (game: object) => {
       const s = await play(game);

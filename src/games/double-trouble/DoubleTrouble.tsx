@@ -65,7 +65,7 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
     return (
       <div className="bd">
         <div className="bd-head center">
-          <span className="kicker">{t('Double Trouble')}</span>
+          <span className="kicker">{t('Rows')}</span>
           <h2 className="bd-title big">{t('All 36 squares have a rule')}</h2>
         </div>
         <Board g={g} />

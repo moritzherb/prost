@@ -667,18 +667,20 @@ const ART: Record<string, Art> = {
     />
   ),
   // Phase 3 games.
-  war: () => {
-    // Two swords crossed; the one in front is cut off from the one behind by a thin gap.
-    const sword = (a: number, gap = false) => (
-      <g transform={`rotate(${a} 32 32)`} {...(gap ? { fill: '#000', stroke: '#000', strokeWidth: 3.6, strokeLinejoin: 'round' as const } : {})}>
-        <path d="M29 40V10l3-6 3 6v30z" />
-        <rect x="22" y="40" width="20" height="4.5" rx="2" />
-        <rect x="29.6" y="44" width="4.8" height="10" rx="1.6" />
-        <circle cx="32" cy="57" r="3.2" />
-      </g>
-    );
-    return <Flat id="war" box={[6.5, 6.5, 57.5, 57.5]} shape={<>{sword(-45)}{sword(45, true)}{sword(45)}</>} cut={null} />;
-  },
+  war: () => (
+    // A shield with a short sword on it.
+    <Flat id="war" box={[4, 1, 60, 61]}
+      shape={<path d="M32 1c7.6 5.2 16.2 7.5 26 8v21.3c0 16.2-10.8 27-26 33.5C16.8 57.3 6 46.5 6 30.3V9c9.8-.5 18.4-2.8 26-8z" />}
+      cut={
+        <g transform="translate(1.5 -1.5) rotate(45 32 32)">
+          <path d="M27.6 16 32 9l4.4 7v24h-8.8z" />
+          <rect x="21.5" y="38.5" width="21" height="5.6" rx="2.6" />
+          <rect x="29" y="43" width="6" height="8" rx="1.6" />
+          <circle cx="32" cy="52.5" r="4" />
+        </g>
+      }
+    />
+  ),
   pairs: () => {
     const heart = (x: number) => <path transform={`translate(${x} 22) scale(0.62)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />;
     return (
@@ -717,47 +719,38 @@ const ART: Record<string, Art> = {
     />
   ),
   'luck-of-the-irish': () => (
-    // A coin with a three-leaf clover.
-    <Flat id="loti" box={[5, 5, 59, 59]} shape={<circle cx="32" cy="32" r="27" />}
-      cut={
-        <>
-          <circle cx="32" cy="32" r="22" fill="none" stroke="#000" strokeWidth="2.6" />
-          {[0, 120, 240].map((a) => (
-            <path key={a} transform={`translate(32 30) rotate(${a}) scale(0.62) translate(-12 -22.6)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />
-          ))}
-          <path d="M31 31h2.2c.6 5 2 8.6 4.6 12h-3c-2.3-3-3.5-6.6-3.8-12z" />
-        </>
-      }
-    />
-  ),
-  'reverse-charades': () => (
-    // Someone acting it out: arms up, one knee bent, with two motion lines.
-    <Flat id="rc" box={[6, 2, 58, 62]}
+    // A four-leaf clover in one piece: the leaves run into each other.
+    <Flat id="loti" box={[6, 3, 58, 60]}
       shape={
         <>
-          <circle cx="32" cy="10" r="7" />
-          <rect x="26" y="19" width="12" height="22" rx="5" />
-          <g fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M28.5 23 18 6" />
-            <path d="M35.5 23 46 6" />
-            <path d="M29.5 38 26 59" />
-            <path d="M35 38 45 47 43 59" />
-          </g>
-          <rect x="6" y="30" width="10" height="4" rx="2" />
-          <rect x="48" y="30" width="10" height="4" rx="2" />
+          {[-45, 45, 135, 225].map((a) => (
+            <path key={a} transform={`translate(32 28) rotate(${a}) translate(0 1) scale(1.1 1.28) translate(-12 -21.4)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />
+          ))}
+          <circle cx="32" cy="28" r="6.5" />
+          <path d="M32 30c0 11 .2 16 1.4 20.2.7 2.7 1.9 5 3.7 7.2" fill="none" stroke="#fff" strokeWidth="4.8" strokeLinecap="round" />
         </>
       }
       cut={null}
     />
   ),
+  'reverse-charades': () => {
+    // What is it? ???
+    const ask = (x: number) => (
+      <g key={x} transform={`translate(${x} 0)`}>
+        <path d="M-5.6 25.5a5.8 5.8 0 1 1 9.6 4.2C1.6 31.8 0 32.8 0 35.5" fill="none" stroke="#fff" strokeWidth="5.6" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="0" cy="43.6" r="3.5" />
+      </g>
+    );
+    return <Flat id="rc" box={[2, 17, 62, 47.5]} shape={<>{[11, 32, 53].map(ask)}</>} cut={null} />;
+  },
   'pizza-box': () => (
-    // The box lid with two rule circles and the coin.
-    <Flat id="pz" box={[5, 5, 59, 59]} shape={<rect x="5" y="5" width="54" height="54" rx="6" />}
+    // One slice of pepperoni pizza: the crust on top, set off from the cheese.
+    <Flat id="pz" box={[6, 4, 58, 61]}
+      shape={<path d="M8.5 19.5C6 17.5 5.3 14 7.2 11.2 13 7 22 4.5 32 4.5s19 2.5 24.8 6.7c1.9 2.8 1.2 6.3-1.3 8.3L33.7 59.9c-.8 1.4-2.6 1.4-3.4 0z" />}
       cut={
         <>
-          <circle cx="23" cy="23" r="10" fill="none" stroke="#000" strokeWidth="3" />
-          <circle cx="42" cy="38" r="10" fill="none" stroke="#000" strokeWidth="3" />
-          <circle cx="22" cy="46" r="5" />
+          <path d="M9.5 21c6-4 13.8-6.3 22.5-6.3S48.5 17 54.5 21" fill="none" stroke="#000" strokeWidth="2.8" />
+          {[[23.5, 25.5, 4.6], [39.5, 27, 4.6], [31, 39.5, 4.6]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}
         </>
       }
     />

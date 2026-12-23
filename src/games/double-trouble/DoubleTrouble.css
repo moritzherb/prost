@@ -1,4 +1,4 @@
-/* Double Trouble: the 6 x 6 board with numbered sides, and one room under it for the die and the rules. */
+/* Rows: the 6 x 6 board with numbered sides, and one room under it for the die and the rules. */
 .dt {
   display: flex;
   flex-direction: column;

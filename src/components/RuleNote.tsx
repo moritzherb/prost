@@ -22,7 +22,7 @@ let last = '';
 const idea = () => (last = pick(IDEAS.filter((x) => x !== last)));
 
 /**
- * The note a player writes a rule of their own on (Double Trouble's squares, Pizza Box's circles). It
+ * The note a player writes a rule of their own on (the squares of Rows, Pizza Box's circles). It
  * lies over the game, high enough that the keyboard never reaches it, so nothing under it moves when
  * the note comes, while someone types, or when it goes (`data-still`: lib/keyboard.ts).
  */

@@ -1,4 +1,4 @@
-/* Reverse Charades: two teams, the words going in, and the word on screen while the clock runs. */
+/* Pantomime: two teams, the words going in, and the word on screen while the clock runs. */
 .rc {
   display: flex;
   flex-direction: column;

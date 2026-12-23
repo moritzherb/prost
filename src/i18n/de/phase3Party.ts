@@ -1,12 +1,11 @@
 // German for the Phase 3 party games from batch 3.4:
-// Reverse Charades (Umgekehrte Scharade) and Pizza Box (Pizzakarton).
+// Pantomime and Pizza Box (Pizzakarton).
 const phase3Party: Record<string, string> = {
   // Shared by the batch
   'Pass the phone to {name}': 'Gib das Handy an {name}',
   'Start the game': 'Spiel starten',
 
-  // Reverse Charades
-  'Reverse Charades': 'Umgekehrte Scharade',
+  Pantomime: 'Pantomime',
   'One guesses, the whole team acts.': 'Einer rät, das ganze Team spielt vor.',
   'Two teams. Everyone types in words first, one after the other, without the others looking.':
     'Zwei Teams. Zuerst tippen alle Begriffe ein, einer nach dem anderen, ohne dass die anderen zusehen.',

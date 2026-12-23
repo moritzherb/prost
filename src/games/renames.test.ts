@@ -15,6 +15,9 @@ const RENAMED: [id: string, en: string, de: string, storeEn: string, storeDe: st
   ['maexchen', 'Max', 'Max', 'Max', 'Max'],
   ['rat-screw', 'ERS', 'ERS', 'ERS', 'ERS'],
   ['klatschen', 'Rulebreaker', 'Rulebreaker', 'Rulebreaker', 'Rulebreaker'],
+  ['luck-of-the-irish', 'Luck', 'Glück', 'Luck', 'Glück'],
+  ['reverse-charades', 'Pantomime', 'Pantomime', 'Pantomime', 'Pantomime'],
+  ['double-trouble', 'Rows', 'Reihen', 'Rows', 'Reihen'],
 ];
 
 describe('renamed games', () => {
@@ -48,7 +51,7 @@ describe('renamed games', () => {
 
   it('no German or English text shows the old names', () => {
     const shown = [...Object.keys(de), ...Object.values(de), ...Object.values(STORE).flatMap((s) => [s.en, s.de])];
-    for (const old of ['Schweinerei', 'Mäxchen', 'Maexchen', 'Moritz']) expect(shown.filter((x) => x.includes(old))).toEqual([]);
+    for (const old of ['Schweinerei', 'Mäxchen', 'Maexchen', 'Moritz', 'Irish', 'Irisch', 'Charades', 'Scharade']) expect(shown.filter((x) => x.includes(old))).toEqual([]);
     // Rulebreaker's word for drinking is now "kippen" / "kip" (terminology.test.ts); "Klatschen" is gone.
     expect(shown.filter((x) => x === 'Klatschen')).toEqual([]);
   });
