@@ -2,19 +2,19 @@
 const phase3: Record<string, string> = {
   // Bank-or-roll dice table (Sevens Out, Pigs with dice)
   'Banked points': 'Gesicherte Punkte',
-  'This turn: {n} · Banked: {total}': 'Dieser Zug: {n} · Gesichert: {total}',
   'Bank {n} points': '{n} Punkte sichern',
   '{n} points banked.': '{n} Punkte gesichert.',
   'Then the dice go round to the left. First to {n} wins.': 'Dann gehen die Würfel nach links weiter. Wer zuerst {n} hat, gewinnt.',
 
   // Pigs: dice mode
   'Play with': 'Spielen mit',
-  'A 1! The {n} points of this turn are gone.': 'Eine 1! Die {n} Punkte dieses Zugs sind weg.',
-  'A 1! The turn is over.': 'Eine 1! Der Zug ist vorbei.',
+  'How many?': 'Wie viele?',
+  'A 1': 'Eine 1',
+  'The {n} points of this turn are gone.': 'Die {n} Punkte dieses Zugs sind weg.',
+  'The turn is over.': 'Der Zug ist vorbei.',
+  Banked: 'Gesichert',
   'Roll as long as you like. A 1 on either die loses this turn’s points.': 'Würfle, so lange du willst. Eine 1 auf einem der Würfel kostet die Punkte dieses Zugs.',
   'Roll as long as you like. A 1 loses this turn’s points.': 'Würfle, so lange du willst. Eine 1 kostet die Punkte dieses Zugs.',
-  'Roll on or bank your turn’s points. A 1 loses the points of this turn, never the banked ones. First to {n} banked points wins.':
-    'Würfle weiter oder sichere die Punkte deines Zugs. Eine 1 kostet die Punkte dieses Zugs, nie die gesicherten. Wer zuerst {n} gesicherte Punkte hat, gewinnt.',
   'Dice mode: play with one or two dice instead of the pigs. Roll as often as you like to add up your turn, or bank it.':
     'Würfelmodus: Spielt mit einem oder zwei Würfeln statt mit den Schweinchen. Würfle so oft du willst und sammle Punkte für deinen Zug, oder sichere sie.',
   'A 1 (with two dice: a 1 on either die) loses the points of this turn and ends it; banked points are never lost. Any other roll adds the dice’s sum.':

@@ -11,11 +11,41 @@
 .bank-dice .sticky-action {
   align-self: stretch;
 }
+/* As tall as the slip with two lines, so the dice never move. */
 .bank-says {
-  min-height: 3em;
+  display: grid;
+  place-items: center;
+  min-height: 92px;
   margin: 6px 16px 4px;
   font-weight: 800;
   font-size: 1.1rem;
+}
+.bank-slip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 132px;
+  padding: 10px 18px 12px;
+  border-radius: 14px;
+  background: #f2e8d2;
+  color: #2a1a0e;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  animation: bank-slip-in 0.3s var(--spring) backwards;
+}
+.bank-slip.bad {
+  box-shadow:
+    0 0 0 4px #ff4f45,
+    0 8px 22px rgba(0, 0, 0, 0.4);
+}
+.bank-slip.bad .sw-result-name {
+  color: #d3241b;
+}
+@keyframes bank-slip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) rotate(-3deg);
+  }
 }
 .bank-felt {
   flex: 1;
@@ -23,4 +53,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* The mark over a banked score: that chip is taller than the pigs' pill. */
+.bank-dice .sw-sniff {
+  font-size: 2.8rem;
 }

@@ -5927,6 +5927,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .sw-score {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -5952,51 +5953,52 @@ html[data-look='pop'] .sheet-dim {
   font-size: 1.15rem;
 }
 
-/* Points put in the pen: a pig's snout over the player's face sniffs twice, then goes. */
+/* Points put in the pen: a pig's snout over the whole score sniffs twice, then goes. */
 .sw-sniff {
   position: absolute;
-  inset: -3px;
+  inset: 0;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: inherit;
   background: #f7b9c7;
   color: #9b3e58;
-  font-size: 0.95rem;
-  animation: sw-sniff 1.1s var(--ease-out) forwards;
+  font-size: 1.6rem;
+  animation: sw-sniff-over 1.1s var(--ease-out) forwards;
+}
+
+.sw-sniff .glyph {
+  animation: sw-sniff 1.1s var(--ease-out);
+}
+
+@keyframes sw-sniff-over {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  64% {
+    opacity: 1;
+  }
 }
 
 @keyframes sw-sniff {
   0% {
-    opacity: 0;
     transform: scale(0.6);
   }
-  15% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  28% {
-    transform: scale(1.18, 0.9);
-  }
-  40% {
-    transform: scale(1);
-  }
-  52% {
-    transform: scale(1.18, 0.9);
-  }
+  15%,
+  40%,
   64% {
-    opacity: 1;
     transform: scale(1);
   }
-  100% {
-    opacity: 0;
-    transform: scale(1);
+  28%,
+  52% {
+    transform: scale(1.25, 0.88);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sw-sniff {
-    animation-name: mx-fade-in;
-    animation-direction: reverse;
+  .sw-sniff .glyph {
+    animation: none;
   }
 }
 
@@ -7404,6 +7406,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .fk-chip {
+  position: relative;
   flex: 0 0 auto;
   min-width: 86px;
   max-width: 120px;
@@ -13218,47 +13221,11 @@ html:not([data-table]) .play-screen:has(.kl) {
   display: none;
 }
 
-/* Mäxchen and Schweinerei: what's to beat or in the pen this turn, and who drinks how much after
-   the cup is lifted; in Schweinerei the bonus throw too. No how-to lines (a warning still shows). */
+/* Max: what's to beat, and who drinks how much after the cup is lifted. No how-to lines (a warning
+   still shows). */
 .play-screen.clean .mx-status:not(.verdict) .bd-player,
-.play-screen.clean .sw-board-players,
 .play-screen.clean .mx-hint:not(.warn) {
   display: none;
-}
-
-/* Schweinerei on a clean table: one row over the board, the points left and the bonus throw right,
-   so the board gets the rest of the screen. */
-.play-screen.clean .sw {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-auto-rows: auto;
-  column-gap: 12px;
-}
-
-.play-screen.clean .sw > * {
-  grid-column: 1 / -1;
-}
-
-.play-screen.clean .sw.mx > .mx-status.mx-status {
-  grid-column: 1;
-  grid-row: 1;
-  justify-content: flex-start;
-}
-
-.play-screen.clean .sw.mx > .mx-status .mx-claim.mx-claim {
-  align-items: flex-start;
-  text-align: left;
-}
-
-.play-screen.clean .sw > .sw-board {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-}
-
-.play-screen.clean .sw > .mx-table {
-  grid-row: 2;
 }
 
 .play-screen.clean .mx-status:not(.verdict) {
@@ -17675,7 +17642,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
 }
 
 .nf-mode-text:not(.on),
-.nf-opt-note:not(.on) {
+.nf-opt-notes > .nf-opt-note:not(.on) {
   visibility: hidden;
 }
 

@@ -4,17 +4,19 @@ import { reducedMotion } from '../lib/cardFly';
 import { buzz, celebrate, sfx } from '../lib/fx';
 import { throwDice, type LuckGame } from '../lib/pushLuck';
 import { useTurnBubble } from '../lib/turn';
+import type { GlyphName } from '../lib/glyphs';
 import type { Player } from '../state/AppState';
 import FeltDice, { THROW_MS } from '../games/number-flip/FeltDice';
 import Avatar from './Avatar';
 import BigButton from './BigButton';
 import EndActions from './EndActions';
 import Finished from './Finished';
+import Glyph from './Glyph';
 import NextName from './NextName';
 import './BankDice.css';
 
-/** Who's on: their avatar, their name, and a line under it. */
-export function OnTurn({ player, sub }: { player: Player | undefined; sub: ReactNode }) {
+/** Who's on: their avatar, their name, a line under it, and on the right what a game puts there. */
+export function OnTurn({ player, sub, children }: { player: Player | undefined; sub: ReactNode; children?: ReactNode }) {
   useTurnBubble(player);
   if (!player) return null;
   return (
@@ -28,12 +30,23 @@ export function OnTurn({ player, sub }: { player: Player | undefined; sub: React
           <span className="bd-player-sub">{sub}</span>
         </span>
       </div>
+      {children}
+    </div>
+  );
+}
+
+/** What a roll did, big on a slip like the pigs' own: the points, or a turn that's lost. */
+export function Slip({ name, sub, bad = false }: { name: string; sub?: string; bad?: boolean }) {
+  return (
+    <div className={`bank-slip${bad ? ' bad' : ''}`}>
+      <span className="sw-result-name">{name}</span>
+      {sub && <span className="sw-result-sub">{sub}</span>}
     </div>
   );
 }
 
 /** Everyone's banked points on the way to the target; the player on turn stands out. */
-function Scores({ g, players }: { g: LuckGame; players: Player[] }) {
+function Scores({ g, players, bankMark }: { g: LuckGame; players: Player[]; bankMark?: GlyphName }) {
   const strip = useRef<HTMLDivElement>(null);
   const on = useRef<HTMLDivElement>(null);
   // Only the strip scrolls to the player on turn (scrollIntoView would move the page on iPhones).
@@ -56,6 +69,12 @@ function Scores({ g, players }: { g: LuckGame; players: Player[] }) {
           <span className="fk-chip-bar">
             <i style={{ transform: `scaleX(${Math.min(1, g.scores[i] / g.target)})` }} />
           </span>
+          {/* Just banked: it sniffs once and is gone (the turn stays over until Next). */}
+          {bankMark && i === g.current && g.end?.kind === 'banked' && (
+            <span className="sw-sniff" aria-hidden>
+              <Glyph name={bankMark} />
+            </span>
+          )}
         </div>
       ))}
     </div>
@@ -67,12 +86,14 @@ function Scores({ g, players }: { g: LuckGame; players: Player[] }) {
  * the turn's subtotal, what the last roll did, the dice, and Roll / Bank, or the hand-over once the
  * turn is over. The dice are drawn at the tap and handed to `onRolled` once they lie still.
  */
-export function BankTable({ g, players, dice, said, onRolled, onBank, onNext }: {
+export function BankTable({ g, players, dice, said, bankMark, onRolled, onBank, onNext }: {
   g: LuckGame;
   players: Player[];
   dice: number;
   /** What the last roll or the end of the turn did (already translated). */
   said: ReactNode;
+  /** What passes over a player's score as they bank. */
+  bankMark?: GlyphName;
   onRolled: (values: number[]) => void;
   onBank: () => void;
   onNext: () => void;
@@ -101,23 +122,26 @@ export function BankTable({ g, players, dice, said, onRolled, onBank, onNext }: 
 
   return (
     <div className="bd bank-dice">
-      <Scores g={g} players={players} />
-      <OnTurn player={up} sub={t('This turn: {n} · Banked: {total}', { n: g.turn, total: g.scores[g.current] })} />
-      <p className="bank-says center" aria-live="polite">
-        {rolling ? ' ' : said}
-      </p>
+      <Scores g={g} players={players} bankMark={bankMark} />
+      <OnTurn player={up} sub={t('your turn')}>
+        <span className="mx-claim-value">+{g.turn}</span>
+      </OnTurn>
+      <div key={`${throws}-${!!g.end}`} className="bank-says center" aria-live="polite">
+        {rolling ? null : said}
+      </div>
       <div className="bank-felt">
         <FeltDice values={thrown ?? g.last} rolls={throws} count={dice} />
       </div>
       <div className="tt-foot">
+        {/* Keyed: without it Roll became Next, still green while it changed over. */}
         {g.end ? (
-          <div className="sticky-action">
+          <div key="next" className="sticky-action">
             <BigButton size="xl" variant="light" onClick={onNext}>
               <NextName text={t('Next: {name} →')} name={players[(g.current + 1) % players.length].name} />
             </BigButton>
           </div>
         ) : (
-          <div className="sticky-action stack">
+          <div key="roll" className="sticky-action stack">
             <BigButton size="xl" disabled={rolling} onClick={roll}>
               {t('Roll')}
             </BigButton>
