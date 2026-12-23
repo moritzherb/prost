@@ -32,7 +32,7 @@ export interface GameProfile {
 }
 
 /** Taken out of the app in December 2026, but still in the server's catalog. */
-export const RETIRED = ['sevens-out', 'titanic'];
+export const RETIRED = ['sevens-out', 'titanic', 'twenty-words'];
 
 /** Every game in the registry and the retired ones (a test checks the list is complete). */
 export const GAME_PROFILES: GameProfile[] = [

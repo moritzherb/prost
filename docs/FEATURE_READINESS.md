@@ -27,7 +27,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 
 | Area | Built | Before it can be finished |
 | --- | --- | --- |
-| 47 games | all 47 | Phones. The 24 room games also need rooms over the real Supabase Realtime |
+| 46 games | all 46 | Phones. The 24 room games also need rooms over the real Supabase Realtime |
 | Planned games | 0 of 2 | Crepet and Summit wait for decisions |
 | App shell, home screen, settings | yes | Phones |
 | Accounts | yes | E-mail sender, Apple, Google, phones |
@@ -40,7 +40,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 
 ## Games
 
-All 47 are visible in the app and need no switch. "Unit tests; browser click-through" means an automated run that starts the game and taps through it. It does not judge how the game feels.
+All 46 are visible in the app and need no switch. "Unit tests; browser click-through" means an automated run that starts the game and taps through it. It does not judge how the game feels.
 
 | # | Game | Played on, players | Built | Local | Staging | Real service | iPhone | Android | Evidence | Missing besides phones |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -81,16 +81,15 @@ All 47 are visible in the app and need no switch. "Unit tests; browser click-thr
 | 35 | Luck of the Irish (`luck-of-the-irish`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 36 | War (`war`) | one phone, 2 | yes | yes | yes | n/a | no | no | Unit tests; browser click-through |  |
 | 37 | Pairs (`pairs`) | one phone, 1 to 2 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 38 | 20 Words or Less (`twenty-words`) | one phone, 2 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 39 | Reverse Charades (`reverse-charades`) | one phone, 6 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 40 | Pizza Box (`pizza-box`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 41 | King’s Corner (`kings-corner`) | room, 2 to 4 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
-| 42 | Elevens (`elevens`) | room, 2 to 5 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
-| 43 | 21 (`twenty-one`) | room, 3 to 7 | yes | yes | no | no | no | no | Browser: three phones to the winner, EN and DE |  |
-| 44 | Gin (`gin`) | room, 2 to 6 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
-| 45 | Six Stack (`six-stack`) | room, 2 | yes | part | no | no | no | no | Browser: two phones, never reached the end screen | Play one to the end in a browser or on phones |
-| 46 | Spoons (`spoons`) | room, 5 to 10 | yes | yes | no | no | no | no | Browser: five phones, EN and DE |  |
-| 47 | Kemp’s (`kemps`) | room, 4 | yes | yes | no | no | no | no | Browser: four phones, EN and DE | Names no winner to the server (teams) |
+| 38 | Reverse Charades (`reverse-charades`) | one phone, 6 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 39 | Pizza Box (`pizza-box`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 40 | King’s Corner (`kings-corner`) | room, 2 to 4 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
+| 41 | Elevens (`elevens`) | room, 2 to 5 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
+| 42 | 21 (`twenty-one`) | room, 3 to 7 | yes | yes | no | no | no | no | Browser: three phones to the winner, EN and DE |  |
+| 43 | Gin (`gin`) | room, 2 to 6 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
+| 44 | Six Stack (`six-stack`) | room, 2 | yes | part | no | no | no | no | Browser: two phones, never reached the end screen | Play one to the end in a browser or on phones |
+| 45 | Spoons (`spoons`) | room, 5 to 10 | yes | yes | no | no | no | no | Browser: five phones, EN and DE |  |
+| 46 | Kemp’s (`kemps`) | room, 4 | yes | yes | no | no | no | no | Browser: four phones, EN and DE | Names no winner to the server (teams) |
 
 "Real service" for room games is a room whose messages go over the real Supabase Realtime. So far they went over a local test relay or a public test server.
 

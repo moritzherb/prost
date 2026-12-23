@@ -730,19 +730,6 @@ const ART: Record<string, Art> = {
       }
     />
   ),
-  'twenty-words': () => (
-    // A speech bubble with three lines of words, each shorter than the last.
-    <Flat id="tw" box={[4, 8, 60, 58]}
-      shape={<path d="M12 8h40a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H26l-12 12v-12h-2a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" />}
-      cut={
-        <>
-          <rect x="13" y="17" width="38" height="4.6" rx="2.3" />
-          <rect x="13" y="25" width="28" height="4.6" rx="2.3" />
-          <rect x="13" y="33" width="17" height="4.6" rx="2.3" />
-        </>
-      }
-    />
-  ),
   'reverse-charades': () => (
     // Someone acting it out: arms up, one knee bent, with two motion lines.
     <Flat id="rc" box={[6, 2, 58, 62]}
