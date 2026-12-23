@@ -19,6 +19,7 @@ import { AceCard, FieldIcon } from './FieldIcon';
 import { current, finish, newGame, nextTurn, setPawn, walk, walkBack, type Game } from './logic';
 import type { PawnDef } from './pawns';
 import { Scene } from './scene';
+import { labelsOf } from './pictures';
 import Glyph from '../../components/Glyph';
 import type { GlyphName } from '../../lib/glyphs';
 
@@ -99,10 +100,7 @@ export default function Play({ board, settings = DEFAULT_SETTINGS, players: crew
     };
   }, []);
   useLayoutEffect(() => {
-    scene.current?.setBoard(
-      board,
-      board.fields.map((f) => FIELDS[f.kind].label(param(f))),
-    );
+    scene.current?.setBoard(board, labelsOf(board));
   }, [board, lang]);
   const views = useMemo(
     () => players.map((p) => ({ id: p.id, pawn: pawns[p.id], pos: g.pawns[p.id].pos, name: p.name, gate: g.pawns[p.id].gate, crossed: g.pawns[p.id].crossed })),

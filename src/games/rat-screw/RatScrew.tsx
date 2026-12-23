@@ -422,9 +422,11 @@ function Stack({ n, big, fx, label }: { n: number; big?: boolean; fx?: StackFx; 
     >
       {/* The card given to this pile: drawn first, so it slides in under the others. */}
       {fx?.get != null && <i key={`get-${fx.key}`} className="rs-get" style={{ '--k': 0 } as CSSProperties} />}
-      {Array.from({ length: layers }, (_, k) => (
-        <i key={k} className={k === layers - 1 ? 'top' : undefined} style={{ '--k': k } as CSSProperties} />
-      ))}
+      <span className="rs-pile">
+        {Array.from({ length: layers }, (_, k) => (
+          <i key={k} className={k === layers - 1 ? 'top' : undefined} style={{ '--k': k } as CSSProperties} />
+        ))}
+      </span>
       {/* The cards given away: on top of the pile for a moment, then off it one after another. */}
       {Array.from({ length: give }, (_, j) => (
         <i

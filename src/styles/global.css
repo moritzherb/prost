@@ -15100,7 +15100,7 @@ button.profile-avatar:not(:disabled):active {
   --step: clamp(0.5px, 0.1dvh, 0.9px);
 }
 
-/* A classic back: a fine red lattice inside a white border, as on a pub's deck. */
+/* A classic back: red inside a white border, with a fine lattice, as on a pub's deck. */
 .rs-stack i {
   position: absolute;
   left: 0;
@@ -15108,8 +15108,16 @@ button.profile-avatar:not(:disabled):active {
   width: var(--w);
   height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.1);
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), #9e3a32;
+  background: #9e3a32;
   box-shadow: inset 0 0 0 calc(var(--w) * 0.07) #f7f4ee, inset 0 0 0 calc(var(--w) * 0.08) rgba(0, 0, 0, 0.12), 0 0.5px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* The lattice only where it shows: under the top card just the white edges do, and up to 50 lattices
+   drawn anew with every slap took a graphics chip most of its time. */
+.rs-stack i.top,
+.rs-stack i.rs-give,
+.rs-stack i.rs-get {
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), #9e3a32;
 }
 
 .rs-stack.empty::before {
@@ -15202,13 +15210,20 @@ button.profile-avatar:not(:disabled):active {
   }
 }
 
-.rs-stack.got i:not(.rs-get) {
+/* The pile lifts as one: moving each of its up to 50 cards for itself brought phones to their knees. */
+.rs-pile {
+  position: absolute;
+  inset: 0;
+}
+
+.rs-stack.got .rs-pile {
   animation: rs-lift 0.4s cubic-bezier(0.3, 0.7, 0.4, 1) calc(0.4s + var(--d) * 0.14s) both;
 }
 
 @keyframes rs-lift {
   40% {
-    transform: translateY(-6%);
+    /* 6 % of a card's height. */
+    transform: translateY(calc(var(--w) * -0.084));
   }
   100% {
     transform: none;
@@ -15218,7 +15233,7 @@ button.profile-avatar:not(:disabled):active {
 @media (prefers-reduced-motion: reduce) {
   .rs-stack i.rs-give,
   .rs-stack i.rs-get,
-  .rs-stack.got i:not(.rs-get) {
+  .rs-stack.got .rs-pile {
     animation: none;
   }
 
@@ -17589,21 +17604,6 @@ html[data-look] .play-screen > .top-bar .round-btn {
   transition: background-color 0.18s var(--ease-out), color 0.18s var(--ease-out), transform 0.14s var(--ease-out);
 }
 
-.nf-pill:active {
-  transform: scale(0.96);
-}
-
-.nf-pill:disabled {
-  opacity: 0.4;
-}
-
-.nf-pill.on {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-/* A dropdown setting (components/Select.tsx): the phone's own picker behind a pill like .nf-pill. */
-.nf-opt.select-row,
 /* Bigger to hit than they look: 44 tall. */
 .nf-pill,
 .gn-del,
@@ -17625,6 +17625,21 @@ html[data-look] .play-screen > .top-bar .round-btn {
   translate: 0 -50%;
 }
 
+.nf-pill:active {
+  transform: scale(0.96);
+}
+
+.nf-pill:disabled {
+  opacity: 0.4;
+}
+
+.nf-pill.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* A dropdown setting (components/Select.tsx): the phone's own picker behind a pill like .nf-pill. */
+.nf-opt.select-row,
 .nf-editor .nf-opt.select-row {
   flex-wrap: nowrap;
 }
@@ -22410,6 +22425,7 @@ html.kb-open .sheet-body {
   position: absolute;
   inset: 0;
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .hub-scrim {
@@ -22425,7 +22441,6 @@ html.kb-open .sheet-body {
   animation: hub-back 0.18s ease-out backwards;
 }
 
-  backdrop-filter: blur(10px);
 .hub-over.still .hub-scrim {
   animation: none;
 }

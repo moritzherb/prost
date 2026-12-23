@@ -165,14 +165,15 @@ export function BigDie({ value, flip }: { value: number | null; flip: number }) 
     // keyframes say; its height and how close it is come from the hop round it.
     const ctx = c.getContext('2d');
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    // Sharp also when it's close to you (the hop scales it up to 1.45).
-    const res = Math.round(DIE_BOX * dpr * 1.45);
+    // Sharp from the first bounce on (the hop scales it up to 1.08 there). Pixels for the fall before
+    // it, close to you but too quick to look at, nearly doubled the picture and cost frames.
+    const res = Math.round(DIE_BOX * dpr * 1.08);
     if (c.width !== res) c.width = c.height = res;
     const paint = (t: number) => {
       if (!ctx) return;
       const k = spinLeft(t);
       ctx.setTransform(res / DIE_BOX, 0, 0, res / DIE_BOX, 0, 0);
-      drawDie(ctx, DIE_BOX, rx + ax * k, ry + ay * k, az * k, diceLook());
+      drawDie(ctx, DIE_BOX, rx + ax * k, ry + ay * k, az * k, diceLook(), false);
     };
     const start = performance.now();
     let frame = 0;

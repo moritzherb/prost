@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { load, save } from '../../lib/storage';
 import type { GameProps } from '../types';
 import { unlocked, type FeatureId } from '../../premium/catalog';
@@ -8,6 +8,7 @@ import { useEntitlements } from '../../premium/store';
 import { allBoards, BOARDS, deleteBoard, finishDraft, freeToPlay, markLegacy, mayOpenDraft, deleteDraft, drafts as savedDrafts, saveBoard, saveDraft, type Board, type Draft } from './boards';
 import Editor from './Editor';
 import { pawnById, PAWNS, type PawnDef } from './pawns';
+import { prepare } from './pictures';
 import Play from './Play';
 import Setup from './Setup';
 import { useCrewButton } from '../../lib/turn';
@@ -73,6 +74,7 @@ export default function Party({ players, exit }: GameProps) {
   // A board that's locked now (saved as the last one played, made with Premium that has ended) isn't played: the first one is.
   const found = boards.find((b) => b.id === boardId);
   const board = found && canPlay(found) ? found : boards[0];
+  useEffect(() => prepare(board), [board]);
   // The crew button on the setup (board and pawns), not in the editor or the game.
   useCrewButton(!editing && !game ? 'crew' : null);
 
