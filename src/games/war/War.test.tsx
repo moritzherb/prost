@@ -87,6 +87,23 @@ describe('War', () => {
     await s.close();
   });
 
+  it('a pile is a few cards lying anyhow, fewer the smaller it gets', async () => {
+    const s = await open(crew.slice(0, 2));
+    s.tap('Deal the cards');
+    const cards = () => s.box.querySelectorAll('.war-pile').map((p) => p.querySelectorAll('.war-card').length);
+    expect(cards()).toEqual([7, 7]);
+    const turned = s.box.querySelector('.war-pile')!.querySelectorAll('.war-card').map((c) => String((c.style as Record<string, unknown>).rotate));
+    expect(new Set(turned).size).toBe(7);
+    for (let i = 0; i < 14; i++) {
+      s.tap('Flip for both');
+      await s.wait(1100);
+    }
+    const [far, near] = cards();
+    expect(far).toBeLessThan(5);
+    expect(near).toBeGreaterThan(7);
+    await s.close();
+  });
+
   it('has no clean-table switch', () => {
     expect(war.table).toBe('full');
   });

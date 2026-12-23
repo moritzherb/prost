@@ -127,6 +127,24 @@ function said(g: Game, two: Player[]) {
   return t('Waiting for {name}', { name: two[g.face[0] ? 1 : 0].name });
 }
 
+/** How the cards of a used pile lie on one another, from the top one down: pushed (px) and turned (degrees). */
+const LIE = [[0, 0, -3], [6, -2, 5], [-6, 1, -8], [3, 4, 2], [-3, -3, 10], [7, 2, -5], [-7, 0, 3.5], [1, -4, -11], [-2, 3, 7], [5, 0, -1.5]];
+
+/** A pile as it looks in the middle of a game: a card of it for about every four, none quite straight. The bottom ones go first. */
+function Pile({ count, side }: { count: number; side: Side }) {
+  const n = Math.min(LIE.length, Math.ceil(count / 4));
+  return Array.from({ length: n }, (_, i) => {
+    const down = n - 1 - i;
+    // The two players' piles don't lie the same way.
+    const [x, y, turn] = LIE[(down + side * 4) % LIE.length];
+    return (
+      <span key={down} className="war-card" style={{ translate: `${x}px ${y + down * 0.7}px`, rotate: `${turn}deg` }} aria-hidden="true">
+        <PlayingCard faceUp={false} size="lg" />
+      </span>
+    );
+  });
+}
+
 /** A card on its way from the pile to its place, turning over as it goes. */
 function Drawn({ card }: { card: Card }) {
   const [up, setUp] = useState(false);
@@ -155,12 +173,12 @@ function Half({ g, open, laid, side, player, onFlip }: { g: Game; open: boolean;
       </div>
       <div className="war-row">
         <button type="button" className={`war-pile${can ? ' ready' : ''}`} disabled={!can} onClick={onFlip} aria-label={t('Flip {name}’s card', { name: player.name })}>
-          <PlayingCard faceUp={false} size="lg" />
+          <Pile count={count} side={side} />
         </button>
         <div className={`war-face${open && g.done && g.taker != null && !took ? ' beaten' : ''}`}>
           <span className="war-slot" aria-hidden="true" />
           {card && (
-            <div key={`${card.value}${card.suit}`} className="war-cards">
+            <div key={`${card.value}${card.suit}`} className="war-cards" style={{ rotate: `${((card.value * 5) % 9) - 4}deg` }}>
               {laid && [0, 1, 2].map((i) => (
                 <span key={i} className="war-down" style={{ '--i': i } as CSSProperties} aria-hidden="true">
                   <PlayingCard faceUp={false} size="lg" />
