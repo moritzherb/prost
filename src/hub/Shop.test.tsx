@@ -156,17 +156,36 @@ describe('the Store', () => {
     await s.close();
   });
 
-  it('with too few Dice it leads to the wallet instead of a dead button', async () => {
+  const refusal = () => document.querySelector('.shop-short')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('with too few Dice the look itself says so for a moment, and nothing is asked of the server', async () => {
     server.items = [{ id: 'card-back.gold', category: 'card_back', price: 300 }];
     server.balance = 40;
     const s = await open();
     s.tap(/^GoldCard backs300/);
     await s.wait(50);
-    expect(read(s)).toContain('You have 40 Dice; 260 Dice more needed.');
-    s.tap(/^Get more/);
-    await s.wait(500);
-    expect(document.querySelector('.wallet')).toBeTruthy();
+    expect(document.querySelector('.shop-confirm')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Buy for 300 Dice');
+    s.tap(/^Buy for 300/);
+    await s.wait(100);
+    expect(refusal()).toBe('Not enough Dice');
+    await s.wait(2000);
+    expect(refusal()).toBeUndefined();
+    expect(document.querySelector('.shop-confirm')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Buy for 300 Dice');
     expect(server.calls.some(([fn]) => fn === 'shop_buy')).toBe(false);
+    await s.close();
+  });
+
+  it('says the same when only the server knows: the Dice were spent on another phone', async () => {
+    server.items = [{ id: 'card-back.gold', category: 'card_back', price: 300 }];
+    const s = await open();
+    s.tap(/^GoldCard backs300/);
+    await s.wait(50);
+    server.balance = 40;
+    s.tap(/^Buy for 300/);
+    await s.wait(100);
+    expect(refusal()).toBe('Not enough Dice');
+    expect(s.box.querySelector('.shop-dice')!.textContent).toContain('40');
+    expect(server.balance).toBe(40);
     await s.close();
   });
 

@@ -12,6 +12,7 @@ import { buyItem, fetchCatalog, type Catalog } from '../economy/shop';
 import { findGame } from '../games/registry';
 import { GameGlyph, IconArt } from '../home/AppIcon';
 import { t, tx } from '../i18n';
+import { buzz } from '../lib/fx';
 import { isNative, onNative, productsFrom, storeProducts, toNative, type StoreProduct } from '../lib/native';
 import { backTo, navigate, paths } from '../lib/router';
 import { tintTop } from '../lib/themeColor';
@@ -91,6 +92,8 @@ export default function ShopPage() {
   const [wallet, setWallet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // The look just asked for with too few Dice: for a moment it is grey, shakes and says so.
+  const [short, setShort] = useState<Good | null>(null);
   const [, setPicks] = useState(0);
 
   const load = useCallback(async () => {
@@ -109,6 +112,11 @@ export default function ShopPage() {
   }, [load]);
   useEffect(() => tintTop(GROUND), []);
   useEffect(() => {
+    if (!short) return;
+    const id = setTimeout(() => setShort(null), 1600);
+    return () => clearTimeout(id);
+  }, [short]);
+  useEffect(() => {
     if (!isNative) return;
     const stop = onNative((msg) => msg.type === 'products' && setProducts(premiumOnly(productsFrom(msg.items))));
     if (storeProducts === undefined) toNative({ type: 'products' });
@@ -117,22 +125,29 @@ export default function ShopPage() {
 
   const use = (look: Cosmetic) => selectCosmetic(look.category, look.id, owned) && setPicks((n) => n + 1);
 
+  const refuse = (g: Good) => {
+    buzz([30, 60, 30]);
+    setShort(g);
+  };
+
   const buy = async (g: Good) => {
-    setBusy(true);
+    if (short === g) return;
     setProblem(null);
+    if (g.price! > balance!) return refuse(g);
+    setBusy(true);
     try {
       setBalance((await buyItem(shopId(g.look))).balance);
     } catch (e) {
       const kind = e instanceof CloudError ? e.kind : 'failed';
-      setProblem(
-        kind === 'coins'
-          ? t('Your balance isn’t enough for this one yet.')
-          : kind === 'not-found'
+      if (kind === 'coins') refuse(g);
+      else
+        setProblem(
+          kind === 'not-found'
             ? t('This look isn’t for sale any more.')
             : kind === 'offline'
               ? t('You’re offline. Nothing was charged.')
               : t('That didn’t work. Nothing was charged. Try again.'),
-      );
+        );
       if (kind === 'coins' || kind === 'not-found') void load();
     }
     setBusy(false);
@@ -150,7 +165,6 @@ export default function ShopPage() {
   const premium = owned.has('premium');
   const next = season ? toNext(season) : null;
   const got = !!pick && owns(pick.look, owned);
-  const short = pick && balance !== null ? pick.price! - balance : 0;
   return (
     <main className="screen hub-page shop">
       <div className="screen-head">
@@ -251,7 +265,14 @@ export default function ShopPage() {
       <Sheet open={!!pick} onClose={() => !busy && setPick(null)} title={pick ? t(pick.look.name) : ''} closeLabel={got ? t('Done') : t('Cancel')}>
         {pick && balance !== null && (
           <div className="shop-confirm">
-            <span className="shop-card-art">{lookPreview(pick.look)}</span>
+            <span className={`shop-card-art${short === pick ? ' short' : ''}`}>
+              {lookPreview(pick.look)}
+              {short === pick && (
+                <b className="shop-short" role="alert">
+                  {fill(t('Not enough {dice}'), { dice: <Die /> })}
+                </b>
+              )}
+            </span>
             {got ? (
               <>
                 <p className="lead" role="status">
@@ -261,19 +282,14 @@ export default function ShopPage() {
               </>
             ) : (
               <>
-                {short > 0 && <p className="fine-print">{fill(t('You have {have}; {need} more needed.'), { have: <Dice n={balance} />, need: <Dice n={short} /> })}</p>}
                 {problem && (
                   <p className="notice bad" role="status">
                     {problem}
                   </p>
                 )}
-                {short > 0 ? (
-                  <BigButton onClick={() => (setPick(null), setWallet(true))}>{fill(t('Get more {dice}'), { dice: <Die /> })}</BigButton>
-                ) : (
-                  <BigButton busy={busy} onClick={() => void buy(pick)}>
-                    {fill(t('Buy for {price}'), { price: <Dice n={pick.price!} /> })}
-                  </BigButton>
-                )}
+                <BigButton busy={busy} onClick={() => void buy(pick)}>
+                  {fill(t('Buy for {price}'), { price: <Dice n={pick.price!} /> })}
+                </BigButton>
               </>
             )}
           </div>

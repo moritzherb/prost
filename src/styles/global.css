@@ -23313,6 +23313,54 @@ html[data-look] :is(.shop, .wallet, .shop-confirm) .notice.bad {
 
 .shop-confirm .shop-card-art > * {
   scale: 1.6;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+/* Too few Dice: the look turns grey, shakes once and says so, then it is itself again (Shop.tsx takes the class off). */
+.shop-confirm .shop-card-art.short {
+  position: relative;
+  animation: shop-short 0.45s ease-out;
+}
+
+.shop-confirm .shop-card-art.short > * {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.shop-confirm .shop-card-art.short > .shop-short {
+  position: absolute;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #1e1e1c;
+  color: var(--bad);
+  font-size: 1.0625rem;
+  white-space: nowrap;
+  filter: none;
+  opacity: 1;
+  scale: none;
+}
+
+.shop-short .die rect {
+  fill: var(--bad);
+}
+
+.shop-short .die g {
+  fill: #1e1e1c;
+}
+
+@keyframes shop-short {
+  15% {
+    transform: translateX(-9px);
+  }
+  35% {
+    transform: translateX(8px);
+  }
+  55% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
 }
 
 .shop-confirm .big-btn {
