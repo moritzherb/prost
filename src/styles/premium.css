@@ -70,6 +70,14 @@
   height: 12px;
 }
 
+/* Two to a row on the narrowest phones (320 wide), the name reaches the corner: the lock hangs over it instead. */
+@media (max-width: 360px) {
+  .nf-mode.premium-locked > .premium-badge {
+    top: -5px;
+    right: -3px;
+  }
+}
+
 /* A pill or a link is too small for a corner lock (it lands on the label, "Ha🔒"): the lock follows the label instead. */
 .chip.premium-locked > .premium-badge,
 .nf-pill.premium-locked > .premium-badge,
@@ -854,7 +862,7 @@ html[data-table] .fk-cup-hint {
 }
 
 .nf-opt-note.bad {
-  color: var(--bad, #d93a3a);
+  color: var(--bad-ink);
 }
 
 /* ---------- Card reveals: a small card showing its move, over and over ---------- */

@@ -2336,6 +2336,17 @@ html[data-look='pop'] .sheet-dim {
   grid-template-columns: minmax(96px, 1fr) minmax(0, max-content) minmax(96px, 1fr);
 }
 
+/* Three buttons on a narrow phone: they keep their size, the name takes what is left. */
+@media (max-width: 360px) {
+  .top-bar.game-bar:has(> .right > :nth-child(3)) {
+    grid-template-columns: 44px minmax(0, 1fr) max-content;
+  }
+
+  .game-bar > .right > .round-btn {
+    flex: none;
+  }
+}
+
 .game-bar .top-bar-title {
   /* Down to 1rem on the narrowest phones (320 wide), so "Pferderennen" isn't cut. */
   font-size: clamp(1rem, 5.2vw, 1.35rem);
@@ -17563,7 +17574,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
 }
 
 .nf-pill {
-  min-width: 72px;
+  /* A stepper's two and its value fit beside its name on a 320-wide phone. */
+  min-width: min(72px, 17.5vw);
   height: 36px;
   padding: 0 14px;
   border: 0;
@@ -17592,6 +17604,27 @@ html[data-look] .play-screen > .top-bar .round-btn {
 
 /* A dropdown setting (components/Select.tsx): the phone's own picker behind a pill like .nf-pill. */
 .nf-opt.select-row,
+/* Bigger to hit than they look: 44 tall. */
+.nf-pill,
+.gn-del,
+.la-mark,
+.sb-search {
+  position: relative;
+}
+
+.nf-pill::before,
+.gn-del::before,
+.la-mark::before,
+.sb-search::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  translate: 0 -50%;
+}
+
 .nf-editor .nf-opt.select-row {
   flex-wrap: nowrap;
 }
@@ -21641,7 +21674,7 @@ html.kb-open .sheet-body {
 }
 
 .stat-trend.up {
-  color: var(--good, #2fa36b);
+  color: var(--good-ink);
 }
 
 .stat-trend.down {
@@ -22376,7 +22409,6 @@ html.kb-open .sheet-body {
 .hub-blur {
   position: absolute;
   inset: 0;
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
@@ -22393,6 +22425,7 @@ html.kb-open .sheet-body {
   animation: hub-back 0.18s ease-out backwards;
 }
 
+  backdrop-filter: blur(10px);
 .hub-over.still .hub-scrim {
   animation: none;
 }

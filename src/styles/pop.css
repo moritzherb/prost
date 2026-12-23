@@ -460,6 +460,13 @@ html[data-os='android'] .app-icon::before {
   overflow: visible;
 }
 
+/* Drawn in white for a coloured tile: in a list, on the plain page, the picture brings its own. */
+:is(.setting-emoji, .gn-glyph, .profile-game-emoji, .stat-num, .player-stats) > .game-art {
+  padding: 0.12em;
+  border-radius: 24%;
+  background: var(--tile);
+}
+
 .app-icon svg.game-art {
   width: calc(var(--ic, 60px) * 0.68);
   height: calc(var(--ic, 60px) * 0.68);

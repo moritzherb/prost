@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { GAMES } from '../games/registry';
+import { GameGlyph } from '../home/AppIcon';
 import { hasArt } from './GameArt';
 
 const src = readFileSync(join(__dirname, 'GameArt.tsx'), 'utf8');
@@ -20,5 +23,13 @@ describe('Party icon', () => {
 describe('GameArt', () => {
   it('has a drawing for every game (an emoji is only a placeholder)', () => {
     expect(GAMES.filter((g) => !hasArt(g.id)).map((g) => g.id)).toEqual([]);
+  });
+
+  // Drawn in white: on a light page (Discover, the profile, game nights) it can't be seen without a tile.
+  it("brings the game's colour along, and every list that shows it on the plain page uses it", () => {
+    for (const game of GAMES) expect(renderToStaticMarkup(createElement(GameGlyph, { game }))).toContain(`--tile:${game.color}`);
+    const css = readFileSync(join(__dirname, '../styles/pop.css'), 'utf8');
+    const rule = css.match(/:is\(([^)]*)\) > \.game-art \{[^}]*background: var\(--tile\)/)![1]!;
+    for (const place of ['.setting-emoji', '.gn-glyph', '.profile-game-emoji', '.stat-num', '.player-stats']) expect(rule).toContain(place);
   });
 });

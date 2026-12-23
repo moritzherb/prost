@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 
 /*
  * Each game's picture for its app icon, its splash and wherever the game shows as a little picture:
@@ -889,12 +889,12 @@ const FLAT = new Set(Object.keys(ART));
 /** Whether a game has a picture of its own here. */
 export const hasArt = (id: string) => id in ART;
 
-/** A game's picture, sized by the font size round it (1.15em square). */
-export default function GameArt({ id }: { id: string }) {
+/** A game's picture, sized by the font size round it (1.15em square). `color`: the tile it brings along where there is none (pop.css). */
+export default function GameArt({ id, color }: { id: string; color: string }) {
   const Draw = ART[id];
   if (!Draw) return null;
   return (
-    <svg className={FLAT.has(id) ? 'game-art flat' : 'game-art'} viewBox="0 0 64 64" aria-hidden="true">
+    <svg className={FLAT.has(id) ? 'game-art flat' : 'game-art'} style={{ '--tile': color } as CSSProperties} viewBox="0 0 64 64" aria-hidden="true">
       <Draw />
     </svg>
   );
