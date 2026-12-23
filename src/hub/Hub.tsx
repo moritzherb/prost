@@ -6,7 +6,6 @@ import Profile from '../screens/Profile';
 import AchievementsPage from './Achievements';
 import { isHubPath } from './areas';
 import CollectionArea from './CollectionArea';
-import Discover from './Discover';
 import FriendsArea from './FriendsArea';
 import GameNights from './GameNightsView';
 import HubOverlay from './HubOverlay';
@@ -14,7 +13,6 @@ import { HubPage } from './HubPage';
 import { loadCoins } from './loadCoins';
 import { loadPass } from './loadPass';
 import { loadShop } from './loadShop';
-import Store from './Store';
 
 const SeasonPass = lazy(loadPass);
 const CoinsPage = lazy(loadCoins);
@@ -28,8 +26,6 @@ const ShopPage = lazy(loadShop);
 export default function Hub({ area, still }: { area?: string; still?: boolean }) {
   if (isHubPath(area)) {
     switch (area) {
-      case 'discover':
-        return <Discover />;
       case 'profile':
         return <Profile onBack={() => navigate(paths.hub())} />;
       case 'friends':
@@ -52,17 +48,17 @@ export default function Hub({ area, still }: { area?: string; still?: boolean })
             <SeasonPass />
           </Suspense>
         );
-      case 'store':
-        return <Store />;
       case 'coins':
         return (
           <Suspense fallback={<HubPage title={t('Wallet')}>{null}</HubPage>}>
             <CoinsPage nameOf={(id) => findGame(id)?.name} />
           </Suspense>
         );
+      case 'store':
       case 'shop':
+      case 'discover':
         return (
-          <Suspense fallback={<HubPage title={t('Prost Shop')}>{null}</HubPage>}>
+          <Suspense fallback={<main className="screen shop" aria-busy="true" />}>
             <ShopPage />
           </Suspense>
         );

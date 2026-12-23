@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GAMES } from '../../src/games/registry';
 import { PROPOSED_ACHIEVEMENTS } from '../../src/progress/proposal/achievementsProposal';
-import { GAME_PROFILES, model } from '../../src/progress/proposal/economy';
+import { GAME_PROFILES, model, RETIRED } from '../../src/progress/proposal/economy';
 
 /*
  * supabase/migrations/20261210000000_verified_sessions.sql on top of every migration, in PGlite set
@@ -125,7 +125,10 @@ describe('rules match the approved economy', () => {
     for (const g of games) {
       const p = GAME_PROFILES.find((x) => x.id === g.id)!;
       expect([g.length, g.floor_s, g.full_s, g.win]).toEqual([p.length, p.floor * 60, p.full * 60, p.win]);
-      expect(g.categories.sort()).toEqual([...GAMES.find((x) => x.id === g.id)!.categories].sort());
+      // Games taken out of the app stay in the server's list until a migration takes them out there.
+      const app = GAMES.find((x) => x.id === g.id);
+      expect(!app).toBe(RETIRED.includes(g.id));
+      if (app) expect(g.categories.sort()).toEqual([...app.categories].sort());
     }
   });
 

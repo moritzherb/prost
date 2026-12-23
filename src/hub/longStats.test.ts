@@ -37,6 +37,14 @@ describe('long-term stats', () => {
   });
 });
 
+describe('games taken out of the app', () => {
+  it('stay in the nights, but not among the games tried (or there would be “49 of 47”)', () => {
+    const now = at('2026-12-08T20:00:00');
+    const s = longStats([{ g: 'titanic', at: now - 1000, n: 4 }, { g: 'speed', at: now - 500, n: 2 }], now);
+    expect(s).toMatchObject({ total: 2, nights: 1, tried: 1 });
+  });
+});
+
 describe('the history', () => {
   beforeEach(() => {
     const mem = new Map<string, string>();

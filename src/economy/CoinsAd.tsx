@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import Dice, { Die, fill } from '../components/Dice';
+import Dice, { fill } from '../components/Dice';
 import { getLang, t } from '../i18n';
 import { CloudError } from '../net/cloud';
-import { HubRow, HubSection } from '../hub/HubPage';
+import { HubRow } from '../hub/HubPage';
 import { adsHere, coinConfirmation, fetchCoinOffer, openCoinTicket, playAd, type CoinOffer } from './ads';
 
 type Phase = 'idle' | 'busy' | 'done' | 'closed' | 'unavailable' | 'timeout' | 'limit' | 'late' | 'account' | 'error';
@@ -12,10 +12,11 @@ export const resetTime = (iso: string, lang = getLang()) =>
   new Date(iso).toLocaleString(lang, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 /**
- * The shop's standalone "watch an ad for coins" offer, in the store app only. Separate from the
+ * The wallet's standalone "watch an ad for coins" offer, in the store app only. Separate from the
  * post-game Wheel of Luck: its own tickets and a daily number of paid ads, both the server's.
  * Only AdMob's verified callback to the server pays; this shows what the server says. Only verified
- * accounts may watch: guests and unconfirmed email accounts see how to get there instead.
+ * accounts may watch: guests and unconfirmed email accounts see how to get there instead. While ads
+ * are switched off on the server the offer is shown, but can't be tapped.
  */
 export default function CoinsAd({ onBalance }: { onBalance: (n: number) => void }) {
   const [offer, setOffer] = useState<CoinOffer | null>(null);
@@ -27,7 +28,7 @@ export default function CoinsAd({ onBalance }: { onBalance: (n: number) => void 
     if (adsHere()) void load();
   }, [load]);
 
-  if (!adsHere() || !offer?.enabled || offer.coins === null) return null;
+  if (!adsHere() || !offer || offer.coins === null) return null;
 
   const watch = async () => {
     setPhase('busy');
@@ -61,23 +62,25 @@ export default function CoinsAd({ onBalance }: { onBalance: (n: number) => void 
   };
   const n = note[phase];
 
+  const ready = offer.enabled && offer.verified && offer.left > 0;
+  const hint = !offer.enabled
+    ? t('Not available yet.')
+    : !offer.verified
+      ? `${t('Only for verified accounts')}. ${t('Sign in with Apple or Google, or confirm your email address.')}`
+      : offer.left > 0
+        ? t('{left} of {limit} ads left today.', { left: offer.left, limit: offer.limit })
+        : `${t('No ads left today.')} ${t('New ones from {time} (00:00 UTC).', { time: resetTime(offer.resetsAt) })}`;
+
   return (
     <>
-      <HubSection title={fill(t('Watch an ad for {dice}'), { dice: <Die /> })} note={t('Optional. Separate from the Wheel of Luck after games, which has no limit.')}>
-        {!offer.verified ? (
-          <HubRow icon={<Die />} label={t('Only for verified accounts')} hint={t('Sign in with Apple or Google, or confirm your email address.')} />
-        ) : offer.left > 0 ? (
-          <HubRow
-            icon={<Die />}
-            label={fill(t('Watch an ad for {dice}'), { dice: <Dice n={offer.coins} /> })}
-            hint={t('{left} of {limit} ads left today.', { left: offer.left, limit: offer.limit })}
-            onClick={phase === 'busy' ? undefined : () => void watch()}
-            trailing={phase === 'busy' ? <span className="coins-amount">…</span> : undefined}
-          />
-        ) : (
-          <HubRow icon={<Die />} label={t('No ads left today.')} hint={t('New ones from {time} (00:00 UTC).', { time: resetTime(offer.resetsAt) })} />
-        )}
-      </HubSection>
+      <div className="settings-list">
+        <HubRow
+          icon="play"
+          label={fill(t('Watch an ad for {dice}'), { dice: <Dice n={offer.coins} /> })}
+          hint={phase === 'busy' ? t('One moment…') : hint}
+          onClick={ready && phase !== 'busy' ? () => void watch() : undefined}
+        />
+      </div>
       {n && (
         <p className={`notice ${n.ok ? 'good' : 'bad'}`} role="status">
           {n.text}

@@ -7,8 +7,8 @@ import type { GlyphName } from '../lib/glyphs';
 import { backTo, navigate, paths } from '../lib/router';
 import { LockBadge } from '../premium/PremiumLock';
 
-/** One Hub area's page: back to the Hub, its title, what it's for, then its sections. */
-export function HubPage({ title, lead, className = '', children }: { title: string; lead?: ReactNode; className?: string; children: ReactNode }) {
+/** One Hub area's page: back to the Hub, its title, what it's for, then its sections (`centred`: in the middle of the room below). */
+export function HubPage({ title, lead, className = '', centred, children }: { title: string; lead?: ReactNode; className?: string; centred?: boolean; children: ReactNode }) {
   return (
     <main className={`screen hub-page ${className}`.trim()}>
       <div className="screen-head">
@@ -16,7 +16,7 @@ export function HubPage({ title, lead, className = '', children }: { title: stri
         <h1 className="large-title">{title}</h1>
       </div>
       {lead && <p className="lead">{lead}</p>}
-      {children}
+      {centred ? <div className="hub-centre">{children}</div> : children}
     </main>
   );
 }
