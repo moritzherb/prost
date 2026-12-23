@@ -48,7 +48,8 @@ const colorClash: Record<string, string> = {
   'You take {n}': 'Du nimmst {n}',
   'You sit out': 'Du setzt aus',
   '{name} sits out': '{name} setzt aus',
-  'First one out of cards wins.': 'Wer zuerst keine Karten mehr hat, gewinnt.',
+  'First one out of cards wins. With a Burden or an Overload as your last card, you win once someone else takes the cards; if they come back to you, you take them and play on.':
+    'Wer zuerst keine Karten mehr hat, gewinnt. Ist deine letzte Karte eine Last oder Überladung, gewinnst du, sobald ein anderer die Karten nimmt; kommen sie zu dir zurück, nimmst du sie und spielst weiter.',
   'Choose colour and Overload (+4): play them any time, whatever the pile, and choose the colour.': 'Farbwahl und Überladung (+4): jederzeit spielbar, egal was auf dem Stapel liegt, und du wählst die Farbe.',
 };
 

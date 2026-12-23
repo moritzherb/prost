@@ -77,7 +77,7 @@ export interface Game {
   lastCard: { seat: number; called: boolean } | null;
   /** A Burden or Overload on the player whose turn it is: answer with another of the same, or take
    *  `n` cards (and then play). */
-  penalty: { kind: 'burden' | 'overload'; n: number } | null;
+  penalty: { kind: 'burden' | 'overload'; n: number; /** Who went out on it, the first one first. */ out?: number[] } | null;
   winner: number | null;
   /** What the last move did, in order (one move can make someone else draw too). */
   events: Entry[];
@@ -134,6 +134,8 @@ export function newGame(players: number, deck?: Card[], rules?: ClashRules): Gam
   let rest = [...(deck ?? shuffle(deckFrom(spec)))];
   const hands: Card[][] = Array.from({ length: players }, () => []);
   for (let k = 0; k < HAND; k++) for (const h of hands) h.push(rest.pop()!);
+  // No number left to start the pile with: deal again.
+  if (!rest.some((c) => c.kind === 'number')) return newGame(players, undefined, rules);
   let first = rest.pop()!;
   while (first.kind !== 'number') {
     rest = shuffle([first, ...rest]);
@@ -202,9 +204,9 @@ const say = (g: Game, e: Entry): Game => ({ ...g, events: [...g.events, e] });
 /** Play a card (a universal one with the colour chosen). */
 export function play(g0: Game, seat: number, cardId: number, chosen?: Color): Game {
   const card = g0.hands[seat]?.find((c) => c.id === cardId);
-  if (!card || !playable(g0, seat, card) || (!card.color && !chosen)) return g0;
+  if (!card || !playable(g0, seat, card)) return g0;
   // A universal card's colour: one that's in the deck.
-  if (!card.color && g0.rules?.deck && !g0.rules.deck.colors.includes(chosen!)) return g0;
+  if (!card.color && !(g0.rules?.deck?.colors ?? COLORS).includes(chosen!)) return g0;
   let g = moveOn(g0, seat);
   const hand = g.hands[seat].filter((c) => c.id !== cardId);
   g = say({ ...g, hands: g.hands.map((h, i) => (i === seat ? hand : h)), discard: [...g.discard, card], color: card.color ?? chosen!, drawn: null }, { k: 'play', by: seat, card });
@@ -226,7 +228,7 @@ export function play(g0: Game, seat: number, cardId: number, chosen?: Color): Ga
     case 'burden':
     case 'overload':
       // On to the next one, the penalty growing: pass it on with the same, or take it.
-      return { ...g, turn: next, penalty: { kind: card.kind, n: (g.penalty?.n ?? 0) + PENALTY[card.kind] } };
+      return { ...g, turn: next, penalty: { kind: card.kind, n: (g.penalty?.n ?? 0) + PENALTY[card.kind], out: hand.length ? g.penalty?.out : [...(g.penalty?.out ?? []), seat] } };
     default:
       return { ...g, turn: next };
   }
@@ -238,9 +240,9 @@ export function take(g0: Game, seat: number): Game {
   if (!p || g0.winner != null || seat !== g0.turn) return g0;
   const g = moveOn(g0, seat);
   const after = say({ ...drawFor(g, seat, p.n), penalty: null, lastCard: g.lastCard?.seat === seat ? null : g.lastCard }, { k: 'take', by: seat, n: p.n });
-  // Whoever went out on the +2 or +4 has won, now that someone else took it.
-  const out = after.hands.findIndex((h, i) => i !== seat && !h.length);
-  return out >= 0 ? { ...after, winner: out, lastCard: null } : after;
+  // Whoever went out on the +2 or +4 first has won, now that someone else took it.
+  const out = p.out?.find((i) => i !== seat);
+  return out != null ? { ...after, winner: out, lastCard: null } : after;
 }
 
 /** Nothing to play (or rather not): draw one. Playable, it may go down at once; else the turn passes. */

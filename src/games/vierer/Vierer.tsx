@@ -173,6 +173,8 @@ function Table({
   // rises from the taker's score, and a Queen or the King of clubs is called out on the table.
   const [shownTrick, setShownTrick] = useState<Game['lastTrick']>(null);
   const [gain, setGain] = useState<{ seat: number; pts: number; what: string | null; key: number } | null>(null);
+  // By its content: a guest's phone gets a new object with every move, and the Jacks round keeps the last one.
+  const trickKey = JSON.stringify(g.lastTrick);
   useEffect(() => {
     const lt = g.lastTrick;
     if (!lt) return;
@@ -193,7 +195,7 @@ function Table({
     const id = window.setTimeout(() => setShownTrick(null), what ? 1700 : 1100);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per trick taken
-  }, [g.lastTrick]);
+  }, [trickKey]);
   // A round over: a look back at who got what and why, until tapped away (or after a while).
   const [seenDeal, setSeenDeal] = useState(g.deal);
   const roundUp = g.lastRound && seenDeal !== g.deal && g.phase !== 'over' ? g.lastRound : null;
@@ -218,7 +220,7 @@ function Table({
         <Finished game="vierer" end winner={won.length === 1 ? seats[won[0]].id : null} />
         <div className="bd-head center">
           <span className="kicker">{t('Game over')}</span>
-          <h2 className="bd-title big">{won.includes(me) ? t('You win') : t('{name} wins', { name: won.map((i) => seats[i].name).join(' & ') })}</h2>
+          <h2 className="bd-title big">{won.includes(me) ? t('You win') : won.length > 1 ? t('{names} win', { names: won.map((i) => seats[i].name).join(' & ') }) : t('{name} wins', { name: seats[won[0]].name })}</h2>
         </div>
         <ol className="vr-results">
           {order.map(({ s, i }, k) => (
@@ -552,6 +554,7 @@ function Hand({ cards, selected, playable, turn, onTap, onDrop }: { cards: Card[
             type="button"
             data-card={k}
             className={`vr-card${sel ? ' selected' : ''}${turn && !ok ? ' dim' : ''}${turn && ok ? ' ok' : ''}`}
+            aria-pressed={sel}
             style={
               {
                 '--i': i,

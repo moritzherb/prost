@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { callLast, draw, newDeck, newGame, pass, play, playable, take, type Card, type Game } from './logic';
 
 let id = 1000;
@@ -154,6 +154,17 @@ describe('Color Clash', () => {
     expect(play(g, 1, g.hands[1][0].id).hands[0].length).toBe(1);
   });
 
+  it('deals again when every number card went into the hands (a deck of your own with few of them)', () => {
+    const deck = [...Array.from({ length: 6 }, () => a('jade', 'block')), ...Array.from({ length: 14 }, () => n('jade', 1))];
+    let calls = 0;
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+      if (++calls > 5000) throw new Error('shuffles for ever');
+      return (calls % 97) / 97;
+    });
+    expect(newGame(2, deck).discard[0].kind).toBe('number');
+    random.mockRestore();
+  });
+
   it('ends when a hand is empty', () => {
     const red = n('crimson', 5);
     const g = play(game([[red], [n('jade', 2)]], n('crimson', 1)), 0, red.id);
@@ -198,6 +209,25 @@ describe('Color Clash', () => {
     expect(g.winner).toBeNull();
     g = take(g, 1);
     expect(g.winner).toBe(0);
+  });
+
+  it('two go out on the same +2: the first one out wins, whatever the seats', () => {
+    const [first, second] = [a('crimson', 'burden'), a('jade', 'burden')];
+    // Seat 2 goes out, seat 0 passes it on and goes out too, seat 1 takes the four cards.
+    let g: Game = { ...game([[second], [n('jade', 4)], [first]], n('crimson', 5), [1, 2, 3, 6].map((v) => n('amber', v))), turn: 2 };
+    g = play(g, 2, first.id);
+    g = play(g, 0, second.id);
+    g = take(g, 1);
+    expect(g.hands.map((h) => h.length)).toEqual([0, 5, 0]);
+    expect(g.winner).toBe(2);
+  });
+
+  it('a colour that is not in the deck cannot be chosen', () => {
+    const wild = a(null, 'spectrum');
+    const g = game([[wild, n('jade', 1)], [n('jade', 2)]], n('crimson', 1));
+    expect(play(g, 0, wild.id, 'purple' as never)).toBe(g);
+    expect(play(g, 0, wild.id)).toBe(g);
+    expect(play(g, 0, wild.id, 'jade').color).toBe('jade');
   });
 });
 

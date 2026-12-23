@@ -43,9 +43,11 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
   const [mine, setMine] = useState<Card | null>(null);
   const [theirs, setTheirs] = useState<Card | null>(null);
   const key = JSON.stringify([v.hand, v.middle]);
+  // Somebody swapped: a card you picked stays picked while it is still there.
   useEffect(() => {
-    setMine(null);
-    setTheirs(null);
+    setMine((m) => (m && v.hand.some((c) => sameCard(c, m)) ? m : null));
+    setTheirs((m) => (m && v.middle.some((c) => sameCard(c, m)) ? m : null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the hand and the middle
   }, [key]);
   useEffect(() => {
     if (!mine || !theirs || waiting) return;
@@ -124,7 +126,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
     );
   }
 
-  const partner = partnerOf(v.me);
+  const partner = playing ? partnerOf(v.me) : -1;
   return (
     <div className="bd kemps">
       {score}

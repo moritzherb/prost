@@ -153,7 +153,7 @@ export function canPlay(g: Game, who: number) {
 
 export const cardsLeft = (s: Side) => s.hand.length + s.up.filter(Boolean).length + s.down.filter(Boolean).length;
 
-export type Act = { t: 'setup'; up: Card[] } | { t: 'play'; cards: Card[] } | { t: 'blind'; i: number } | { t: 'take' } | { t: 'risk' };
+export type Act = { t: 'setup'; up: Card[] } | { t: 'play'; cards: Card[] } | { t: 'blind'; i: number } | { t: 'take' } | { t: 'risk'; /** Cards in the stock when it was tapped: a double tap risks once. */ at?: number };
 
 /** Applies one player's move. Anything that isn't allowed right now returns the game unchanged. */
 export function apply(g: Game, who: number, a: Act): Game {
@@ -189,7 +189,7 @@ export function apply(g: Game, who: number, a: Act): Game {
 
   if (a.t === 'blind') {
     const card = s.down[a.i];
-    if (z !== 'down' || !card) return g;
+    if (z !== 'down' || !Number.isInteger(a.i) || !card) return g;
     const side: Side = { ...s, down: s.down.map((d, i) => (i === a.i ? null : d)) };
     const after = { ...g, sides: g.sides.map((x, i) => (i === who ? side : x)) };
     return fits(g.need, card.value, 1, g.rules) ? lay(after, who, [card], 'down') : takePile(after, who, card, 'blind');
@@ -202,7 +202,7 @@ export function apply(g: Game, who: number, a: Act): Game {
 
   if (a.t === 'risk') {
     // Allowed any time from the hand while the stock lasts: you may keep your good cards.
-    if (z !== 'hand' || !g.stock.length || g.rules?.mode === 'hardcore') return g;
+    if (z !== 'hand' || !g.stock.length || g.rules?.mode === 'hardcore' || (a.at ?? g.stock.length) !== g.stock.length) return g;
     const [card, ...stock] = g.stock;
     const after = { ...g, stock };
     return fits(g.need, card.value, 1, g.rules) ? lay(after, who, [card], 'risk') : takePile(after, who, card, 'risk');

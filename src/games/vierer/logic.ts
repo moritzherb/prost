@@ -137,7 +137,7 @@ export function newGame(dealer = 0, deck: Card[] = shuffle(newDeck()), rules?: V
 
 /** The caller picks one of the rounds not played yet, and leads. */
 export function call(g: Game, seat: number, kind: RoundKind): Game {
-  if (g.phase !== 'call' || seat !== g.caller || g.played.includes(kind)) return g;
+  if (g.phase !== 'call' || seat !== g.caller || !ROUNDS.includes(kind) || g.played.includes(kind)) return g;
   return { ...g, phase: 'tricks', round: kind, turn: g.caller, lastTrick: null, seq: g.seq + 1 };
 }
 

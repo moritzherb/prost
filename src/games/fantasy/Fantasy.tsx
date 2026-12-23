@@ -390,12 +390,15 @@ function Table({
 
   if (g.phase === 'summary' || g.phase === 'over') {
     const order = seats.map((s, i) => ({ s, i })).sort((a, b) => (g.phase === 'over' ? g.scores[b.i] - g.scores[a.i] : 0));
+    const best = order[0].i;
+    // Partners always have the same score: with teams, only the other team can be level.
+    const tie = order.some(({ i }) => g.scores[i] === g.scores[best] && (g.rules?.teams ? i % 2 !== best % 2 : i !== best));
     return (
       <div className="bd">
-        {g.phase === 'over' && <Finished game="spellbound" end winner={g.rules?.teams || g.scores[order[1]?.i] === g.scores[order[0].i] ? null : order[0].s.id} />}
+        {g.phase === 'over' && <Finished game="spellbound" end winner={g.rules?.teams || tie ? null : order[0].s.id} />}
         <div className="bd-head center">
           <span className="kicker">{t('Round {n} of {m}', { n: g.round, m: g.rounds })}</span>
-          <h2 className="bd-title big">{g.phase === 'over' ? (g.rules?.teams ? t('{name} wins', { name: teamOf(order[0].i)! }) : t('{name} wins', { name: name(order[0].i) })) : t('Round over')}</h2>
+          <h2 className="bd-title big">{g.phase === 'over' ? (tie ? t('It’s a tie') : g.rules?.teams ? t('{name} wins', { name: teamOf(order[0].i)! }) : t('{name} wins', { name: name(order[0].i) })) : t('Round over')}</h2>
         </div>
         <div className="fz-results">
           {order.map(({ s, i }) => (

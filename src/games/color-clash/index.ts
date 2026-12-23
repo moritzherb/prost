@@ -23,7 +23,7 @@ const colorClash: GameDefinition = {
     tx('Burden (+2) and Overload (+4): the next player passes it on with another of the same, the cards adding up (+4, +6… or +8, +12…), or takes them all and then plays. No Burden on an Overload, no Overload on a Burden.'),
     tx('Choose colour and Overload (+4): play them any time, whatever the pile, and choose the colour.'),
     tx('Down to one card: tap “Last card!” right after playing, before the next player moves. Forgot? You draw 2.'),
-    tx('First one out of cards wins.'),
+    tx('First one out of cards wins. With a Burden or an Overload as your last card, you win once someone else takes the cards; if they come back to you, you take them and play on.'),
   ],
   online: lazyGame(() => import('./ColorClash')),
 };

@@ -81,7 +81,8 @@ export function sessionFor(s: Session | null, id: string, hostId: string): Sessi
 }
 
 function apply(s: Session, act: Act): Session {
-  if (act.at && act.at !== stamp(s.game)) return s;
+  // No move in it: a damaged message.
+  if (!act || (act.at && act.at !== stamp(s.game))) return s;
   const g = act.t === 'guess' ? guess(s.game, act.value) : act.t === 'next' ? next(s.game, s.seats.length) : takeOver(s.game);
   return g === s.game ? s : { ...s, game: g };
 }

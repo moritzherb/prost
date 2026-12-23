@@ -304,3 +304,26 @@ describe('Palace', () => {
     }
   }, 30_000);
 });
+
+describe('Palace: moves from other phones', () => {
+  const side = (over: Partial<Side>): Side => ({ hand: [], up: [null, null, null], down: [null, null, null], ready: true, ...over });
+  const game = (sides: Side[], stock: Card[]): Game => ({ phase: 'play', sides, stock, pile: [], burned: [], need: { kind: 'any' }, top: null, dealer: 1, turn: 0, again: false, log: [], winner: null });
+
+  it('a face-down card is turned over by its place, nothing else', () => {
+    const g = game([side({ down: [c(5), c(6), c(8)] }), side({ hand: [c(9)] })], []);
+    expect(apply(g, 0, { t: 'blind', i: 'length' } as never)).toBe(g);
+    expect(apply(g, 0, { t: 'blind', i: 'map' } as never)).toBe(g);
+    expect(apply(g, 0, { t: 'blind', i: 1 }).pile).toEqual([c(6)]);
+  });
+
+  it('a double tap on “Risk it” risks once, also when the first card lets you go again', () => {
+    const g = game([side({ hand: [c(4), c(5), c(6)] }), side({ hand: [c(9)] })], [c(2), c(13), c(12)]);
+    const tap: Act = { t: 'risk', at: g.stock.length };
+    const once = apply(g, 0, tap);
+    expect(once.turn).toBe(0);
+    expect(once.stock).toHaveLength(2);
+    expect(apply(once, 0, tap)).toBe(once);
+    // Tapped again on the new table: that's a new risk.
+    expect(apply(once, 0, { t: 'risk', at: 2 }).stock).toHaveLength(1);
+  });
+});

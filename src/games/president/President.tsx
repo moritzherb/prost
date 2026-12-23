@@ -170,17 +170,6 @@ function entryText(e: Entry, seats: Seat[]) {
   return e.out ? `${text} ${t('Out of cards')}` : text;
 }
 
-/** Who passed since the last play in this trick (they're shown as passed). */
-function passedSince(g: Game) {
-  const passed = new Set<number>();
-  for (let i = g.log.length - 1; i >= 0; i--) {
-    const e = g.log[i];
-    if (e.k !== 'pass') break;
-    passed.add(e.by);
-  }
-  return g.trick.length ? passed : new Set<number>();
-}
-
 function Table({
   g,
   seats,
@@ -215,7 +204,7 @@ function Table({
   const myTurn = me >= 0 && g.phase === 'play' && g.turn === me;
   useYourTurn(myTurn);
   const owe = me >= 0 && g.phase === 'exchange' ? g.owed.find((o) => o.from === me) : undefined;
-  const passed = passedSince(g);
+  const passed = g.passed ?? [];
   const last = g.log.at(-1);
   const ranks = g.phase === 'done' ? ranksFrom(g.out) : g.ranks;
 
@@ -308,7 +297,7 @@ function Table({
           return (
             <span
               key={s.id}
-              className={`as-seat${g.phase === 'play' && g.turn === i ? ' turn' : ''}${passed.has(i) ? ' passed' : ''}${place >= 0 && g.phase !== 'done' ? ' out' : ''}`}
+              className={`as-seat${g.phase === 'play' && g.turn === i ? ' turn' : ''}${passed.includes(i) ? ' passed' : ''}${place >= 0 && g.phase !== 'done' ? ' out' : ''}`}
               style={{ '--chip': s.color } as CSSProperties}
             >
               <span className="as-seat-avatar">
@@ -320,7 +309,7 @@ function Table({
                 )}
               </span>
               <span className="as-seat-name">{i === me ? t('You') : s.name}</span>
-              <span className="as-seat-sub">{place >= 0 && g.phase !== 'done' ? `#${place + 1}` : passed.has(i) ? t('passed') : t('{n} cards', { n: g.hands[i].length })}</span>
+              <span className="as-seat-sub">{place >= 0 && g.phase !== 'done' ? `#${place + 1}` : passed.includes(i) ? t('passed') : t('{n} cards', { n: g.hands[i].length })}</span>
             </span>
           );
         })}

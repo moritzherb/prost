@@ -467,6 +467,7 @@ function Palace3({
               <button
                 type="button"
                 className={`pl-slot-up${selected?.(u) ? ' selected' : ''}${leaving?.(u) ? ' leaving' : ''}`}
+                aria-pressed={selected?.(u)}
                 disabled={pick !== 'up'}
                 onClick={() => onUp?.(u)}
                 aria-label={cardName(u)}
@@ -679,7 +680,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
             )}
             {/* Risking is always allowed while the stock lasts: keep your good cards. */}
             {zone === 'hand' && view.stock > 0 && view.rules?.mode !== 'hardcore' && (
-              <BigButton variant="light" className="pl-risk" disabled={leaving.length > 0} onClick={() => send({ t: 'risk' })}>
+              <BigButton variant="light" className="pl-risk" disabled={leaving.length > 0} onClick={() => send({ t: 'risk', at: view.stock })}>
                 {t('Risk it')}
               </BigButton>
             )}
@@ -889,6 +890,7 @@ export function HandSpread({
             // Covered on its right by the next card: its bottom corner (that would peek out under
             // the next card's rounded corner) isn't drawn.
             className={`pl-card${sel ? ' selected' : ''}${isDim?.(c) ? ' dim' : ''}${col < inRow - 1 && step < cw * 0.92 ? ' covered' : ''}`}
+            aria-pressed={sel}
             style={
               {
                 '--cw': `${cw}px`,

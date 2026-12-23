@@ -494,7 +494,7 @@ function End({ g, again }: { g: Game; again?: () => void }) {
       <Finished game="cross-out" end winner={winners.length === 1 ? winners[0].id : null} />
       <div className="bd-head center">
         <span className="kicker">{winners.some((p) => p.crossed.length >= g.setup.tiles) ? t('Grid crossed out') : t('The board ran out')}</span>
-        <h2 className="bd-title big">{t('{name} wins', { name: winners.map((p) => p.name).join(' & ') })}</h2>
+        <h2 className="bd-title big">{winners.length > 1 ? t('{names} win', { names: winners.map((p) => p.name).join(' & ') }) : t('{name} wins', { name: winners[0]?.name ?? '' })}</h2>
       </div>
       <ol className="vr-results">
         {order.map((p) => (

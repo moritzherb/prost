@@ -318,3 +318,15 @@ describe('starting lives (a free setting)', () => {
     expect(twice.seats.find((x) => x.id === 'a')).toMatchObject({ lives: 0, out: true });
   });
 });
+
+describe('a damaged move from another phone', () => {
+  it('changes nothing: an unknown move, or a place that is not one of the three cards', () => {
+    const g = applyAction(newGame(players), 'x', { type: 'keep' });
+    const s: GameState = { ...g, phase: 'turns', turnId: 'a', hands: { a: [c(7), c(8), c(9)], b: [], c: [] }, middle: [c(10), c(12), c(13)] };
+    expect(applyAction(s, 'a', { type: 'zzz' } as never)).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 'length', middle: 0 } as never)).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 0, middle: 'map' } as never)).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 0, middle: 3 })).toBe(s);
+    expect(applyAction(s, 'a', { type: 'swap1', hand: 0, middle: 2 }).hands.a[0]).toEqual(c(13));
+  });
+});

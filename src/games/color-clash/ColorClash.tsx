@@ -509,6 +509,7 @@ function Table({
                   type="button"
                   data-card={c.id}
                   className={`cc-hand-card${ok ? ' ok' : ' dim'}${sel === c.id && ok ? ' picked' : ''}`}
+                  aria-pressed={sel === c.id && ok}
                   onClick={(e) => onTap(c, e.currentTarget)}
                   aria-label={cardName(c)}
                   aria-disabled={!ok}

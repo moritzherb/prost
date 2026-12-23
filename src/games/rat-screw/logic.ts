@@ -195,10 +195,7 @@ export function slap(g: Game, seat: number): Game {
   if (rule) return settle(collect(g, seat, { k: 'slap', by: seat, rule, n: g.middle.length }));
   if (g.lives) return survivalMiss(g, seat);
   const pile = g.piles[seat];
-  if (!pile.length) {
-    const out = g.out.map((o, i) => (i === seat ? true : o));
-    return settle({ ...g, out, last: { k: 'out', by: seat } });
-  }
+  if (!pile.length) return knockOut(g, seat);
   // One card each, round the table from their left, for as long as they have cards.
   const piles = g.piles.map((p) => [...p]);
   const n = g.piles.length;
@@ -210,7 +207,7 @@ export function slap(g: Game, seat: number): Game {
     gave++;
   }
   const rest = piles[seat];
-  const next = { ...g, piles, last: { k: 'wrong', by: seat, gave } as Entry };
+  const next = settle({ ...g, piles, last: { k: 'wrong', by: seat, gave } });
   // Their last card was on turn: the turn moves on.
   if (seat === g.turn && !rest.length && g.claim == null) return { ...next, turn: nextWithCards(next, seat) };
   return next;
@@ -242,12 +239,17 @@ export function rebaseMove(cur: Game, base: Game, next: Game, seat: number): Gam
   return now === cur ? null : now;
 }
 
-/** Survival: a wrong slap costs a life; the last one gone, out, and your cards go under the middle. */
+/** Survival: a wrong slap costs a life; the last one gone, out. */
 function survivalMiss(g: Game, seat: number): Game {
   const lives = g.lives!.map((n, i) => (i === seat ? Math.max(0, n - 1) : n));
   if (lives[seat] > 0) return { ...g, lives, last: { k: 'wrong', by: seat, gave: 0 } };
+  return knockOut({ ...g, lives }, seat);
+}
+
+/** Out of the game: any cards left (Survival) go under the middle. */
+function knockOut(g: Game, seat: number): Game {
   const out = g.out.map((o, i) => (i === seat ? true : o));
-  let next: Game = { ...g, lives, out, middle: [...g.piles[seat], ...g.middle], piles: g.piles.map((p, i) => (i === seat ? [] : p)), last: { k: 'out', by: seat } };
+  let next: Game = { ...g, out, middle: [...g.piles[seat], ...g.middle], piles: g.piles.map((p, i) => (i === seat ? [] : p)), last: { k: 'out', by: seat } };
   // The last one still in wins, and takes every card: nobody is left stuck.
   const inGame = out.flatMap((o, i) => (o ? [] : [i]));
   if (inGame.length <= 1) {

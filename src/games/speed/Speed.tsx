@@ -44,6 +44,8 @@ export interface Match {
   count: number;
   /** Per player, the number of their latest move the host has taken in (so a phone can tell its own move is in). */
   acks?: Record<string, number>;
+  /** Nobody can play, as the host sees it (a phone can't tell from its own masked view). */
+  stuck?: boolean;
   /** Premium: a match over several games (best of 3/5, Team Relay): the wins before this game. */
   series?: Series;
   /** Team Relay: the two teams; `seats` are the duel in play. */
@@ -99,7 +101,7 @@ export function maskMatch(m: Match | null, id: string): Match | null {
   const me = m.seats.findIndex((s) => s.id === id);
   const g = m.game;
   const sides = g.sides.map((side, w) => ({ pile: blanks(side.pile), hand: w === me ? side.hand : blanks(side.hand) })) as Game['sides'];
-  return { ...m, game: { ...g, sides, stacks: [blanks(g.stacks[0]), blanks(g.stacks[1])] } };
+  return { ...m, stuck: stuck(g), game: { ...g, sides, stacks: [blanks(g.stacks[0]), blanks(g.stacks[1])] } };
 }
 
 /**
@@ -109,13 +111,14 @@ export function maskMatch(m: Match | null, id: string): Match | null {
 function optimistic(m: Match, fromId: string, act: Act): Match {
   if (act.t === 'draw') return m;
   const next = apply(m, fromId, act);
-  const sides = next.game.sides.map((side) => ({ ...side, hand: side.hand.filter((c) => !isBlank(c)) })) as Game['sides'];
+  const sides = next.game.sides.map((side, w) => (m.seats[w].id === fromId ? { ...side, hand: side.hand.filter((c) => !isBlank(c)) } : side)) as Game['sides'];
   return { ...next, game: { ...next.game, sides } };
 }
 
 export function apply(m: Match, fromId: string, act: Act): Match {
   const who = m.seats.findIndex((s) => s.id === fromId);
-  if (who < 0) return m;
+  // No move in it: a damaged message.
+  if (who < 0 || !act) return m;
   const w = who as Who;
   const g = m.game;
   let next = g;
@@ -125,7 +128,7 @@ export function apply(m: Match, fromId: string, act: Act): Match {
   if (act.t === 'sort') next = sortHand(g, w);
   if (act.t === 'play') {
     // By card, not position: the hand may have grown while the move was on its way.
-    const i = g.sides[w].hand.findIndex((c) => c.value === act.card.value && c.suit === act.card.suit);
+    const i = g.sides[w].hand.findIndex((c) => c.value === act.card?.value && c.suit === act.card.suit);
     if (i >= 0) next = play(g, w, i);
   }
   return next === g ? m : { ...m, game: next, count: next.phase === 'count' && g.phase !== 'count' ? 3 : m.count };
@@ -431,7 +434,7 @@ export default function Speed() {
       const seats = match.teams ? duelSeats(match.teams, after.duel) : match.seats;
       // Premium gone, an older app in the room, or a player of this duel left: the match ends here.
       if (!newSeries(rules) || outdated(room.members, CAP).length || !seats.every(inRoom)) return setHostMatch(null);
-      setHostMatch({ game: newGame(undefined, rules), seats, count: 0, series: after, teams: match.teams });
+      setHostMatch({ game: newGame(undefined, rules), seats, count: 0, acks: match.acks, series: after, teams: match.teams });
     };
     // The same players again (a match starts over) with the host's setup, the rules checked again.
     const rematch = () => {
@@ -440,7 +443,7 @@ export default function Speed() {
       const teams = !game.spit && rules.mode === 'relay' && match.teams?.every((team) => team.every(inRoom)) ? match.teams : undefined;
       const seats = teams ? duelSeats(teams, 0) : match.seats;
       if (!seats.every(inRoom)) return setHostMatch(null);
-      setHostMatch({ game, seats, count: 0, series, teams });
+      setHostMatch({ game, seats, count: 0, acks: match.acks, series, teams });
     };
     return (
       <div className="bd">
@@ -478,7 +481,7 @@ export default function Speed() {
         </>
       )}
 
-      <Middle g={g} count={g.phase === 'count' ? match.count : null}>
+      <Middle g={g} nobody={match.stuck ?? stuck(g)} count={g.phase === 'count' ? match.count : null}>
         {/* Ready? Over the table, not under your cards: nothing moves once the game starts. */}
         {!playing && g.phase === 'ready' && g.rules && (
           <div className="sp-ready">
@@ -629,9 +632,7 @@ function MyHalf({
 }
 
 /** The middle of the table: the two side stacks and the two piles everyone plays on. */
-function Middle({ g, count, children }: { g: Game; count: number | null; children?: ReactNode }) {
-  // Every phone works this out from the same state, so everyone sees it at once.
-  const nobody = stuck(g);
+function Middle({ g, nobody, count, children }: { g: Game; nobody: boolean; count: number | null; children?: ReactNode }) {
   const restart = g.middle[0].length > 0 || g.middle[1].length > 0;
   // The side stacks ran out and the middle was shuffled into new ones: they shuffle on the table.
   const stacked = g.stacks[0].length + g.stacks[1].length;

@@ -153,3 +153,10 @@ describe('Arschloch', () => {
     // Hundreds of whole games: give a slow machine time.
   }, 30_000);
 });
+
+it('a card is drawn by its place in the circle, nothing else', () => {
+  const g = newGame(2);
+  expect(draw(g, 0, 'length' as never)).toBe(g);
+  expect(draw(g, 0, 'map' as never)).toBe(g);
+  expect(cardCount(draw(g, 0, 3))).toBe(32);
+});

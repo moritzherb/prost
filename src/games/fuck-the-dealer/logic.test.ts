@@ -129,3 +129,9 @@ describe('Fuck the Dealer', () => {
     );
   });
 });
+
+it('only a value from 2 to Ace counts as a guess', () => {
+  const g = newGame(3, 0, deckOf(5, 6));
+  for (const bad of [undefined, {}, '5', 1, 15]) expect(guess(g, bad as never)).toBe(g);
+  expect(guess(g, 5).result?.outcome).toBe('first');
+});

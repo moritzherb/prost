@@ -109,6 +109,32 @@ describe('Egyptian Rat Screw', () => {
   });
 });
 
+describe('the end after a wrong slap', () => {
+  it('whoever is left with every card has won, also when the last one came from a wrong slap', () => {
+    const g = slap(game([[c(2)], [c(5), c(6)]], [], 1), 0);
+    expect(g.piles.map((p) => p.length)).toEqual([0, 3]);
+    expect(g.winner).toBe(1);
+  });
+
+  it('out is out: whoever is put out no longer wins the pile for a face card they played', () => {
+    // Seat 0 played a Jack as their last card, seat 1 has to answer; seat 0 slaps wrong.
+    let g: Game = { ...game([[], [c(5), c(6)], [c(9)]], [c(3), c(11)], 1), tries: 1, challenger: 0 };
+    g = slap(g, 0);
+    expect(g.out[0]).toBe(true);
+    g = play(g, 1);
+    expect(g.claim).toBeNull();
+    expect(take(g, 0)).toBe(g);
+    expect(cardCount(g)).toBe(5);
+    expect(g.turn).toBe(2);
+  });
+
+  it('the last one still in wins at once', () => {
+    const g = slap(game([[], [c(5)]], [c(8), c(3)], 1), 0);
+    expect(g.winner).toBe(1);
+    expect(g.piles[1]).toHaveLength(3);
+  });
+});
+
 describe('two phones at once (rooms)', () => {
   it('a slap that lost the race is dropped, never punished as a wrong one', () => {
     const base = game([[c(2)], [c(4)]], [c(9), c(9)], 0); // a double: slappable

@@ -43,6 +43,10 @@ describe('Cross Out game', () => {
     expect(applyAction(h, 'b', { k: 'call', n: 5 })).toBe(h);
   });
 
+  it('a damaged or unknown move changes nothing, also with the right number', () => {
+    const g = applyAction(newGame({ numbers: 36, tiles: 9 }, crew, first), 'a', { k: 'call', n: 5 });
+    for (const a of [undefined, null, {}, { k: 'zzz', n: 5 }]) expect(applyAction(g, 'b', a as never)).toBe(g);
+  });
   it('crossing out the last tile wins', () => {
     let g = applyAction(newGame({ numbers: 36, tiles: 9 }, crew, first), 'a', { k: 'call', n: 5 });
     g = applyAction(g, 'a', { k: 'cross', tiles: [0, 1, 2, 3, 4, 5, 6, 7, 8] });

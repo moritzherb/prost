@@ -509,6 +509,7 @@ function FanHand({ cards, selected, onTap }: { cards: Card[]; selected: Card | n
             key={`${c.value}${c.suit}`}
             type="button"
             className={`ar-fan-card${sel ? ' selected' : ''}`}
+            aria-pressed={sel}
             style={
               {
                 '--cw': `${cw}px`,

@@ -9,8 +9,8 @@ const spellbound: Record<string, string> = {
     'Runde 1: eine Karte pro Person, Runde 2: zwei und so weiter (zu dritt 20 Runden, zu viert 15, zu fünft 12, zu sechst 10; ein schnelles Spiel 5).',
   'A card is turned up for trump: a number makes its faction trump, a Fool means no trump, an Archmage lets the dealer pick.':
     'Eine Karte wird für Trumpf aufgedeckt: Eine Zahl macht ihre Fraktion zu Trumpf, ein Narr heißt kein Trumpf, bei einem Erzmagier wählt der Geber.',
-  'From left of the dealer, everyone says how many tricks they’ll take (0 up to the round’s cards). It can’t be changed.':
-    'Links vom Geber beginnend sagt jeder an, wie viele Stiche er macht (0 bis zur Kartenzahl der Runde). Das gilt dann.',
+  'From left of the dealer, everyone says how many tricks they’ll take (0 up to the round’s cards). It can’t be changed. The last one may not name the number that makes all bids add up to the round’s tricks.':
+    'Links vom Geber beginnend sagt jeder an, wie viele Stiche er macht (0 bis zur Kartenzahl der Runde). Das gilt dann. Der Letzte darf nicht die Zahl nennen, mit der alle Ansagen zusammen genau die Stiche der Runde ergeben.',
   'Follow the faction of the first number card played if you can; an Archmage or a Fool may always be played.':
     'Bedien die Fraktion der ersten Zahlenkarte, wenn du kannst; Erzmagier und Narr gehen immer.',
   'The first Archmage takes the trick; else the highest trump; else the highest card of the faction led. Fools lose, unless all are Fools: then the first one.':

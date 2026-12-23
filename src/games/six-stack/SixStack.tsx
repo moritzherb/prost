@@ -64,10 +64,12 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
   const them = v.me === 0 ? 1 : 0;
   const [mine, setMine] = useState<Card | null>(null);
   const [theirs, setTheirs] = useState<Card | null>(null);
-  const key = JSON.stringify([v.hand, v.middle, v.held]);
+  const key = JSON.stringify([v.hand, v.middle]);
+  // The other one swapped: a card you picked stays picked while it is still there.
   useEffect(() => {
-    setMine(null);
-    setTheirs(null);
+    setMine((m) => (m && v.hand.some((c) => sameCard(c, m)) ? m : null));
+    setTheirs((m) => (m && v.middle.some((c) => c && sameCard(c, m)) ? m : null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the hand and the middle
   }, [key]);
   // A card from each side picked: swap them.
   useEffect(() => {

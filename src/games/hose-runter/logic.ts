@@ -219,7 +219,8 @@ export function applyAction(s: GameState, playerId: string, a: Action): GameStat
       const middle = [...s.middle];
       let entry: LogEntry;
       if (a.type === 'swap1') {
-        if (!(a.hand in hand) || !(a.middle in middle)) return s;
+        const places = [0, 1, 2];
+        if (!places.includes(a.hand) || !places.includes(a.middle)) return s;
         const gave = hand[a.hand];
         const took = middle[a.middle];
         hand[a.hand] = took;
@@ -253,6 +254,10 @@ export function applyAction(s: GameState, playerId: string, a: Action): GameStat
       if (s.phase !== 'reveal') return s;
       return nextRound(s);
     }
+
+    // A move this version doesn't know (another phone sent it).
+    default:
+      return s;
   }
 }
 

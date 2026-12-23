@@ -109,7 +109,7 @@ function boardOut(g: Game): Game {
  * Anything else leaves the game as it was (same object).
  */
 export function applyAction(g: Game, from: string, a: Action, online: (id: string) => boolean = () => true): Game {
-  if (over(g)) return g;
+  if (!a || over(g)) return g;
   const me = g.players.find((p) => p.id === from);
   if (a.k === 'skip') {
     // The host moves the game on when the caller has gone, or nobody is left to look.
@@ -131,7 +131,7 @@ export function applyAction(g: Game, from: string, a: Action, online: (id: strin
     return crossed.length >= g.setup.tiles ? { ...next, winners: [from] } : next;
   }
   // circle
-  if (g.phase !== 'hunt' || from === g.caller || a.n !== g.called) return g;
+  if (a.k !== 'circle' || g.phase !== 'hunt' || from === g.caller || a.n !== g.called) return g;
   const next: Game = { ...g, circled: [...g.circled, a.n], caller: from, finder: from, phase: 'call', called: null };
   return next.circled.length >= g.setup.numbers ? boardOut(next) : next;
 }
