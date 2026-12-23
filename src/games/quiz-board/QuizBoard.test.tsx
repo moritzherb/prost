@@ -37,7 +37,39 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+type Screen = Awaited<ReturnType<typeof show>>;
+/** One clue nobody knows: from then on there is a game to end. */
+const playOne = (s: Screen) => {
+  s.tap(/200/);
+  s.tap('Nobody knows');
+  s.tap('Back to the board');
+};
+
 describe('Quiz Board', () => {
+  it('has nothing to end before a clue has been played', async () => {
+    const s = await show(local(crew));
+    s.tap('Start');
+    const row = () => s.box.querySelector('.sticky-action')!;
+    expect(row().style.visibility).toBe('hidden');
+    playOne(s);
+    expect(row().style.visibility).not.toBe('hidden');
+    await s.close();
+  });
+
+  it('the board has as many categories as chosen, the chosen ones among them', async () => {
+    const s = await show(local(crew));
+    s.tap('Categories: Less');
+    s.tap('Categories: Less');
+    s.tap('Space');
+    s.tap('Music');
+    expect(s.text()).toContain('1 drawn at random');
+    s.tap('Start');
+    const cats = s.box.querySelectorAll('.qb-cat').map((c) => c.textContent);
+    expect(cats).toHaveLength(3);
+    expect(cats.slice(0, 2)).toEqual(['Music', 'Space']);
+    await s.close();
+  });
+
   it.each([
     ['one phone', local],
     ['a room', inRoom],
@@ -46,6 +78,8 @@ describe('Quiz Board', () => {
     s.tap('Start');
     expect(s.text()).toContain('Lena');
     await s.render(screen(crew.slice(1)));
+    playOne(s);
+    await s.wait(1000);
     s.tap('End the game');
     s.tap('New board');
     const names = s.box.querySelectorAll('.qb-scores-name').map((n) => n.textContent);

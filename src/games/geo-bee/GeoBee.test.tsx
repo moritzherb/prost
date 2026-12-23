@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { load, save } from '../../lib/storage';
 import { AppProvider, type Player } from '../../state/AppState';
-import { phone, show } from '../../testDom';
+import { fire, phone, show } from '../../testDom';
 import GeoBee from './GeoBee';
 import { guess, newGeo, type CountriesData, type Geo, type WorldData } from './logic';
 import world from './data/world.json';
@@ -52,5 +53,34 @@ describe('Geography Bee on one phone: a player is taken out during the game', ()
     s.tap('Play again');
     expect(kept().players.map((p) => p.name)).toEqual(['Lena', 'Mia']);
     await s.close();
+  });
+});
+
+describe('Geography Bee: lists', () => {
+  it('the countries close with their button only, and the setup names no map source', async () => {
+    const s = await show(screen(crew));
+    await vi.dynamicImportSettled();
+    await s.wait(10);
+    expect(s.text()).not.toContain('Natural Earth');
+    s.tap(/Cities of a country/);
+    await s.wait(10);
+    const open = () => document.querySelectorAll('.sheet.slide-up').length;
+    expect(open()).toBe(1);
+    // A tap beside it, as good as a pull or the back button: nothing.
+    fire(document.querySelector('.sheet-backdrop') as never, 'click');
+    await s.wait(10);
+    expect(open()).toBe(1);
+    s.tap('Close');
+    await s.wait(10);
+    expect(open()).toBe(0);
+    await s.close();
+  });
+
+  it('the table of points moves up and down only, however long a line in it is', () => {
+    const css = readFileSync('src/styles/newgames.css', 'utf8');
+    const rule = css.match(/\.gb-round,\n\.gb-final \{[^}]*\}/)![0];
+    expect(rule).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(rule).toContain('overflow-x: hidden');
+    expect(rule).toContain('touch-action: pan-y');
   });
 });

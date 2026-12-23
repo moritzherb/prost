@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
+import Stepper from '../../components/Stepper';
 import { getLang, t } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { useHeld } from '../../lib/hold';
@@ -13,8 +14,8 @@ import { useShared } from '../../net/shared';
 import { canSeal } from '../../net/table';
 import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
-import type { Text } from './clues';
-import { addPlayers, boardForPlayer, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
+import { CATEGORIES, type Text } from './clues';
+import { addPlayers, begun, boardForPlayer, buzz, canBuzz, cleanBoard, cleanSetup, close, COLUMNS, DEFAULT_SETUP, end, FULL, isDone, judge, MIN_COLUMNS, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, toggleCat, validGuestBuzz, type Board, type Contestant, type Setup } from './logic';
 
 type Act = (fn: (b: Board) => Board) => void;
 const tr = (x: Text) => x[getLang()] ?? x.en;
@@ -22,10 +23,14 @@ const tr = (x: Text) => x[getLang()] ?? x.en;
 const LETTERS_PER_S = 18;
 const TICK_MS = 300;
 
+/** How many categories and which, remembered on this phone. */
+const useSetup = () => usePersistentState<Setup>('quiz-board:setup', DEFAULT_SETUP, cleanSetup);
+
 /* ---------------- One phone ---------------- */
 
 export default function QuizBoard({ players, exit }: GameProps) {
   const [b, setB] = usePersistentState<Board | null>('quiz-board:game', null, cleanBoard);
+  const [setup, setSetup] = useSetup();
   useCrewButton('crew');
   const crew: Contestant[] = players.map((p) => ({ id: p.id, name: p.name, color: p.color }));
   const key = crew.map((p) => p.id).join();
@@ -35,8 +40,9 @@ export default function QuizBoard({ players, exit }: GameProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const act: Act = (fn) => setB((cur) => (cur ? fn(cur) : cur));
-  if (!b) return <Start onStart={() => setB(newBoard(crew))} />;
-  if (b.over) return <End b={b} again={() => setB(newBoard(crew))} exit={exit} />;
+  const fresh = () => setB(newBoard(crew, undefined, setup));
+  if (!b) return <Start setup={setup} onSetup={setSetup} onStart={fresh} />;
+  if (b.over) return <End b={b} again={fresh} setup={() => setB(null)} exit={exit} />;
   return <Master b={b} act={act} local />;
 }
 
@@ -57,6 +63,7 @@ const forPlayer = (s: Shared): Shared => (s.b ? { b: boardForPlayer(s.b) } : s);
 
 export function QuizBoardOnline() {
   const { state, set, room, isHost, myId } = useShared<Shared>('qb', { b: null }, undefined, undefined, guestMove, rebase, forPlayer);
+  const [setup, setSetup] = useSetup();
   useCrewButton(!state.b && isHost ? 'room' : null);
   // The host is the quizmaster; everyone else plays.
   // Only phones with sealed messages: an old app's gets nothing of this game, so it doesn't play.
@@ -69,8 +76,9 @@ export function QuizBoardOnline() {
   }, [isHost, key, !!b]);
   const act: Act = (fn) => set((s) => (s.b ? { b: fn(s.b) } : s));
 
+  const fresh = () => set({ b: newBoard(crew, undefined, setup) });
   if (!b) {
-    if (isHost) return <Start onStart={() => set({ b: newBoard(crew) })} need={crew.length ? undefined : t('Waiting for players to join the room…')} notice={<OldApps members={room.members} />} />;
+    if (isHost) return <Start setup={setup} onSetup={setSetup} onStart={fresh} need={crew.length ? undefined : t('Waiting for players to join the room…')} notice={<OldApps members={room.members} />} />;
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
@@ -81,18 +89,39 @@ export function QuizBoardOnline() {
       </div>
     );
   }
-  if (b.over) return <End b={b} again={isHost ? () => set({ b: newBoard(crew) }) : undefined} />;
+  if (b.over) return <End b={b} again={isHost ? fresh : undefined} setup={isHost ? () => set({ b: null }) : undefined} />;
   return isHost ? <Master b={b} act={act} /> : <Player b={b} me={myId} act={act} />;
 }
 
 /* ---------------- Screens ---------------- */
 
-function Start({ onStart, need, notice }: { onStart: () => void; need?: string; notice?: ReactNode }) {
+function Start({ setup, onSetup, onStart, need, notice }: { setup: Setup; onSetup: (s: Setup) => void; onStart: () => void; need?: string; notice?: ReactNode }) {
+  const random = setup.n - setup.cats.length;
   return (
     <div className="bd">
       <div className="bd-head center">
         <h2 className="bd-title">{t('Quiz Board')}</h2>
-        <p className="lead">{t('Five categories, 25 clues. Pick one, read it, and the fastest buzz answers.')}</p>
+        <p className="lead">{t('Pick a clue, read it, and the fastest buzz answers.')}</p>
+      </div>
+      {/* Fewer than are chosen: the last ones chosen go. */}
+      <Stepper label={t('Categories')} value={setup.n} min={MIN_COLUMNS} max={COLUMNS} name={String} onChange={(n) => onSetup({ n, cats: setup.cats.slice(0, n) })} />
+      <div className="qb-pick" role="group" aria-label={t('Which categories')}>
+        <div className="qb-pick-head">
+          <span>{t('Which categories')}</span>
+          <span className="qb-pick-rest" aria-live="polite">
+            {random ? t('{n} drawn at random', { n: random }) : t('All chosen by you')}
+          </span>
+        </div>
+        <div className="pq-chips">
+          {CATEGORIES.map(({ id, name }) => {
+            const on = setup.cats.includes(id);
+            return (
+              <button key={id} type="button" className={`chip${on ? ' active' : ''}`} aria-pressed={on} disabled={!on && setup.cats.length >= COLUMNS} onClick={() => onSetup(toggleCat(setup, id))}>
+                {tr(name)}
+              </button>
+            );
+          })}
+        </div>
       </div>
       {notice}
       <div className="sticky-action">
@@ -143,8 +172,9 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
         <Scores b={b} />
         <p className="lead center qb-hint">{turn ? t('{name} picks a clue.', { name: turn.name }) : t('Pick a clue.')}</p>
         <Grid b={b} onPick={(i) => act((x) => pick(x, i))} />
-        <div className="sticky-action">
-          <BigButton variant="glass" onClick={() => guard.ready() && act(end)}>
+        {/* Its room from the start, so the board stays where it is once there is something to end. */}
+        <div className="sticky-action" style={begun(b) ? undefined : { visibility: 'hidden' }}>
+          <BigButton variant="glass" disabled={!begun(b)} onClick={() => guard.ready() && act(end)}>
             {t('End the game')}
           </BigButton>
         </div>
@@ -302,7 +332,7 @@ function Player({ b, me, act }: { b: Board; me: string; act: Act }) {
 
 function Grid({ b, onPick }: { b: Board; onPick?: (i: number) => void }) {
   return (
-    <div className="qb-grid" role="grid" aria-label={t('Quiz Board')}>
+    <div className="qb-grid" role="grid" aria-label={t('Quiz Board')} style={{ '--cols': b.cats.length } as CSSProperties}>
       {b.cats.map((c, col) => (
         <div key={col} className="qb-col" role="row">
           <div className="qb-cat" role="columnheader">
@@ -430,7 +460,7 @@ function Flash({ b }: { b: Board }) {
   );
 }
 
-function End({ b, again, exit }: { b: Board; again?: () => void; exit?: () => void }) {
+function End({ b, again, setup, exit }: { b: Board; again?: () => void; setup?: () => void; exit?: () => void }) {
   const order = ranking(b);
   const winners = order.filter((p) => p.place === 1);
   useEffect(() => {
@@ -453,7 +483,13 @@ function End({ b, again, exit }: { b: Board; again?: () => void; exit?: () => vo
           </li>
         ))}
       </ol>
-      <EndActions again={again} againLabel={t('New board')} exit={exit} />
+      <EndActions again={again} againLabel={t('New board')} exit={exit}>
+        {setup && (
+          <BigButton variant="glass" onClick={setup}>
+            {t('Change the categories')}
+          </BigButton>
+        )}
+      </EndActions>
     </div>
   );
 }

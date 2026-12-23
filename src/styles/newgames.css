@@ -121,9 +121,31 @@
 }
 .qb-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
   gap: 5px;
   width: 100%;
+}
+/* The setup: which categories the board gets. */
+.qb-pick {
+  display: grid;
+  gap: 12px;
+}
+.qb-pick .pq-chips {
+  justify-content: center;
+}
+.qb-pick .chip:disabled {
+  opacity: 0.4;
+}
+.qb-pick-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+.qb-pick-rest {
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .qb-col {
   display: grid;
@@ -506,8 +528,13 @@
   gap: 6px;
   min-height: 0;
   margin: 0;
+  /* As wide as the screen, however long a name or its line: a table a finger can push sideways was cut
+     off at the left. Up and down only, and only when there are more rows than fit. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 /* ---------- Dice Roulette ---------- */

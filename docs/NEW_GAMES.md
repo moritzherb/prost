@@ -18,7 +18,7 @@ Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a 
 
 A category board quiz in the style the task called "Jeopardy". It is named Quiz Board (Quiz-Tafel in German) because "Jeopardy!" is a registered trademark; the content and design are original.
 
-- 12 original categories with 5 clues each, in English and German (`clues.ts`, separate from the logic). A game picks 5 categories at random. Values are 200 to 1000 points.
+- 12 original categories with 5 clues each, in English and German (`clues.ts`, separate from the logic). The setup asks how many categories (2 to 5, 5 by default) and which; the places nobody chose are drawn at random. Values are 200 to 1000 points.
 - Flow: the player whose turn it is picks a clue; the clue appears letter by letter; buzzers are open from the start and the first buzz pauses the writing (a wrong verdict lets it go on); the first buzz wins; the quizmaster judges. Right adds the value, marks the clue done and gives that player the turn. Wrong subtracts the value, locks the player out of that clue and reopens the buzzers. When nobody is left, or the quizmaster chooses, the answer is shown and the clue is closed.
 - The reveal is part of the state (`shown`, per mille of the clue), so every phone shows the same amount and a reload carries on from there. The quizmaster can show the whole clue at once.
 - `judge()` only acts for the clue that is open and the player who buzzed, so a second tap on Right or Wrong changes nothing (no duplicate score changes).
@@ -38,7 +38,7 @@ A category board quiz in the style the task called "Jeopardy". It is named Quiz 
 
 ### Map data and licensing
 
-- Source: Natural Earth (public domain, no attribution required; the app still credits it on the setup screen), files `ne_110m_admin_0_countries`, `ne_50m_admin_0_countries` and `ne_10m_populated_places_simple` from `https://github.com/nvkelso/natural-earth-vector`.
+- Source: Natural Earth (public domain, no attribution required; the app names it nowhere since December 2026), files `ne_110m_admin_0_countries`, `ne_50m_admin_0_countries` and `ne_10m_populated_places_simple` from `https://github.com/nvkelso/natural-earth-vector`.
 - `tools/geo-data.mjs` simplifies and quantises the shapes into `src/games/geo-bee/data/world.json` and `countries.json`, both committed. They load lazily in their own chunks (about 37 kB and 40 kB gzipped).
 - No map library, no tile server, no API key. It works offline.
 
