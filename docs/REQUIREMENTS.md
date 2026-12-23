@@ -22,9 +22,9 @@ Open, unmerged stack: [moritzherb/prost#263](https://github.com/moritzherb/prost
 
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
-| P1-01 | Schweinerei → Pigs, Beggar → Fool (Arschloch in German), Mäxchen → Max und Moritz, Egyptian Rat Screw → ERS, Klatschen → Rulebreaker; legacy ids and saved data kept | VERIFIED | #263, `i18n.test.ts`, rename tests |
+| P1-01 | Schweinerei → Pigs, Beggar → Fool (Arschloch in German), Mäxchen → Max und Moritz (since the Build 8 fixes: Max), Egyptian Rat Screw → ERS, Klatschen → Rulebreaker; legacy ids and saved data kept | VERIFIED | #263, `i18n.test.ts`, rename tests |
 | P1-02 | Rulebreaker: Kippen / Kip; pouring kept apart from drinking; literal clapping kept | VERIFIED | #263 |
-| P1-03 | The 21 roll in Max und Moritz is called Max in both languages | VERIFIED | #263 |
+| P1-03 | The 21 roll in Max (`maexchen`) is called Max in both languages | VERIFIED | #263 |
 | P1-04 | No "•" as a separator between words; normal punctuation | VERIFIED | #264, `separators.test.ts` |
 | P1-05 | Shared menus, modals and screen centring; Play Together, Host a Room, Collection & Studio centred (master 2-I) | VERIFIED | #265 |
 | P1-06 | Shared status-bar behaviour | VERIFIED | #265 |

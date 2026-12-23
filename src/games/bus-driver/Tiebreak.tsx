@@ -165,7 +165,7 @@ export default function Tiebreak({ tied, onDone }: Props) {
 function DrawnCard({ card, className, delay = 0, size }: { card: Card; className: string; delay?: number; size?: 'lg' }) {
   const [up, setUp] = useState(false);
   useEffect(() => {
-    const id = window.setTimeout(() => setUp(true), delay + 380);
+    const id = window.setTimeout(() => setUp(true), delay + 220);
     return () => window.clearTimeout(id);
   }, [delay]);
   return (

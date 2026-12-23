@@ -171,6 +171,7 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
         </div>
         </div>
 
+        <div className="ride-choices">
         {!daily && (
         <>
         <section className="section no-fold">
@@ -201,7 +202,7 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
         <section className="section no-fold">
           <h3 className="section-title">{t('How long?')}</h3>
           <div className="seg three" role="radiogroup" aria-label={t('How long?')}>
-            {(['short', 'classic', 'long'] as const).map((l) =>
+            {(['classic', 'short', 'long'] as const).map((l) =>
               l !== 'classic' && !may('bus-driver.length') ? (
                 <Locked key={l} feature="bus-driver.length" locked radio className="seg-btn" label={t(LENGTH_INFO[l].name)}>
                   <span className="seg-main">{t(LENGTH_INFO[l].name)}</span>
@@ -249,6 +250,7 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
               <span className="switch-knob" />
             </span>
           </Tap>
+        </div>
         </div>
 
         <div className="sticky-action">

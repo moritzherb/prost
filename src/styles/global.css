@@ -395,14 +395,14 @@ li {
 }
 
 /* Games whose button row is their own box rather than a .sticky-action: the same, last in its column. */
-/* A game's own button row (Bus Driver, Pub Quiz, 10/10) stands where a game page's Start game button does:
+/* A game's own button row (Bus Driver, Pub Quiz, 10/10, Treatment) stands where a game page's Start game button does:
    2px and the phone's bottom area above the edge, which is the screen's bottom room (20px and that area)
    less --foot-gap. */
 .screen.play-screen:not(.game-detail) {
   --foot-gap: 18px;
 }
 
-.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq-judge, .vt-next):last-child {
+.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq-judge, .vt-next, .ph-choices):last-child {
   margin-bottom: calc(-1 * var(--foot-gap));
   padding-bottom: 0;
 }
@@ -1728,6 +1728,44 @@ html[data-look='pop'] .sheet-dim {
 /* Pulled closed: it keeps going from where the finger let go (Sheet.tsx), no animation of its own. */
 .sheet.slide-down[data-pulled] {
   animation: none;
+}
+
+/* The crew (Sheet.tsx, `still`): one size in one place, whoever joins and whether or not the keyboard
+   lies over its lower end; only its list scrolls. It slides up from the bottom and back down, solid:
+   fading out where it stood, its names showed through the page's for a moment. */
+.sheet-backdrop.still {
+  bottom: auto;
+  /* The window as it was before the keyboard (Android makes it smaller). */
+  height: var(--app-h, 100dvh);
+}
+
+.sheet-backdrop.still > .sheet {
+  height: min(560px, 100%);
+  max-height: none;
+}
+
+.sheet-backdrop.still .sheet-body {
+  overflow: hidden;
+}
+
+.sheet-backdrop.still .sheet.slide-up {
+  animation: sheet-rise 0.32s var(--ease-drawer) backwards;
+}
+
+.sheet-backdrop.still .sheet.slide-down:not([data-pulled]) {
+  animation: sheet-sink 0.22s cubic-bezier(0.4, 0, 0.8, 0.4) forwards;
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes sheet-sink {
+  to {
+    transform: translateY(100vh);
+  }
 }
 
 @keyframes sheet-up {
@@ -3802,6 +3840,11 @@ html[data-look='pop'] .sheet-dim {
   animation: bd-auto-next 2.2s linear 0.65s backwards;
 }
 
+/* The bus ride's next question (ONWARD_MS). */
+.bd-auto-next.onward::after {
+  animation-duration: 1.5s;
+}
+
 @keyframes bd-auto-next {
   from {
     transform: scaleX(0);
@@ -4184,7 +4227,7 @@ html[data-look='pop'] .sheet-dim {
 /* Drawn: it slides over from the deck, then turns over. */
 .tb-draw {
   display: block;
-  animation: tb-draw 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: tb-draw 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 @keyframes tb-draw {
@@ -4444,18 +4487,64 @@ html[data-look='pop'] .sheet-dim {
   justify-content: center;
 }
 
-/* The bus ride's setup: the driver, the bus and "… drives the bus" stay under the bar while the
-   choices under them scroll (the bar: its padding-top, a 44px button, 6px padding-bottom). */
+/* The bus ride's setup is exactly the screen's height: the bar, the driver, the bus, "… drives the
+   bus" and the start button never move, only the choices between them scroll. (Sticky instead, the
+   head first moved the few pixels to where it stuck.) */
+.screen.play-screen:has(.ride-head) {
+  height: var(--app-h, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    .screen.play-screen:has(.ride-head) {
+      height: calc(var(--app-h, 100dvh) + env(safe-area-inset-top));
+    }
+  }
+}
+
+.bd:has(> .ride-head) {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 0;
+}
+
 .ride-head {
-  position: sticky;
-  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
-  z-index: 3;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  margin-inline: calc(var(--gutter) * -1);
-  padding: 0 var(--gutter) 12px;
-  background: var(--bg);
+}
+
+.ride-choices {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 18px var(--gutter);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* What scrolls fades out under the title and into the button. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+.ride-choices::-webkit-scrollbar {
+  display: none;
+}
+
+.ride-choices > * {
+  flex-shrink: 0;
+}
+
+.ride-choices + .sticky-action {
+  margin-top: 0;
+  padding-top: 0;
 }
 
 .driver-hero {
@@ -4483,9 +4572,12 @@ html[data-look='pop'] .sheet-dim {
   padding: 0 var(--gutter);
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   animation: flash-fade 1.7s var(--ease-out) both;
+  /* Only the card in the middle takes a tap (it goes): the answers under it work at once. */
+  pointer-events: none;
 }
 
 .bd-flash-card {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4887,12 +4979,29 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .kc-idea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 40px;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   animation: kc-chip-in 0.3s var(--spring) backwards;
+}
+
+.kc-idea .glyph {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* It rolls with every new idea. */
+.kc-idea .glyph.rolled {
+  animation: kc-idea-roll 0.35s var(--ease-out);
+}
+
+@keyframes kc-idea-roll {
+  from {
+    transform: rotate(-180deg);
+  }
 }
 
 /* Writing the Jack's rule: in the strip above the circle, out of the keyboard's way. */
@@ -5051,8 +5160,6 @@ html[data-look='pop'] .sheet-dim {
 @keyframes kc-chip-settle {
   from {
     transform: scale(1.45);
-    background: var(--accent);
-    color: var(--on-accent);
   }
 }
 
@@ -5820,6 +5927,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .sw-score {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -5845,51 +5953,54 @@ html[data-look='pop'] .sheet-dim {
   font-size: 1.15rem;
 }
 
-/* Points put in the pen: a pig's snout over the player's face sniffs twice, then goes. */
+/* Points put in the pen: the score's whole bubble turns into a pig's snout (its edge the rim, two
+   nostrils as big as fit), sniffs twice, then goes. */
 .sw-sniff {
   position: absolute;
-  inset: -3px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14%;
+  border-radius: inherit;
   background: #f7b9c7;
-  color: #9b3e58;
-  font-size: 0.95rem;
-  animation: sw-sniff 1.1s var(--ease-out) forwards;
+  box-shadow: inset 0 0 0 3px #9b3e58;
+  animation: sw-sniff-over 1.1s var(--ease-out) forwards;
+}
+
+.sw-sniff::before,
+.sw-sniff::after {
+  content: '';
+  height: 50%;
+  aspect-ratio: 0.62;
+  border-radius: 50%;
+  background: #9b3e58;
+  animation: sw-sniff 1.1s var(--ease-out);
+}
+
+@keyframes sw-sniff-over {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  64% {
+    opacity: 1;
+  }
 }
 
 @keyframes sw-sniff {
   0% {
-    opacity: 0;
     transform: scale(0.6);
   }
-  15% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  28% {
-    transform: scale(1.18, 0.9);
-  }
-  40% {
-    transform: scale(1);
-  }
-  52% {
-    transform: scale(1.18, 0.9);
-  }
+  15%,
+  40%,
   64% {
-    opacity: 1;
     transform: scale(1);
   }
-  100% {
-    opacity: 0;
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sw-sniff {
-    animation-name: mx-fade-in;
-    animation-direction: reverse;
+  28%,
+  52% {
+    transform: scale(1.25, 0.88);
   }
 }
 
@@ -6453,9 +6564,20 @@ html:not([data-table]) .play-screen .kl-table {
   box-shadow: none;
 }
 
-/* The bar takes the pop-art's top colour (KL_TOP), as it takes a picked table's. */
-html:not([data-table]) .play-screen:has(.kl) > .top-bar {
-  background: #ffb03a;
+/* The pop-art runs under the bar and the Next button too: a ground of their own (one flat orange, one
+   the page's white) stood out as a band and a box. Nothing scrolls under either of them here. */
+html:not([data-table]) .play-screen:has(.kl) > .top-bar,
+html:not([data-table]) .play-screen .kl > .sticky-action {
+  background: none;
+}
+
+/* Next drawn like the cards and the tag over the stack: the grey see-through button was lost on the pink. */
+html:not([data-table]) .play-screen .kl > .sticky-action .big-btn {
+  box-shadow: inset 0 0 0 3px #151612, 4px 5px 0 #151612;
+}
+
+html:not([data-table]) .play-screen .kl > .sticky-action .big-btn-light {
+  background: #fff;
 }
 
 html:not([data-table]) .play-screen:has(.kl) {
@@ -7286,6 +7408,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .fk-chip {
+  position: relative;
   flex: 0 0 auto;
   min-width: 86px;
   max-width: 120px;
@@ -8921,7 +9044,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 /*
  * On the turn of the player opposite the middle faces them: each piece turned on its own, in
  * reverse order, which looks the same as the whole row turned. The row itself isn't turned, so
- * the stock can nudge (and the discard pile shake) just as for the player at the bottom: a moving
+ * the stock's top card can lift (and the discard pile shake) just as for the player at the bottom: a moving
  * piece inside a turned row made iPhones leave things out and stutter, and the stand-in for it (an
  * outline blinking in steps) looked like lag. The nudge goes away from the player who is on.
  */
@@ -8971,10 +9094,6 @@ html:not([data-table]) .play-screen:has(.kl) {
   z-index: 3;
 }
 
-.tr-middle.flipped .tr-stock.ready {
-  animation: tr-nudge-turned 1.4s ease-in-out infinite;
-}
-
 /* The pile isn't turned itself, so the same nudge (away from the player who is on) points the other way. */
 .tr-middle.flipped .tr-discard.drop-here {
   animation: tr-nudge-turned-pile 1.4s ease-in-out infinite;
@@ -8987,16 +9106,6 @@ html:not([data-table]) .play-screen:has(.kl) {
   }
   50% {
     top: 6px;
-  }
-}
-
-@keyframes tr-nudge-turned {
-  0%,
-  100% {
-    top: 0;
-  }
-  50% {
-    top: 6px; /* (top is applied before the piece's own half turn) */
   }
 }
 
@@ -9015,8 +9124,28 @@ html:not([data-table]) .play-screen:has(.kl) {
   box-shadow: inset 0 0 0 calc(var(--mw) * 0.07) #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
 }
 
-.tr-stock.ready {
-  animation: nudge 1.4s ease-in-out infinite;
+/* Your turn to draw: the top card lifts off the deck and sinks back (also away from the player opposite:
+   the deck is turned as a whole for them). It moves by a transform, which glides; the whole deck moved by
+   `top` before, which steps from pixel to pixel. The deck itself stays drawn below it, so nothing is
+   missing on an iPhone that leaves a moving layer out. */
+.tr-stock.ready::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  box-shadow: inset 0 0 0 calc(var(--mw) * 0.07) #fff, 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.tr-stock.ready::before,
+.tr-stock.ready::after {
+  animation: tr-lift 1.4s ease-in-out infinite;
+}
+
+@keyframes tr-lift {
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 .tr-count {
@@ -13100,47 +13229,11 @@ html:not([data-table]) .play-screen:has(.kl) {
   display: none;
 }
 
-/* Mäxchen and Schweinerei: what's to beat or in the pen this turn, and who drinks how much after
-   the cup is lifted; in Schweinerei the bonus throw too. No how-to lines (a warning still shows). */
+/* Max: what's to beat, and who drinks how much after the cup is lifted. No how-to lines (a warning
+   still shows). */
 .play-screen.clean .mx-status:not(.verdict) .bd-player,
-.play-screen.clean .sw-board-players,
 .play-screen.clean .mx-hint:not(.warn) {
   display: none;
-}
-
-/* Schweinerei on a clean table: one row over the board, the points left and the bonus throw right,
-   so the board gets the rest of the screen. */
-.play-screen.clean .sw {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-auto-rows: auto;
-  column-gap: 12px;
-}
-
-.play-screen.clean .sw > * {
-  grid-column: 1 / -1;
-}
-
-.play-screen.clean .sw.mx > .mx-status.mx-status {
-  grid-column: 1;
-  grid-row: 1;
-  justify-content: flex-start;
-}
-
-.play-screen.clean .sw.mx > .mx-status .mx-claim.mx-claim {
-  align-items: flex-start;
-  text-align: left;
-}
-
-.play-screen.clean .sw > .sw-board {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-}
-
-.play-screen.clean .sw > .mx-table {
-  grid-row: 2;
 }
 
 .play-screen.clean .mx-status:not(.verdict) {
@@ -13348,7 +13441,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   min-height: 0;
   /* Its own layer for good: when it only had one while dealing, iOS left a sliver of the old card behind on the next one. */
   will-change: transform;
-  animation: vt-deal 0.5s var(--spring) backwards;
+  animation: vt-deal 0.3s var(--spring) backwards;
 }
 
 @keyframes vt-deal {
@@ -17557,7 +17650,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
 }
 
 .nf-mode-text:not(.on),
-.nf-opt-note:not(.on) {
+.nf-opt-notes > .nf-opt-note:not(.on) {
   visibility: hidden;
 }
 
@@ -18985,6 +19078,23 @@ html[data-look] .play-screen > .top-bar .round-btn {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* In the sheet that stays put, the list has the free height and scrolls in it; `--kb`: what the
+   keyboard covers of it, so its last names can be scrolled up into sight. */
+.sheet-backdrop.still .crew-sheet {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.crew-sheet-list.sheet-list {
+  flex: 1 1 0;
+  min-height: 0;
+  align-content: flex-start;
+  padding-bottom: var(--kb, 0px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .crew-sheet-row {
@@ -22419,13 +22529,14 @@ html.kb-open .sheet-body {
   padding: 24px 16px;
 }
 
-/* The blur is there from the first frame (fading in with the dim, the icons showed sharp through it
-   for a moment); only the dim over it fades in. */
+/* The blur itself grows (faded in instead, the icons showed sharp through it for a moment), the dim
+   over it fades in with it. */
 .hub-blur {
   position: absolute;
   inset: 0;
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
+  animation: hub-blur-in 0.28s ease-out backwards;
 }
 
 .hub-scrim {
@@ -22435,12 +22546,14 @@ html.kb-open .sheet-body {
   animation: hub-scrim-in 0.28s ease-out backwards;
 }
 
-/* Back from an area: the blur is there at once (a fading parent would hold it back), only the tiles fade in. */
-.hub-over.still > .hub-over-title,
+/* The title comes in with the blur. Back from an area: the blur is there at once (a fading parent would
+   hold it back), only the title and the tiles fade in. */
+.hub-over > .hub-over-title,
 .hub-over.still > .hub-grid {
   animation: hub-back 0.18s ease-out backwards;
 }
 
+.hub-over.still .hub-blur,
 .hub-over.still .hub-scrim {
   animation: none;
 }
@@ -22448,6 +22561,13 @@ html.kb-open .sheet-body {
 @keyframes hub-back {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes hub-blur-in {
+  from {
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
   }
 }
 
@@ -22492,6 +22612,7 @@ html.kb-open .sheet-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hub-blur,
   .hub-scrim {
     animation: none;
   }

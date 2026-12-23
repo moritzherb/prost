@@ -50,7 +50,7 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | 4 | Rulebreaker (`klatschen`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 5 | F*ck the Dealer (`fuck-the-dealer`) | room, 2+ | yes | yes | no | no | no | no | Browser: whole room game (3.8b) | Names no winner (the game has none) |
 | 6 | 5000 (`five-thousand`) | one phone and room, 2+ | yes | part | no | no | no | no | Room logic tests; browser on one phone only | No browser run of a room on record; team wins name no winner |
-| 7 | Max und Moritz (`maexchen`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 7 | Max (`maexchen`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 8 | Pigs (`schweinerei`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 9 | Speed (`speed`) | room, 2+ | yes | yes | part | no | no | no | Browser: two phones to the end screen, EN and DE, both rule sets | Relay teams name no winner; Spit mode has its own row in the room plan |
 | 10 | Palace (`palace`) | room, 2 to 5 | yes | part | no | no | no | no | Room logic tests | No browser run of a room on record |
