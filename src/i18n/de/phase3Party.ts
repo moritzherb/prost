@@ -22,7 +22,7 @@ const phase3Party: Record<string, string> = {
   'One word only.': 'Nur ein Wort.',
   'That hint was already given this round.': 'Diesen Hinweis gab es in dieser Runde schon.',
   'That’s the answer itself.': 'Das ist die Lösung selbst.',
-  'Whoever starts gives the hints first. Then you swap.': 'Wer anfängt, gibt zuerst die Hinweise. Dann wird getauscht.',
+  'One gives the hints, the other one guesses. Then you swap.': 'Eine Person gibt die Hinweise, die andere rät. Dann wird getauscht.',
   'Hints needed': 'Gebrauchte Hinweise',
   '{name} gave the hints': '{name} gab die Hinweise',
   'Over 20': 'Über 20',

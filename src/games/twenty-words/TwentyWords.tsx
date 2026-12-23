@@ -3,11 +3,10 @@ import Alert from '../../components/Alert';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
-import PickTwo, { pickedOf } from '../../components/PickTwo';
-import WhoStarts from '../../components/WhoStarts';
+import PickTwo from '../../components/PickTwo';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
-import { pick } from '../../lib/random';
+import { fairIndex } from '../../lib/random';
 import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
@@ -24,9 +23,8 @@ const PROBLEM: Record<HintProblem, () => string> = {
 
 export default function TwentyWords({ players, exit }: GameProps) {
   const known = useApp().knows('twenty-words');
-  const [pair, setPair] = useState<string[]>(() => players.slice(0, 2).map((p) => p.id));
-  const [starterId, setStarterId] = useState<string | undefined>(() => pick(players.slice(0, 2))?.id);
-  const two = pickedOf(players, pair);
+  const [pair, setPair] = useState<string[] | null>(null);
+  const two = pair ? pair.flatMap((id) => players.filter((p) => p.id === id)) : players.slice(0, 2);
   // The two rounds of the match: the first one played and the one going on.
   const [first, setFirst] = useState<Seat | null>(null);
   const [done, setDone] = useState<Round[]>([]);
@@ -57,15 +55,11 @@ export default function TwentyWords({ players, exit }: GameProps) {
   };
 
   if (!started || two.length < 2) {
-    const starter = two.find((p) => p.id === starterId) ?? two[0];
     return (
       <div className="bd">
-        {players.length > 2 && <PickTwo players={players} picked={pair} onChange={setPair} />}
-        {two.length === 2 && (
-          <WhoStarts players={two} starterId={starter?.id} onPick={setStarterId} lead={!known && t('Whoever starts gives the hints first. Then you swap.')} />
-        )}
+        <PickTwo players={players} picked={two.map((p) => p.id)} onChange={setPair} random lead={!known && t('One gives the hints, the other one guesses. Then you swap.')} />
         <div className="sticky-action">
-          <BigButton size="xl" disabled={two.length < 2} onClick={() => setFirst(two[1]?.id === starter?.id ? 1 : 0)}>
+          <BigButton size="xl" disabled={two.length < 2} onClick={() => setFirst(fairIndex(2) as Seat)}>
             {two.length < 2 ? t('Pick two players') : t('Let’s go')}
           </BigButton>
         </div>
