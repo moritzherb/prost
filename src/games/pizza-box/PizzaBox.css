@@ -19,6 +19,11 @@
   aspect-ratio: 1.124 / calc(1.052 + var(--lid));
   margin: 0 -12px;
 }
+.ended .pz-table {
+  /* The end screen cuts off what stands out at its sides. */
+  max-width: 100%;
+  margin: 0;
+}
 @media (min-height: 800px) {
   .pz-table {
     --lid: 0.31;

@@ -20,7 +20,7 @@ const pizzaBox: GameDefinition = {
     tx('Lands on an empty part of the floor: draw a circle round the coin and write a rule for it.'),
     tx('Lands inside a circle: do what that rule says.'),
     tx('Tap a circle to read its rule.'),
-    tx('The game ends when the box is full of circles.'),
+    tx('The game ends when the box is full of circles, or when 12 throws in a row hit a circle.'),
   ],
   component: lazyGame(() => import('./PizzaBox')),
 };

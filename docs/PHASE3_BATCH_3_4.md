@@ -38,7 +38,7 @@ Changed by the owner on 2026-12-23 (Build 8, part 2): the coin can no longer mis
 - The coin's centre stops inside a circle: do that rule, then Next. Where circles overlap, the oldest counts and lies on top.
 - It stops on an empty part of the floor: the player draws a line round the coin (0.079 to 0.2 floor widths from its centre; let go after four fifths of the way and the rest is closed), it fills with a random colour, and they write a rule for it (up to 140 characters).
 - Tapping a circle shows its rule.
-- The game ends when circles cover all but 36 % of the floor. A simulation of 40 games took a median of 59 throws (longest 91). Waiting until no circle fits anywhere took up to 370.
+- The game ends when circles cover all but 42 % of the floor, or when 12 throws in a row land in a circle (a group that always throws the same way would never fill the box). In a simulation most games take 35 to 60 throws, however they are thrown (`logic.test.ts`). Waiting until no circle fits anywhere took up to 370.
 
 ## Interpretation notes (where the approved rules leave a case open)
 

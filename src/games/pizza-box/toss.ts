@@ -93,8 +93,8 @@ export function toss(from: Point, v: Point, rnd: () => number = Math.random): To
   };
 
   // Hops, each lower and slower. Card swallows most of a bounce.
-  dir += (rnd() - 0.5) * 0.7;
-  speed *= 0.34 + rnd() * 0.14;
+  dir += (rnd() - 0.5) * 2.2;
+  speed *= 0.3 + rnd() * 0.35;
   let up = 1.35 + rnd() * 0.5;
   while (up > 0.45) {
     const n = Math.max(4, Math.round((2 * up) / GRAVITY / STEP));

@@ -2,7 +2,7 @@
 // by the owner on 2026-12-23: the coin always stays in the box, so nobody misses a turn any more, and the
 // player draws the circle round the coin by hand instead of getting one of a fixed size. A coin whose
 // middle stops inside a circle means doing its rule; anywhere else gets a new circle with a rule of the
-// player's own; the game ends when the box is full.
+// player's own; the game ends when the box is full, or when IN_A_ROW throws in a row hit a circle.
 //
 // Coordinates: the floor of the box is the square 0..1 on both axes, y down. The coin waits in front of it.
 import { pick } from '../../lib/random';
@@ -13,6 +13,8 @@ export const MAX_PLAYERS = 10;
 export const MAX_RULE = 140;
 /** Where the coin waits before a throw (centred, in front of the box). */
 export const START = { x: 0.5, y: 1.22 };
+/** This many hits one after the other end the game. */
+export const IN_A_ROW = 12;
 /** A drawn circle is how far it reaches from the coin's middle in this many directions. */
 export const RAYS = 60;
 /** The pen goes round the coin, not over it, and not across the whole box. */
@@ -46,13 +48,15 @@ export interface Game {
   coin: Point | null;
   /** The circle hit ('do'). */
   hit: number | null;
+  /** How many throws in a row have hit one. */
+  row: number;
   /** The new circle: its pen ('draw'), then its shape too ('write'). */
   color: string;
   reach: number[] | null;
 }
 
 export function newGame(players: number, starter = 0): Game {
-  return { players, spots: [], turn: starter, phase: 'flick', coin: null, hit: null, color: COLORS[0], reach: null };
+  return { players, spots: [], turn: starter, phase: 'flick', coin: null, hit: null, row: 0, color: COLORS[0], reach: null };
 }
 
 const TURN = 2 * Math.PI;
@@ -115,14 +119,18 @@ export function outline(line: Line): number[] {
 }
 
 /** An even circle, for whoever can't draw one. */
-export const evenCircle = () => Array.from({ length: RAYS }, () => 0.1);
+export function evenCircle(coin: Point): number[] {
+  const line = newLine();
+  for (let i = 0; i <= RAYS; i++) pen(line, coin, { x: coin.x + Math.cos((i / RAYS) * TURN) * 0.1, y: coin.y + Math.sin((i / RAYS) * TURN) * 0.1 });
+  return outline(line);
+}
 
 /** The points of a circle's edge. */
 export const edge = (s: Pick<Spot, 'x' | 'y' | 'reach'>): Point[] =>
   s.reach.map((r, i) => ({ x: s.x + Math.cos((i / RAYS) * TURN) * r, y: s.y + Math.sin((i / RAYS) * TURN) * r }));
 
-/** Full: circles cover all but this share of the floor. (Waiting for the last gap in a corner took up to 370 throws in a simulation; this takes about 65.) */
-const LEFT = 0.36;
+/** Full: circles cover all but this share of the floor. (Waiting for the last gap in a corner took up to 370 throws in a simulation.) */
+const LEFT = 0.42;
 const CELLS = 50;
 
 export function full(spots: Spot[]) {
@@ -137,10 +145,10 @@ const advance = (g: Game): Game => ({ ...g, turn: (g.turn + 1) % g.players, phas
 export function land(g: Game, p: Point): Game {
   if (g.phase !== 'flick') return g;
   const hit = g.spots.findIndex((s) => within(s, p));
-  if (hit >= 0) return { ...g, coin: p, phase: 'do', hit };
+  if (hit >= 0) return { ...g, coin: p, phase: 'do', hit, row: g.row + 1 };
   // Not a colour used just now.
   const color = pick(COLORS.filter((c) => !g.spots.slice(-3).some((s) => s.color === c)));
-  return { ...g, coin: p, phase: 'draw', color };
+  return { ...g, coin: p, phase: 'draw', color, row: 0 };
 }
 
 /** The circle round the coin is drawn. */
@@ -154,5 +162,5 @@ export function write(g: Game, rule: string): Game {
   return full(spots) ? { ...g, spots, phase: 'over', reach: null } : advance({ ...g, spots });
 }
 
-/** The rule was done. */
-export const done = (g: Game) => (g.phase === 'do' ? advance(g) : g);
+/** The rule was done. Too many in a row: whoever always throws the same way would never fill the box. */
+export const done = (g: Game): Game => (g.phase !== 'do' ? g : g.row >= IN_A_ROW ? { ...g, phase: 'over', hit: null } : advance(g));

@@ -93,7 +93,9 @@ const phase3Party: Record<string, string> = {
     'Landet sie auf einer freien Stelle: Zieh einen Kreis um die Münze und schreib eine Regel dafür.',
   'Lands inside a circle: do what that rule says.': 'Landet sie in einem Kreis: Tu, was die Regel sagt.',
   'Tap a circle to read its rule.': 'Tippe auf einen Kreis, um seine Regel zu lesen.',
-  'The game ends when the box is full of circles.': 'Das Spiel endet, wenn der Karton voller Kreise ist.',
+  'The game ends when the box is full of circles, or when 12 throws in a row hit a circle.':
+    'Das Spiel endet, wenn der Karton voller Kreise ist oder 12 Würfe hintereinander einen Kreis treffen.',
+  'No free spot left to hit': 'Niemand trifft mehr eine freie Stelle',
   'Throw the coin into the box. Then it goes round to the left.': 'Wirf die Münze in den Karton. Danach geht es nach links weiter.',
   'Hold the coin and throw it into the box': 'Halt die Münze fest und wirf sie in den Karton',
   'Draw a circle round the coin': 'Zieh einen Kreis um die Münze',

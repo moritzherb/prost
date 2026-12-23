@@ -17,7 +17,7 @@ import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import box from './box.webp?inline';
-import { circled, closed, done, edge, evenCircle, land, MAX_RULE, nearlyClosed, newGame, newLine, outline, pen, START, write, type Game, type Line, type Point } from './logic';
+import { circled, closed, done, edge, evenCircle, IN_A_ROW, land, MAX_RULE, nearlyClosed, newGame, newLine, outline, pen, START, write, type Game, type Line, type Point } from './logic';
 import './PizzaBox.css';
 import { toss, type Frame } from './toss';
 
@@ -68,7 +68,7 @@ export default function PizzaBox({ players, exit }: GameProps) {
       <div className="bd" onClick={() => setPeek(null)}>
         <div className="bd-head center">
           <span className="kicker">{t('Rules in the box: {n}', { n: g.spots.length })}</span>
-          <h2 className="bd-title big">{t('The box is full')}</h2>
+          <h2 className="bd-title big">{g.row < IN_A_ROW ? t('The box is full') : t('No free spot left to hit')}</h2>
         </div>
         <Box g={g} peek={peek} onPeek={look} />
         <Finished game="pizza-box" end />
@@ -380,7 +380,7 @@ function Box({
           onPointerMove={stroke}
           onPointerUp={penUp}
           onPointerCancel={penUp}
-          onClick={(e) => !e.detail && finish(evenCircle())}
+          onClick={(e) => !e.detail && g.coin && finish(evenCircle(g.coin))}
         />
       )}
       {seen && (
