@@ -2,7 +2,7 @@
 
 What has to be tried on real phones before a feature counts as finished (`docs/FEATURE_READINESS.md`). iPhone and Android are two separate tests with two separate results: a pass on one says nothing about the other.
 
-**Status: no result is recorded, and no staging build for a phone exists yet.** The older store builds are listed in `docs/NATIVE_RELEASE_CHECKS.md`.
+**Status: no result is recorded.** The iPhone build to test is iOS 1.0.0 (8), a staging build. No Android staging build exists yet. All builds are listed in `docs/NATIVE_RELEASE_CHECKS.md`.
 
 Rooms have their own plan with every room game: `docs/PREMIUM_ROOM_TEST_PLAN.md`. Building the app, the widgets and the shortcuts are described step by step in `docs/NATIVE_RELEASE_CHECKS.md`.
 

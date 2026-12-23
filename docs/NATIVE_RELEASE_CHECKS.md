@@ -6,7 +6,7 @@ As of 2026-12-23. Nothing on this page has a recorded test on a phone.
 
 ## Build history
 
-All finished builds at Expo up to iOS 6 used the `production` profile, iOS 7 used `testflight`. No `preview` build exists, and no iPhone is registered for one.
+All finished builds at Expo up to iOS 6 used the `production` profile, iOS 7 used `testflight`. The profile of iOS 8 is not recorded here. No `preview` build exists, and no iPhone is registered for one.
 
 | Platform | Builds | Finished | Commit | What they compiled |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ All finished builds at Expo up to iOS 6 used the `production` profile, iOS 7 use
 | iOS | 3 | 2026-12-11 | `b148c7d` | The same code. On TestFlight it stayed on the start screen; the cause was fixed after it (pull request #259) |
 | iOS | 4, 5, 6 | 2026-12-12 | `b25f5c4`, `ae20652`, `1c7a365` (`main`) | Also the widget, the Quick Actions and the purchases. Compiled and signed for the App Store |
 | iOS | 7 | 2026-12-22 | `1799969` | Staging only, also Sign in with Apple and Google. **Crashes at the start** (broken page script, fixed in `bab4d68`); not for testers |
+| iOS | 8, version 1.0.0 | 2026-12-23 | `8a435c7` | Staging only, not a production release. The first build from a commit with the fix for iOS 7 and the audit's corrections. EAS build `849d230e-5178-4c6d-b300-6a0a9f7e50fe`. Upload to App Store Connect, processing by Apple and installation on an iPhone are not recorded; not fully tested on an iPhone. Build facts from the owner, not checked at Expo |
 | Android | none, on a computer | 2026-12-23 | `bab4d68` plus the audit changes, before they were committed | The first compile of the widget, the shortcuts, Google sign-in and the purchases on Android |
 
 Every native part has now been compiled at least once on each platform.
