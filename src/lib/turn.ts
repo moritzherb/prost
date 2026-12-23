@@ -68,6 +68,20 @@ export function useResetButton(run: (() => void) | null) {
   }, [set, on]);
 }
 
+/**
+ * A turn kept as a place in the crew, in a game whose crew can change while it's played: the player
+ * on turn stays on when someone before them leaves (if they leave themself, the next one is on).
+ */
+export function useTurnStays(ids: string[], turn: number, set: (turn: number) => void) {
+  const before = useRef(ids);
+  useLayoutEffect(() => {
+    const at = ids.indexOf(before.current[turn % before.current.length]);
+    before.current = ids;
+    if (at >= 0 && at !== turn % ids.length) set(at);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the crew changes
+  }, [ids.join()]);
+}
+
 /** Set by the game, shown by the bar around it (see GameBar). */
 export const TurnContext = createContext<(p: TurnPlayer | null) => void>(() => {});
 
