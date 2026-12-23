@@ -28,7 +28,7 @@ const fiveThousand: Record<string, string> = {
   'Who starts?': 'Wer fängt an?',
   'Then the cup goes round to the left. First to exactly 5000 wins.': 'Dann geht der Becher nach links weiter. Wer zuerst genau 5000 hat, gewinnt.',
   Starts: 'Fängt an',
-  'Random pick': 'Zufällig wählen',
+  'Pick random': 'Zufällig wählen',
 
   // Playing
   '{score} · {left} to go': '{score} · noch {left}',

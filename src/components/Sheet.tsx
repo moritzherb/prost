@@ -14,6 +14,10 @@ interface Props {
   closeLabel?: string | null;
   /** Always as tall as it may be (a list to search through: it doesn't shrink with fewer matches). */
   tall?: boolean;
+  /** Always the same size in the same place, the keyboard simply over its lower end: for a sheet with
+   *  its field at the top and one list under it (.sheet-list), which alone scrolls. It comes up from
+   *  the bottom and goes back down, solid. */
+  still?: boolean;
   /** A main button above the close one, always in reach (a choice to confirm). */
   action?: ReactNode;
 }
@@ -32,7 +36,7 @@ let locks = 0;
 /** Bottom sheet with one big close button. Tapping outside also closes it, and so does pulling it
  *  down (as the grabber on top says). It slides back down the way it came when it closes, its
  *  dimmed backdrop (and the strip under the clock) with it. */
-export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall, action }: Props) {
+export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall, still, action }: Props) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -52,6 +56,9 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       }
       return setShown(true);
     }
+    // The keyboard goes down with it, not once it has gone.
+    const typing = document.activeElement;
+    if (typing instanceof HTMLElement && box.current?.contains(typing)) typing.blur();
     const id = window.setTimeout(() => setShown(false), OUT);
     return () => window.clearTimeout(id);
   }, [open]);
@@ -88,6 +95,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     const place = () => {
       frame = 0;
       const covered = window.innerHeight - vv.height > 1 || vv.offsetTop > 1;
+      const list = still && el.querySelector<HTMLElement>('.sheet-list');
+      if (list) return list.style.setProperty('--kb', covered ? `${Math.max(0, list.getBoundingClientRect().bottom - vv.offsetTop - vv.height)}px` : '0px');
       el.style.top = covered ? `${vv.offsetTop}px` : '';
       el.style.height = covered ? `${vv.height}px` : '';
       el.style.bottom = covered ? 'auto' : '';
@@ -106,11 +115,9 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       cancelAnimationFrame(frame);
       vv.removeEventListener('resize', fit);
       vv.removeEventListener('scroll', fit);
-      el.style.top = '';
-      el.style.height = '';
-      el.style.bottom = '';
+      // It closes from where it stands: put back here, it jumped down while it went.
     };
-  }, [open]);
+  }, [open, still]);
 
   // Pulled down by a finger (or the mouse on its top): it follows, the dim fading with it; let go far
   // enough down, or flicked, it closes from there, else it springs back. From the top (the grabber
@@ -121,6 +128,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     const el = box.current;
     const dim = dimmer.current;
     if (!open || !el || !dim) return;
+    const scroller = () => el.querySelector('.sheet-list') ?? el.querySelector('.sheet-body');
     let at: { y: number; x: number; t: number; decided: boolean; dragging: boolean } | null = null;
     let dy = 0;
     let last = { y: 0, t: 0 };
@@ -151,7 +159,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       if (!at.decided) {
         const ddx = x - at.x;
         const ddy = y - at.y;
-        const down = ddy > 0 && (top || (el.querySelector('.sheet-body')?.scrollTop ?? 0) <= 0);
+        const down = ddy > 0 && (top || (scroller()?.scrollTop ?? 0) <= 0);
         if (Math.max(Math.abs(ddx), Math.abs(ddy)) < 4) return down;
         at.decided = true;
         if (!down || Math.abs(ddx) > ddy) {
@@ -182,8 +190,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
         // how dark it is now (the closing animations would otherwise start over from the top).
         el.dataset.pulled = '';
         el.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
-        el.style.transform = `translateY(${dy + 90}px)`;
-        el.style.opacity = '0';
+        el.style.transform = still ? 'translateY(100vh)' : `translateY(${dy + 90}px)`;
+        if (!still) el.style.opacity = '0';
         close.current();
       } else settle();
     };
@@ -200,7 +208,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       // picture and the sheet (which stands in what shows) would follow the finger anywhere. Not
       // from a text field (it keeps its own touch).
       const vv = window.visualViewport;
-      const body = el.querySelector('.sheet-body');
+      const body = scroller();
       const typing = (e.target as Element | null)?.closest?.('input, textarea, select');
       if (vv && window.innerHeight - vv.height > 1 && !typing && body && body.scrollHeight <= body.clientHeight + 1 && e.cancelable) e.preventDefault();
     };
@@ -229,7 +237,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       el.removeEventListener('touchcancel', end);
       el.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [open]);
+  }, [open, still]);
 
   // Turned round half way (closed while still coming up, or opened again while going down): it
   // goes on from where it is instead of jumping to the start. Read off the screen as it is before
@@ -260,7 +268,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const view = last.current;
   // Outside the screen it is asked from: nothing in the game (a card in flight, a pile) can lie over it.
   return createPortal(
-    <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : onClose}>
+    <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}${still ? ' still' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : onClose}>
       <div className="sheet-dim" ref={dimmer} />
       <div
         ref={box}

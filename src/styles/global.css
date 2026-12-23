@@ -1730,6 +1730,44 @@ html[data-look='pop'] .sheet-dim {
   animation: none;
 }
 
+/* The crew (Sheet.tsx, `still`): one size in one place, whoever joins and whether or not the keyboard
+   lies over its lower end; only its list scrolls. It slides up from the bottom and back down, solid:
+   fading out where it stood, its names showed through the page's for a moment. */
+.sheet-backdrop.still {
+  bottom: auto;
+  /* The window as it was before the keyboard (Android makes it smaller). */
+  height: var(--app-h, 100dvh);
+}
+
+.sheet-backdrop.still > .sheet {
+  height: min(560px, 100%);
+  max-height: none;
+}
+
+.sheet-backdrop.still .sheet-body {
+  overflow: hidden;
+}
+
+.sheet-backdrop.still .sheet.slide-up {
+  animation: sheet-rise 0.32s var(--ease-drawer) backwards;
+}
+
+.sheet-backdrop.still .sheet.slide-down:not([data-pulled]) {
+  animation: sheet-sink 0.22s cubic-bezier(0.4, 0, 0.8, 0.4) forwards;
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes sheet-sink {
+  to {
+    transform: translateY(100vh);
+  }
+}
+
 @keyframes sheet-up {
   from {
     opacity: 0;
@@ -3802,6 +3840,11 @@ html[data-look='pop'] .sheet-dim {
   animation: bd-auto-next 2.2s linear 0.65s backwards;
 }
 
+/* The bus ride's next question (ONWARD_MS). */
+.bd-auto-next.onward::after {
+  animation-duration: 1.5s;
+}
+
 @keyframes bd-auto-next {
   from {
     transform: scaleX(0);
@@ -4184,7 +4227,7 @@ html[data-look='pop'] .sheet-dim {
 /* Drawn: it slides over from the deck, then turns over. */
 .tb-draw {
   display: block;
-  animation: tb-draw 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: tb-draw 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 @keyframes tb-draw {
@@ -4444,18 +4487,64 @@ html[data-look='pop'] .sheet-dim {
   justify-content: center;
 }
 
-/* The bus ride's setup: the driver, the bus and "… drives the bus" stay under the bar while the
-   choices under them scroll (the bar: its padding-top, a 44px button, 6px padding-bottom). */
+/* The bus ride's setup is exactly the screen's height: the bar, the driver, the bus, "… drives the
+   bus" and the start button never move, only the choices between them scroll. (Sticky instead, the
+   head first moved the few pixels to where it stuck.) */
+.screen.play-screen:has(.ride-head) {
+  height: var(--app-h, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    .screen.play-screen:has(.ride-head) {
+      height: calc(var(--app-h, 100dvh) + env(safe-area-inset-top));
+    }
+  }
+}
+
+.bd:has(> .ride-head) {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 0;
+}
+
 .ride-head {
-  position: sticky;
-  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
-  z-index: 3;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  margin-inline: calc(var(--gutter) * -1);
-  padding: 0 var(--gutter) 12px;
-  background: var(--bg);
+}
+
+.ride-choices {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 18px var(--gutter);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* What scrolls fades out under the title and into the button. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+.ride-choices::-webkit-scrollbar {
+  display: none;
+}
+
+.ride-choices > * {
+  flex-shrink: 0;
+}
+
+.ride-choices + .sticky-action {
+  margin-top: 0;
+  padding-top: 0;
 }
 
 .driver-hero {
@@ -4483,9 +4572,12 @@ html[data-look='pop'] .sheet-dim {
   padding: 0 var(--gutter);
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   animation: flash-fade 1.7s var(--ease-out) both;
+  /* Only the card in the middle takes a tap (it goes): the answers under it work at once. */
+  pointer-events: none;
 }
 
 .bd-flash-card {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -18987,6 +19079,23 @@ html[data-look] .play-screen > .top-bar .round-btn {
   list-style: none;
 }
 
+/* In the sheet that stays put, the list has the free height and scrolls in it; `--kb`: what the
+   keyboard covers of it, so its last names can be scrolled up into sight. */
+.sheet-backdrop.still .crew-sheet {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.crew-sheet-list.sheet-list {
+  flex: 1 1 0;
+  min-height: 0;
+  align-content: flex-start;
+  padding-bottom: var(--kb, 0px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
 .crew-sheet-row {
   display: flex;
   align-items: center;
@@ -22419,13 +22528,14 @@ html.kb-open .sheet-body {
   padding: 24px 16px;
 }
 
-/* The blur is there from the first frame (fading in with the dim, the icons showed sharp through it
-   for a moment); only the dim over it fades in. */
+/* The blur itself grows (faded in instead, the icons showed sharp through it for a moment), the dim
+   over it fades in with it. */
 .hub-blur {
   position: absolute;
   inset: 0;
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
+  animation: hub-blur-in 0.28s ease-out backwards;
 }
 
 .hub-scrim {
@@ -22435,12 +22545,14 @@ html.kb-open .sheet-body {
   animation: hub-scrim-in 0.28s ease-out backwards;
 }
 
-/* Back from an area: the blur is there at once (a fading parent would hold it back), only the tiles fade in. */
-.hub-over.still > .hub-over-title,
+/* The title comes in with the blur. Back from an area: the blur is there at once (a fading parent would
+   hold it back), only the title and the tiles fade in. */
+.hub-over > .hub-over-title,
 .hub-over.still > .hub-grid {
   animation: hub-back 0.18s ease-out backwards;
 }
 
+.hub-over.still .hub-blur,
 .hub-over.still .hub-scrim {
   animation: none;
 }
@@ -22448,6 +22560,13 @@ html.kb-open .sheet-body {
 @keyframes hub-back {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes hub-blur-in {
+  from {
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
   }
 }
 
@@ -22492,6 +22611,7 @@ html.kb-open .sheet-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hub-blur,
   .hub-scrim {
     animation: none;
   }

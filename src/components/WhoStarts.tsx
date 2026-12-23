@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { t } from '../i18n';
-import { pick } from '../lib/random';
+import { useRandomPick } from '../lib/useRandomPick';
 import Avatar from './Avatar';
 import Tap from './Tap';
 
@@ -20,8 +20,8 @@ export interface TeamChip {
 
 /**
  * "Who starts?" before a game (5000 is the model; Max und Moritz, Pigs alike): everyone as a chip,
- * the one who starts marked, and Random pick under them. A game with teams says per chip what it
- * shows, and what goes under the chips instead of Random pick.
+ * the one who starts marked, and Pick random under them. A game with teams says per chip what it
+ * shows, and what goes under the chips instead of Pick random.
  */
 export default function WhoStarts({
   players,
@@ -39,6 +39,7 @@ export default function WhoStarts({
   team?: (p: Seat, i: number) => TeamChip | null;
   below?: ReactNode;
 }) {
+  const { lit, roll } = useRandomPick(players.map((p) => p.id), onPick);
   return (
     <>
       <div className="bd-head">
@@ -48,12 +49,13 @@ export default function WhoStarts({
       <div className="pick-grid">
         {players.map((p, i) => {
           const tm = team?.(p, i) ?? null;
-          const on = !tm && p.id === starterId;
+          const on = !tm && p.id === (lit?.id ?? starterId);
           return (
             <Tap
               key={p.id}
-              className={`pick-chip${tm ? ' teamed' : on ? ' selected' : ''}`}
+              className={`pick-chip${tm ? ' teamed' : on ? ' selected' : ''}${on && lit?.landed ? ' landed' : ''}`}
               style={{ '--chip': tm ? tm.color : p.color } as CSSProperties}
+              disabled={!tm && !!lit}
               onClick={() => (tm ? tm.onTap() : onPick(p.id))}
             >
               <span className="pick-chip-avatar">
@@ -66,8 +68,8 @@ export default function WhoStarts({
         })}
       </div>
       {below === undefined ? (
-        <button type="button" className="text-btn random-btn" onClick={() => onPick(pick(players).id)}>
-          {t('Random pick')}
+        <button type="button" className="text-btn random-btn" disabled={!!lit} onClick={roll}>
+          {t('Pick random')}
         </button>
       ) : (
         below
