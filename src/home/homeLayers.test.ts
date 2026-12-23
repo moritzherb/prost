@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { pitchFor } from './useRows';
 
 const global = readFileSync('src/styles/global.css', 'utf8');
 const pop = readFileSync('src/styles/pop.css', 'utf8');
@@ -35,7 +36,20 @@ describe('blurred screens', () => {
 });
 
 describe('the App Library', () => {
-  it('stays put when pulled down at its top (the pull opens its search)', () => {
-    expect(pop).toMatch(/\.os-home\.ios \.sb-library \{[^}]*overscroll-behavior-y: none;/);
+  it('scrolls its folders under the bar, which stays, and they don’t bounce when pulled down (the pull opens its search)', () => {
+    expect(pop).toMatch(/\.os-home\.ios \.sb-lib-scroll \{[^}]*overscroll-behavior-y: none;/);
+    expect(rule(pop, '.sb-lib-scroll')).toMatch(/overflow-y: auto/);
+    expect(rule(pop, '.sb-library')).not.toMatch(/overflow/);
+  });
+});
+
+describe('the pages after the first', () => {
+  it('take one row more when only a few pixels are missing (an iPhone 16 Pro had room for a sixth: 16 px short)', () => {
+    expect(pitchFor(625, 81, 31)).toEqual({ rows: 6, gap: 27 });
+  });
+  it('keep the first page’s rows where they fit as they are, and never squeeze them', () => {
+    expect(pitchFor(680, 81, 31)).toEqual({ rows: 6, gap: 31 });
+    expect(pitchFor(560, 81, 31)).toEqual({ rows: 5, gap: 31 });
+    expect(pitchFor(90, 81, 31)).toEqual({ rows: 1, gap: 31 });
   });
 });
