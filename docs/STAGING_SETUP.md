@@ -27,6 +27,7 @@ Done in staging, setup steps 1, 3, 4, 7 and the first statement of step 5:
 - Season 1 seed, unpublished. Rewarded ads and challenges are off.
 - `private.purchase_settings` is `staging` with sandbox credit on.
 - `admob-ssv`, `delete-account`, `revenuecat-webhook` and `sync-entitlements` are deployed and refuse calls without a valid signature, token or Authorization value. A successful call has not been tested.
+- `admob-ssv` and `revenuecat-webhook` were deployed again on 2026-12-23 (version 2, corrections AD-1 to AD-3 and DB-6 of `docs/AUDIT.md`). The downloaded files matched the local ones byte for byte, forged calls were refused, and wallets, ledger, tickets, purchases and refunds were unchanged. No setting was added or changed: ads stay off, and without `ADMOB_SSV_UNITS` no ad callback pays (whether it exists cannot be listed from here; nobody has recorded setting it). `delete-account` and `sync-entitlements` were left as they were.
 
 - Auth settings read on 2026-12-21, 22:20 UTC: anonymous sign-ins on, manual linking on (the link endpoint refuses only because Google is not configured), "Confirm email" on. The owner had set them; nothing had to be changed.
 - First test round, see "Test results".

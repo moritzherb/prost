@@ -79,7 +79,8 @@ export async function handleWebhook(req: Request, deps: WebhookDeps): Promise<Re
   const listed = new Set(results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [...r.value] : [])));
   const refunds = refundsOf(body);
   for (const txn of refunds.transactions) {
-    if (listed.has(txn)) continue;
+    // Its own event came before RevenueCat's list changed: ask for it again, or the refund is lost.
+    if (listed.has(txn)) return new Response('refund not visible yet', { status: 500 });
     const { error } = await db.rpc('coin_refund_record', { p_transaction: txn, p_reason: refunds.reason });
     if (error) return new Response('sync failed', { status: 500 });
   }

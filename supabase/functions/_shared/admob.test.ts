@@ -27,9 +27,10 @@ const other = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-25
 const spki = async (k: CryptoKeyPair) => Buffer.from(await crypto.subtle.exportKey('spki', k.publicKey)).toString('base64');
 const KEYS: VerifierKey[] = [{ keyId: KEY_ID, base64: await spki(pair) }];
 
-async function callback(fields: Record<string, string>, opts: { key?: CryptoKeyPair; keyId?: number; tamper?: (q: string) => string } = {}) {
-  const message = new URLSearchParams(fields).toString();
-  const raw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, (opts.key ?? pair).privateKey, new TextEncoder().encode(message)));
+async function callback(fields: Record<string, string>, opts: { key?: CryptoKeyPair; keyId?: number; tamper?: (q: string) => string; decoded?: boolean } = {}) {
+  const message = new URLSearchParams(fields).toString().replace(/\+/g, '%20');
+  const signed = opts.decoded ? decodeURIComponent(message) : message;
+  const raw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, (opts.key ?? pair).privateKey, new TextEncoder().encode(signed)));
   const q = (opts.tamper ?? ((x) => x))(message);
   return new Request(`https://x.supabase.co/functions/v1/admob-ssv?${q}&signature=${b64url(rawToDer(raw))}&key_id=${opts.keyId ?? KEY_ID}`);
 }
@@ -46,6 +47,7 @@ function deps(answer: string | Error = 'rewarded', keys = KEYS) {
     calls,
     asked,
     deps: {
+      units: ['1234567890'],
       keys: async (fresh: boolean) => (asked.push(fresh), keys),
       reward: async (...args: string[]) => {
         calls.push(args);
@@ -81,6 +83,37 @@ describe('admob-ssv', () => {
       expect((await handleAdmobSsv(await callback(fields(), { tamper }), d.deps)).status).toBe(403);
     }
     expect((await handleAdmobSsv(await callback(fields(), { key: other }), d.deps)).status).toBe(403);
+    expect(d.calls).toEqual([]);
+  });
+
+  it('pays when Google signed the decoded text: a reward name with a space, as its own example verifies it', async () => {
+    const d = deps();
+    const res = await handleAdmobSsv(await callback(fields({ reward_item: 'Dice Coins' }), { decoded: true }), d.deps);
+    expect([res.status, await res.text()]).toEqual([200, 'rewarded']);
+    expect(d.calls).toEqual([[TICKET, USER, 'abc123def456']]);
+    const tamper = (q: string) => q.replace(USER, '22222222-2222-4222-8222-222222222222');
+    expect((await handleAdmobSsv(await callback(fields({ reward_item: 'Dice Coins' }), { decoded: true, tamper }), d.deps)).status).toBe(403);
+    expect(d.calls).toHaveLength(1);
+  });
+
+  /* Google signs every publisher's callbacks with the same keys, and anyone can enter this address at an ad unit of their own. */
+  it("pays nothing for another publisher's ad unit, and nothing at all while no unit is set up", async () => {
+    const d = deps();
+    const res = await handleAdmobSsv(await callback(fields({ ad_unit: '999' })), d.deps);
+    expect([res.status, await res.text()]).toEqual([200, 'ignored']);
+    const none = await handleAdmobSsv(await callback(fields()), { ...d.deps, units: [] });
+    expect(await none.text()).toBe('ignored');
+    expect(d.calls).toEqual([]);
+  });
+
+  it('takes no ad unit that a phone wrote into its own ticket text', async () => {
+    const d = deps();
+    // Signed decoded by Google for unit 999, sent on with the text cut up differently.
+    const message = new URLSearchParams(fields({ ad_unit: '999', custom_data: `x&ad_unit=1234567890&custom_data=${TICKET}` })).toString();
+    const raw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(decodeURIComponent(message))));
+    const forged = decodeURIComponent(message).replace('&ad_unit=999&custom_data=x', '%26ad_unit%3D999%26custom_data%3Dx');
+    const res = await handleAdmobSsv(new Request(`https://x/fn?${forged}&signature=${b64url(rawToDer(raw))}&key_id=${KEY_ID}`), d.deps);
+    expect([res.status, await res.text()]).toEqual([200, 'ignored']);
     expect(d.calls).toEqual([]);
   });
 
@@ -136,5 +169,13 @@ describe('cachedKeys', () => {
     await eager(false);
     await eager(true);
     expect(fetched).toBe(3);
+  });
+
+  it('keeps the keys that worked when Google answers without any', async () => {
+    let body = '{"keys":[{"keyId":1,"base64":"AAA"}]}';
+    const keys = cachedKeys((async () => new Response(body)) as unknown as typeof fetch, 24 * 3600_000, 0);
+    await keys(false);
+    body = '{}';
+    expect(await keys(true)).toEqual([{ keyId: 1, base64: 'AAA' }]);
   });
 });

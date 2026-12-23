@@ -113,6 +113,10 @@ Profil `development` ist nur zum Programmieren: Diese App lädt ihre Seite von d
      Videos pro Spieler und UTC-Tag, neu ab 00:00 UTC.
      Abgebrochene oder nicht bestätigte Videos zählen nicht. Jedes bestätigte Video bringt 5 Dice, also höchstens
      15 am Tag (`private.ad_rules.standalone_coins`, gesetzt in `20270102000000_standalone_ad_reward.sql`).
+
+   Damit nur unsere eigenen Blöcke zählen, bekommt der Server ihre Nummern (der Teil nach dem Schrägstrich, beide mit
+   Komma getrennt). Ohne diese Variable zahlt kein Video:
+   `supabase secrets set ADMOB_SSV_UNITS=<iOS>,<Android> --project-ref <projekt>`
    Der Server bietet beide Videos erst an, wenn `private.ad_rules.enabled` auf `true` steht; das ist eine Freigabe für
    ein Release und bleibt bis dahin aus.
 3. **Datenschutz & Mitteilungen → DSGVO**: Eine Einwilligungsmitteilung für beide Apps erstellen und

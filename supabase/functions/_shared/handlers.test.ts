@@ -93,6 +93,14 @@ describe('revenuecat-webhook', () => {
       expect([...a.calls, ...b.calls]).toEqual([]);
     });
 
+    it('asks for the event again while the purchase is still listed, and then records the refund', async () => {
+      const early = setup({ [ALICE]: ['GPA.7'] });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), early.deps)).status).toBe(500);
+      const later = setup({ [ALICE]: [] });
+      expect((await handleWebhook(post(cancel(), { Authorization: AUTH }), later.deps)).status).toBe(200);
+      expect(later.calls).toHaveLength(1);
+    });
+
     it('records nothing for other events, and without a valid Authorization', async () => {
       const { calls, deps } = setup({});
       await handleWebhook(post({ event: { type: 'NON_RENEWING_PURCHASE', app_user_id: ALICE, transaction_id: 'GPA.7' } }, { Authorization: AUTH }), deps);

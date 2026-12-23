@@ -18,6 +18,8 @@ export interface VerifierKey {
 }
 
 export interface AdmobDeps {
+  /** Our rewarded ad units (the number after the slash). Google signs every publisher's callbacks with the same keys, so any other unit pays nothing. */
+  units: string[];
   /** Google's keys; `fresh` asks past any cache (a key id this side doesn't know yet). */
   keys: (fresh: boolean) => Promise<VerifierKey[]>;
   /** public.ad_reward(ticket, user, transaction): 'rewarded', 'duplicate', 'unknown', 'mismatch', 'expired', 'limit', 'unverified' */
@@ -73,22 +75,29 @@ export async function handleAdmobSsv(req: Request, deps: AdmobDeps): Promise<Res
   if (cut < 0 || !signature || !Number.isSafeInteger(keyId)) return reply(400, 'unsigned');
   const message = query.slice(0, cut);
   let sig: Uint8Array;
+  let decoded: string;
   try {
     sig = fromBase64(signature);
+    decoded = decodeURIComponent(message);
   } catch {
     return reply(400, 'bad signature');
   }
   let key = (await deps.keys(false)).find((k) => k.keyId === keyId);
   if (!key) key = (await deps.keys(true)).find((k) => k.keyId === keyId);
-  if (!key || !(await verify(key, message, sig).catch(() => false))) return reply(403, 'signature does not verify');
+  // Google's own example checks the decoded text; the two differ once a reward's name has a space.
+  let text: string | undefined;
+  for (const t of new Set([message, decoded])) if (!text && key && (await verify(key, t, sig).catch(() => false))) text = t;
+  if (!text) return reply(403, 'signature does not verify');
 
-  // Signed by Google from here. Read the fields from the signed part only.
-  const signed = new URLSearchParams(message);
+  // Signed by Google from here. Read the fields from the very text that was signed: ad_unit comes
+  // before anything a phone can fill in, so the first one is Google's.
+  const signed = new URLSearchParams(text);
   const ticket = signed.get('custom_data') ?? '';
   const user = signed.get('user_id') ?? '';
   const transaction = signed.get('transaction_id') ?? '';
   // AdMob's "verify callback" test in the console, or an ad started without a ticket: nothing to pay.
   if (!UUID.test(ticket) || !UUID.test(user) || !TRANSACTION.test(transaction)) return reply(200, 'ignored');
+  if (!deps.units.includes(signed.get('ad_unit') ?? '')) return reply(200, 'ignored');
   try {
     return reply(200, await deps.reward(ticket.toLowerCase(), user.toLowerCase(), transaction));
   } catch {
@@ -113,6 +122,8 @@ export function cachedKeys(fetcher: typeof fetch = fetch, ttlMs = 24 * 3600_000,
       const v = k as Record<string, unknown>;
       return typeof v.keyId === 'number' && typeof v.base64 === 'string' ? [{ keyId: v.keyId, base64: v.base64 }] : [];
     });
+    // An answer without keys is no answer: keep what worked.
+    if (!keys.length) return cache?.keys ?? [];
     cache = { at: Date.now(), keys };
     return keys;
   };
