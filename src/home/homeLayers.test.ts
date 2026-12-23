@@ -11,13 +11,13 @@ const rule = (css: string, selector: string) => {
 };
 
 describe('blurred screens', () => {
-  it('blurs under the Hub from the first frame, and only the dim fades in', () => {
+  it('blurs under the Hub together with the dim, in the same time (one before the other flickered)', () => {
     const blur = rule(global, '.hub-blur');
     expect(blur).toMatch(/backdrop-filter: blur/);
-    expect(blur).not.toMatch(/animation/);
+    expect(blur).toMatch(/animation: hub-blur-in 0\.28s ease-out backwards/);
     const scrim = rule(global, '.hub-scrim');
     expect(scrim).not.toMatch(/backdrop-filter/);
-    expect(scrim).toMatch(/animation: hub-scrim-in/);
+    expect(scrim).toMatch(/animation: hub-scrim-in 0\.28s ease-out backwards/);
   });
 
   it('opens the search with its blur at once', () => {
