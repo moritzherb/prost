@@ -53,3 +53,9 @@ describe('the pages after the first', () => {
     expect(pitchFor(90, 81, 31)).toEqual({ rows: 1, gap: 31 });
   });
 });
+
+describe('an icon’s tile', () => {
+  it('paints its colours past its lower edge: they started again there on some rows, a light line under a round icon', () => {
+    expect(rule(pop, '.app-icon::before')).toMatch(/background: var\(--tile\);[^}]*background-size: 100% calc\(100% \+ 1px\);/s);
+  });
+});

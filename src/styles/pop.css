@@ -415,6 +415,9 @@ html[data-look='pop'] .os-home {
   inset: 0;
   z-index: -1;
   background: var(--tile);
+  /* A pixel longer than the tile. On a row that lands between two screen pixels, an iPhone starts a
+     background of the tile's own height again on the last one: the light top colour, along the bottom. */
+  background-size: 100% calc(100% + 1px);
   /* The light edge along the top: an inset line that follows the corners (a gradient band cut a flat
      white tip off the top of a round icon). */
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
