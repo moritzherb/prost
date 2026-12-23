@@ -5,6 +5,7 @@ import { MIN_PLAYERS } from './logic';
 
 const luckOfTheIrish: GameDefinition = {
   id: 'luck-of-the-irish',
+  table: 'full',
   name: tx('Luck of the Irish'),
   emoji: '🪙',
   tagline: tx('Call the coin in the air. Miss, and it goes in the middle.'),

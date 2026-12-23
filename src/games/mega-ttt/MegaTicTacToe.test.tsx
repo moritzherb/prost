@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fire, phone, show } from '../../testDom';
 import { setDevEntitlements } from '../../premium/store';
@@ -73,4 +74,10 @@ it('Blitz: a game started over runs its clock, also when the last one was paused
   await s.wait(3000);
   expect(clock().textContent).toBe('7');
   await s.close();
+});
+
+it('gives the board’s foot its full room from the first move on, so winning moves nothing', () => {
+  const css = readFileSync('src/styles/global.css', 'utf8');
+  expect(css).toMatch(/\n\.mt-foot \{[^}]*\n  height: 108px;/);
+  expect(css).toMatch(/\.ended > \.mt-play \{[^}]*padding-bottom: calc\(20px \+ env\(safe-area-inset-bottom\)\)/);
 });

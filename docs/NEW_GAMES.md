@@ -1,6 +1,6 @@
 # New games and Shot-o-Clock
 
-Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette, Titanic and the app-wide Shot-o-Clock. The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
+Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette and the app-wide Shot-o-Clock. (Titanic came with them and was taken out again in December 2026, like Sevens Out.) The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
 
 ## Spin the Bottle (`src/games/spin-bottle/`)
 
@@ -14,15 +14,11 @@ A board with a bottle on it and a Spin button, nothing else. One phone only; the
 
 Six cups numbered 1 to 6 start empty. Players take turns rolling (the roll is a fair draw; the die only tumbles for show). If that cup is empty, the player fills it; if it is full, the player drinks it and it is empty again. It goes on as long as the table likes. Options sit behind the settings button next to the close button: the glass type (tumbler, beer mug, wine glass, water glass; can be changed any time) and the mode, chosen before the first roll: Classic, or Clean table (all six cups start full, an empty cup that comes up is skipped, and whoever empties the last one ends the game). The cups stand on the plain page, with no table drawn. One phone; the game is saved, so a reload keeps the cups and whose turn it is.
 
-## Titanic (`src/games/titanic/`)
-
-A full pint with an empty shot glass floating in it. The "Full glass" mode (a plain glass poured to the brim) was removed from the app; a game saved in it before still plays to its end, and "Play again" starts a shot glass. The layout never changes between playing and the end screen, and the end screen has only "Play again". When the small glass sinks it drops, shakes and splashes (the picture itself never zooms or moves). Players take turns holding the Pour button; the shot glass fills and sits deeper the fuller it gets. How much it takes to sink is drawn when the glass is set up (20% to 95% of the shot glass) and never shown. The pour that reaches it sinks the glass, and that player chugs the whole drink. Letting go without a drop poured doesn't end the turn. The rules also give the door variation from the original game. One phone; a reload keeps the glass and the hidden mark.
-
 ## Quiz Board (`src/games/quiz-board/`)
 
 A category board quiz in the style the task called "Jeopardy". It is named Quiz Board (Quiz-Tafel in German) because "Jeopardy!" is a registered trademark; the content and design are original.
 
-- 12 original categories with 5 clues each, in English and German (`clues.ts`, separate from the logic). A game picks 5 categories at random. Values are 200 to 1000 points.
+- 12 original categories with 5 clues each, in English and German (`clues.ts`, separate from the logic). The setup asks how many categories (2 to 5, 5 by default) and which; the places nobody chose are drawn at random. Values are 200 to 1000 points.
 - Flow: the player whose turn it is picks a clue; the clue appears letter by letter; buzzers are open from the start and the first buzz pauses the writing (a wrong verdict lets it go on); the first buzz wins; the quizmaster judges. Right adds the value, marks the clue done and gives that player the turn. Wrong subtracts the value, locks the player out of that clue and reopens the buzzers. When nobody is left, or the quizmaster chooses, the answer is shown and the clue is closed.
 - The reveal is part of the state (`shown`, per mille of the clue), so every phone shows the same amount and a reload carries on from there. The quizmaster can show the whole clue at once.
 - `judge()` only acts for the clue that is open and the player who buzzed, so a second tap on Right or Wrong changes nothing (no duplicate score changes).
@@ -42,7 +38,7 @@ A category board quiz in the style the task called "Jeopardy". It is named Quiz 
 
 ### Map data and licensing
 
-- Source: Natural Earth (public domain, no attribution required; the app still credits it on the setup screen), files `ne_110m_admin_0_countries`, `ne_50m_admin_0_countries` and `ne_10m_populated_places_simple` from `https://github.com/nvkelso/natural-earth-vector`.
+- Source: Natural Earth (public domain, no attribution required; the app names it nowhere since December 2026), files `ne_110m_admin_0_countries`, `ne_50m_admin_0_countries` and `ne_10m_populated_places_simple` from `https://github.com/nvkelso/natural-earth-vector`.
 - `tools/geo-data.mjs` simplifies and quantises the shapes into `src/games/geo-bee/data/world.json` and `countries.json`, both committed. They load lazily in their own chunks (about 37 kB and 40 kB gzipped).
 - No map library, no tile server, no API key. It works offline.
 
@@ -101,7 +97,7 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 - New migration `supabase/migrations/20261212000000_cross_out.sql` adds Cross Out the same way (medium length, room win). It is also **not applied to production** (staging has it).
 - New migration `supabase/migrations/20261213000000_phase3_dice_games.sql` adds Sevens Out, Double Trouble, Ready Steady Go and Luck of the Irish (no winner, `win = 'none'`). It is also **not applied to production** (staging has it); see `docs/PHASE3_BATCH_3_2.md` for the order and rollback.
 - New migration `supabase/migrations/20261214000000_phase3_open_card_games.sql` adds War and Pairs the same way. It is also **not applied to production** (staging has it).
-- New migration `supabase/migrations/20261215000000_phase3_word_party_games.sql` adds 20 Words or Less, Reverse Charades and Pizza Box the same way. It is also **not applied to production** (staging has it).
+- New migration `supabase/migrations/20261215000000_phase3_word_party_games.sql` adds 20 Words or Less (taken out of the app in December 2026), Reverse Charades and Pizza Box the same way. It is also **not applied to production** (staging has it).
 - New migration `supabase/migrations/20261216000000_phase3_hand_games.sql` adds King's Corner, Elevens, 21 and Gin the same way, with `win = 'room'`. It is also **not applied to production** (staging has it).
 - New migration `supabase/migrations/20261217000000_phase3_live_games.sql` adds Six Stack, Spoons and Kemp's the same way, with `win = 'room'`. Spit is a mode of Speed and needs no entry. It is also **not applied to production** (staging has it).
 - `src/progress/proposal/economy.ts` lists the five games (and Cross Out) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.

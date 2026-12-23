@@ -4,6 +4,7 @@ import type { GameDefinition } from '../types';
 
 const war: GameDefinition = {
   id: 'war',
+  table: 'full',
   name: tx('War'),
   emoji: '⚔️',
   tagline: tx('Flip, compare, the higher card takes both.'),

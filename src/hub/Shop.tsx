@@ -1,57 +1,95 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import Avatar from '../components/Avatar';
 import BigButton from '../components/BigButton';
-import Dice, { Die, fill } from '../components/Dice';
-import Sheet from '../components/Sheet';
-import { Skeleton, SkeletonGroup } from '../components/Skeleton';
-import CoinsAd from '../economy/CoinsAd';
-import { fetchCoins } from '../economy/coins';
-import { buyItem, fetchCatalog, type Catalog, type ShopItem } from '../economy/shop';
 import { captchaProblem } from '../components/CloudBits';
+import Dice, { Die, fill } from '../components/Dice';
+import Glyph from '../components/Glyph';
+import { BackIcon, PlusIcon } from '../components/Icons';
+import Sheet from '../components/Sheet';
+import { RoundButton } from '../components/TopBar';
+import { fetchCoins } from '../economy/coins';
+import { buyItem, fetchCatalog, type Catalog } from '../economy/shop';
+import { findGame } from '../games/registry';
+import { GameGlyph } from '../home/AppIcon';
 import { t, tx } from '../i18n';
-import { navigate, paths } from '../lib/router';
+import { isNative, onNative, productsFrom, storeProducts, toNative, type StoreProduct } from '../lib/native';
+import { backTo, navigate, paths } from '../lib/router';
+import { tintTop } from '../lib/themeColor';
 import { CloudError, cloudOn } from '../net/cloud';
-import { lookPreview } from '../premium/Collection';
-import { COSMETICS, owns, selectCosmetic, selectedCosmetic, type Cosmetic } from '../premium/cosmetics';
+import { useProfile } from '../net/profile';
+import { FEATURES, unlocked, type FeatureId } from '../premium/catalog';
+import { lookPreview, SECTIONS as LOOKS } from '../premium/Collection';
+import { COSMETICS, owns, selectCosmetic, selectedCosmetic, shopId, type Cosmetic, type CosmeticCategory } from '../premium/cosmetics';
+import type { Entitlement } from '../premium/entitlements';
+import { periodText, premiumOnly } from '../premium/Paywall';
+import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
-import { HubPage, HubSection } from './HubPage';
+import { fetchSeason, reached, toNext, type Season } from '../progress/season';
+import { Ribbon, ShopCard } from './ShopCard';
+import Wallet from './Wallet';
 
-/** The shop's categories in the order shown, with the approved price categories' names. */
-export const SHOP_CATEGORIES: { id: string; name: string }[] = [
-  { id: 'card_back', name: tx('Card backs') },
-  { id: 'card_collection', name: tx('Card collections') },
-  { id: 'table_theme', name: tx('Table designs') },
-  { id: 'board_theme', name: tx('Board designs') },
-  { id: 'full_theme', name: tx('Full themes') },
-  { id: 'frame', name: tx('Profile frames') },
-  { id: 'avatar', name: tx('Avatars') },
-  { id: 'background', name: tx('Backgrounds') },
-  { id: 'pack_small', name: tx('Small packs') },
-  { id: 'pack_standard', name: tx('Packs') },
-  { id: 'pack_large', name: tx('Large packs') },
+/** The top of the Store's own ground (global.css .shop), for the strip under the clock. */
+const GROUND = '#3a4d66';
+
+/** The shelves with looks, in the order shown; every kind of look is on one of them. */
+export const SECTIONS: { title: string; looks: CosmeticCategory[] }[] = [
+  { title: tx('Cards'), looks: ['card-back', 'talk-card', 'fantasy', 'reveal'] },
+  { title: tx('Dice'), looks: ['dice', 'box', 'throw'] },
+  { title: tx('Tables and boards'), looks: ['table', 'ttt', 'party-world', 'quiz', 'wheel'] },
+  { title: tx('Horse Race'), looks: ['race-figure', 'race-track', 'race-show'] },
 ];
 
-export interface Offer extends ShopItem {
+export interface Good {
   look: Cosmetic;
+  /** In Dice, the server's; undefined: not for sale for Dice (Premium has it). */
+  price?: number;
 }
 
-/** The server's items this version of the app can show (a look with requires shop_item:<id>), by category. */
-export function offers(catalog: Catalog): { id: string; name: string; offers: Offer[] }[] {
-  const all = catalog.items.flatMap((i) => {
-    const look = COSMETICS.find((c) => c.requires === `shop_item:${i.id}`);
-    return look ? [{ ...i, look }] : [];
-  });
-  return SHOP_CATEGORIES.map((c) => ({ ...c, offers: all.filter((o) => o.category === c.id) })).filter((c) => c.offers.length);
+/** What a shelf holds: the looks that aren't free. One made for the shop or a season only while it's sold or owned. */
+export const goods = (looks: CosmeticCategory[], catalog: Catalog | null, owned: ReadonlySet<Entitlement>): Good[] =>
+  looks
+    .flatMap((cat) => COSMETICS.filter((c) => c.category === cat && c.requires != null))
+    .map((look) => ({ look, price: catalog?.items.find((i) => i.id === shopId(look))?.price }))
+    .filter(({ look, price }) => look.requires === 'premium' || price !== undefined || owns(look, owned));
+
+/** Each game's Premium features, in the catalog's order (the Hub's own entries are not a game's). */
+export function premiumByGame() {
+  const by = new Map<string, FeatureId[]>();
+  for (const id of Object.keys(FEATURES) as FeatureId[]) {
+    const area = FEATURES[id].area;
+    if (!findGame(area)) continue;
+    by.set(area, [...(by.get(area) ?? []), id]);
+  }
+  return [...by].map(([game, features]) => ({ game: findGame(game)!, features }));
 }
 
-/** #/hub/shop: looks for the game's currency. Prices and ownership are the server's; Premium does not include them. */
+const PremiumFoot = () => (
+  <span className="shop-premium">
+    <Glyph name="crown" />
+    {t('Premium')}
+  </span>
+);
+
+/** The store's price when there is one product to name it for (No Ads: the same shortcut as in Paywall.tsx). */
+const storePrice = (products: StoreProduct[]) => (products.length === 1 ? [products[0].price, periodText(products[0].period)].join(' ').trim() : t('See what’s on offer'));
+
+/**
+ * #/hub/store: looks for Dice, Premium, No Ads and, behind the "+", the wallet. Prices in Dice and
+ * ownership are the server's, prices in money the App Store's or Google Play's; nothing here is priced by the app.
+ */
 export default function ShopPage() {
   const owned = useEntitlements();
+  const { profile } = useProfile();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
+  // undefined: the server hasn't said; null: no season runs.
+  const [season, setSeason] = useState<Season | null | undefined>(cloudOn ? undefined : null);
+  const [products, setProducts] = useState(premiumOnly(storeProducts ?? null));
   const [error, setError] = useState<string | null>(null);
-  const [pick, setPick] = useState<Offer | null>(null);
+  const [pick, setPick] = useState<Good | null>(null);
+  const [wallet, setWallet] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [, setPicks] = useState(0);
 
   const load = useCallback(async () => {
@@ -63,113 +101,185 @@ export default function ShopPage() {
     } catch (e) {
       setError(captchaProblem(e) ?? t('That didn’t work. Try again.'));
     }
+    await fetchSeason().then(setSeason, () => undefined);
   }, []);
   useEffect(() => {
     if (cloudOn) void load();
   }, [load]);
+  useEffect(() => tintTop(GROUND), []);
+  useEffect(() => {
+    if (!isNative) return;
+    const stop = onNative((msg) => msg.type === 'products' && setProducts(premiumOnly(productsFrom(msg.items))));
+    if (storeProducts === undefined) toNative({ type: 'products' });
+    return stop;
+  }, []);
 
-  const use = (o: Offer) => selectCosmetic(o.look.category, o.look.id, owned) && setPicks((n) => n + 1);
+  const use = (look: Cosmetic) => selectCosmetic(look.category, look.id, owned) && setPicks((n) => n + 1);
 
-  const buy = async (o: Offer) => {
+  const buy = async (g: Good) => {
     setBusy(true);
-    setNotice(null);
+    setProblem(null);
     try {
-      const r = await buyItem(o.id);
-      setBalance(r.balance);
-      setNotice({ ok: true, text: t('{name} is yours. Use it here or in Collection & Studio.', { name: t(o.look.name) }) });
-      setPick(null);
+      setBalance((await buyItem(shopId(g.look))).balance);
     } catch (e) {
       const kind = e instanceof CloudError ? e.kind : 'failed';
-      setNotice({
-        ok: false,
-        text:
-          kind === 'coins'
-            ? t('Your balance isn’t enough for this one yet.')
-            : kind === 'not-found'
-              ? t('This look isn’t for sale any more.')
-              : kind === 'offline'
-                ? t('You’re offline. Nothing was charged.')
-                : t('That didn’t work. Nothing was charged. Try again.'),
-      });
+      setProblem(
+        kind === 'coins'
+          ? t('Your balance isn’t enough for this one yet.')
+          : kind === 'not-found'
+            ? t('This look isn’t for sale any more.')
+            : kind === 'offline'
+              ? t('You’re offline. Nothing was charged.')
+              : t('That didn’t work. Nothing was charged. Try again.'),
+      );
       if (kind === 'coins' || kind === 'not-found') void load();
     }
     setBusy(false);
   };
 
-  const groups = catalog ? offers(catalog) : [];
+  const lookCard = ({ look, price }: Good) => {
+    const mine = owns(look, owned);
+    const inUse = mine && selectedCosmetic(look.category, owned) === look.id;
+    const kind = LOOKS[look.category];
+    const foot: ReactNode = inUse ? t('In use') : mine ? t('Use') : price === undefined ? <PremiumFoot /> : <Dice n={price} />;
+    const tap = mine ? () => use(look) : price === undefined ? () => openPaywall(kind.feature) : () => (setProblem(null), setPick({ look, price }));
+    return <ShopCard key={`${look.category}.${look.id}`} name={t(look.name)} kind={t(kind.title)} art={lookPreview(look)} foot={foot} owned={inUse} onClick={inUse ? undefined : tap} />;
+  };
+
+  const premium = owned.has('premium');
+  const next = season ? toNext(season) : null;
+  const got = !!pick && owns(pick.look, owned);
+  const short = pick && balance !== null ? pick.price! - balance : 0;
   return (
-    <HubPage title={t('Prost Shop')} lead={fill(t('Looks for your {dice}. Only the look changes, never the game. Premium doesn’t include shop looks.'), { dice: <Die /> })}>
-      {!cloudOn && <p className="lead">{t('The shop needs the prost server, which this copy of the app isn’t connected to.')}</p>}
-      {cloudOn && error && (
+    <main className="screen hub-page shop">
+      <h1 className="sr-only">{t('Store')}</h1>
+      <div className="screen-head">
+        <header className="top-bar shop-top">
+          <div className="top-bar-side">
+            <RoundButton onClick={() => navigate(backTo(paths.hub()))} label={t('Back')}>
+              <BackIcon />
+            </RoundButton>
+          </div>
+          <button type="button" className="shop-me" aria-label={t('My Profile')} onClick={() => navigate(paths.hub('profile'), paths.hub('store'))}>
+            <Avatar name={profile.name} color={profile.color} photo={profile.photo} />
+          </button>
+          <button
+            type="button"
+            className="shop-level"
+            aria-label={[season && (next ? t('Level {level}, {n} of {all} XP', { level: reached(season), n: next.have, all: next.need }) : t('Level {n}', { n: reached(season) })), season === null && t('No season'), t('Season Pass')].filter(Boolean).join('. ')}
+            onClick={() => navigate(paths.hub('pass'), paths.hub('store'))}
+          >
+            <span className="shop-star">
+              <svg viewBox="0 0 48 46" aria-hidden="true">
+                <path d="M24 2.5l6.4 12.6 14 2.2-9.9 10.1 2.1 14L24 35.1l-12.6 6.3 2.1-14L3.6 17.3l14-2.2z" />
+              </svg>
+              {season && <b>{reached(season)}</b>}
+            </span>
+            <span className="shop-xp">
+              <i style={{ transform: `scaleX(${next ? next.have / Math.max(1, next.need) : season ? 1 : 0})` }} />
+              <b>{next ? t('{n} XP', { n: `${next.have}/${next.need}` }) : season ? t('{n} XP', { n: season.xp }) : season === null ? t('No season') : ''}</b>
+            </span>
+          </button>
+          <button type="button" className="shop-dice" onClick={() => setWallet(true)}>
+            <span className="shop-plus" aria-hidden="true">
+              <PlusIcon />
+            </span>
+            <span className="sr-only">{t('Wallet')} </span>
+            {balance === null ? <Die /> : <Dice n={balance} />}
+          </button>
+        </header>
+      </div>
+
+      {!cloudOn && <p className="notice">{t('The shop needs the prost server, which this copy of the app isn’t connected to.')}</p>}
+      {error && (
         <>
-          <p className="notice bad">{error}</p>
+          <p className="notice bad" role="status">
+            {error}
+          </p>
           <BigButton variant="light" onClick={() => void load()}>
             {t('Try again')}
           </BigButton>
         </>
       )}
-      {cloudOn && !catalog && !error && (
-        <SkeletonGroup>
-          <Skeleton height="56px" />
-          <Skeleton height="160px" />
-        </SkeletonGroup>
-      )}
-      {catalog && balance !== null && (
-        <>
-          <button type="button" className="hub-card shop-wallet" onClick={() => navigate(paths.hub('coins'), paths.hub('shop'))}>
-            <Dice n={balance} size="large" />
-          </button>
-          {notice && (
-            <p className={`notice ${notice.ok ? 'good' : 'bad'}`} role="status">
-              {notice.text}
-            </p>
-          )}
-          <CoinsAd onBalance={setBalance} />
-          {!groups.length && <p className="lead">{t('No looks for sale yet. New ones come with updates; your balance waits for them.')}</p>}
-          {groups.map((g) => (
-            <HubSection key={g.id} title={t(g.name)}>
-              <div className="shop-grid">
-                {g.offers.map((o) => {
-                  const mine = owns(o.look, owned);
-                  const inUse = mine && selectedCosmetic(o.look.category, owned) === o.look.id;
-                  return (
-                    <div key={o.id} className={`shop-tile${mine ? ' owned' : ''}`}>
-                      <span className="shop-preview">{lookPreview(o.look)}</span>
-                      <span className="shop-name">{t(o.look.name)}</span>
-                      {mine ? (
-                        <button type="button" className="shop-action" disabled={inUse} onClick={() => use(o)}>
-                          {inUse ? t('In use') : t('Use')}
-                        </button>
-                      ) : (
-                        <button type="button" className="shop-action buy" onClick={() => (setNotice(null), setPick(o))}>
-                          <Dice n={o.price} />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </HubSection>
-          ))}
-        </>
-      )}
-      <Sheet open={!!pick} onClose={() => !busy && setPick(null)} title={pick ? t(pick.look.name) : ''} closeLabel={t('Cancel')}>
+
+      <section className="shop-shelf">
+        <ShopCard wide className="gold" name={t('prost Premium')} kind={t('Premium modes and looks, no ads')} art={<Glyph name="crown" />} foot={premium ? t('Active') : storePrice(products?.filter((p) => p.period) ?? [])} owned={premium} onClick={() => openPaywall()} />
+        <ShopCard
+          wide
+          className="red"
+          name={t('No Ads')}
+          kind={t('One payment, no subscription')}
+          art={<Glyph name="ban" />}
+          foot={premium ? t('Included in Premium') : owned.has('no_ads') ? t('Active') : storePrice(products?.filter((p) => !p.period) ?? [])}
+          owned={premium || owned.has('no_ads')}
+          onClick={() => openPaywall('no_ads')}
+        />
+      </section>
+
+      {SECTIONS.map((s) => (
+        <section key={s.title} className="shop-section">
+          <Ribbon>{t(s.title)}</Ribbon>
+          <div className="shop-shelf">{goods(s.looks, catalog, owned).map(lookCard)}</div>
+        </section>
+      ))}
+
+      <section className="shop-section">
+        <Ribbon>{t('Modes')}</Ribbon>
+        <div className="shop-shelf two">
+          {premiumByGame().map(({ game, features }) => {
+            const mine = unlocked(features[0], owned);
+            return (
+              <ShopCard
+                key={game.id}
+                className="mode"
+                name={t(game.name)}
+                kind={features.map((f) => t(FEATURES[f].name)).join(', ')}
+                art={<GameGlyph game={game} />}
+                foot={mine ? t('Play') : <PremiumFoot />}
+                onClick={() => (mine ? navigate(paths.game(game.id), paths.hub('store')) : openPaywall(features[0]))}
+              />
+            );
+          })}
+        </div>
+      </section>
+
+      <Sheet open={!!pick} onClose={() => !busy && setPick(null)} title={pick ? t(pick.look.name) : ''} closeLabel={got ? t('Done') : t('Cancel')}>
         {pick && balance !== null && (
           <div className="shop-confirm">
-            <span className="shop-preview big">{lookPreview(pick.look)}</span>
-            <p className="lead">{fill(t('Buy this look for {price}?'), { price: <Dice n={pick.price} /> })}</p>
-            <p className="fine-print">
-              {balance >= pick.price
-                ? fill(t('You have {have}; {left} left after.'), { have: <Dice n={balance} />, left: <Dice n={balance - pick.price} /> })
-                : fill(t('You have {have}; {need} more needed.'), { have: <Dice n={balance} />, need: <Dice n={pick.price - balance} /> })}
-            </p>
-            {notice && !notice.ok && <p className="notice bad">{notice.text}</p>}
-            <BigButton busy={busy} disabled={balance < pick.price} onClick={() => void buy(pick)}>
-              {fill(t('Buy for {price}'), { price: <Dice n={pick.price} /> })}
-            </BigButton>
+            <span className="shop-card-art">{lookPreview(pick.look)}</span>
+            {got ? (
+              <>
+                <p className="lead" role="status">
+                  {t('{name} is yours. Use it here or in Collection & Studio.', { name: t(pick.look.name) })}
+                </p>
+                <BigButton onClick={() => (use(pick.look), setPick(null))}>{t('Use it now')}</BigButton>
+              </>
+            ) : (
+              <>
+                <p className="lead">{fill(t('Buy this look for {price}?'), { price: <Dice n={pick.price!} /> })}</p>
+                <p className="fine-print">
+                  {short > 0
+                    ? fill(t('You have {have}; {need} more needed.'), { have: <Dice n={balance} />, need: <Dice n={short} /> })
+                    : fill(t('You have {have}; {left} left after.'), { have: <Dice n={balance} />, left: <Dice n={-short} /> })}
+                </p>
+                {problem && (
+                  <p className="notice bad" role="status">
+                    {problem}
+                  </p>
+                )}
+                {short > 0 ? (
+                  <BigButton onClick={() => (setPick(null), setWallet(true))}>{fill(t('Get more {dice}'), { dice: <Die /> })}</BigButton>
+                ) : (
+                  <BigButton busy={busy} onClick={() => void buy(pick)}>
+                    {fill(t('Buy for {price}'), { price: <Dice n={pick.price!} /> })}
+                  </BigButton>
+                )}
+              </>
+            )}
           </div>
         )}
       </Sheet>
-    </HubPage>
+      <Wallet open={wallet} onClose={() => setWallet(false)} balance={balance} onBalance={setBalance} />
+    </main>
   );
 }

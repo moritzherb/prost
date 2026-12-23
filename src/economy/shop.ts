@@ -1,9 +1,9 @@
 import { load, save } from '../lib/storage';
 import { CloudError, cloudFail, cloudOn, keptUser, signedIn } from '../net/cloud';
-import { setShopItems } from '../premium/store';
+import { addShopItem, setShopItems } from '../premium/store';
 
 /*
- * The Prost Shop (docs/PHASE5_ECONOMY.md, supabase/migrations/20261225000000_shop.sql): looks
+ * The Store's looks (docs/PHASE5_ECONOMY.md, supabase/migrations/20261225000000_shop.sql): looks
  * bought with Dice Coins. The server keeps the prices and what each user owns; the app names the
  * item to buy and shows what the server answers.
  */
@@ -72,7 +72,8 @@ export async function buyItem(id: string): Promise<Bought> {
     cloudFail(error);
   }
   save(BOUGHT, true);
-  await fetchShopItems();
+  // It's paid: a list that doesn't load now must not read as a purchase that failed.
+  await fetchShopItems().catch(() => addShopItem(id));
   const r = (data ?? {}) as Record<string, unknown>;
   return { item: id, fresh: r.new === true, balance: typeof r.balance === 'number' ? r.balance : 0 };
 }

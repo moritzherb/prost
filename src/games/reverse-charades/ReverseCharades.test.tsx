@@ -3,6 +3,7 @@ import { setHeld } from '../../lib/hold';
 import { phone, show, type FakeNode } from '../../testDom';
 import { AppProvider, type Player } from '../../state/AppState';
 import ReverseCharades from './ReverseCharades';
+import reverseCharades from './index';
 
 const crew = ['Lena', 'Tom', 'Mia', 'Ben', 'Ida', 'Jan', 'Eva'].map((name, i): Player => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }));
 const screen = (players: Player[]) => (
@@ -34,6 +35,16 @@ describe('Reverse Charades: the crew changes on the teams screen', () => {
     const s = await show(screen(crew.slice(0, 6)));
     await s.render(screen(crew));
     expect(s.box.querySelectorAll('.rc-member').length).toBe(7);
+    await s.close();
+  });
+});
+
+describe('Reverse Charades: typing words', () => {
+  it('stands still (lib/keyboard.ts), and has no clean-table switch', async () => {
+    const s = await show(screen(crew.slice(0, 6)));
+    s.tap('On to the words');
+    expect(s.box.querySelector('.rc-words')!.hasAttribute('data-still')).toBe(true);
+    expect(reverseCharades.table).toBe('full');
     await s.close();
   });
 });

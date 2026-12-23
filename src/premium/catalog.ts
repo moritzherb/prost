@@ -189,8 +189,8 @@ export const FEATURES = {
   },
   'friends.boards': {
     area: 'friends',
-    name: tx('Leaderboards and head-to-head'),
-    description: tx('Who of your friends and groups played most, game by game, and you against each friend. Only games finished: never anything about drinking.'),
+    name: tx('Leaderboard and head-to-head'),
+    description: tx('Who of your friends played most, game by game, and you against each friend. Only games finished: never anything about drinking.'),
     requires: 'premium',
     preview: false,
     offline: false,

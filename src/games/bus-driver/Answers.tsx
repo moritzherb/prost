@@ -66,7 +66,9 @@ export default function Answers({ questionId, onAnswer }: { questionId: Question
  * and lies there on its own for a moment (the stamp's animation-delay in the CSS is the same).
  */
 export const VERDICT_DELAY_MS = 650;
-/** On the ride, how long a right answer's verdict stays before the next question comes by itself. */
+/** How long the verdict stays before the next player is on (the bar on the button fills meanwhile; see .bd-auto-next). */
+export const AUTO_NEXT_MS = 2200;
+/** The same on the ride, before the next question (.bd-auto-next.onward). */
 export const ONWARD_MS = 1500;
 
 /**

@@ -38,6 +38,12 @@ export function setShopItems(list: unknown) {
   publish();
 }
 
+/** One look just bought, while the server's list can't be read. */
+export function addShopItem(id: string) {
+  shopItems = [...shopItems, `shop_item:${id}`];
+  publish();
+}
+
 // Owned only through the server, never because the store app says so.
 const serverOnly = (e: Entitlement) => e.startsWith('season_item:') || e.startsWith('shop_item:');
 

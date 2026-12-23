@@ -7,8 +7,8 @@ import { t, tx } from '../i18n';
 import { cloudOn, cloudUserId } from '../net/cloud';
 import { openLegal } from '../lib/legal';
 import { canManage, isCoinPack, isNative, onNative, productsFrom, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
-import { FEATURES, type FeatureId } from './catalog';
-import { closePaywall, usePaywall } from './paywallStore';
+import { FEATURES } from './catalog';
+import { closePaywall, usePaywall, type PaywallFor } from './paywallStore';
 import { setDevEntitlements, useEntitlements } from './store';
 
 /** The store's answer, and two the page works out after a restore: it failed, or found nothing. */
@@ -26,7 +26,7 @@ export function purchaseState(result: PurchaseResult, action: 'buy' | 'restore',
 }
 
 export interface PaywallProps {
-  feature?: FeatureId;
+  feature?: PaywallFor;
   /** The store's products; null: none configured. */
   products: StoreProduct[] | null;
   state: PaywallState;
@@ -69,10 +69,19 @@ const STATUS: Partial<Record<PaywallState, string>> = {
   'restored-none': tx('No purchases found for this store account. Bought with another account? Sign in to it in the App Store or Google Play, then restore again.'),
 };
 
-export function PaywallBody({ feature, products, state, native, onBuy, onRestore, manage, onManage }: PaywallProps) {
-  const f = feature ? FEATURES[feature] : null;
+/** The same answers after buying No Ads, which turns no Premium on. */
+const NO_ADS_STATUS: typeof STATUS = {
+  pending: tx('Your purchase is waiting for the store. The ads go once it’s through.'),
+  ok: tx('The ads are off.'),
+};
+
+export function PaywallBody({ feature, products: all, state, native, onBuy, onRestore, manage, onManage }: PaywallProps) {
+  const noAds = feature === 'no_ads';
+  const f = feature && !noAds ? FEATURES[feature] : null;
+  // shortcut: the store doesn't say which one-time product is No Ads, so all of them are listed; have it say so once season passes are for sale
+  const products = noAds && !all?.some((p) => !p.period) ? null : noAds ? all!.filter((p) => !p.period) : all;
   const busy = state === 'busy' || state === 'loading';
-  const status = STATUS[state];
+  const status = (noAds && NO_ADS_STATUS[state]) || STATUS[state];
   return (
     <div className="paywall">
       {f && (
@@ -86,18 +95,22 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
         </div>
       )}
 
-      <ul className="paywall-benefits">
-        {benefits().map((b) => (
-          <li key={b}>
-            <Glyph name="check" />
-            {b}
-          </li>
-        ))}
-        <li className="paywall-free">{t('Every game stays free to play.')}</li>
-      </ul>
+      {noAds ? (
+        <p className="paywall-feature-text">{t('No more ads between games. One payment, no subscription. Premium includes it.')}</p>
+      ) : (
+        <ul className="paywall-benefits">
+          {benefits().map((b) => (
+            <li key={b}>
+              <Glyph name="check" />
+              {b}
+            </li>
+          ))}
+          <li className="paywall-free">{t('Every game stays free to play.')}</li>
+        </ul>
+      )}
 
       {!native ? (
-        <p className="paywall-note">{t('Premium is bought in the prost app for iPhone and Android, not in the browser.')}</p>
+        <p className="paywall-note">{noAds ? t('Purchases are made in the prost app from the App Store or Google Play.') : t('Premium is bought in the prost app for iPhone and Android, not in the browser.')}</p>
       ) : (
         <>
           {status && (
@@ -113,7 +126,7 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
                 <Skeleton className="paywall-product-skel" />
               </div>
             ) : (
-              state !== 'no-answer' && <p className="paywall-note">{t('Not available yet. Premium is coming to the store soon.')}</p>
+              state !== 'no-answer' && <p className="paywall-note">{noAds ? t('Not available yet.') : t('Not available yet. Premium is coming to the store soon.')}</p>
             )
           ) : (
             <div className="paywall-products">
@@ -138,7 +151,7 @@ export function PaywallBody({ feature, products, state, native, onBuy, onRestore
               </button>
             )}
           </div>
-          {products !== null && products.length > 0 && (
+          {products !== null && products.length > 0 && !noAds && (
             <p className="paywall-legal">{t('Payment goes through your App Store or Google Play account. A subscription renews on its own until you cancel it in your store account.')}</p>
           )}
         </>
@@ -210,7 +223,7 @@ export default function Paywall() {
   }, [open]);
 
   return (
-    <Sheet open={open} onClose={closePaywall} title={t('prost Premium')} closeLabel={t('Not now')}>
+    <Sheet open={open} onClose={closePaywall} title={feature === 'no_ads' ? t('No Ads') : t('prost Premium')} closeLabel={t('Not now')}>
       <PaywallBody
         feature={feature}
         products={products}

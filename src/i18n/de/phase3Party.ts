@@ -1,47 +1,9 @@
-// German for the Phase 3 party games from batch 3.4: 20 Words or Less (20 Wörter oder weniger),
+// German for the Phase 3 party games from batch 3.4:
 // Reverse Charades (Umgekehrte Scharade) and Pizza Box (Pizzakarton).
 const phase3Party: Record<string, string> = {
   // Shared by the batch
   'Pass the phone to {name}': 'Gib das Handy an {name}',
   'Start the game': 'Spiel starten',
-
-  // 20 Words or Less
-  '20 Words or Less': '20 Wörter oder weniger',
-  'Seven answers, twenty one-word hints, not one more.': 'Sieben Lösungen, zwanzig Hinweise aus je einem Wort, kein einziger mehr.',
-  'Two players: one gives hints, the other guesses. Then you swap.': 'Zwei Spieler: einer gibt Hinweise, der andere rät. Dann wird getauscht.',
-  'The hint giver types seven secret answers. They’re guessed in that order.':
-    'Wer Hinweise gibt, tippt sieben geheime Lösungen ein. Sie werden in dieser Reihenfolge geraten.',
-  'Each hint is one word, said out loud. A hint can’t be used twice in a round, and it can’t be the answer.':
-    'Jeder Hinweis ist ein Wort und wird laut gesagt. Kein Hinweis zweimal in einer Runde, und er darf nicht die Lösung sein.',
-  'After each hint the partner guesses. Right: on to the next answer. Wrong: another hint.':
-    'Nach jedem Hinweis rät der Partner. Richtig: weiter zur nächsten Lösung. Falsch: noch ein Hinweis.',
-  'You have 20 hints for all seven. Needing a 21st loses the round.': 'Ihr habt 20 Hinweise für alle sieben. Wer einen 21. braucht, verliert die Runde.',
-  'After both rounds, whoever needed fewer hints as the hint giver wins. The same number is a draw.':
-    'Nach beiden Runden gewinnt, wer als Hinweisgeber weniger Hinweise gebraucht hat. Gleich viele: unentschieden.',
-  'Type a hint first.': 'Erst einen Hinweis eintippen.',
-  'One word only.': 'Nur ein Wort.',
-  'That hint was already given this round.': 'Diesen Hinweis gab es in dieser Runde schon.',
-  'That’s the answer itself.': 'Das ist die Lösung selbst.',
-  'Whoever starts gives the hints first. Then you swap.': 'Wer anfängt, gibt zuerst die Hinweise. Dann wird getauscht.',
-  'Hints needed': 'Gebrauchte Hinweise',
-  '{name} gave the hints': '{name} gab die Hinweise',
-  'Over 20': 'Über 20',
-  '{name}: your seven answers': '{name}: deine sieben Lösungen',
-  '{name}, don’t look. They’re guessed in this order.': '{name}, nicht hinschauen. Sie werden in dieser Reihenfolge geraten.',
-  'Answer {n}': 'Lösung {n}',
-  'Start the round': 'Runde starten',
-  'Answer {n} of {total}': 'Lösung {n} von {total}',
-  'Hints: {n} of {total}': 'Hinweise: {n} von {total}',
-  '{name} sees this, {other} guesses': '{name} sieht das, {other} rät',
-  'Your hint (one word)': 'Dein Hinweis (ein Wort)',
-  'Say it out loud, then tap Give hint.': 'Sag ihn laut, dann tippe auf Hinweis geben.',
-  'Give hint': 'Hinweis geben',
-  'Hint {n}: {hint}': 'Hinweis {n}: {hint}',
-  'Both rounds start again.': 'Beide Runden beginnen von vorn.',
-  'Round 1 of 2': 'Runde 1 von 2',
-  'More than 20 hints: round lost': 'Mehr als 20 Hinweise: Runde verloren',
-  'All seven in {n} hints': 'Alle sieben mit {n} Hinweisen',
-  'Now {name} gives the hints and {other} guesses.': 'Jetzt gibt {name} die Hinweise und {other} rät.',
 
   // Reverse Charades
   'Reverse Charades': 'Umgekehrte Scharade',
@@ -86,27 +48,28 @@ const phase3Party: Record<string, string> = {
 
   // Pizza Box
   'Pizza Box': 'Pizzakarton',
-  'Flick the coin, write the rules, live with them.': 'Münze schnipsen, Regeln schreiben, damit leben.',
-  'Take turns flicking the coin onto the pizza box: swipe it up and let go.':
-    'Schnipst abwechselnd die Münze auf den Pizzakarton: nach oben wischen und loslassen.',
-  'Lands on an empty part of the box: a circle goes there and you write a rule in it.':
-    'Landet sie auf einer freien Stelle: Dort kommt ein Kreis hin, und du schreibst eine Regel hinein.',
+  'Throw the coin, write the rules, live with them.': 'Münze werfen, Regeln schreiben, damit leben.',
+  'Take turns throwing the coin into the pizza box: hold it, swing and let go. It always stays in the box.':
+    'Werft abwechselnd die Münze in den Pizzakarton: festhalten, Schwung holen, loslassen. Sie bleibt immer im Karton.',
+  'Lands on an empty part of the floor: draw a circle round the coin and write a rule for it.':
+    'Landet sie auf einer freien Stelle: Zieh einen Kreis um die Münze und schreib eine Regel dafür.',
   'Lands inside a circle: do what that rule says.': 'Landet sie in einem Kreis: Tu, was die Regel sagt.',
-  'Misses the box or slides off: you miss your next turn.': 'Verfehlt sie den Karton oder rutscht herunter: Du setzt deinen nächsten Zug aus.',
-  'Too close to a circle for a new one: nothing happens, next player.': 'Zu nah an einem Kreis für einen neuen: Nichts passiert, der Nächste ist dran.',
-  'The game ends when no new circle fits on the box.': 'Das Spiel endet, wenn kein neuer Kreis mehr auf den Karton passt.',
-  'Flick the coin onto the box. Then it goes round to the left.': 'Schnipst die Münze auf den Karton. Danach geht es nach links weiter.',
-  'Rules on the box: {n}': 'Regeln auf dem Karton: {n}',
+  'Tap a circle to read its rule.': 'Tippe auf einen Kreis, um seine Regel zu lesen.',
+  'The game ends when the box is full of circles, or when 12 throws in a row hit a circle.':
+    'Das Spiel endet, wenn der Karton voller Kreise ist oder 12 Würfe hintereinander einen Kreis treffen.',
+  'No free spot left to hit': 'Niemand trifft mehr eine freie Stelle',
+  'Throw the coin into the box. Then it goes round to the left.': 'Wirf die Münze in den Karton. Danach geht es nach links weiter.',
+  'Hold the coin and throw it into the box': 'Halt die Münze fest und wirf sie in den Karton',
+  'Draw a circle round the coin': 'Zieh einen Kreis um die Münze',
+  'Go all the way round the coin': 'Einmal ganz um die Münze herum',
+  'Write a rule for your circle': 'Schreib eine Regel für deinen Kreis',
+  'Whoever lands in it has to do it.': 'Wer darin landet, muss sie befolgen.',
+  'Rules in the box: {n}': 'Regeln im Karton: {n}',
   'The box is full': 'Der Karton ist voll',
-  'Off the box: {name} misses the next turn.': 'Daneben: {name} setzt den nächsten Zug aus.',
-  'Too close to a circle for a new one. Nothing happens.': 'Zu nah an einem Kreis für einen neuen. Nichts passiert.',
-  'Swipe the coin up onto the box': 'Wisch die Münze nach oben auf den Karton',
-  'An empty spot: write a rule for it': 'Eine freie Stelle: Schreib eine Regel dafür',
   'A rule: do what it says': 'Eine Regel: Tu, was sie sagt',
-  '{names} misses this turn.': '{names} setzt diesen Zug aus.',
   'Rule {n}': 'Regel {n}',
-  'Every rule on the box is wiped.': 'Alle Regeln auf dem Karton werden gelöscht.',
-  'Coin: swipe it up': 'Münze: nach oben wischen',
+  'Every rule in the box is wiped.': 'Alle Regeln im Karton werden gelöscht.',
+  'Coin: throw it into the box': 'Münze: in den Karton werfen',
 };
 
 export default phase3Party;

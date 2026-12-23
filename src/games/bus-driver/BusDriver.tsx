@@ -8,21 +8,18 @@ import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { newDeck, type Card } from '../../lib/cards';
 import { buzz, cheer, sfx } from '../../lib/fx';
-import { pick, shuffle } from '../../lib/random';
-import { useTapGuard } from '../../lib/tapGuard';
+import { draw, pick, shuffle } from '../../lib/random';
 import { useCrewButton, useTurnBubble } from '../../lib/turn';
+import { useRandomPick } from '../../lib/useRandomPick';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
-import Answers, { Verdict, VERDICT_DELAY_MS } from './Answers';
+import Answers, { AUTO_NEXT_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import BusRide from './BusRide';
 import CardRow from './CardRow';
 import { judge, questionsFor, type Guess, type Result } from './logic';
 import Pyramid from './Pyramid';
 import Tiebreak from './Tiebreak';
 import Avatar from '../../components/Avatar';
-
-/** How long the verdict stays before the next player is on (the bar on the button fills meanwhile; see .bd-auto-next). */
-const AUTO_NEXT_MS = 2200;
 
 export interface Seat {
   player: Player;
@@ -128,48 +125,16 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
 
   // The dealer picked is still playing (in a room someone can leave), else the first player.
   const dealerNow = players.some((p) => p.id === s.dealerId) ? s.dealerId : (players[0]?.id ?? '');
-  const start = (dealerId = dealerNow) =>
-    setS({ ...s, dealerId, stage: roundStart, seats: seatOrder(players, dealerId), deck: shuffle(newDeck()), round: 0, turn: 0, reveal: null });
-
-  // Picking the dealer by chance: the light runs round the players, slowing down, lands on one, and
-  // the cards are dealt. `lit` is who it's on now (null: not rolling).
-  const [lit, setLit] = useState<{ id: string; landed: boolean } | null>(null);
-  const roll = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(roll.current), []);
-  const rollDealer = () => {
-    if (lit) return;
-    const target = pick(players);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || players.length < 2) return start(target.id);
-    const n = players.length;
-    const from = Math.max(0, players.findIndex((p) => p.id === s.dealerId));
-    // A dozen steps or more (laps round the table), then on to the one it lands on.
-    const total = Math.max(3, Math.ceil(12 / n)) * n + ((players.findIndex((p) => p.id === target.id) - from + n) % n);
-    const step = (k: number) => {
-      const p = players[(from + k) % n];
-      if (k >= total) {
-        setLit({ id: p.id, landed: true });
-        sfx.tada();
-        buzz();
-        roll.current = window.setTimeout(() => {
-          setLit(null);
-          start(p.id);
-        }, 900);
-        return;
-      }
-      setLit({ id: p.id, landed: false });
-      sfx.tick();
-      // Quick at first, then slower and slower.
-      roll.current = window.setTimeout(() => step(k + 1), 70 + 380 * (k / total) ** 2.2);
-    };
-    step(1);
-  };
+  const start = () =>
+    setS({ ...s, dealerId: dealerNow, stage: roundStart, seats: seatOrder(players, dealerNow), deck: shuffle(newDeck()), round: 0, turn: 0, reveal: null });
+  const { lit, roll } = useRandomPick(players.map((p) => p.id), (dealerId) => setS({ ...s, dealerId }));
 
   const answer = (guess: Guess) => {
-    if (s.reveal || answered.current || !guard.ready()) return;
+    if (s.reveal || answered.current) return;
     answered.current = true;
+    setFlash(null);
     // Deck empty (lots of players)? Open a fresh one.
-    const fresh = s.deck.length === 0;
-    const [card, ...deck] = fresh ? shuffle(newDeck()) : s.deck;
+    const [card, deck] = draw(s.deck.length ? s.deck : newDeck());
     const result = judge(s.round, seat.hand, guess, card);
     const seats = s.seats.map((x, i) =>
       i === s.turn
@@ -203,10 +168,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.reveal, shotHeld]);
 
-  // The next player's answers come up where the button is, also when it was just pressed for them.
-  const guard = useTapGuard();
   const next = () => {
-    guard.mark();
     const lastTurn = s.turn + 1 >= s.seats.length;
     if (!lastTurn) return setS({ ...s, turn: s.turn + 1, reveal: null });
     const lastRound = s.round + 1 >= questions.length;
@@ -240,9 +202,8 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
             </Tap>
           ))}
         </div>
-        {/* Chance picks the dealer, and the cards are dealt straight away. */}
-        <button type="button" className="text-btn random-btn" disabled={!!lit} onClick={rollDealer}>
-          {t('Pick a random dealer')}
+        <button type="button" className="text-btn random-btn" disabled={!!lit} onClick={roll}>
+          {t('Pick random Dealer')}
         </button>
 
         <div className="settings-list">
@@ -271,7 +232,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
         </div>
 
         <div className="sticky-action">
-          <BigButton size="xl" disabled={!!lit} onClick={() => start()}>
+          <BigButton size="xl" disabled={!!lit} onClick={start}>
             {t('Deal the cards')}
           </BigButton>
         </div>

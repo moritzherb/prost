@@ -15,15 +15,30 @@ describe('Pairs', () => {
     expect(sets(newPairs({ mode: 'solo', decks: 2, match: 'pairs' }, 1))).toBe(52);
   });
 
-  it('a pair is the same rank and the same colour', () => {
-    expect(together([c(7, 'hearts'), c(7, 'diamonds')], 'pairs')).toBe(true);
-    expect(together([c(7, 'hearts'), c(7, 'spades')], 'pairs')).toBe(false);
-    expect(together([c(7, 'hearts'), c(8, 'hearts')], 'pairs')).toBe(false);
+  it('cards of the same rank belong together, whatever their suit or colour', () => {
+    expect(together([c(6, 'diamonds'), c(6, 'clubs')])).toBe(true);
+    expect(together([c(9, 'spades'), c(9, 'diamonds')])).toBe(true);
+    expect(together([c(7, 'hearts'), c(7, 'diamonds')])).toBe(true);
+    expect(together([c(5, 'hearts'), c(5, 'spades'), c(5, 'clubs'), c(5, 'diamonds')])).toBe(true);
+    expect(together([c(7, 'hearts'), c(8, 'hearts')])).toBe(false);
   });
 
-  it('four of a kind ignores the suit', () => {
-    expect(together([c(5, 'hearts'), c(5, 'spades'), c(5, 'clubs'), c(5, 'diamonds')], 'fours')).toBe(true);
-    expect(together([c(5, 'hearts'), c(6, 'hearts')], 'fours')).toBe(false);
+  it('a red and a black card of the same rank are a pair', () => {
+    const g = turnOver(turnOver(newPairs({ mode: 'solo', decks: 1, match: 'pairs' }, 1, 0, [c(6, 'diamonds'), c(9, 'spades'), c(9, 'diamonds'), c(6, 'clubs')]), 0), 3);
+    expect(g.shown).toBe('hit');
+  });
+
+  it('every deal can be cleared to the last pair, whichever cards are paired', () => {
+    for (const decks of [1, 2] as const) {
+      let g = newPairs({ mode: 'solo', decks, match: 'pairs' }, 1);
+      while (!g.over) {
+        const a = g.gone.indexOf(false);
+        const rest = g.cards.map((_, i) => i).filter((i) => i !== a && !g.gone[i] && g.cards[i].value === g.cards[a].value);
+        g = play(g, a, rest[Math.floor(Math.random() * rest.length)]);
+      }
+      expect(g.scores).toEqual([26 * decks]);
+      expect(g.turns).toBe(26 * decks);
+    }
   });
 
   it('a found pair leaves the board and the same player goes on', () => {
@@ -46,7 +61,7 @@ describe('Pairs', () => {
   });
 
   it('a miss turns the cards back and passes the turn', () => {
-    const deck = [c(7, 'hearts'), c(7, 'spades'), c(7, 'diamonds'), c(7, 'clubs')];
+    const deck = [c(7, 'hearts'), c(8, 'hearts'), c(7, 'diamonds'), c(8, 'clubs')];
     let g = newPairs({ mode: 'duel', decks: 1, match: 'pairs' }, 2, 1, deck);
     g = turnOver(turnOver(g, 0), 1);
     expect(g.shown).toBe('miss');
