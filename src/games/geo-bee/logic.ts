@@ -281,7 +281,8 @@ export function cleanGeo(raw: unknown): Geo | null {
   const g = raw as Geo | null;
   if (!g || typeof g !== 'object' || typeof g.mode !== 'string' || !Array.isArray(g.rounds) || !Array.isArray(g.players) || !Array.isArray(g.results)) return null;
   if (!['guess', 'reveal', 'over'].includes(g.phase) || !g.guesses || typeof g.guesses !== 'object') return null;
-  if (!g.rounds.every((r) => r && r.name && typeof r.name.en === 'string')) return null;
+  if (!g.rounds.length || !g.rounds.every((r) => r && r.name && typeof r.name.en === 'string')) return null;
+  if (!g.players.every((p) => typeof p?.id === 'string' && typeof p.name === 'string') || !g.results.every((r) => r && typeof r === 'object')) return null;
   const at = Math.min(Math.max(0, g.rounds.length - 1), Math.max(0, Math.floor(Number(g.at) || 0)));
   return { ...g, at };
 }

@@ -159,7 +159,7 @@ export function layCard(g: PyrOnline, seat: number, index: number): PyrOnline | 
 /** The ride a phone carries on with when it opens mid-ride (after a reload), or null: start one. */
 export const resumeOf = (ride: RideOnline | null | undefined): RideRun | null => (ride?.run && !ride.stats ? ride.run : null);
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const CLASSIC_GUESSES: Guess[] = [
   { q: 'color', color: 'red' },
@@ -222,9 +222,11 @@ export function rideMove(drive: RideSetup, cur: RideRun | null | undefined, next
 /**
  * Rooms: a card laid while the host's state had moved on (someone else laid one at the same moment,
  * or the host turned the next card), laid on the current state: the same card from the same hand on
- * the same turned card. Null when that no longer fits.
+ * the same turned card. Null when that no longer fits. On the bus (someone left the room meanwhile)
+ * the driver's ride goes on the current state as it is: guestMove still checks it.
  */
 export function rebaseLay<M extends MainLike>(cur: BusShared<M>, base: BusShared<M>, next: BusShared<M>, fromId: string): BusShared<M> | null {
+  if (cur.ride && base.ride && next.ride) return { ...cur, ride: next.ride };
   if (!cur.main || !cur.pyr || !base.pyr || !next.pyr || !same(cur.main, base.main) || !same(cur.ride, base.ride) || cur.pyr.flips !== base.pyr.flips) return null;
   const seat = cur.main.seats.findIndex((x) => x.player.id === fromId);
   if (seat < 0) return null;

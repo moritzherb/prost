@@ -16,7 +16,7 @@ import Boarding from './Boarding';
 import { recordDaily } from './daily';
 import RideFinish, { type RideStats } from './RideFinish';
 import { HandRows, PyramidCards, PyramidResult, PyramidSetup } from './Pyramid';
-import { dropSeat, guestMove, hideBus, layCard, rebaseLay, leftRoom, resumeOf, revealNext, startPyrOnline, type BusShared, type PyrOnline, type RideOnline } from './online-logic';
+import { dropSeat, guestMove, hideBus, layCard, rebaseLay, leftRoom, resumeOf, revealNext, same, startPyrOnline, type BusShared, type PyrOnline, type RideOnline, type RideRun } from './online-logic';
 import { mostCards, rowOfFlip, rowSips } from './pyramid-logic';
 import { useApp } from '../../state/AppState';
 
@@ -309,7 +309,7 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
 }) {
   const driving = driver.id === myId;
   // A ride the room already kept (this phone reloaded mid-ride): carry on, no bus pulling up again.
-  const [resumed] = useState(() => resumeOf(ride));
+  const [resumed, setResumed] = useState(() => resumeOf(ride));
   const [started, setStarted] = useState(!!resumed);
   const [boarding, setBoarding] = useState(!resumed);
   const ride0 = useCallback(() => setStarted(true), []);
@@ -327,6 +327,17 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
     if (driving && resumed?.s.done) finish({ attempt: resumed.s.attempt, drunk: resumed.s.drunk, drawn: resumed.s.drawn });
   }, [driving, resumed, finish]);
 
+  // The ride this phone last sent. The host takes one card at a time: once some were lost on the way it
+  // turns down all that follow, so the ride goes on from where the room has it.
+  const sent = useRef<RideRun | null>(null);
+  const [restarts, setRestarts] = useState(0);
+  useEffect(() => {
+    if (!sent.current || !ride || ride.stats || same(ride.run, sent.current)) return;
+    sent.current = null;
+    setResumed(resumeOf(ride));
+    setRestarts((n) => n + 1);
+  }, [ride]);
+
   if (!ride) {
     if (host) return <BusRide driver={driver} onPlayAgain={restart} onExit={exit} online={{ start: (drive, day) => setRide(() => ({ drive, day, progress: null, run: null, stats: null })) }} />;
     return <Waiting text={driving ? t('{name} picks your road…', { name: hostName }) : t('{name} picks the road…', { name: hostName })} />;
@@ -341,11 +352,15 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
       <>
         {started && !resumed?.s.done && (
           <RideRoad
+            key={restarts}
             driver={driver}
             drive={ride.drive}
             day={ride.day}
             resume={resumed}
-            onProgress={(progress, run) => setRide((r) => (r && !r.stats ? { ...r, progress, run } : r))}
+            onProgress={(progress, run) => {
+              sent.current = run;
+              setRide((r) => (r && !r.stats ? { ...r, progress, run } : r));
+            }}
             onFinish={finish}
           />
         )}

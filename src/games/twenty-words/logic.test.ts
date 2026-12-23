@@ -18,6 +18,8 @@ describe('20 Words or Less', () => {
     expect(hintProblem(r, '')).toBe('empty');
     expect(hintProblem(r, 'Eiffel tower')).toBe('words');
     expect(hintProblem(r, 'paris')).toBe('answer');
+    // Written another way it's still the answer.
+    for (const h of ['ice-cream', 'Icecream']) expect(hintProblem(newRound(0, ['Ice cream']), h)).toBe('answer');
     expect(hintProblem(r, ' Eiffel ')).toBeNull();
     r = step(r, 'Eiffel', false);
     expect(hintProblem(r, 'eiffel')).toBe('repeat');
@@ -45,6 +47,16 @@ describe('20 Words or Less', () => {
     expect(r.hints).toHaveLength(MAX_HINTS);
     expect(r.phase).toBe('done');
     expect(r.bust).toBe(false);
+  });
+
+  it('loses the round when the 20th hint was right but answers are left', () => {
+    let r = newRound(0, SEVEN);
+    for (let i = 0; i < 14; i++) r = step(r, `w${i}`, false);
+    for (let i = 0; i < 6; i++) r = step(r, `x${i}`, true);
+    expect(r.at).toBe(6);
+    expect(r.phase).toBe('done');
+    expect(r.bust).toBe(true);
+    expect(giveHint(r, 'more')).toBe(r);
   });
 
   it('loses the round when a 21st hint would be needed', () => {

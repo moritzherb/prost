@@ -27,7 +27,7 @@ export interface Round {
 
 /** The answers with spaces tidied; empty ones count as missing. */
 export const tidy = (s: string) => s.trim().replace(/\s+/g, ' ');
-const norm = (s: string) => tidy(s).toLocaleLowerCase().replace(/[.,!?;:"'’]/g, '');
+const norm = (s: string) => tidy(s).toLocaleLowerCase().replace(/[\s.,!?;:"'’-]/g, '');
 
 export function newRound(hinter: Seat, answers: string[]): Round {
   return { hinter, answers: answers.map(tidy), at: 0, hints: [], phase: 'hint', bust: false };
@@ -53,15 +53,13 @@ export function giveHint(r: Round, hint: string): Round {
   return { ...r, hints: [...r.hints, tidy(hint)], phase: 'guess' };
 }
 
-/** The hinter marks the guess. Right: on to the next answer. Wrong: another hint, unless all 20 are used. */
+/** The hinter marks the guess. Right: on to the next answer. Wrong: the same one. Lost if that needs a hint and all 20 are used. */
 export function judge(r: Round, right: boolean): Round {
   if (r.phase !== 'guess') return r;
-  if (right) {
-    const at = r.at + 1;
-    return { ...r, at, phase: at >= ANSWERS ? 'done' : 'hint' };
-  }
-  if (r.hints.length >= MAX_HINTS) return { ...r, phase: 'done', bust: true };
-  return { ...r, phase: 'hint' };
+  const at = right ? r.at + 1 : r.at;
+  if (at >= ANSWERS) return { ...r, at, phase: 'done' };
+  if (r.hints.length >= MAX_HINTS) return { ...r, at, phase: 'done', bust: true };
+  return { ...r, at, phase: 'hint' };
 }
 
 /** Hints left before the round is lost. */

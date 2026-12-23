@@ -75,17 +75,19 @@ export default function GeoBee({ players, exit }: GameProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const act: Act = (fn) => setG((cur) => (cur ? fn(cur) : cur));
+  // Someone taken out of the crew keeps their points, but the phone isn't passed to them any more.
+  const here = (id: string) => crew.some((p) => p.id === id);
   // Everyone has pinned: the round ends by itself.
   useEffect(() => {
-    if (data && g?.phase === 'guess' && allGuessed(g)) act((x) => reveal(x, data.world, data.countries));
+    if (data && g?.phase === 'guess' && allGuessed(g, here)) act((x) => reveal(x, data.world, data.countries));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, g]);
+  }, [data, g, key]);
 
   if (!data) return <Loading />;
   if (!g) return <SetupScreen data={data} setup={setup} onChange={setSetup} onStart={() => setG(newGeo(modeOf(setup, data.countries), crew, setup.rounds, data.world, data.countries, undefined, data.places))} />;
-  if (g.phase === 'over') return <End g={g} again={() => setG(newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places))} exit={exit} />;
+  if (g.phase === 'over') return <End g={g} again={() => setG(newGeo(g.mode, crew, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places))} exit={exit} />;
   if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={() => act(next)} />;
-  const turn = g.players.find((p) => !(p.id in g.guesses));
+  const turn = g.players.find((p) => here(p.id) && !(p.id in g.guesses));
   if (!turn) return <Loading />;
   return <PassAndGuess key={`${g.at}:${turn.id}`} g={g} data={data} who={turn} onGuess={(p) => act((x) => guess(x, turn.id, p))} />;
 }
@@ -165,7 +167,7 @@ export function GeoBeeOnline() {
       </div>
     );
   }
-  if (g.phase === 'over') return <End g={g} again={isHost ? () => set({ g: newGeo(g.mode, g.players, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places) }) : undefined} />;
+  if (g.phase === 'over') return <End g={g} again={isHost ? () => set({ g: newGeo(g.mode, crew, Math.max(MIN_ROUNDS, g.rounds.length), data.world, data.countries, undefined, data.places) }) : undefined} />;
   if (g.phase === 'reveal') return <Reveal g={g} data={data} onNext={isHost ? () => act(next) : undefined} me={myId} />;
   const me = g.players.find((p) => p.id === myId);
   return (

@@ -5,6 +5,8 @@ import PlayingCard from '../../components/PlayingCard';
 import { t } from '../../i18n';
 import type { Card } from '../../lib/cards';
 import { buzz, cheer, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useTurnBubble } from '../../lib/turn';
 import type { Player } from '../../state/AppState';
 import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
@@ -53,13 +55,15 @@ export default function ClassicRide({
   const decks = useRef(resume?.decks ?? 0);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const answered = useRef(false);
+  // The answers come up where the button under a verdict was.
+  const guard = useTapGuard();
 
   // The classic ride uses all five questions, "Which suit?" included; Premium rides their own.
   const questions = ids.map((id) => QUESTIONS.find((q) => q.id === id)!);
 
   /* ---------- Riding ---------- */
   const answer = (guess: Guess) => {
-    if (reveal || answered.current) return;
+    if (!guard.ready() || reveal || answered.current) return;
     answered.current = true;
     const step = answerRide(ride, guess, questions.length, daily ? () => dailyDeck(daily, ++decks.current) : undefined, onWrong);
     setReveal({ card: step.card, result: step.result, shown: step.shown, reshuffled: step.reshuffled, index: ride.drawn });
@@ -82,14 +86,16 @@ export default function ClassicRide({
     setReveal(null);
   };
 
-  // Right, and more questions to go: the next one comes by itself, no button.
+  const shotHeld = useHeld();
+  // Right, and more questions to go: the next one comes by itself, no button; not while
+  // Shot-o-Clock is over the game (lib/hold.ts).
   const onward = !!reveal && reveal.result.outcome === 'correct' && !ride.done;
   useEffect(() => {
-    if (!onward) return;
+    if (!onward || shotHeld) return;
     const id = window.setTimeout(next, VERDICT_DELAY_MS + ONWARD_MS);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onward, reveal]);
+  }, [onward, reveal, shotHeld]);
 
   // Which question is on screen: the one just answered, or the next one.
   const q = reveal ? reveal.shown.length - 1 : ride.streak.length;
@@ -132,7 +138,7 @@ export default function ClassicRide({
           sub={onWrong === 'stay' ? t('Same question again') : t('Back to question 1.')}
         />
       );
-      nextLabel = t('Start over');
+      nextLabel = onWrong === 'stay' ? t('Try again') : t('Start over');
     }
   }
 
@@ -176,7 +182,14 @@ export default function ClassicRide({
           <>
             {verdict}
             {!onward && (
-              <BigButton size="xl" variant={failed ? 'primary' : 'light'} onClick={next}>
+              <BigButton
+                size="xl"
+                variant={failed ? 'primary' : 'light'}
+                onClick={() => {
+                  guard.mark();
+                  next();
+                }}
+              >
                 {nextLabel}
               </BigButton>
             )}

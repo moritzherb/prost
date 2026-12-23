@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import BigButton from '../../components/BigButton';
 import BackToNight from '../../components/BackToNight';
+import { pickedOf } from '../../components/PickTwo';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -49,7 +50,7 @@ export default function Trash({ players, exit }: GameProps) {
   const [dealer, setDealer] = useState<Who>(() => pick([0, 1] as Who[]));
   const [g, setG] = useState<Game | null>(null);
   const [setup, setSetup] = useStored('trash:setup', cleanSetup);
-  const two = pair.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p);
+  const two = pickedOf(players, pair);
   useCrewButton(!g || two.length < 2 ? 'crew' : null);
 
   /* ---------- Setup ---------- */
@@ -101,7 +102,8 @@ export default function Trash({ players, exit }: GameProps) {
   return (
     <TrashTable
       g={g}
-      move={(m) => setG(applyMove(g, m))}
+      // On the game as it is by then: a card gliding off by itself lands after a move made meanwhile.
+      move={(m) => setG((cur) => cur && applyMove(cur, m))}
       two={two}
       known={known}
       onAgain={() => setG(null)}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSides, buzz, canBuzz, CLASSIC_QUIZ, judge, newQuiz, picked, skip, SURVIVAL_LIVES, TYPES, type Side } from './logic';
+import { addSides, buzz, canBuzz, CLASSIC_QUIZ, dropSides, judge, newQuiz, picked, skip, SURVIVAL_LIVES, TYPES, validGuestBuzz, winnersOf, type Side } from './logic';
 import { QUESTIONS } from './questions';
 
 const sides: Side[] = ['a', 'b', 'c'].map((id) => ({ id, name: id, color: '#fff', members: [id] }));
@@ -75,5 +75,57 @@ describe('addSides (crew joins mid-quiz)', () => {
     expect(next.sides.map((s) => s.id)).toEqual(['a', 'b']);
     expect(next.scores).toEqual({ a: 4, b: 0 });
     expect(next.lives).toEqual({ a: SURVIVAL_LIVES, b: SURVIVAL_LIVES });
+  });
+});
+
+describe('dropSides (someone is taken out of the crew mid-quiz)', () => {
+  const start = (mode: 'classic' | 'sudden') => newQuiz(sides, [1, 2, 3, 4], 5, undefined, undefined, { ...CLASSIC_QUIZ, mode });
+  it('takes their side out; the others keep their points', () => {
+    const q = { ...start('classic'), scores: { a: 2, b: 1, c: 3 } };
+    const next = dropSides(q, ['a', 'c']);
+    expect(next.sides.map((s) => s.id)).toEqual(['a', 'c']);
+    expect([next.scores.a, next.scores.c, next.phase]).toEqual([2, 3, 'ask']);
+    expect(dropSides(next, ['a', 'c'])).toBe(next);
+  });
+  it('sudden death: with everyone else out, the last one in has won', () => {
+    const q = dropSides(judge(buzz(start('sudden'), 'a'), false), ['a', 'b']);
+    expect(q.phase).toBe('over');
+    expect(winnersOf(q).map((s) => s.id)).toEqual(['b']);
+  });
+});
+
+describe('who wins', () => {
+  it('sudden death: only the last one in, also with nobody on a point', () => {
+    let q = newQuiz(sides, [1, 2, 3, 4], 5, undefined, undefined, { ...CLASSIC_QUIZ, mode: 'sudden' });
+    q = judge(buzz(q, 'a'), false);
+    q = judge(buzz(q, 'b'), false);
+    expect(q.phase).toBe('over');
+    expect(winnersOf(q).map((s) => s.id)).toEqual(['c']);
+  });
+  it('the most points; a tie is shared', () => {
+    const q = { ...newQuiz(sides, [1], 1), scores: { a: 2, b: 1, c: 2 } };
+    expect(winnersOf(q).map((s) => s.id)).toEqual(['a', 'c']);
+  });
+});
+
+describe('what a guest’s phone may change', () => {
+  const q = newQuiz([sides[0], { ...sides[1], members: ['b', 'd'] }], [1], 5);
+  it('its own side’s buzz, once', () => {
+    expect(validGuestBuzz(q, buzz(q, 'a'), 'a')).toBe(true);
+    expect(validGuestBuzz(q, buzz(q, 'b'), 'd')).toBe(true);
+    expect(validGuestBuzz(buzz(q, 'a'), buzz(q, 'a'), 'a')).toBe(false);
+  });
+  it('a wager’s stake from 1 to 3', () => {
+    const w = newQuiz(sides, [1], 5, undefined, undefined, { ...CLASSIC_QUIZ, mode: 'wager' });
+    expect(validGuestBuzz(w, buzz(w, 'a', 3), 'a')).toBe(true);
+    expect(validGuestBuzz(w, { ...buzz(w, 'a'), stake: 50 }, 'a')).toBe(false);
+  });
+  it('nothing else: no points, no verdict, no buzz for others, no other question', () => {
+    const mine = buzz(q, 'a');
+    expect(validGuestBuzz(q, { ...mine, scores: { a: 9, b: 0 } }, 'a')).toBe(false);
+    expect(validGuestBuzz(q, buzz(q, 'b'), 'a')).toBe(false);
+    expect(validGuestBuzz(q, buzz(q, 'a'), 'stranger')).toBe(false);
+    expect(validGuestBuzz(mine, judge(mine, true), 'a')).toBe(false);
+    expect(validGuestBuzz(q, skip(q), 'a')).toBe(false);
   });
 });

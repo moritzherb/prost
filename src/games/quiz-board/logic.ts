@@ -85,9 +85,6 @@ export function newBoard(players: Contestant[], rnd: (n: number) => number = fai
 
 const dedupe = (ps: Contestant[]) => ps.filter((p, i) => ps.findIndex((x) => x.id === p.id) === i);
 
-/** A board of the same players, scores back to 0, new clues. */
-export const again = (b: Board, rnd?: (n: number) => number) => newBoard(b.players, rnd);
-
 export const isDone = (b: Board, i: number) => String(i) in b.done;
 
 /** Open a clue from the board. */
@@ -182,8 +179,9 @@ export const validGuestBuzz = (cur: Board, next: Board, from: string) => canBuzz
 export function cleanBoard(raw: unknown): Board | null {
   const b = raw as Board | null;
   if (!b || typeof b !== 'object' || !Array.isArray(b.cats) || !Array.isArray(b.clues) || !Array.isArray(b.players)) return null;
-  if (b.clues.length !== b.cats.length * VALUES.length || !b.clues.every((c) => c?.q?.en && c?.a?.en && Number.isFinite(c.value))) return null;
-  if (!b.scores || typeof b.scores !== 'object' || !b.done || typeof b.done !== 'object') return null;
+  if (b.clues.length !== b.cats.length * VALUES.length || !b.clues.every((c) => typeof c?.q?.en === 'string' && typeof c.a?.en === 'string' && Number.isFinite(c.value) && typeof b.cats[c.cat]?.en === 'string')) return null;
+  if (!b.players.every((p) => typeof p?.id === 'string' && typeof p.name === 'string')) return null;
+  if (!b.scores || typeof b.scores !== 'object' || !Object.values(b.scores).every(Number.isFinite) || !b.done || typeof b.done !== 'object') return null;
   const o = b.open;
   const open = o && Number.isInteger(o.i) && o.i >= 0 && o.i < b.clues.length ? { i: o.i, shown: Math.min(FULL, Math.max(0, Number(o.shown) || 0)), buzz: typeof o.buzz === 'string' ? o.buzz : null, out: Array.isArray(o.out) ? o.out : [], answer: !!o.answer } : null;
   return { ...b, open, last: b.last ?? null, turn: b.turn ?? null, over: !!b.over };

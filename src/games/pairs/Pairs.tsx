@@ -9,6 +9,7 @@ import PlayingCard from '../../components/PlayingCard';
 import WhoStarts from '../../components/WhoStarts';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
 import { pick } from '../../lib/random';
 import { load, save } from '../../lib/storage';
 import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
@@ -165,14 +166,15 @@ export default function Pairs({ players, exit }: GameProps) {
 
 function Table({ g, seats, duel, startedAt, onTurn, onSettle }: { g: Game; seats: Player[]; duel: boolean; startedAt: number | null; onTurn: (i: number) => void; onSettle: () => void }) {
   const [now, setNow] = useState(() => Date.now());
-  // The shown cards stay a moment, then leave or turn back.
+  // The shown cards stay a moment, then leave or turn back; not while Shot-o-Clock is over them (lib/hold.ts).
+  const held = useHeld();
   const settleRef = useRef(onSettle);
   settleRef.current = onSettle;
   useEffect(() => {
-    if (!g.shown) return;
+    if (!g.shown || held) return;
     const id = window.setTimeout(() => settleRef.current(), g.shown === 'hit' ? SHOW_HIT_MS : SHOW_MISS_MS);
     return () => window.clearTimeout(id);
-  }, [g.shown, g.open]);
+  }, [g.shown, g.open, held]);
   // Solo's clock.
   useEffect(() => {
     if (duel || startedAt == null) return;

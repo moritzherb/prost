@@ -7,13 +7,14 @@ import { getLang, t } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { useHeld } from '../../lib/hold';
 import { usePersistentState } from '../../lib/storage';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import { canSeal } from '../../net/table';
 import { OldApps } from '../../premium/RulesBits';
 import type { GameProps } from '../types';
 import type { Text } from './clues';
-import { addPlayers, again, boardForPlayer, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
+import { addPlayers, boardForPlayer, buzz, canBuzz, cleanBoard, close, end, FULL, isDone, judge, newBoard, pick, ranking, reveal, showAnswer, rebaseBuzz, validGuestBuzz, type Board, type Contestant } from './logic';
 
 type Act = (fn: (b: Board) => Board) => void;
 const tr = (x: Text) => x[getLang()] ?? x.en;
@@ -35,7 +36,7 @@ export default function QuizBoard({ players, exit }: GameProps) {
   }, [key]);
   const act: Act = (fn) => setB((cur) => (cur ? fn(cur) : cur));
   if (!b) return <Start onStart={() => setB(newBoard(crew))} />;
-  if (b.over) return <End b={b} again={() => setB(again(b))} exit={exit} />;
+  if (b.over) return <End b={b} again={() => setB(newBoard(crew))} exit={exit} />;
   return <Master b={b} act={act} local />;
 }
 
@@ -80,7 +81,7 @@ export function QuizBoardOnline() {
       </div>
     );
   }
-  if (b.over) return <End b={b} again={isHost ? () => set({ b: again(b) }) : undefined} />;
+  if (b.over) return <End b={b} again={isHost ? () => set({ b: newBoard(crew) }) : undefined} />;
   return isHost ? <Master b={b} act={act} /> : <Player b={b} me={myId} act={act} />;
 }
 
@@ -128,6 +129,8 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [o?.i, o && o.shown >= FULL, held, len, o?.buzz, o?.answer]);
+  // "End the game" comes up where "Back to the board" was: a double tap doesn't end it.
+  const guard = useTapGuard();
   const [peek, setPeek] = useState(false);
   useEffect(() => setPeek(false), [o?.i]);
 
@@ -141,7 +144,7 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
         <p className="lead center qb-hint">{turn ? t('{name} picks a clue.', { name: turn.name }) : t('Pick a clue.')}</p>
         <Grid b={b} onPick={(i) => act((x) => pick(x, i))} />
         <div className="sticky-action">
-          <BigButton variant="glass" onClick={() => act(end)}>
+          <BigButton variant="glass" onClick={() => guard.ready() && act(end)}>
             {t('End the game')}
           </BigButton>
         </div>
@@ -189,7 +192,14 @@ function Master({ b, act, local }: { b: Board; act: Act; local?: boolean }) {
         </div>
         <div className="qb-btns">
           {o.answer ? (
-            <BigButton size="xl" className="qb-wide" onClick={() => act(close)}>
+            <BigButton
+              size="xl"
+              className="qb-wide"
+              onClick={() => {
+                guard.mark();
+                act(close);
+              }}
+            >
               {t('Back to the board')}
             </BigButton>
           ) : by ? (

@@ -9,6 +9,7 @@ import { t } from '../../i18n';
 import { newDeck, type Card } from '../../lib/cards';
 import { buzz, cheer, sfx } from '../../lib/fx';
 import { pick, shuffle } from '../../lib/random';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton, useTurnBubble } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
@@ -101,6 +102,10 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
   // Blocks a double tap from answering twice before React re-renders.
   const answered = useRef(false);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // The verdict is gone: the next answer counts. In a room it also goes when the player on turn leaves.
+  useEffect(() => {
+    if (!s.reveal) answered.current = false;
+  }, [s.reveal]);
   useEffect(() => {
     if (s.stage === 'driver') cheer();
   }, [s.stage]);
@@ -160,7 +165,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
   };
 
   const answer = (guess: Guess) => {
-    if (s.reveal || answered.current) return;
+    if (s.reveal || answered.current || !guard.ready()) return;
     answered.current = true;
     // Deck empty (lots of players)? Open a fresh one.
     const fresh = s.deck.length === 0;
@@ -198,8 +203,10 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.reveal, shotHeld]);
 
+  // The next player's answers come up where the button is, also when it was just pressed for them.
+  const guard = useTapGuard();
   const next = () => {
-    answered.current = false;
+    guard.mark();
     const lastTurn = s.turn + 1 >= s.seats.length;
     if (!lastTurn) return setS({ ...s, turn: s.turn + 1, reveal: null });
     const lastRound = s.round + 1 >= questions.length;
@@ -331,7 +338,8 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
 
   if (s.stage === 'tiebreak') {
     if (!host) return waiting(t('Tiebreaker on {name}’s phone…', { name: online!.hostName }));
-    return <Tiebreak tied={s.tied} onDone={(driver) => setS({ ...s, stage: 'driver', driver })} />;
+    // shortcut: when one of them leaves the room the others start again on new cards, also who was safe; keep their cards if that ever bothers anyone.
+    return <Tiebreak key={s.tied.map((p) => p.id).join()} tied={s.tied} onDone={(driver) => setS({ ...s, stage: 'driver', driver })} />;
   }
 
   if (s.stage === 'driver' && s.driver) {

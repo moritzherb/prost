@@ -8,6 +8,7 @@ import WhoStarts from '../../components/WhoStarts';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
@@ -35,6 +36,8 @@ export default function TwentyWords({ players, exit }: GameProps) {
   // The first round is over and the phone goes to the other player.
   const [between, setBetween] = useState(false);
   const [asking, setAsking] = useState(false);
+  // Right and Wrong come up where Give hint was.
+  const guard = useTapGuard();
   const started = first != null;
   usePlaying(started);
   useCrewButton(started ? null : 'crew');
@@ -70,6 +73,19 @@ export default function TwentyWords({ players, exit }: GameProps) {
     );
   }
 
+  // Over every screen of the match: the bar's button is there on all of them.
+  const ask = asking && (
+    <Alert
+      title={t('Start over?')}
+      text={t('Both rounds start again.')}
+      action={t('Start over')}
+      onConfirm={() => {
+        setAsking(false);
+        restart();
+      }}
+      onCancel={() => setAsking(false)}
+    />
+  );
   const hinterSeat: Seat = done.length === 0 ? first : first === 0 ? 1 : 0;
   const hinter = two[hinterSeat];
   const guesser = two[hinterSeat === 0 ? 1 : 0];
@@ -99,7 +115,13 @@ export default function TwentyWords({ players, exit }: GameProps) {
     );
   }
 
-  if (between) return <Between r={done[0]} hinter={hinter} guesser={guesser} onNext={() => setBetween(false)} />;
+  if (between)
+    return (
+      <>
+        <Between r={done[0]} hinter={hinter} guesser={guesser} onNext={() => setBetween(false)} />
+        {ask}
+      </>
+    );
 
   if (!round) {
     const ready = answersReady(answers);
@@ -137,6 +159,7 @@ export default function TwentyWords({ players, exit }: GameProps) {
             {t('Start the round')}
           </BigButton>
         </div>
+        {ask}
       </div>
     );
   }
@@ -146,6 +169,7 @@ export default function TwentyWords({ players, exit }: GameProps) {
   const send = () => {
     if (hintProblem(r, hint)) return buzz(20);
     sfx.tick();
+    guard.mark();
     setRound(giveHint(r, hint));
     setHint('');
   };
@@ -199,12 +223,13 @@ export default function TwentyWords({ players, exit }: GameProps) {
             {t('Hint {n}: {hint}', { n: r.hints.length, hint: r.hints[r.hints.length - 1] })}
           </p>
           <div className="sticky-action tw-judge">
-            <BigButton size="lg" variant="glass" onClick={() => finish(judge(r, false))}>
+            <BigButton size="lg" variant="glass" onClick={() => guard.ready() && finish(judge(r, false))}>
               {t('Wrong')}
             </BigButton>
             <BigButton
               size="lg"
               onClick={() => {
+                if (!guard.ready()) return;
                 sfx.pop();
                 finish(judge(r, true));
               }}
@@ -214,18 +239,7 @@ export default function TwentyWords({ players, exit }: GameProps) {
           </div>
         </>
       )}
-      {asking && (
-        <Alert
-          title={t('Start over?')}
-          text={t('Both rounds start again.')}
-          action={t('Start over')}
-          onConfirm={() => {
-            setAsking(false);
-            restart();
-          }}
-          onCancel={() => setAsking(false)}
-        />
-      )}
+      {ask}
     </div>
   );
 }

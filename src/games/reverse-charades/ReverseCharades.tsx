@@ -7,6 +7,8 @@ import Finished from '../../components/Finished';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { useHeld } from '../../lib/hold';
+import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
@@ -16,16 +18,21 @@ import './ReverseCharades.css';
 const TEAM_COLOR = ['var(--c-orange)', 'var(--c-blue)'];
 const teamName = (k: Team) => (k === 0 ? t('Team A') : t('Team B'));
 
-type Stage = { kind: 'teams' } | { kind: 'words'; who: number; words: string[]; more: boolean } | { kind: 'ready' } | { kind: 'turn'; ends: number; scored: number } | { kind: 'times-up'; scored: number } | { kind: 'empty'; scored: number; mid: boolean };
+type Stage = { kind: 'teams' } | { kind: 'words'; who: number; words: string[]; more: boolean } | { kind: 'ready' } | { kind: 'turn'; scored: number } | { kind: 'times-up'; scored: number } | { kind: 'empty'; scored: number; mid: boolean };
 
 export default function ReverseCharades({ players, exit }: GameProps) {
   const known = useApp().knows('reverse-charades');
-  const [teams, setTeams] = useState<[number[], number[]]>(() => splitTeams(players.length));
+  // Team B by player, not by place: the crew can change while the teams are on screen (who joins starts in team A).
+  const [teamB, setTeamB] = useState<string[]>(() => splitTeams(players.length)[1].map((i) => players[i].id));
+  const teams: [number[], number[]] = [[], []];
+  players.forEach((p, i) => teams[teamB.includes(p.id) ? 1 : 0].push(i));
   const [stage, setStage] = useState<Stage>({ kind: 'teams' });
   const [g, setG] = useState<Game | null>(null);
   const [draft, setDraft] = useState('');
   const [asking, setAsking] = useState(false);
   const [ending, setEnding] = useState(false);
+  // One button after the other comes up in the same place.
+  const guard = useTapGuard();
   const playing = stage.kind !== 'teams';
   usePlaying(playing);
   useCrewButton(playing ? null : 'crew');
@@ -60,12 +67,7 @@ export default function ReverseCharades({ players, exit }: GameProps) {
 
     /* ---------- Teams ---------- */
     if (stage.kind === 'teams') {
-      const move = (i: number) => {
-        const from: Team = teams[0].includes(i) ? 0 : 1;
-        const next: [number[], number[]] = [teams[0].filter((x) => x !== i), teams[1].filter((x) => x !== i)];
-        next[from === 0 ? 1 : 0] = [...next[from === 0 ? 1 : 0], i].sort((a, b) => a - b);
-        setTeams(next);
-      };
+      const move = (id: string) => setTeamB(teamB.includes(id) ? teamB.filter((x) => x !== id) : [...teamB, id]);
       return (
         <div className="bd">
           <div className="bd-head">
@@ -77,7 +79,7 @@ export default function ReverseCharades({ players, exit }: GameProps) {
               <section key={k} className="rc-team" style={{ '--team': TEAM_COLOR[k] } as CSSProperties}>
                 <h3 className="rc-team-name">{teamName(k)}</h3>
                 {teams[k].map((i) => (
-                  <Tap key={players[i].id} className="rc-member" onClick={() => move(i)}>
+                  <Tap key={players[i].id} className="rc-member" onClick={() => move(players[i].id)}>
                     <span className="bd-avatar xs" style={{ background: players[i].color }}>
                       <Avatar name={players[i].name} color={players[i].color} photo={players[i].photo} />
                     </span>
@@ -100,7 +102,7 @@ export default function ReverseCharades({ players, exit }: GameProps) {
     /* ---------- Words, typed in one player after the other ---------- */
     if (stage.kind === 'words') {
       const who = players[stage.who];
-      const mine = stage.words.length;
+      const mine = cleanWords(stage.words).length;
       const add = () => {
         const w = cleanWords([draft])[0];
         if (!w) return;
@@ -111,10 +113,13 @@ export default function ReverseCharades({ players, exit }: GameProps) {
       const last = stage.more || stage.who >= players.length - 1;
       const pool = g ? g.pool.length : 0;
       const next = () => {
+        if (!guard.ready()) return;
+        guard.mark();
+        // What everyone typed so far, with a word still in the field.
+        const words = [...stage.words, ...cleanWords([draft])];
         setDraft('');
-        if (!last) return setStage({ ...stage, who: stage.who + 1 });
-        // stage.words holds what everyone typed so far.
-        const fresh = g ? addWords(g, stage.words) : newGame(teams, stage.words);
+        if (!last) return setStage({ ...stage, who: stage.who + 1, words });
+        const fresh = g ? addWords(g, words) : newGame(teams, words);
         if (!fresh.pool.length) return buzz(20);
         setG(fresh);
         setStage({ kind: 'ready' });
@@ -145,7 +150,7 @@ export default function ReverseCharades({ players, exit }: GameProps) {
             {t('Words in the bowl: {n}', { n: pool + mine })}
           </p>
           <div className="sticky-action">
-            <BigButton size="xl" disabled={last && pool + mine === 0} onClick={next}>
+            <BigButton size="xl" disabled={last && pool + mine === 0 && !draft.trim()} onClick={next}>
               {last ? t('Start the game') : t('Pass the phone to {name}', { name: players[stage.who + 1].name })}
             </BigButton>
           </div>
@@ -173,7 +178,8 @@ export default function ReverseCharades({ players, exit }: GameProps) {
               onClick={() => {
                 if (!currentWord(g)) return setStage({ kind: 'empty', scored: 0, mid: false });
                 sfx.pop();
-                setStage({ kind: 'turn', ends: Date.now() + TURN_S * 1000, scored: 0 });
+                guard.mark();
+                setStage({ kind: 'turn', scored: 0 });
               }}
             >
               {t('Start {n} seconds', { n: TURN_S })}
@@ -190,6 +196,8 @@ export default function ReverseCharades({ players, exit }: GameProps) {
           stage={stage}
           team={team}
           onGot={() => {
+            if (!guard.ready()) return;
+            guard.mark();
             sfx.pop();
             buzz(10);
             const n = got(g);
@@ -199,6 +207,7 @@ export default function ReverseCharades({ players, exit }: GameProps) {
             else setStage({ ...stage, scored: stage.scored + 1 });
           }}
           onTime={() => {
+            guard.mark();
             sfx.tick();
             setStage({ kind: 'times-up', scored: stage.scored });
           }}
@@ -248,6 +257,7 @@ export default function ReverseCharades({ players, exit }: GameProps) {
             size="xl"
             variant="light"
             onClick={() => {
+              if (!guard.ready()) return;
               setG(endTurn(g));
               setStage({ kind: 'ready' });
             }}
@@ -279,19 +289,24 @@ export default function ReverseCharades({ players, exit }: GameProps) {
 }
 
 /** The running turn: the word for the actors, the clock, and Got it. */
-function Turn({ g, stage, team, onGot, onTime }: { g: Game; stage: { ends: number; scored: number }; team: Team; onGot: () => void; onTime: () => void }) {
-  const [now, setNow] = useState(() => Date.now());
+function Turn({ g, stage, team, onGot, onTime }: { g: Game; stage: { scored: number }; team: Team; onGot: () => void; onTime: () => void }) {
+  const [left, setLeft] = useState(TURN_S);
+  // Milliseconds left; the clock waits while Shot-o-Clock is over the game (lib/hold.ts).
+  const rest = useRef(TURN_S * 1000);
+  const held = useHeld();
   const timeRef = useRef(onTime);
   timeRef.current = onTime;
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 200);
-    const end = window.setTimeout(() => timeRef.current(), Math.max(0, stage.ends - Date.now()));
+    if (held) return;
+    const ends = Date.now() + rest.current;
+    const id = window.setInterval(() => setLeft(Math.max(0, Math.ceil((ends - Date.now()) / 1000))), 200);
+    const end = window.setTimeout(() => timeRef.current(), Math.max(0, rest.current));
     return () => {
       window.clearInterval(id);
       window.clearTimeout(end);
+      rest.current = ends - Date.now();
     };
-  }, [stage.ends]);
-  const left = Math.max(0, Math.ceil((stage.ends - now) / 1000));
+  }, [held]);
   const word = currentWord(g);
   return (
     <div className="bd rc" style={{ '--team': TEAM_COLOR[team] } as CSSProperties}>

@@ -130,7 +130,24 @@ export function skip(q: Quiz): Quiz {
   return { ...advance(q), verdict: null, seq: q.seq + 1 };
 }
 
-/** The side a phone buzzes for. */
+/**
+ * Someone is taken out of the crew mid-quiz (one phone): their side goes, the others keep their
+ * points. With everyone else out (sudden death, survival), the last one in has won.
+ */
+export function dropSides(q: Quiz, crew: string[]): Quiz {
+  const sides = q.sides.filter((s) => s.id === 'me' || crew.includes(s.id));
+  if (sides.length === q.sides.length || !sides.length) return q;
+  const out = q.out?.filter((id) => sides.some((s) => s.id === id));
+  const decided = !!out?.length && sides.length - out.length <= 1;
+  return { ...q, sides, ...(out ? { out } : {}), ...(decided ? { phase: 'over' as const } : {}) };
+}
+
+/** One phone, a crew: whose question is next, after side `id`, among those `still` playing. */
+export function sideAfter(sides: Side[], id: string, still: (s: Side) => boolean): string | null {
+  const i = sides.findIndex((s) => s.id === id);
+  return [...sides.slice(i + 1), ...sides.slice(0, i + 1)].find(still)?.id ?? null;
+}
+
 /**
  * Someone joins the crew mid-quiz (one phone): they get a side of their own from the next question on,
  * with no points yet. A quiz started alone ('me') becomes the first crew member's side, points kept.
@@ -155,10 +172,24 @@ export function addSides(q: Quiz, crew: Side[]): Quiz {
   };
 }
 
+/** The side a phone buzzes for. */
 export const sideOf = (q: Quiz, playerId: string) => q.sides.find((s) => s.members.includes(playerId)) ?? null;
 
 /** Best first (sides that are out after the ones still in: the last one in wins). */
 export const ranking = (q: Quiz) => [...q.sides].sort((a, b) => Number(!!q.out?.includes(a.id)) - Number(!!q.out?.includes(b.id)) || q.scores[b.id] - q.scores[a.id]);
+
+/** The winners: the best side, and whoever has as many points (of the sides still in, if any side is). */
+export function winnersOf(q: Quiz): Side[] {
+  const order = ranking(q);
+  const isOut = (s: Side) => !!q.out?.includes(s.id);
+  return order.filter((s) => q.scores[s.id] === q.scores[order[0].id] && isOut(s) === isOut(order[0]));
+}
+
+/** Rooms: a guest's change is taken only if it's exactly their own side's buzz, made from the current state. */
+export function validGuestBuzz(cur: Quiz, next: Quiz, from: string): boolean {
+  const side = sideOf(cur, from);
+  return !!side && canBuzz(cur, side.id) && JSON.stringify(next) === JSON.stringify(buzz(cur, side.id, next.stake));
+}
 
 /** What a guest's move must leave as it is (the host checks, net/shared.ts): the rules and the questions of your own; none in a classic quiz. */
 export const quizRulesInPlay = (s: { quiz: Pick<Quiz, 'rules' | 'extra'> | null }) => (s.quiz && (s.quiz.rules || s.quiz.extra?.length) ? { rules: s.quiz.rules ?? null, extra: s.quiz.extra ?? null } : null);

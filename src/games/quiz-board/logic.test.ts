@@ -120,6 +120,7 @@ describe('quiz board', () => {
     expect(cleanBoard(JSON.parse(JSON.stringify(b)))).toEqual(b);
     expect(cleanBoard({ cats: [] })).toBeNull();
     expect(cleanBoard(null)).toBeNull();
+    for (const bad of [{ players: [null] }, { cats: [...b.cats.slice(1), null] }, { scores: { a: {} } }, { clues: b.clues.map((c) => ({ ...c, cat: 9 })) }, { clues: b.clues.map((c) => ({ ...c, q: { en: 5 } })) }]) expect(cleanBoard({ ...b, ...bad })).toBeNull();
   });
 });
 
