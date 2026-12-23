@@ -4489,8 +4489,8 @@ html[data-look='pop'] .sheet-dim {
 
 /* The bus ride's setup is exactly the screen's height: the bar, the driver, the bus, "… drives the
    bus" and the start button never move, only the choices between them scroll. (Sticky instead, the
-   head first moved the few pixels to where it stuck.) */
-.screen.play-screen:has(.ride-head) {
+   head first moved the few pixels to where it stuck.) So is Pairs with two decks: only its cards scroll. */
+.screen.play-screen:has(.ride-head, .pr-board.big) {
   height: var(--app-h, 100dvh);
   min-height: 0;
   overflow: hidden;
@@ -4498,7 +4498,7 @@ html[data-look='pop'] .sheet-dim {
 
 @media (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
-    .screen.play-screen:has(.ride-head) {
+    .screen.play-screen:has(.ride-head, .pr-board.big) {
       height: calc(var(--app-h, 100dvh) + env(safe-area-inset-top));
     }
   }

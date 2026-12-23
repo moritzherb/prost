@@ -53,9 +53,6 @@
   touch-action: manipulation;
   transition: transform 0.12s var(--ease-out);
 }
-.war-pile:disabled {
-  opacity: 0.55;
-}
 .war-pile.ready {
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
 }
@@ -63,32 +60,64 @@
   transform: scale(0.96);
 }
 .war-face {
+  position: relative;
   width: 96px;
   height: calc(96px * 1.4);
 }
-.war-face .pcard {
-  animation: war-in 0.28s var(--ease-out);
+/* Off the pile, over a low arc, down onto its place (the card turns over on the way). */
+.war-cards {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  transition: opacity 0.25s linear;
+}
+.war-face.beaten .war-cards {
+  opacity: 0.55;
+}
+.war-cards > .pcard {
+  position: relative;
+  animation: war-draw 0.5s backwards;
+}
+/* A war: three face down first, one after the other, each a little further out; then the one that counts. */
+.war-down {
+  position: absolute;
+  inset: 0;
+  translate: calc((var(--i) + 1) * 9px) calc((var(--i) - 1) * 3px);
+  rotate: calc((var(--i) + 1) * 4deg);
+  z-index: calc(-1 - var(--i));
+  animation: war-draw 0.4s calc((2 - var(--i)) * 110ms) backwards;
+}
+.war-down ~ .pcard {
+  animation-delay: 330ms;
 }
 .war-slot {
-  display: block;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   border-radius: 12px;
   border: 2px dashed rgba(255, 255, 255, 0.35);
 }
 .war-said {
-  min-height: 2.6em;
+  /* Two lines, always: whatever it says, the halves stay where they are. */
+  height: 2.8em;
+  display: grid;
+  place-items: center;
   margin: 0;
   font-weight: 700;
+  line-height: 1.35;
 }
-@keyframes war-in {
+@keyframes war-draw {
   from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.92);
+    transform: translateX(-118px);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
+  }
+  55% {
+    transform: translate(-34px, -16px) rotate(-5deg) scale(1.07);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .war-face .pcard {
+  .war-cards > .pcard,
+  .war-down {
     animation: none;
   }
 }

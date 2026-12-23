@@ -1,4 +1,4 @@
-/* Pairs: a grid of face-down cards, eight to a row; two decks make the board scroll. */
+/* Pairs: a grid of face-down cards, eight to a row. With two decks the board scrolls, under a head that stays. */
 .pr {
   display: flex;
   flex-direction: column;
@@ -69,6 +69,28 @@
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 5px;
   padding-bottom: 12px;
+}
+/* One deck: the four cards of the last row in its middle. */
+.pr-board:not(.big) .pr-cell:nth-child(49) {
+  grid-column-start: 3;
+}
+.play-screen > .bd.pr:has(> .big) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.play-screen > .bd.pr:has(> .big) > :first-child {
+  margin-top: 0;
+}
+/* To the screen's edges, so a card's shadow isn't cut and the last row clears the phone's own bar. */
+.play-screen > .bd.pr > .pr-board.big {
+  flex: 1 1 0;
+  min-height: 0;
+  align-content: start;
+  margin: 0 calc(var(--gutter) * -1) calc(-20px - env(safe-area-inset-bottom));
+  padding: 4px var(--gutter) calc(20px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .pr-cell {
   display: grid;

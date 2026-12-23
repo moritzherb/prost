@@ -13,7 +13,6 @@ const phase3Cards: Record<string, string> = {
   'Won cards are shuffled and used once your pile runs out.': 'Gewonnene Karten werden gemischt und kommen dran, sobald dein Stapel leer ist.',
   'If you can’t put down a whole war, you lose. Whoever ends up with all 52 cards wins.': 'Wer einen Krieg nicht ganz legen kann, verliert. Wer am Ende alle 52 Karten hat, gewinnt.',
   'Flip for both turns a card over for each player, when you’d rather not tap so much.': 'Für beide umdrehen dreht für jeden Spieler eine Karte um, wenn ihr nicht so viel tippen wollt.',
-  '{a} against {b}': '{a} gegen {b}',
   'Battles: {n}': 'Schlachten: {n}',
   'A draw': 'Unentschieden',
   '{name} couldn’t lay down a whole war.': '{name} konnte keinen ganzen Krieg mehr legen.',

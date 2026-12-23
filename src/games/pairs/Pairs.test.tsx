@@ -15,6 +15,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it('Pairs: whose turn it is shows on their name, not as a line over the cards', async () => {
+  const s = await show(
+    <AppProvider>
+      <Pairs players={two} exit={() => {}} />
+    </AppProvider>,
+  );
+  s.tap('Deal the cards');
+  const on = s.box.querySelector('.on')!;
+  const said = s.box.querySelector('.pr-said')!;
+  // Only read out, for who can't see the ring.
+  expect(said.children.map((c) => c.className)).toEqual(['sr-only']);
+  expect(on.textContent).toContain(said.textContent!.replace('’s turn', ''));
+  await s.close();
+});
+
 it('Pairs: two cards just turned over stay up while Shot-o-Clock is over the game', async () => {
   const s = await show(
     <AppProvider>

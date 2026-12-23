@@ -204,7 +204,7 @@ function Table({ g, seats, duel, startedAt, onTurn, onSettle }: { g: Game; seats
         </div>
       )}
       <p className={`pr-said center${g.shown ? ` ${g.shown}` : ''}`} aria-live="polite">
-        {g.shown === 'hit' ? (g.need === 4 ? t('Four of a kind!') : t('A pair!')) : g.shown === 'miss' ? t('No match') : duel ? t('{name}’s turn', { name: seats[g.turn]?.name ?? '' }) : t('Turn over {n} cards', { n: g.need })}
+        {g.shown === 'hit' ? (g.need === 4 ? t('Four of a kind!') : t('A pair!')) : g.shown === 'miss' ? t('No match') : duel ? <span className="sr-only">{t('{name}’s turn', { name: seats[g.turn]?.name ?? '' })}</span> : t('Turn over {n} cards', { n: g.need })}
       </p>
       <div className={`pr-board${g.cards.length > 52 ? ' big' : ''}`}>
         {g.cards.map((c, i) => {
