@@ -384,6 +384,42 @@ describe('the host', () => {
     expect(room.status).toBe('open');
     await app.close();
   });
+
+  it('whose app started again and closes the room at once tells the phones that only come back after that', async () => {
+    phone.set('prost:me', JSON.stringify(profile));
+    let app = await open();
+    room.host(profile);
+    await app.wait(0);
+    FakePeer.all[0].emit('open');
+    const hello = async (peer: FakePeer) => {
+      const conn = new FakeConn('x');
+      peer.emit('connection', conn);
+      conn.up();
+      conn.emit('data', { t: 'hello', profile: { ...profile, clientId: 'ben' } });
+      await app.wait(100);
+      return conn.sent;
+    };
+    expect(await hello(FakePeer.all[0])).toEqual([expect.objectContaining({ t: 'lobby' })]);
+    await app.close();
+    FakePeer.all = [];
+    app = await open();
+    await app.wait(0);
+    const [peer] = FakePeer.all;
+    peer.emit('open');
+    await app.wait(100);
+    room.leave();
+    await app.wait(8000);
+    // Ben's phone had to notice first that its old link was gone.
+    expect(await hello(peer)).toEqual([{ t: 'bye', reason: 'closed' }]);
+    // The closed room changes nothing on the host's phone any more.
+    peer.emit('open');
+    peer.emit('error', { type: 'unavailable-id' });
+    await app.wait(100);
+    expect([room.status, room.members, FakePeer.all.length]).toEqual(['idle', [], 1]);
+    await app.wait(20_000);
+    expect(peer.destroyed).toBe(true);
+    await app.close();
+  });
 });
 
 describe('one account on two phones', () => {

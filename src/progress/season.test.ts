@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimable, cleanSeason, liquid, reached, weekOf } from './season';
+import { claimable, cleanSeason, liquid, reached, toNext, weekOf } from './season';
 
 const raw = {
   id: 's1',
@@ -33,6 +33,13 @@ describe('season pass', () => {
     expect(reached(s)).toBe(2);
     expect(claimable(s, false)).toEqual([]);
     expect(claimable(s, true).map((c) => `${c.level}:${c.track}`)).toEqual(['0:premium', '1:premium']);
+  });
+
+  it('knows how far it is to the next level, from the last one reached', () => {
+    const s = cleanSeason(raw)!;
+    expect(toNext(s)).toEqual({ have: 5, need: 30 });
+    expect(toNext({ ...s, xp: 4 })).toEqual({ have: 4, need: 10 });
+    expect(toNext({ ...s, xp: 60 })).toBeNull();
   });
 
   it('counts the weeks of an 8-week season', () => {

@@ -161,6 +161,15 @@ it('F*ck the Dealer: a damaged move from the deck phone does not take the table 
   expect(text(host)).toContain('Which card?');
 });
 
+it('F*ck the Dealer: before the game no guest is told that their phone is the deck', async () => {
+  const { on } = table('ftd');
+  await on(0);
+  for (const guest of [await on(1), await on(2)]) {
+    expect(text(guest)).toContain('Waiting for Lena');
+    expect(text(guest)).not.toContain('deck');
+  }
+});
+
 it('Hose runter: an unknown move from a guest does not end the game', async () => {
   const { newGame } = await import('./hose-runter/logic');
   save('hose-runter:game', { code: 'TEST', state: newGame(seats) });
@@ -208,6 +217,21 @@ it('President: whoever passed stays shown as passed for the whole trick', async 
   save('pres:hosted', { code: 'TEST', box: { s: { g, seats }, v: 1 } });
   const host = await table('president').on(0);
   expect(host.box.querySelectorAll('.as-seat').filter((s) => s.classList.contains('passed')).map((s) => s.textContent)).toEqual([expect.stringContaining('Tom')]);
+});
+
+it('President: the cards on the table lie still when someone passes', async () => {
+  const { newGame, play } = await import('./president/logic');
+  const g = newGame(3);
+  save('pres:hosted', { code: 'TEST', box: { s: { g: play({ ...g, hands: [[c(7), c(13)], [c(8), c(9)], [c(10), c(12)]], turn: 0 }, 0, [c(7)]), seats }, v: 1 } });
+  const { on } = table('president');
+  const host = await on(0);
+  const guest = await on(1);
+  // The same element as before: a new one would come flying in again.
+  const lying = host.box.querySelector('.as-trick');
+  press(guest, /Pass/);
+  await host.wait(50);
+  expect(host.box.querySelectorAll('.as-seat').some((s) => s.classList.contains('passed'))).toBe(true);
+  expect(host.box.querySelector('.as-trick') === lying).toBe(true);
 });
 
 describe('every card game for a room, with three phones', () => {

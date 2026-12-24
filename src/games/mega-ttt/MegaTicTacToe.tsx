@@ -195,10 +195,19 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
       ? `${t('Best of {n}', { n: games })} · ${pair.map((p) => `${p.name} ${score.wins[p.id] ?? 0}`).join(' – ')}`
       : null;
 
+  /** A match is over: who has it. */
+  const matchText = () => {
+    const top = Math.max(...pair.map((p) => score.wins[p.id] ?? 0));
+    const best = pair.filter((p) => (score.wins[p.id] ?? 0) === top);
+    return best.length === 1 ? t('{name} wins the match', { name: best[0].name }) : t('The match is a draw');
+  };
+  // Who won a game shows at the top, on the winner; no words under the board for it.
   const info = g.winner
-    ? g.winner === 'draw'
-      ? t('A draw: every board is decided, no three in a row')
-      : t('{name} wins', { name: who(g.winner).name })
+    ? matchOver && score.match !== 'single'
+      ? matchText()
+      : g.winner === 'draw'
+        ? t('A draw: every board is decided, no three in a row')
+        : ''
     : (note ??
       (known
         ? ''
@@ -274,19 +283,10 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
         })}
       </div>
 
-      <div className="mt-foot">
+      <div className={`mt-foot${scoreText ? ' match' : ''}${blitz ? ' blitz' : ''}`}>
         <p key={info} className={`mt-info${note && !g.winner ? ' note' : ''}`} aria-live="polite">
           {info}
         </p>
-        {g.winner && matchOver && score.match !== 'single' && (
-          <p className="mt-info">
-            {(() => {
-              const top = Math.max(...pair.map((p) => score.wins[p.id] ?? 0));
-              const best = pair.filter((p) => (score.wins[p.id] ?? 0) === top);
-              return best.length === 1 ? t('{name} wins the match', { name: best[0].name }) : t('The match is a draw');
-            })()}
-          </p>
-        )}
         {scoreText && <p className="mt-score">{scoreText}</p>}
         {g.winner && (
           <BigButton size="xl" onClick={() => restart(g.winner === 'X', matchOver)}>

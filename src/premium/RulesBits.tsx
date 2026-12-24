@@ -83,8 +83,8 @@ export function Standings({ names, score, best, played, games, unit }: { names: 
 }
 
 /**
- * A Premium rules section: the game's own controls and the presets of those rules (pick, make
- * from what's set now, change, share); locked for free players with what it would offer.
+ * A Premium rules section: the game's own controls and, with `spec`, the presets of those rules (pick,
+ * make from what's set now, change, share); locked for free players with what it would offer.
  */
 export function RulesBlock<T extends object>({
   title,
@@ -100,11 +100,11 @@ export function RulesBlock<T extends object>({
   feature: FeatureId;
   /** What it offers, shown on the lock (already translated). */
   locked: string;
-  spec: PresetSpec<T> & { game: string; kind: string };
+  spec?: PresetSpec<T> & { game: string; kind: string };
   picked?: string;
   /** What is set now: saved as a new preset with New. */
-  current: T;
-  onPick: (data: T, id?: string) => void;
+  current?: T;
+  onPick?: (data: T, id?: string) => void;
   children: ReactNode;
 }) {
   const may = useMay();
@@ -114,18 +114,20 @@ export function RulesBlock<T extends object>({
       {may(feature) ? (
         <>
           {children}
-          <PresetShelf
-            feature={feature}
-            spec={spec}
-            picked={picked}
-            title={t('Rule sets')}
-            onPick={(p) => onPick(p.data, p.id)}
-            onEdit={(p) => {
-              if (p) return onPick(p.data, p.id);
-              const id = `rules-${Date.now().toString(36)}`;
-              if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: current, updatedAt: Date.now() })) onPick(current, id);
-            }}
-          />
+          {spec && current && onPick && (
+            <PresetShelf
+              feature={feature}
+              spec={spec}
+              picked={picked}
+              title={t('Rule sets')}
+              onPick={(p) => onPick(p.data, p.id)}
+              onEdit={(p) => {
+                if (p) return onPick(p.data, p.id);
+                const id = `rules-${Date.now().toString(36)}`;
+                if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: current, updatedAt: Date.now() })) onPick(current, id);
+              }}
+            />
+          )}
         </>
       ) : (
         <Locked feature={feature} locked className="preset-locked">

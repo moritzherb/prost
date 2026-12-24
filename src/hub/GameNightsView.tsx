@@ -23,7 +23,6 @@ import {
   type GameNight,
 } from './gameNights';
 import { HubPage, HubRow, HubSection } from './HubPage';
-import { shareGameNight } from '../net/social';
 import { nightChanged } from '../shot/config';
 import { RowIcon } from '../components/Icons';
 
@@ -64,7 +63,7 @@ export default function GameNights() {
   };
 
   return (
-    <HubPage title={t('Game Nights')} lead={t('Start playing now, or plan a whole night of games.')}>
+    <HubPage centred title={t('Game Nights')} lead={t('Start playing now, or plan a whole night of games.')}>
       {running && active && (
         <section className="section hub-section">
           <h2 className="section-title">{t('Tonight: {name}', { name: running.name || t('Game night') })}</h2>
@@ -85,15 +84,7 @@ export default function GameNights() {
             </ol>
             <BigButton onClick={() => navigate(paths.game(running.games[active.at]), paths.hub('game-nights'))}>{t('Play {game}', { game: t(findGame(running.games[active.at])!.name) })}</BigButton>
             <div className="gn-actions">
-              <button
-                type="button"
-                className="chip"
-                onClick={() => {
-                  // Played to its last game: friends see the night in their feed.
-                  if (active.at === running.games.length - 1) shareGameNight(running.games.length);
-                  setActive(null);
-                }}
-              >
+              <button type="button" className="chip" onClick={() => setActive(null)}>
                 {t('End the night')}
               </button>
               {active.at + 1 < running.games.length && (
@@ -183,7 +174,7 @@ function NightEditor({ night, onChange }: { night: GameNight; onChange: (n: Game
     <div className="gn-editor">
       <label className="me-field">
         <span className="me-label">{t('Name')}</span>
-        <input className="me-input" value={night.name} maxLength={NAME_MAX} placeholder={t('Game night')} onChange={(e) => set({ name: e.target.value })} />
+        <input enterKeyHint="done" className="me-input" value={night.name} maxLength={NAME_MAX} placeholder={t('Game night')} onChange={(e) => set({ name: e.target.value })} />
       </label>
 
       <button

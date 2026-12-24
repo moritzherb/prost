@@ -4,12 +4,12 @@ import DeckCount from '../../components/DeckCount';
 import PlayingCard from '../../components/PlayingCard';
 import { t } from '../../i18n';
 import type { Card } from '../../lib/cards';
-import { buzz, cheer, sfx } from '../../lib/fx';
+import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useHeld } from '../../lib/hold';
-import { useTapGuard } from '../../lib/tapGuard';
+import { draw } from '../../lib/random';
 import { useTurnBubble } from '../../lib/turn';
 import type { Player } from '../../state/AppState';
-import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
+import Answers, { AUTO_NEXT_MS, ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import CardRow from './CardRow';
 import type { RideStats } from './RideFinish';
 import type { RideProgress, RideRun } from './online-logic';
@@ -55,21 +55,22 @@ export default function ClassicRide({
   const decks = useRef(resume?.decks ?? 0);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const answered = useRef(false);
-  // The answers come up where the button under a verdict was.
-  const guard = useTapGuard();
 
   // The classic ride uses all five questions, "Which suit?" included; Premium rides their own.
   const questions = ids.map((id) => QUESTIONS.find((q) => q.id === id)!);
 
   /* ---------- Riding ---------- */
   const answer = (guess: Guess) => {
-    if (!guard.ready() || reveal || answered.current) return;
+    if (reveal || answered.current) return;
     answered.current = true;
-    const step = answerRide(ride, guess, questions.length, daily ? () => dailyDeck(daily, ++decks.current) : undefined, onWrong);
+    // Any card still in the deck can come next. The shuffled order stays in the daily challenge (the same
+    // for everyone) and in a room (the host checks each answer against the deck it knows: rideMove).
+    const from = daily || onProgress || !ride.deck.length ? ride : { ...ride, deck: draw(ride.deck).flat() };
+    const step = answerRide(from, guess, questions.length, daily ? () => dailyDeck(daily, ++decks.current) : undefined, onWrong);
     setReveal({ card: step.card, result: step.result, shown: step.shown, reshuffled: step.reshuffled, index: ride.drawn });
     setRide(step.state);
     window.setTimeout(() => {
-      if (step.state.done) cheer();
+      if (step.state.done) celebrate();
       else if (step.result.outcome === 'correct') {
         sfx.pop();
         buzz(20);
@@ -87,12 +88,12 @@ export default function ClassicRide({
   };
 
   const shotHeld = useHeld();
-  // Right, and more questions to go: the next one comes by itself, no button; not while
-  // Shot-o-Clock is over the game (lib/hold.ts).
-  const onward = !!reveal && reveal.result.outcome === 'correct' && !ride.done;
+  // Right: the next question (or the end) comes by itself, a tap on the button skips the wait; not
+  // while Shot-o-Clock is over the game (lib/hold.ts).
+  const onward = !!reveal && reveal.result.outcome === 'correct';
   useEffect(() => {
     if (!onward || shotHeld) return;
-    const id = window.setTimeout(next, VERDICT_DELAY_MS + ONWARD_MS);
+    const id = window.setTimeout(next, VERDICT_DELAY_MS + (ride.done ? AUTO_NEXT_MS : ONWARD_MS));
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onward, reveal, shotHeld]);
@@ -126,16 +127,16 @@ export default function ClassicRide({
       nextLabel = t('Finish the ride');
     } else if (!failed) {
       verdict = (
-        <Verdict tone="correct" icon="check" title={t('Correct')} sub={t('Next: {question}', { question: t(questions[q + 1].title) })} />
+        <Verdict tone="correct" icon="check" title={t('Correct')} />
       );
+      nextLabel = t('Next');
     } else {
-      const { sips, outcome } = reveal.result;
+      const { outcome } = reveal.result;
       verdict = (
         <Verdict
           tone={outcome}
           icon={outcome === 'same' ? 'zap' : 'beer'}
-          title={outcome === 'same' ? t('Same value. Drink {n}', { n: sips }) : t('Wrong. Drink {n}', { n: sips })}
-          sub={onWrong === 'stay' ? t('Same question again') : t('Back to question 1.')}
+          title={outcome === 'same' ? t('Same value') : t('Wrong')}
         />
       );
       nextLabel = onWrong === 'stay' ? t('Try again') : t('Start over');
@@ -157,7 +158,7 @@ export default function ClassicRide({
         <span className="bd-player-text">
           <span className="bd-player-name">{driver.name}</span>
           <span className="bd-player-sub">
-            {t('Attempt {n} · {sips} sips', { n: ride.attempt - (failed ? 1 : 0), sips: ride.drunk })}
+            {t('Attempt {n}: {sips} sips', { n: ride.attempt - (failed ? 1 : 0), sips: ride.drunk })}
           </span>
         </span>
         <DeckCount left={ride.deck.length} />
@@ -170,29 +171,15 @@ export default function ClassicRide({
         <PlayingCard key={`slot-${reveal ? reveal.index : ride.drawn}`} card={reveal?.card} faceUp={!!reveal} waiting={!reveal} />
       </CardRow>
 
-      <h2 className="bd-question">
-        <span className="bd-question-num">
-          {q + 1}/{questions.length}
-        </span>{' '}
-        {t(question.title)}
-      </h2>
+      <h2 className="bd-question">{t(question.title)}</h2>
 
       <div className="bd-foot">
         {reveal ? (
           <>
             {verdict}
-            {!onward && (
-              <BigButton
-                size="xl"
-                variant={failed ? 'primary' : 'light'}
-                onClick={() => {
-                  guard.mark();
-                  next();
-                }}
-              >
-                {nextLabel}
-              </BigButton>
-            )}
+            <BigButton size="xl" variant={failed ? 'primary' : 'light'} className={failed ? '' : ride.done ? 'bd-auto-next' : 'bd-auto-next onward'} onClick={next}>
+              {nextLabel}
+            </BigButton>
           </>
         ) : (
           <Answers questionId={question.id} onAnswer={answer} />

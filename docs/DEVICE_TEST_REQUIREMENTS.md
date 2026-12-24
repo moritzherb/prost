@@ -56,7 +56,7 @@ At least two iPhones or two Android phones are not required: a room test needs p
 | D22 | Shop advertisement three times, then a fourth time; again after midnight UTC | 5 Dice each, no fourth one, three again the next day |
 | D23 | Advertisement after a game as a free player, with No Ads and with Premium | Only the free player sees one, never during a game |
 | D24 | A challenge across midnight UTC and across the start of a week | The old one closes, the new one starts at zero |
-| D25 | Friends and stories between an iPhone and an Android phone | Requests, active now, stories, block and report on both |
+| D25 | Friends between an iPhone and an Android phone | Requests, active now, leaderboard and block on both |
 
 D17 to D25 wait for the services and server settings named in `docs/STAGING_SETUP.md`.
 

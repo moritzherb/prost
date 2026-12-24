@@ -3,7 +3,7 @@ import { CLASSIC_CLASH, CLASSIC_DECK, COLORS, type Color, type ClashRules, type 
 
 /*
  * Color Clash's Premium options (master spec 6.20): Chaos and Reverse, a deck of your own (only
- * the existing card types, colours and how many), the optional "Dazwischen werfen" rule, and
+ * the existing card types, colours and how many), the optional "Jump in" rule, and
  * presets. No generic rules editor: it was rejected.
  */
 

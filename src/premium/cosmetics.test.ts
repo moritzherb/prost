@@ -31,6 +31,14 @@ describe('cosmetics', () => {
     expect(selectedCosmetic('card-back', premium)).toBe('classic');
   });
 
+  it('a Premium look bought in the shop is owned without Premium, that one look only', () => {
+    const bought = new Set<Entitlement>(['shop_item:card-back.gold']);
+    expect(selectCosmetic('card-back', 'gold', bought)).toBe(true);
+    expect(selectedCosmetic('card-back', bought)).toBe('gold');
+    expect(selectCosmetic('card-back', 'neon', bought)).toBe(false);
+    expect(selectCosmetic('wheel', 'gold', bought)).toBe(false);
+  });
+
   it('won’t pick what isn’t owned', () => {
     expect(selectCosmetic('card-back', 'neon', free)).toBe(false);
     expect(mem.has('prost:cosmetics')).toBe(false);
