@@ -13,10 +13,11 @@ import { searchGames } from './search-logic';
 
 /**
  * The App Library's own search, as on the iPhone: not Spotlight (pulled down over the blurred home
- * screen) but the library itself turning into one list of every game, A to Z under its letters,
- * the field at the top narrowing it as you type.
+ * screen) but the library itself turning into one list of every game, A to Z under its letters.
+ * Its bar is the library's own, in the same place (`pulled`: this far below it, let go there); it
+ * makes room for Cancel, and typing in it narrows the list.
  */
-export default function LibrarySearch({ onClose }: { onClose: () => void }) {
+export default function LibrarySearch({ pulled = 0, onClose }: { pulled?: number; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -38,7 +39,7 @@ export default function LibrarySearch({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div ref={root} className="lib-search" role="dialog" aria-modal="true" aria-label={t('App Library')}>
+    <div ref={root} className="lib-search" style={{ '--pulled': `${pulled}px` } as CSSProperties} role="dialog" aria-modal="true" aria-label={t('App Library')}>
       <div className="lib-search-bar">
         <label className="lib-search-field">
           <SearchIcon />

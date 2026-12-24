@@ -5,7 +5,7 @@ import type { GameDefinition } from '../types';
 const maexchen: GameDefinition = {
   id: 'maexchen',
   table: 'clean',
-  name: tx('Max und Moritz'),
+  name: tx('Max'),
   emoji: '🤥',
   tagline: tx('Two dice, one cup, a lot of lying.'),
   color: 'var(--c-yellow)',

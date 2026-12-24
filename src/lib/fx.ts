@@ -308,16 +308,26 @@ export function confetti(amount = 100) {
       sprite: dieSprite(color, 1 + Math.floor(rnd(0, 6)), Math.round(20 * dpr)),
     };
   });
-  document.body.appendChild(canvas);
+  // A card over the table (Trash, Palace) is a layer of its own: only inside it can the winner's name stand in front.
+  (document.querySelector('.tr-over, .pl-over') ?? document.body).appendChild(canvas);
   const DRAG = 2.3;
   // Dice are heavy: they drop fast, not flutter.
   const GRAVITY = 1900;
   let last = performance.now();
   const start = last;
+  // The end screen it is for, by its title (looked up a moment later: it may only be coming up).
+  // Once that has gone, or says something else, the next screen is on (in a room another phone may
+  // have led on): it stops there.
+  let title: { el: Element; text: string | null } | null | undefined;
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const age = (now - start) / 1000;
+    if (title === undefined && age > 0.3) {
+      const el = document.querySelector('.bd-title.big, .as-over');
+      title = el && { el, text: el.textContent };
+    }
+    if (title && (!title.el.isConnected || title.el.textContent !== title.text)) return canvas.remove();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, canvas.width, canvas.height);

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fire, phone, show } from '../../testDom';
 import { AppProvider } from '../../state/AppState';
@@ -29,4 +31,14 @@ it('the Next button names who is really on next after someone left the crew', as
   s.tap(/Next: Cleo/);
   expect(s.box.querySelector('.bd-player-name')!.textContent).toBe('Cleo');
   await s.close();
+});
+
+const css = readFileSync(join(__dirname, '../../styles/global.css'), 'utf8');
+
+it('a mate or rule just set comes as the grey pill it stays, never green first', () => {
+  expect(/@keyframes kc-chip-settle \{[^@]*?\n\}/.exec(css)![0]).not.toMatch(/background|accent/);
+});
+
+it('Rulebreaker’s picture runs behind the bar and the Next button, no ground of their own', () => {
+  expect(css).toMatch(/\.play-screen:has\(\.kl\) > \.top-bar,\s*html:not\(\[data-table\]\) \.play-screen \.kl > \.sticky-action \{\s*background: none;/);
 });

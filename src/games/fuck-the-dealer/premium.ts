@@ -4,14 +4,13 @@ import { CLASSIC_FTD, FIRST_TRY_SIPS, SECOND_TRY_SIPS, SURVIVAL_LIVES, VALUES, t
 /*
  * Fuck the Dealer's Premium options (master spec 6.5): your own value order, misses before the deck
  * moves on, what a right guess saves up (never more than the classic 6 and 3), Reverse Dealer and
- * Survival, points instead of sips, house rules for right and wrong guesses, all saved as presets.
+ * Survival, points instead of sips.
  */
 
 export { CLASSIC_FTD };
 export const LIMITS = { misses: { min: 1, max: 6 }, first: { min: 0, max: FIRST_TRY_SIPS }, second: { min: 0, max: SECOND_TRY_SIPS } };
 
 const clamp = (n: unknown, r: { min: number; max: number }, d: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(r.max, Math.max(r.min, Math.round(n))) : d);
-const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 120) : '');
 
 /** Rules as they may be played (an order must hold every value once). */
 export function cleanFtd(raw: unknown): FtdRules {
@@ -25,8 +24,6 @@ export function cleanFtd(raw: unknown): FtdRules {
     second: clamp(r.second, LIMITS.second, CLASSIC_FTD.second),
     mode: r.mode === 'reverse' || r.mode === 'survival' ? r.mode : 'classic',
     scoring: r.scoring === 'points' ? 'points' : 'sips',
-    onRight: text(r.onRight),
-    onWrong: text(r.onWrong),
   };
 }
 

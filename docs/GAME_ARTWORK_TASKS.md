@@ -6,15 +6,15 @@ Every game's icon is drawn in `src/components/GameArt.tsx` in one flat style: a 
 
 | Game | Drawing |
 | --- | --- |
-| War | two crossed swords |
+| War | a shield with a short sword on it |
 | Pairs | two cards with the same heart |
 | Sevens Out | two dice showing 3 and 4 |
 | Ready Steady Go | a die showing 6 |
-| Double Trouble | the 6 × 6 board with three squares written on |
-| Luck of the Irish | a coin with a three-leaf clover |
+| Rows (`double-trouble`) | the 6 × 6 board with three squares written on |
+| Luck (`luck-of-the-irish`) | a four-leaf clover in one piece |
 | 20 Words or Less | a speech bubble with three lines of words |
-| Reverse Charades | a figure acting it out, arms up |
-| Pizza Box | the lid with two rule circles and the coin |
+| Pantomime (`reverse-charades`) | three question marks |
+| Pizza Box | one slice of pepperoni pizza |
 | King's Corner | a crown with a gem in its band |
 | Elevens | a card with an 11 |
 | 21 | two fanned cards, a diamond on the front one |

@@ -6,7 +6,6 @@ const phase3Live: Record<string, string> = {
   Spit: 'Spit',
   'Spit: a whole deck each and four cards face up that refill by themselves. When nobody can play, you both turn over a card: Spit! One game.':
     'Spit: jeder ein ganzes Deck und vier offene Karten, die sich von selbst auffüllen. Kann keiner spielen, deckt ihr beide eine Karte auf: Spit! Ein Spiel.',
-  'Spit rules: your four cards refill from your pile by themselves.': 'Spit-Regeln: Deine vier Karten füllen sich von selbst aus deinem Stapel auf.',
   'Your cards refill from this pile by themselves.': 'Deine Karten füllen sich von selbst aus diesem Stapel auf.',
   'Spit! You both turn over a card…': 'Spit! Ihr deckt beide eine Karte auf…',
   'Spit, a free variant: a whole deck each and four cards face up that refill from your own pile. On 3-2-1, and whenever nobody can play, you both turn your top card onto a middle pile. One game; the first out of cards wins.':
@@ -23,7 +22,7 @@ const phase3Live: Record<string, string> = {
   '{name}: {n} of 6': '{name}: {n} von 6',
   'Now the card to swap it with': 'Jetzt die Karte, mit der du tauschst',
   'Swap a card of your pile with one from the middle': 'Tausch eine Karte deines Stapels mit einer aus der Mitte',
-  'Your piles: {n} of 6 done': 'Deine Stapel: {n} von 6 fertig',
+  '{n} of 6 done': '{n} von 6 fertig',
   'Your piles': 'Deine Stapel',
   'Six piles, four of a kind each. First to finish wins.': 'Sechs Stapel, jeder ein Vierling. Wer zuerst fertig ist, gewinnt.',
   'Two players, each on their own phone in the same room. One 52-card deck.': 'Zwei Spieler, jeder auf dem eigenen Handy im selben Raum. Ein Deck mit 52 Karten.',
@@ -133,9 +132,6 @@ const phase3Live: Record<string, string> = {
   'Two phones answered as the host of room {code}, so this phone stayed out. Join with the QR code or link from the host’s screen to be sure you reach the right phone.': 'Zwei Handys haben sich als Gastgeber von Raum {code} gemeldet, deshalb bleibt dieses Handy draußen. Tritt mit dem QR-Code oder Link vom Bildschirm des Gastgebers bei, dann landest du sicher beim richtigen Handy.',
   'The host locked the room, so no new phones can join.': 'Der Gastgeber hat den Raum abgeschlossen. Neue Handys können nicht beitreten.',
   'Safety code': 'Sicherheitscode',
-  'The QR code and link carry it. Anyone who typed the room code can compare it with their screen.': 'QR-Code und Link enthalten ihn. Wer den Raumcode eingetippt hat, kann ihn mit dem eigenen Bildschirm vergleichen.',
-  'Checked: you joined with the host’s QR code or link.': 'Geprüft: Du bist mit dem QR-Code oder Link des Gastgebers beigetreten.',
-  'Compare it with the host’s screen. If it is different, leave the room.': 'Vergleiche ihn mit dem Bildschirm des Gastgebers. Wenn er anders ist, verlass den Raum.',
   'Another phone tried to take {name}’s seat. It was kept out.': 'Ein anderes Handy wollte den Platz von {name} übernehmen. Es wurde nicht reingelassen.',
   'Another phone claims this room on the rooms server. Phones that join with your QR code or link still reach only you; anyone who typed the code should check the safety code.': 'Ein anderes Handy beansprucht diesen Raum auf dem Raumserver. Wer mit deinem QR-Code oder Link beitritt, landet trotzdem nur bei dir. Wer den Code eingetippt hat, sollte den Sicherheitscode prüfen.',
   'Lock the room': 'Raum abschließen',

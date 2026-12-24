@@ -33,11 +33,11 @@ Then check that the base is healthy: `npx tsc --noEmit -p .`, `npx vitest run`, 
 
 ## 3. The product and where it stands
 
-A React 19, TypeScript and Vite web app with 49 drinking games in English and German. The store app (`mobile/`, Expo SDK 58) shows the same web app in a WebView and adds purchases, ads, widgets and sign-in. The backend is Supabase; RevenueCat and AdMob are planned.
+A React 19, TypeScript and Vite web app with 46 drinking games in English and German. The store app (`mobile/`, Expo SDK 58) shows the same web app in a WebView and adds purchases, ads, widgets and sign-in. The backend is Supabase; RevenueCat and AdMob are planned.
 
 | Area | State |
 | --- | --- |
-| Code | All 49 games and most features are built. Table: `docs/FEATURE_READINESS.md` |
+| Code | All 46 games and most features are built. Table: `docs/FEATURE_READINESS.md` |
 | Audit of December 2026 | 173 findings: 172 defects and one faulty test. **Not all are fixed:** 1 defect was fixed before; 159 defects and the test are corrected in the commits of 2026-12-23, in no build yet; 4 are corrected there and live on staging (two server functions); 5 are corrected on the owner's Mac only, not committed, and active on staging until the owner approves the migration `20270111000000`; 3 are not corrected (one of them, Party's speed, is reduced). Three open issues come on top (section 5, no. 15). **The 60 FPS baseline is not fully met** (Party, PF-1: 60 while playing on, 57 to 60 in the first five seconds; accepted by the owner for build 8 only). **Build 8 is NO-GO** until condition 1 in section T is settled (GitHub's checks green on these commits). Every defect, the changes in behaviour, what was measured, what still needs a phone: `docs/AUDIT.md` |
 | Phones | **No test on a physical phone is recorded.** Store builds exist: Android 2 to 5 and iOS 3 to 7. iOS 7 crashes at the start, and by its code Android 2 to 5 do too. The iOS fault is fixed on GitHub (`bab4d68`), the Android one in the commits of 2026-12-23; neither is in a build yet. The Android app started in an emulator on 2026-12-23. Table: `docs/NATIVE_RELEASE_CHECKS.md` |
 | Staging, `prost-hub-staging` (`ogbcrkazhvsjiiuxuiay`) | All 40 migrations. Ads, challenges and Season 1 off. Shop empty. Holds test guests only. Record: `docs/STAGING_SETUP.md` |
@@ -90,20 +90,21 @@ Ordered by what they can cost. Numbers of gaps refer to "Known gaps" in `docs/FE
 | --- | --- | --- | --- |
 | 1 | Never tried on a phone: widgets, shortcuts, sign-in, ads, purchases | `mobile/` | Largest unknown. Needs the approved build. Until then read the native code critically against the current Expo documentation |
 | 2 | **Fixed, on staging since 2026-12-22:** late purchases, refunds, sync and deletion around a merge (gap 6) | `20270110000000_late_calls.sql` | Not in production. Apply before purchases go live |
-| 3 | No single list says what the public build shows; friends, stories, usernames and sync have no switch on the server (gap 5) | app and SQL | Design it before step 6. The scope is the owner's decision |
+| 3 | No single list says what the public build shows; friends, usernames and sync have no switch on the server (gap 5) | app and SQL | Design it before step 6. The scope is the owner's decision |
 | 4 | Rooms whose players close the app early never settle the winner (gap 4) | `src/progress/roomSession.ts`, `session_settle` | Changes who earns what: ask the owner |
 | 5 | A room win needs three accounts that are seven days old, so two players can never win (gap 1) | `settle_win` | Owner decision |
 | 6 | One person with two phones counts as a room of two | `real_participants` | Owner decision |
 | 7 | A guest who merges a third time in one period after repeated claims is refused with `23505` as a whole. Only a changed app can get there; it pays nothing extra | `account_merge` | Low. A clear error would be better |
 | 8 | `npm audit` for `mobile/` reports 17 advisories (13 high, 4 moderate), mostly from Expo's build tools. The root has none | `mobile/package-lock.json` | Checked on 2026-12-22 by their dependency paths: all come from build and developer tools (Expo CLI, Metro, React Native's developer server), none is imported by the app. Update with Expo. The proposal of `npm audit` downgrades Expo by several versions: do not run `npm audit fix --force` |
 | 9 | Several packages are behind, among them Vite, Vitest, TypeScript and PGlite | `package.json` | One at a time with the full test run |
-| 10 | `src/components/Stories.tsx` shows fixed sample stories and nothing imports it. The real one is `src/hub/Stories.tsx`. `src/components/Friends.tsx` keeps friends only on the phone and is imported by `src/hub/FriendsArea.tsx` | `src/components/` | Checked: `Friends.tsx` is the page of a build without a backend. `Stories.tsx` is unused but marked "kept for later": the owner decides |
+| 10 | `src/components/Stories.tsx` shows fixed sample stories and nothing imports it. The real stories left the app on 2026-12-23 with groups and the activity feed. `src/components/Friends.tsx` keeps friends only on the phone and is imported by `src/hub/FriendsArea.tsx` | `src/components/` | Checked: `Friends.tsx` is the page of a build without a backend. `Stories.tsx` is unused but marked "kept for later": the owner decides |
 | 11 | The store app trusts any player id that the page sends | `mobile/App.tsx`, comment `shortcut:` | Reviewed as low while the page shows no foreign HTML. Check again before purchases |
 | 12 | The newer `delete-account` function is not deployed on staging | `supabase/functions/delete-account` | Separate approval |
 | 13 | RevenueCat's fields and prices were never compared with its current documentation (the host was blocked) | `docs/PREMIUM_BILLING_SETUP.md` | Before billing |
 | 14 | Older open items | `docs/PREMIUM_OPEN_ISSUES.md` | 231 lines, many fixed or outdated. Sort them first |
 | 15 | A restored backup is mostly overwritten while account sync is on (OP-1); teams in Kemp's and 4er show only after the deal (OP-2); Apple's privacy details are incomplete (OP-3) | `docs/AUDIT.md`, section Q | None blocks build 8. OP-1 and OP-3 before the store release, OP-3 also before ads |
 | 16 | Approved for later: when the host has been missing for one minute, a guest gets a clear "Leave" beside "Reconnecting". It is only an offer: nobody is removed by it, and the phone goes on trying to reach the host | `src/screens/Room.tsx`, `src/screens/OnlinePlay.tsx` | Not built yet, not needed for build 8. The wait of 10 minutes (`GUEST_GIVE_UP_MS`) stays |
+| 17 | Titanic, Sevens Out and 20 Words or Less were taken out of the app on 2026-12-23, but the server's list of games (`private.games`) still has them. The achievement Completionist asks for every game in that list, so nobody can reach it any more once those three have been listed for 30 days | `private.games`, `evaluate_achievements` | A new migration that takes the three rows out (or marks them retired). Owner's approval |
 
 Open owner decisions are listed at the end of `docs/FEATURE_READINESS.md`.
 

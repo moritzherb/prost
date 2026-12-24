@@ -18,7 +18,8 @@ import { CrewCookie, LastWidget } from './Widgets';
 
 /**
  * The Android home screen (a Pixel's): the date and the crew at a glance, the shuffle on a cookie
- * and the last game as widgets, four rows of games, the dock and the search bar at the bottom.
+ * and the last game as widgets, as many rows of games as the phone has room for, the dock and the
+ * search bar at the bottom.
  * All games sit in the drawer: a swipe up opens it, the search bar opens it searching.
  */
 export default function Launcher({
@@ -39,7 +40,7 @@ export default function Launcher({
   const [drawer, setDrawer] = useState<false | 'open' | 'search'>(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const rows = useRows(grid, 2, 4);
+  const { rows } = useRows(grid);
   const main = useRef<HTMLElement>(null);
   const edit = useHomeEdit(main, favorites.map((g) => g.id), onOrder, { onRemove });
   // The Season Pass, pulled in from the left by a swipe to the right, as on the iPhone look.

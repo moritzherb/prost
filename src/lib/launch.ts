@@ -73,14 +73,10 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   // largest halfway.
   let far = 1;
   let bow = 0;
-  // Drawn once at its full size and scaled down to the icon's: a phone draws a scaled layer at the
-  // biggest scale it will reach, so it is as sharp on the way as when it has arrived. (Grown by its
-  // font size instead, a phone kept the small drawing and swapped in the sharp one at the end: a
-  // visible jump from soft to sharp.) The shadow is in the same layer and grows with it.
+  // Drawn at its full size the whole way (see `stand`). The shadow is in the same layer and grows with it.
   const at = (k: number) => {
-    if (k >= 1) return 'none';
     const lift = bow * 4 * k * (1 - k);
-    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) scale(${small + (1 - small) * k})`;
+    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) ${stand(small + (1 - small) * k)}`;
   };
   veil.append(fill, emoji);
   fill.style.opacity = '1';
@@ -117,7 +113,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     glide = emoji.animate(
       [
         ...Array.from({ length: N + 1 }, (_, i) => ({ transform: at(swoosh(i / N)), offset: (i / N) * (GROW / (GROW + HOLD)) })),
-        { transform: `scale(${DRIFT})`, offset: 1 },
+        { transform: `translate(0px, 0px) ${stand(DRIFT)}`, offset: 1 },
       ],
       { duration: GROW + HOLD, easing: 'linear', fill: 'forwards' },
     );
@@ -136,11 +132,14 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   // entry from when it's left and shows it on a swipe back (home, not the splash). The page itself
   // shows once the splash covers the screen.
   const show = holdScreen();
+  /** Puts the page's own picture on (see flyToPage). */
+  let land = () => {};
   const done = () => {
     show();
     if (gone) return;
     gone = true;
     veil.remove();
+    land();
     layer.release();
     icons();
     if (strip === layer) strip = null;
@@ -167,7 +166,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     if (!target || !there || !here || typeof emoji.animate !== 'function') return false;
     // It sets off from where the hold's drift has it (a touch grown), so nothing jumps; measured
     // without the drift (both in this one frame, nothing is drawn in between).
-    const now = getComputedStyle(emoji).transform;
+    const grown = 1 / new DOMMatrix(getComputedStyle(emoji).transform).m44;
     glide?.cancel();
     emoji.style.transform = 'none';
     // The page's picture bobs: held still where it is, so this one lands on exactly it, then let go.
@@ -194,7 +193,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       veil.append(wrap);
       wrap.append(emoji);
     }
-    emoji.animate([{ transform: now === 'none' ? 'none' : now }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    emoji.animate([{ transform: `scale(${grown})` }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     // The shadows grow into the page picture's (its two filters, in pixels, divided by the scale this one lands at, since the scale grows them too), so nothing changes when the pictures trade places.
     const k = size / a.width;
     const landed = (f: string) => f.replace(/(-?[\d.]+)px/g, (_, n) => `${parseFloat(n) / k}px`);
@@ -202,14 +201,12 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
       const end = getComputedStyle(to2).filter;
       if (end && end !== 'none') from.animate([{ filter: getComputedStyle(from).filter }, { filter: landed(end) }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     }
-    // The two pictures trade places in one and the same frame: both animations start together and
-    // share a clock, so the page's turns on exactly as this one goes. (Overlapping, even for a frame,
-    // both shadows showed at once: the shadow darkened as it landed and then lightened again. A
-    // crossfade left both half see-through.)
-    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: SWAP }, { opacity: 0, offset: SWAP + 0.0001 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
-    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: SWAP }, { opacity: 1, offset: SWAP + 0.0001 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
-    own.onfinish = () => {
-      own.cancel();
+    // The two pictures trade places by one script in one frame, once this one has landed: the splash
+    // goes and the page's comes on (done). As two opacity animations, one on each picture, an iPhone
+    // showed both for two frames, and the two shadows together were darker for that moment.
+    target.style.opacity = '0';
+    land = () => {
+      target.style.opacity = '';
       target.style.animationPlayState = '';
     };
     return true;
@@ -308,11 +305,19 @@ export const swoosh = (x: number) => {
   return 1 - (1 - t) ** 4;
 };
 
+/** How far the picture stands from the eye at its full size (px). */
+const DEPTH = 1000;
+
+/**
+ * The picture at `size` (1: its full size), by standing further off or nearer instead of by a scale.
+ * An iPhone draws a layer once, for the scale it has when it first shows, and only enlarges that
+ * drawing while it animates: scaled up from the icon's size the picture stayed blurred until it
+ * landed. Depth it leaves out of that sum, so the drawing is the full-size one from the first frame.
+ */
+export const stand = (size: number) => `perspective(${DEPTH}px) translateZ(${DEPTH * (1 - 1 / size)}px)`;
+
 /** How much bigger the splash drifts while it holds (it never stands dead still). */
 const DRIFT = 1.035;
-
-/** When the splash's picture hands over to the page's on landing (a share of the flight). */
-const SWAP = 0.985;
 
 /** Slow in, slow out (0 to 1), and never steep: a strip a moment off would show a shade off. */
 const inOut = (x: number) => {

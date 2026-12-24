@@ -202,7 +202,10 @@ export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmeti
 const KEY = 'cosmetics';
 const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip', wheel: 'classic', 'talk-card': 'classic', ttt: 'classic', fantasy: 'classic', quiz: 'classic', 'race-figure': 'aces', 'race-track': 'classic', 'race-show': 'classic' };
 
-export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
+export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires) || owned.has(`shop_item:${shopId(c)}`);
+
+/** A look's id in the shop: one made for the shop names its own; any other is "<category>.<id>" (two categories have a Gold). */
+export const shopId = (c: Cosmetic) => (c.requires?.startsWith('shop_item:') ? c.requires.slice('shop_item:'.length) : `${c.category}.${c.id}`);
 
 const find = (category: CosmeticCategory, id: unknown) => COSMETICS.find((c) => c.category === category && c.id === id);
 
