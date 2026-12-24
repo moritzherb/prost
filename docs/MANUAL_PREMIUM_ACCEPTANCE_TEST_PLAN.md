@@ -525,18 +525,18 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 - **Premium:**
   - Chaos and Reverse.
   - A deck builder over the existing card types and colours only.
-  - "Dazwischen werfen".
+  - "Jump in".
   - A tournament; presets; tables.
 - **Excluded:** a generic Custom Rules Editor.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 CC-00 | Classic regression | L, D · F | Full classic game, on one phone and in a room. | As before. | – | Not tested | |
-| 🔴 CC-01 | Locks | L · F | Tap Chaos, Reverse, "Dazwischen werfen", the locked Deck, "Tournament", and the Premium tables. | Lock check. | Nothing changes. | Not tested | |
+| 🔴 CC-01 | Locks | L · F | Tap Chaos, Reverse, "Jump in", the locked Deck, "Tournament", and the Premium tables. | Lock check. | Nothing changes. | Not tested | |
 | CC-02 | Chaos | L · P | Play Chaos. | +2 and +4 answer each other. | Locked for F. | Not tested | |
 | CC-03 | Reverse | L · P | Play Reverse. | Play starts the other way, and the next number down goes on in any colour. | Locked for F. | Not tested | |
 | CC-04 | Deck builder | L · P | Change the colours and counts; make a deck too small for the table. | Only existing card types are offered. A deck too small for the table plays the classic deck. | Locked for F. | Not tested | |
-| CC-05 | Dazwischen werfen | D · P host | Room with 3 phones. Throw in an identical card (same colour and number, or the same action and colour) out of turn. Try a non-identical one. Two phones throw at once (#74). | The thrower takes over and play goes on from them in the normal direction. Action effects resolve. A non-identical card is refused. A simultaneous throw is settled the same on every phone. | Locked for F. | Not tested | |
+| CC-05 | Jump in | D · P host | Room with 3 phones. Throw in an identical card (same colour and number, or the same action and colour) out of turn. Try a non-identical one. Two phones throw at once (#74). | The thrower takes over and play goes on from them in the normal direction. Action effects resolve. A non-identical card is refused. A simultaneous throw is settled the same on every phone. | Locked for F. | Not tested | |
 | CC-06 | Tournament | L · P | Play 3 games. | The most wins takes it. | Locked for F. | Not tested | |
 | CC-07 | Presets | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | 🔴 CC-08 | Exclusion: no generic rules editor | L · P | Look through all the settings. | Only the listed options exist. | – | Not tested | |

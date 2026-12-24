@@ -11,6 +11,7 @@ import { t, tx } from '../../i18n';
 import { cardColor, cardName, rankLabel, SUITS, type Card } from '../../lib/cards';
 import { flyIn } from '../../lib/cardFly';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { winTitle } from '../../lib/winTitle';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { canSeal, ownHandOnly, useTable, type TableGame } from '../../net/table';
 import { useApp } from '../../state/AppState';
@@ -220,7 +221,7 @@ function Table({
         <Finished game="vierer" end winner={won.length === 1 ? seats[won[0]].id : null} />
         <div className="bd-head center">
           <span className="kicker">{t('Game over')}</span>
-          <h2 className="bd-title big">{won.includes(me) ? t('You win') : won.length > 1 ? t('{names} win', { names: won.map((i) => seats[i].name).join(' & ') }) : t('{name} wins', { name: seats[won[0]].name })}</h2>
+          <h2 className="bd-title big">{won.includes(me) ? t('You win') : winTitle(won.map((i) => seats[i].name))}</h2>
         </div>
         <ol className="vr-results">
           {order.map(({ s, i }, k) => (

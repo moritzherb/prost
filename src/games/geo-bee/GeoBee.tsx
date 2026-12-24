@@ -5,6 +5,7 @@ import Finished from '../../components/Finished';
 import Stepper from '../../components/Stepper';
 import { getLang, t } from '../../i18n';
 import { celebrate, sfx } from '../../lib/fx';
+import { winTitle } from '../../lib/winTitle';
 import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
 import { useCrewButton } from '../../lib/turn';
@@ -394,7 +395,7 @@ function End({ g, again, exit }: { g: Geo; again?: () => void; exit?: () => void
       <Finished game="geo-bee" end />
       <div className="bd-head center">
         <span className="kicker">{t('{n} rounds', { n: g.results.length })}</span>
-        <h2 className="bd-title big">{winners.length ? t('{name} wins', { name: winners.map((w) => w.name).join(' & ') }) : t('Game over')}</h2>
+        <h2 className="bd-title big">{winners.length ? winTitle(winners.map((w) => w.name)) : t('Game over')}</h2>
       </div>
       <ol className="vr-results gb-final">
         {rows.map((r) => (

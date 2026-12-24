@@ -541,7 +541,7 @@ const app: Record<string, string> = {
   'Chaos: a 7 turns the direction round. Survival: a wrong slap costs one of 3 lives instead of cards.': 'Chaos: Eine 7 dreht die Richtung um. Survival: Ein falscher Schlag kostet eins von 3 Leben statt Karten.',
   'Colours': 'Farben',
   'Colours and how many of each card': 'Farben und wie viele von jeder Karte',
-  'Dazwischen werfen': 'Dazwischen werfen',
+  'Jump in': 'Dazwischen werfen',
   'Dead card': 'Tote Karte',
   'The Jack is a dead card: it can’t be placed.': 'Der Bube ist eine tote Karte und kann nicht gelegt werden.',
   'The Jack is the joker: it goes into any face-down slot.': 'Der Bube ist der Joker: Er passt in jeden verdeckten Platz.',

@@ -12,7 +12,7 @@ import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
 import { BarContext, CrewButtonContext, EndedContext, PlayingContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
-import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
+import { usePageScrolls, usePlayingScreen, useStartAtTop } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useGameSession } from '../progress/useGameSession';
@@ -41,6 +41,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   useTableDark(!!game && hasTable(game.id));
   // Whether it shows its end screen (no rules and no clean-table switch in the bar then).
   const [ended, setEnded] = useState(false);
+  useStartAtTop(!!crewButton, ended);
   // A game's "start over" (see useResetButton).
   const [reset, setReset] = useState<{ run: () => void } | null>(null);
   // The options and undo buttons a game puts in the bar (see useBarButton).

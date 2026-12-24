@@ -21,7 +21,7 @@ const open = async () => {
   const s = await show(<RewardPanel waiting={waiting} onGone={onGone} />);
   await s.wait(1000);
   const backdrop = () => (document.body as unknown as { all: () => { className: string }[] }).all().find((n) => /sheet-backdrop/.test(n.className))!;
-  return { ...s, onGone, tapOutside: () => fire(backdrop() as never, 'click') };
+  return { ...s, onGone, tapOutside: () => (fire(backdrop() as never, 'pointerdown'), fire(backdrop() as never, 'click')) };
 };
 
 describe('the dice from finished games', () => {

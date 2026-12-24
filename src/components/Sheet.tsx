@@ -207,8 +207,12 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   // the change is drawn; only when it is on screen (a fresh one starts from the bottom).
   const was = useRef(open);
   const from = useRef<CSSProperties | undefined>(undefined);
+  // Closing takes a press that began outside: the tap that opened the sheet ends (the browser's click
+  // comes after the finger has lifted) on the backdrop that is there by then.
+  const pressed = useRef(false);
   if (was.current !== open) {
     was.current = open;
+    pressed.current = false;
     from.current =
       box.current && dimmer.current
         ? ({ '--sheet-from': getComputedStyle(box.current).transform, '--backdrop-from': getComputedStyle(dimmer.current).opacity } as CSSProperties)
@@ -231,7 +235,13 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const view = last.current;
   // Outside the screen it is asked from: nothing in the game (a card in flight, a pile) can lie over it.
   return createPortal(
-    <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}${still ? ' still' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : dismiss}>
+    <div
+      className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}${still ? ' still' : ''}`}
+      ref={backdrop}
+      style={from.current}
+      onPointerDown={(e) => void (pressed.current = !box.current?.contains(e.target as Node))}
+      onClick={leaving ? undefined : () => pressed.current && dismiss()}
+    >
       <div className="sheet-dim" ref={dimmer} />
       <div
         ref={box}

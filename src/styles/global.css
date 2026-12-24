@@ -9330,6 +9330,13 @@ html:not([data-table]) .play-screen:has(.kl) {
   pointer-events: none;
 }
 
+/* Who won is read while it falls: the names stand in front of it (under any sheet, at 1500, and
+   under Fool's last card, turned over on top of the end screen). */
+body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, .as-rank-text) {
+  position: relative;
+  z-index: 101;
+}
+
 /* ---------- Motion ---------- */
 
 .wobble {
@@ -15484,7 +15491,8 @@ button.profile-avatar:not(:disabled):active {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  /* (The screen keeps the room for the home bar: a second one here made the table taller than the phone.) */
+  padding-bottom: 8px;
 }
 
 .rs-mine {

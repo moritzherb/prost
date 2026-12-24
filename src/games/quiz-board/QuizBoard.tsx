@@ -6,6 +6,7 @@ import Finished from '../../components/Finished';
 import Stepper from '../../components/Stepper';
 import { getLang, t } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
+import { winTitle } from '../../lib/winTitle';
 import { useHeld } from '../../lib/hold';
 import { usePersistentState } from '../../lib/storage';
 import { useTapGuard } from '../../lib/tapGuard';
@@ -462,9 +463,10 @@ function Flash({ b }: { b: Board }) {
 
 function End({ b, again, setup, exit }: { b: Board; again?: () => void; setup?: () => void; exit?: () => void }) {
   const order = ranking(b);
-  const winners = order.filter((p) => p.place === 1);
+  // Ended before anyone scored: everybody is level, and nobody has won.
+  const winners = order.some((p) => p.score) ? order.filter((p) => p.place === 1) : [];
   useEffect(() => {
-    if (order.length) celebrate();
+    if (winners.length) celebrate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -472,11 +474,11 @@ function End({ b, again, setup, exit }: { b: Board; again?: () => void; setup?: 
       <Finished game="quiz-board" end winner={winners.length === 1 ? winners[0].id : null} />
       <div className="bd-head center">
         <span className="kicker">{Object.keys(b.done).length >= b.clues.length ? t('Board cleared') : t('Game over')}</span>
-        <h2 className="bd-title big">{winners.length ? t('{name} wins', { name: winners.map((p) => p.name).join(' & ') }) : t('Game over')}</h2>
+        <h2 className="bd-title big">{winners.length ? winTitle(winners.map((p) => p.name)) : t('Game over')}</h2>
       </div>
       <ol className="vr-results">
         {order.map((p) => (
-          <li key={p.id} className={p.place === 1 ? 'won' : ''}>
+          <li key={p.id} className={winners.includes(p) ? 'won' : ''}>
             <span className="pq-dot" style={{ background: p.color }} />
             <span className="vr-results-name">{p.name}</span>
             <span className="vr-results-n">{p.score}</span>

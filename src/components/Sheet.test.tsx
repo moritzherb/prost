@@ -76,3 +76,35 @@ describe('a sheet and the keyboard', () => {
     await s.close();
   });
 });
+
+describe('a tap outside a sheet', () => {
+  const sheet = async () => {
+    const onClose = vi.fn();
+    const s = await show(
+      <Sheet open onClose={onClose} title="Which colour?">
+        <button type="button">Red</button>
+      </Sheet>,
+    );
+    return { s, onClose, outside: backdrop() as unknown as FakeNode };
+  };
+
+  // A card in the hand acts when the finger lifts; the browser's click comes after that and lands on
+  // what lies there by then: the backdrop of the sheet the tap has just opened.
+  it('closes it, but not the end of the very tap that opened it', async () => {
+    const { s, onClose, outside } = await sheet();
+    fire(outside, 'click');
+    expect(onClose).not.toHaveBeenCalled();
+    fire(outside, 'pointerdown');
+    fire(outside, 'click');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await s.close();
+  });
+
+  it('does not close it when the finger went down on the sheet itself', async () => {
+    const { s, onClose, outside } = await sheet();
+    fire(s.find('Red')!, 'pointerdown');
+    fire(outside, 'click');
+    expect(onClose).not.toHaveBeenCalled();
+    await s.close();
+  });
+});

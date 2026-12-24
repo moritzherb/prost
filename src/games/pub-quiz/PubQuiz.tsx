@@ -9,6 +9,7 @@ import Finished from '../../components/Finished';
 import Tap from '../../components/Tap';
 import { getLang, t, tx } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
+import { winTitle } from '../../lib/winTitle';
 import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
@@ -494,7 +495,7 @@ export function End({ q, onNew }: { q: Quiz; onNew?: () => void }) {
       <Finished game="pub-quiz" end winner={winners.length === 1 && winners[0].members.length === 1 ? winners[0].members[0] : null} />
       <div className="bd-head center">
         <span className="kicker">{t('Quiz over')}</span>
-        <h2 className="bd-title big">{t('{name} wins', { name: winners.map((s) => s.name).join(' & ') })}</h2>
+        <h2 className="bd-title big">{winTitle(winners.map((s) => s.name))}</h2>
       </div>
       <ol className="vr-results">
         {order.map((s) => (

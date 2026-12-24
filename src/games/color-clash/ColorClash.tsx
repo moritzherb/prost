@@ -226,7 +226,7 @@ function Table({
   const playing = g.winner == null;
   const myTurn = me >= 0 && g.turn === me && playing;
   useYourTurn(myTurn);
-  // Dazwischen werfen: the very same card as the top one may go in out of turn.
+  // Jump in: the very same card as the top one may go in out of turn.
   const canJump = (c: Card) => !!g.rules?.jumpIn && playing && me >= 0 && g.turn !== me && identical(c, topOf(g));
   const canPlay = (c: Card) => (myTurn && playable(g, me, c)) || canJump(c);
   const anyFits = myTurn && hand.some((c) => playable(g, me, c));
@@ -464,7 +464,7 @@ function Table({
       </p>
       {g.rules && (g.rules.mode !== 'classic' || g.rules.jumpIn) && (
         <p className="pl-rules center">
-          {[...(g.rules.mode === 'chaos' ? [t('Chaos: +2 and +4 answer each other')] : g.rules.mode === 'reverse' ? [t('Reverse: the next number down goes on too')] : []), ...(g.rules.jumpIn ? [t('Dazwischen werfen')] : [])].join('; ')}
+          {[...(g.rules.mode === 'chaos' ? [t('Chaos: +2 and +4 answer each other')] : g.rules.mode === 'reverse' ? [t('Reverse: the next number down goes on too')] : []), ...(g.rules.jumpIn ? [t('Jump in')] : [])].join('; ')}
         </p>
       )}
       {/* One place under it, as tall whatever it holds: a button to press, or else what to do. */}

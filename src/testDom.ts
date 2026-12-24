@@ -176,6 +176,14 @@ export class FakeNode extends Target {
     n.parentNode = null;
     return n;
   }
+  cloneNode(deep = false): FakeNode {
+    const c = new FakeNode(this.nodeType, this.nodeName, this.data);
+    Object.assign(c.attrs, this.attrs);
+    Object.assign(c.style, this.style);
+    Object.assign(c.dataset, this.dataset);
+    if (deep) c.append(...this.childNodes.map((n) => n.cloneNode(true)));
+    return c;
+  }
   contains(n: FakeNode | null): boolean {
     return !!n && (n === this || this.contains(n.parentNode));
   }

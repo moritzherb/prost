@@ -56,6 +56,17 @@ describe('Geography Bee on one phone: a player is taken out during the game', ()
   });
 });
 
+it('Geography Bee: two winners win', async () => {
+  const pts = (n: number) => ({ pts: n, km: 10, pin: { lat: 48, lon: 11 } });
+  const g = newGeo('world', crew, 3, world as unknown as WorldData, countries as unknown as CountriesData);
+  save('geo-bee:game', { ...g, phase: 'over', results: [{ p0: pts(50), p1: pts(50), p2: pts(20) }] });
+  const s = await show(screen(crew));
+  await vi.dynamicImportSettled();
+  await s.wait(10);
+  expect(s.box.querySelector('h2')!.textContent).toBe('Lena & Tom win');
+  await s.close();
+});
+
 describe('Geography Bee: lists', () => {
   it('the countries close with their button only, and the setup names no map source', async () => {
     const s = await show(screen(crew));
@@ -67,6 +78,7 @@ describe('Geography Bee: lists', () => {
     const open = () => document.querySelectorAll('.sheet.slide-up').length;
     expect(open()).toBe(1);
     // A tap beside it, as good as a pull or the back button: nothing.
+    fire(document.querySelector('.sheet-backdrop') as never, 'pointerdown');
     fire(document.querySelector('.sheet-backdrop') as never, 'click');
     await s.wait(10);
     expect(open()).toBe(1);

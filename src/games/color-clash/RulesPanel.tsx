@@ -10,7 +10,7 @@ export type ClashSetup = Setup<ClashRules>;
 export const cleanSetup = setupCleaner(cleanClash);
 const SPEC = { game: 'color-clash', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanClash(raw) : null) };
 
-/** Color Clash's rules before a game: mode, Dazwischen werfen, a deck of your own, presets, looks. */
+/** Color Clash's rules before a game: mode, Jump in, a deck of your own, presets, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: ClashSetup; onChange: (s: ClashSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
@@ -48,7 +48,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ClashSetup; onC
           <div className="settings-list">
             <button type="button" role="switch" aria-checked={r.jumpIn} className={`setting-row${r.jumpIn ? ' on' : ''}`} onClick={() => set({ jumpIn: !r.jumpIn })}>
               <span className="setting-text">
-                <span className="setting-label">{t('Dazwischen werfen')}</span>
+                <span className="setting-label">{t('Jump in')}</span>
                 <span className="setting-hint">{t('The very same card as the one just played (same colour and number, or the same action) may be thrown in out of turn. Play goes on from whoever threw it.')}</span>
               </span>
               <span className="switch">
@@ -58,7 +58,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ClashSetup; onC
           </div>
         ) : (
           <Locked feature="color-clash.jump-in" locked className="preset-locked">
-            <span className="preset-locked-title">{t('Dazwischen werfen')}</span>
+            <span className="preset-locked-title">{t('Jump in')}</span>
           </Locked>
         )}
       </section>

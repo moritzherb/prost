@@ -5,6 +5,8 @@ import { phone, show } from '../../testDom';
 
 const room = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('../../net/RoomProvider', () => ({ useRoom: () => room.value }));
+const celebrate = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/fx', async (original) => ({ ...(await original<object>()), celebrate }));
 const { default: QuizBoard, QuizBoardOnline } = await import('./QuizBoard');
 
 const crew = ['Lena', 'Tom', 'Mia'].map((name, i): Player => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }));
@@ -85,6 +87,19 @@ describe('Quiz Board', () => {
     const names = s.box.querySelectorAll('.qb-scores-name').map((n) => n.textContent);
     expect(names).toEqual(['Tom', 'Mia']);
     expect(s.text()).toContain('Tom picks a clue.');
+    await s.close();
+  });
+
+  it('ended before anyone scored, it has no winner and no confetti', async () => {
+    const s = await show(local(crew));
+    s.tap('Start');
+    playOne(s);
+    await s.wait(1000);
+    celebrate.mockClear();
+    s.tap('End the game');
+    expect(s.box.querySelector('h2')!.textContent).toBe('Game over');
+    expect(s.box.querySelector('.vr-results')!.children.map((l) => l.className)).toEqual(['', '', '']);
+    expect(celebrate).not.toHaveBeenCalled();
     await s.close();
   });
 

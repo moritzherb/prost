@@ -29,7 +29,6 @@ const fuckTheDealer: Record<string, string> = {
   'Deck phone: {name}': 'Deck-Handy: {name}',
   'Connect a second phone to this room. It becomes the deck.': 'Verbinde ein zweites Handy mit diesem Raum. Es wird zum Kartendeck.',
   'Waiting for the deck phone…': 'Warte auf das Deck-Handy…',
-  'You’re the deck': 'Du bist das Kartendeck',
   'Waiting for {name} to start the game…': 'Warte, bis {name} das Spiel startet…',
   'Waiting for the table…': 'Warte auf den Tisch…',
 
