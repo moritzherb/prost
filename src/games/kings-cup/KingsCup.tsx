@@ -100,7 +100,7 @@ export function shownEffects<T>(live: T, before: T, drawn: boolean, landed: bool
 const SETUP_KEY = 'kings-cup-setup';
 function loadSetup(): KcSetup {
   const raw = load<Partial<KcSetup> | null>(SETUP_KEY, null);
-  return { rules: cleanRules(raw?.rules), deck: cleanDeck(raw?.deck) ?? CLASSIC_COUNTS, rulesId: typeof raw?.rulesId === 'string' ? raw.rulesId : undefined, deckId: typeof raw?.deckId === 'string' ? raw.deckId : undefined };
+  return { rules: cleanRules(raw?.rules), deck: cleanDeck(raw?.deck) ?? CLASSIC_COUNTS, deckId: typeof raw?.deckId === 'string' ? raw.deckId : undefined };
 }
 
 export default function KingsCup({ players, exit }: GameProps) {

@@ -40,7 +40,7 @@ export const STORE: Record<string, { en: string; de: string }> = {
     en: 'Sips are counted in the games that know who drinks (President and Fool, so far).',
     de: 'Schlucke zählen in den Spielen, die wissen, wer trinkt (bisher Präsident und Bettler).',
   },
-  'How many cards the Fool hands over, or no exchange at all. Save, share and load your rules.': { en: 'How many cards the Fool hands over, or no exchange at all. Save, share and load your rules.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch. Speichere, teile und lade deine Regeln.' },
+  'How many cards the Fool hands over, or no exchange at all.': { en: 'How many cards the Fool hands over, or no exchange at all.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch.' },
   'Which four (or three) cards make the Fool, and what four of a kind hand out.': { en: 'Which four (or three) cards make the Fool, and what four of a kind hand out.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen.' },
   'Double Trouble: two values make the Fool. No Mercy: every card has to be said higher than the one before.': { en: 'Double Trouble: two values make the Fool. No Mercy: every card has to be said higher than the one before.', de: 'Double Trouble: Zwei Werte machen den Bettler. No Mercy: Jede Karte muss höher angesagt werden als die davor.' },
   '3, 5 or 7 games: who is the Fool the fewest times wins.': { en: '3, 5 or 7 games: who is the Fool the fewest times wins.', de: '3, 5 oder 7 Spiele: Wer am seltensten der Bettler ist, gewinnt.' },

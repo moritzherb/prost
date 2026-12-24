@@ -4,13 +4,9 @@ import Stepper from '../../components/Stepper';
 import { load, save } from '../../lib/storage';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import Collection, { LooksRow } from '../../premium/Collection';
-import PresetShelf from '../../premium/PresetShelf';
 import { Locked } from '../../premium/PremiumLock';
-import { savePreset } from '../../premium/presets';
 import { useEntitlements } from '../../premium/store';
 import { allowedHouse, allowedScoring, cleanHouse, DEFAULT_HOUSE, LIMITS, loss, standing, type House, type Scoring } from './premium';
-
-const HOUSE_SPEC = { game: 'maexchen', kind: 'house', data: (raw: unknown) => (raw && typeof raw === 'object' ? cleanHouse(raw) : null) };
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Sheet from '../../components/Sheet';
@@ -36,7 +32,6 @@ export default function Maexchen({ players, exit }: GameProps) {
   // Premium: house rules and how a game is scored (kept for next time; checked again at the start).
   const [house, setHouse] = useState<House>(() => cleanHouse(load<unknown>('maexchen-house', DEFAULT_HOUSE)));
   const [scoring, setScoring] = useState<unknown>(() => load<unknown>('maexchen-scoring', { kind: 'sips' }));
-  const [houseSet, setHouseSet] = useState<string | undefined>();
   const [looks, setLooks] = useState(false);
   const owned = useEntitlements();
   const may = (id: FeatureId) => unlocked(id, owned);
@@ -125,32 +120,11 @@ export default function Maexchen({ players, exit }: GameProps) {
         <section className="section">
           <h3 className="section-title">{t('House rules')}</h3>
           {may('maexchen.house-rules') ? (
-            <>
-              <div className="panel nf-opts">
-                <Pills label={t('Shake once more, blind')} options={[true, false]} value={house.blindShake} names={{ true: t('Allowed'), false: t('Not allowed') }} onPick={(blindShake) => changeHouse({ ...house, blindShake })} />
-                <Pills label={t('The same value again')} options={[true, false]} value={house.equalAllowed} names={{ true: t('Allowed'), false: t('Has to be higher') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
-                <Pills label={t('A lost Max')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
-              </div>
-              <PresetShelf
-                feature="maexchen.house-rules"
-                spec={HOUSE_SPEC}
-                picked={houseSet}
-                title={t('House rules')}
-                onPick={(p) => {
-                  changeHouse(p.data);
-                  setHouseSet(p.id);
-                }}
-                onEdit={(p) => {
-                  if (p) {
-                    changeHouse(p.data);
-                    setHouseSet(p.id);
-                    return;
-                  }
-                  const id = `house-${Date.now().toString(36)}`;
-                  if (savePreset({ v: 1, id, game: 'maexchen', kind: 'house', name: t('Our house rules'), data: house, updatedAt: Date.now() })) setHouseSet(id);
-                }}
-              />
-            </>
+            <div className="panel nf-opts">
+              <Pills label={t('Shake once more, blind')} options={[true, false]} value={house.blindShake} names={{ true: t('Allowed'), false: t('Not allowed') }} onPick={(blindShake) => changeHouse({ ...house, blindShake })} />
+              <Pills label={t('The same value again')} options={[true, false]} value={house.equalAllowed} names={{ true: t('Allowed'), false: t('Has to be higher') }} onPick={(equalAllowed) => changeHouse({ ...house, equalAllowed })} />
+              <Pills label={t('A lost Max')} options={[2, 1]} value={house.maexchenCost} names={{ 2: t('Counts double'), 1: t('Counts once') }} onPick={(maexchenCost) => changeHouse({ ...house, maexchenCost })} />
+            </div>
           ) : (
             <Locked feature="maexchen.house-rules" locked className="preset-locked">
               <span className="preset-locked-title">{t('Blind shake, equal values, what a Max costs')}</span>

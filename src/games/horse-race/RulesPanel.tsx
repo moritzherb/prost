@@ -1,20 +1,12 @@
 import Stepper from '../../components/Stepper';
 import { t } from '../../i18n';
 import { Locked } from '../../premium/PremiumLock';
-import { LooksButton, ModeSeg, RulesBlock, useMay } from '../../premium/RulesBits';
+import { LooksButton, ModeSeg, RulesBlock, setupCleaner, useMay, type Setup } from '../../premium/RulesBits';
 import { ROW_OPTIONS } from './logic';
 import { allowedRace, CLASSIC_RACE, cleanRace, FREE_MAX_ROWS, ROWS, type RaceRules } from './premium';
 
-/** The race the group picked: the settings and the preset they came from. */
-export interface RaceSetup {
-  rules: RaceRules;
-  id?: string;
-}
-export const cleanSetup = (raw: unknown): RaceSetup => {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<RaceSetup>;
-  return { rules: cleanRace(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
-};
-const SPEC = { game: 'horse-race', kind: 'race', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanRace(raw) : null) };
+export type RaceSetup = Setup<RaceRules>;
+export const cleanSetup = setupCleaner(cleanRace);
 
 /** What the picked mode does, in a line. */
 export function modeText(r: RaceRules) {
@@ -23,13 +15,13 @@ export function modeText(r: RaceRules) {
   return t('The classic race.');
 }
 
-/** Horse Race before the bets: track, side cards, mode, betting, presets of all of it, looks. */
+/** Horse Race before the bets: track, side cards, mode, betting, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onChange: (s: RaceSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
   // What will be played (Premium checked): the controls show that.
   const shown = allowedRace(r, may);
-  const set = (x: Partial<RaceRules>) => onChange({ id: undefined, rules: cleanRace({ ...r, ...x }) });
+  const set = (x: Partial<RaceRules>) => onChange({ rules: cleanRace({ ...r, ...x }) });
   return (
     <>
       {/* Free: the four lengths that were always there. Premium: 3 to 12 rows and fewer side cards (below). */}
@@ -47,7 +39,7 @@ export default function RulesPanel({ setup, onChange }: { setup: RaceSetup; onCh
         </section>
       )}
 
-      <RulesBlock title={t('Race settings')} feature="horse-race.settings" locked={t('3 to 12 rows, fewer side cards, saved races')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ rules, id })}>
+      <RulesBlock title={t('Race settings')} feature="horse-race.settings" locked={t('3 to 12 rows, fewer side cards')}>
         <div className="panel nf-opts">
           <Stepper label={t('Rows')} value={r.rows} min={ROWS.min} max={ROWS.max} name={String} onChange={(rows) => set({ rows, sides: r.sides === r.rows ? rows : Math.min(r.sides, rows) })} />
           <Stepper label={t('Side cards')} value={r.sides} min={0} max={r.rows} name={(n) => (n ? String(n) : t('None'))} onChange={(sides) => set({ sides })} />

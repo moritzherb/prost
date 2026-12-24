@@ -10,9 +10,16 @@ import ClashRules, { cleanSetup as cleanClash } from './color-clash/RulesPanel';
 import { CLASSIC_ARSCH } from './arschloch/premium';
 import { CLASSIC_FTD } from './fuck-the-dealer/premium';
 import DealerRules from './fuck-the-dealer/RulesPanel';
+import RaceRules, { cleanSetup as cleanRace } from './horse-race/RulesPanel';
+import KingsRules from './kings-cup/HouseRules';
+import { CLASSIC_COUNTS } from './kings-cup/premium';
 import { loadGame } from './lazy';
+import PalaceRules, { cleanSetup as cleanPalace } from './palace/RulesPanel';
+import PresidentRules, { cleanSetup as cleanPresident } from './president/RulesPanel';
+import ErsRules, { cleanSetup as cleanErs } from './rat-screw/RulesPanel';
 import { GAMES } from './registry';
 import SpeedRules, { cleanSetup as cleanSpeed } from './speed/RulesPanel';
+import ViererRules, { cleanSetup as cleanVierer } from './vierer/RulesPanel';
 
 // Game screens load on demand (lazy.tsx): fetch them all first, as the info page does.
 beforeAll(() => Promise.all(GAMES.map(loadGame)));
@@ -91,8 +98,29 @@ describe('rule sets of your own', () => {
     ['Speed', () => renderToStaticMarkup(<SpeedRules setup={cleanSpeed(null)} onChange={none} />)],
     ['Fool', () => renderToStaticMarkup(<FoolRules setup={cleanFool(null)} onChange={none} />)],
     ['Beat the Dealer', () => renderToStaticMarkup(<DealerRules rules={CLASSIC_FTD} onChange={none} />)],
+    ['Max', () => setupOf('maexchen')],
+    ['Palace', () => renderToStaticMarkup(<PalaceRules setup={cleanPalace(null)} onChange={none} />)],
+    ['President', () => renderToStaticMarkup(<PresidentRules setup={cleanPresident(null)} onChange={none} />)],
+    ['ERS', () => renderToStaticMarkup(<ErsRules setup={cleanErs(null)} onChange={none} />)],
+    ['4er', () => renderToStaticMarkup(<ViererRules setup={cleanVierer(null)} onChange={none} />)],
+    ['Horses', () => renderToStaticMarkup(<RaceRules setup={cleanRace(null)} onChange={none} />)],
   ])('%s has no shelf to save or load them', (_, ui) => {
     expect(premium(ui)).not.toMatch(shelf);
+  });
+  it('Kings Cup has only the shelf of its decks, and still a rule of your own for every card', async () => {
+    setDevEntitlements(['premium']);
+    const ui = await show(
+      <AppProvider>
+        <KingsRules open onClose={none} onCancel={none} setup={{ rules: {}, deck: CLASSIC_COUNTS }} onChange={none} />
+      </AppProvider>,
+    );
+    try {
+      expect(document.body.querySelectorAll('.preset-shelf').length).toBe(1);
+      expect(document.body.querySelectorAll('.kc-rule-pick').length).toBe(13);
+    } finally {
+      await ui.close();
+      setDevEntitlements([]);
+    }
   });
   it('Rulebreaker still has its decks', () => expect(premium(() => setupOf('klatschen'))).toMatch(shelf));
 });

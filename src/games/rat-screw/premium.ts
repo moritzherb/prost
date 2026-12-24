@@ -3,8 +3,8 @@ import { CLASSIC_ERS, SLAPS, type Combo, type ErsRules } from './logic';
 
 /*
  * Egyptian Rat Screw's Premium options (master spec 6.19): slap rules on and off, combinations of
- * your own (a value, or two values on top of each other), Chaos and Survival and
- * presets. The deck stays as it is: custom deck settings are excluded by the spec.
+ * your own (a value, or two values on top of each other), Chaos and Survival.
+ * The deck stays as it is: custom deck settings are excluded by the spec.
  */
 
 export { CLASSIC_ERS, type ErsRules };

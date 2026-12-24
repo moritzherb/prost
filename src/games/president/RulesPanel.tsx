@@ -3,30 +3,18 @@ import Stepper from '../../components/Stepper';
 import { t } from '../../i18n';
 import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
-import PresetShelf from '../../premium/PresetShelf';
-import { savePreset } from '../../premium/presets';
-import { ModeSeg, useMay } from '../../premium/RulesBits';
+import { ModeSeg, setupCleaner, useMay, type Setup } from '../../premium/RulesBits';
 import { cleanPresident, EXCHANGE, type PresidentRules } from './premium';
 
-export interface PresidentSetup {
-  rules: PresidentRules;
-  id?: string;
-}
+export type PresidentSetup = Setup<PresidentRules>;
+export const cleanSetup = setupCleaner(cleanPresident);
 
-export const cleanSetup = (raw: unknown): PresidentSetup => {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<PresidentSetup>;
-  return { rules: cleanPresident(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
-};
-
-const SPEC = { game: 'president', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanPresident(raw) : null) };
-
-/** The host's President rules: mode, the card exchange, presets and looks. */
+/** The host's President rules: mode, the card exchange, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup; onChange: (s: PresidentSetup) => void }) {
   const may = useMay();
-  const pick = (rules: PresidentRules, id: string) => onChange({ rules, id });
   const [looks, setLooks] = useState(false);
   const rules = setup.rules;
-  const set = (r: Partial<PresidentRules>) => onChange({ id: undefined, rules: { ...rules, ...r } });
+  const set = (r: Partial<PresidentRules>) => onChange({ rules: { ...rules, ...r } });
   const mode = may('president.modes') ? rules.mode : 'classic';
   return (
     <>
@@ -59,18 +47,6 @@ export default function RulesPanel({ setup, onChange }: { setup: PresidentSetup;
               <Stepper label={t('Cards handed over')} value={rules.exchange} min={EXCHANGE.min} max={EXCHANGE.max} name={(n) => (n ? String(n) : t('No exchange'))} onChange={(exchange) => set({ exchange })} />
             </div>
             <p className="nf-opt-note on">{t('The worst-placed player hands over this many best cards, the second-worst one fewer; the best-placed give the same number back.')}</p>
-            <PresetShelf
-              feature="president.rules"
-              spec={SPEC}
-              picked={setup.id}
-              title={t('Rule sets')}
-              onPick={(p) => pick(p.data, p.id)}
-              onEdit={(p) => {
-                if (p) return pick(p.data, p.id);
-                const id = `rules-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game: 'president', kind: 'rules', name: t('Our rules'), data: rules, updatedAt: Date.now() })) onChange({ ...setup, id });
-              }}
-            />
           </>
         ) : (
           <Locked feature="president.rules" locked className="preset-locked">

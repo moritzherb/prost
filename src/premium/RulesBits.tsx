@@ -1,7 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import Collection, { LooksRow } from './Collection';
-import PresetShelf from './PresetShelf';
-import { savePreset, type PresetSpec } from './presets';
 import type { CosmeticCategory } from './cosmetics';
 import { t } from '../i18n';
 import { load, save } from '../lib/storage';
@@ -82,29 +80,17 @@ export function Standings({ names, score, best, played, games, unit }: { names: 
   );
 }
 
-/**
- * A Premium rules section: the game's own controls and, with `spec`, the presets of those rules (pick,
- * make from what's set now, change, share); locked for free players with what it would offer.
- */
-export function RulesBlock<T extends object>({
+/** A Premium rules section: the game's own controls; locked for free players with what it would offer. */
+export function RulesBlock({
   title,
   feature,
   locked,
-  spec,
-  picked,
-  current,
-  onPick,
   children,
 }: {
   title: string;
   feature: FeatureId;
   /** What it offers, shown on the lock (already translated). */
   locked: string;
-  spec?: PresetSpec<T> & { game: string; kind: string };
-  picked?: string;
-  /** What is set now: saved as a new preset with New. */
-  current?: T;
-  onPick?: (data: T, id?: string) => void;
   children: ReactNode;
 }) {
   const may = useMay();
@@ -112,23 +98,7 @@ export function RulesBlock<T extends object>({
     <section className="section">
       <h3 className="section-title">{title}</h3>
       {may(feature) ? (
-        <>
-          {children}
-          {spec && current && onPick && (
-            <PresetShelf
-              feature={feature}
-              spec={spec}
-              picked={picked}
-              title={t('Rule sets')}
-              onPick={(p) => onPick(p.data, p.id)}
-              onEdit={(p) => {
-                if (p) return onPick(p.data, p.id);
-                const id = `rules-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: current, updatedAt: Date.now() })) onPick(current, id);
-              }}
-            />
-          )}
-        </>
+        children
       ) : (
         <Locked feature={feature} locked className="preset-locked">
           <span className="preset-locked-title">{locked}</span>
@@ -149,10 +119,9 @@ export function LooksButton({ categories = ['card-back', 'table'], title }: { ca
   );
 }
 
-/** What the host picked for the next game: the rules, and the preset they came from. */
+/** What the host picked for the next game. */
 export interface Setup<R> {
   rules: R;
-  id?: string;
 }
 
 /** A stored setup checked again: the game's own rule check. */
@@ -160,5 +129,5 @@ export const setupCleaner =
   <R,>(clean: (raw: unknown) => R) =>
   (raw: unknown): Setup<R> => {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Setup<unknown>>;
-    return { rules: clean(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
+    return { rules: clean(r.rules) };
   };

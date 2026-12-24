@@ -7,7 +7,6 @@ import { CLASSIC_VIERER, cleanVierer, FLOW_MAX, type ViererRules } from './premi
 
 export type ViererSetup = Setup<ViererRules>;
 export const cleanSetup = setupCleaner(cleanVierer);
-const SPEC = { game: 'vierer', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanVierer(raw) : null) };
 /** English; render with t(). */
 export const KIND_NAME: Record<FlowKind, string> = { queens: tx('Queens'), king: tx('King of clubs'), tricks: tx('Tricks'), jacks: tx('Jacks round') };
 /** What each rule set changes, before the game (English; render with t()). */
@@ -18,11 +17,11 @@ export const SET_TEXT = {
 };
 const KINDS: FlowKind[] = ['queens', 'king', 'tricks', 'jacks'];
 
-/** 4er's rules before a game: rule set, points, round sequence, teams, presets of all of it, looks. */
+/** 4er's rules before a game: rule set, points, round sequence, teams, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; onChange: (s: ViererSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
-  const set = (x: Partial<ViererRules>) => onChange({ ...setup, id: undefined, rules: { ...r, ...x } });
+  const set = (x: Partial<ViererRules>) => onChange({ rules: { ...r, ...x } });
   const p = r.points;
   return (
     <>
@@ -41,7 +40,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
         <p className="nf-opt-note on">{t(SET_TEXT[may('vierer.sets') ? r.set : 'classic'])}</p>
       </section>
 
-      <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
+      <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')}>
         <div className="panel nf-opts">
           <Stepper label={t('Each Queen')} value={p.queen} min={0} max={50} step={5} name={asShown} onChange={(queen) => set({ points: { ...p, queen } })} />
           <Stepper label={t('King of clubs')} value={p.king} min={0} max={100} step={10} name={asShown} onChange={(king) => set({ points: { ...p, king } })} />
@@ -119,7 +118,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
 
       <section className="section">
         {JSON.stringify(r) !== JSON.stringify(CLASSIC_VIERER) && (
-          <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: CLASSIC_VIERER })}>
+          <button type="button" className="text-btn" onClick={() => onChange({ rules: CLASSIC_VIERER })}>
             {t('Back to the classic rules')}
           </button>
         )}

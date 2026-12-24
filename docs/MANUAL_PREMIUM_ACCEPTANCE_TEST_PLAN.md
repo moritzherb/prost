@@ -158,13 +158,12 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | 🔴 KC-00 | Classic regression | L · F | 1. Open Kings Cup. 2. Play through the whole deck: rules, the mate, the 4th King. | It plays as before Premium. | – | Not tested | |
 | 🔴 KC-01 | Locks in Rules & deck | L · F | 1. Open Rules & deck. 2. Tap "Your own rule for every card", "Which cards, how many of each", and the Premium tiles in Cards & table. | Lock check on each. The classic rules stay in force. | Nothing changes the rules or the deck. | Not tested | |
 | KC-02 | Rules editor (13 values) | L · P | 1. In Rules, write a rule for each of Ace–King. 2. Play and draw cards. | Each card shows your rule text. The 8, Jack, Queen and King keep their game effect: a custom rule changes only what the card says. | KC-01 | Not tested | |
-| KC-03 | Rule sets: save, rename, edit, delete | L · P | Save a rule set, rename it, change it and save, delete it, then reload the page. | It works like the shelf in section 3, and every change survives the reload. | Locked for F. | Not tested | |
 | KC-04 | Deck builder | L · P | 1. In Deck, set the counts per value. 2. Try 7 cards, 0 Kings and 5 Kings. 3. Make a valid deck of 8–52 cards with 1–4 Kings and play it. | A valid deck plays with exactly those cards. Invalid decks can't be played. Known #51: an invalid deck can still be closed, so note what happens. | Locked for F. | Not tested | |
 | KC-05 | Decks: save and load | L · P | Save two decks and switch between them. | The right deck is used. | Locked for F. | Not tested | |
 | KC-06 | Rules and deck fixed once play starts | L · P | Draw the first card, then open Rules & deck and change a rule. | The running game keeps the rules and deck it started with. The change applies to the next game. | – | Not tested | |
 | KC-07 | Card reveals, backs and table | L · P | In Cards & table, pick each reveal (spin, drop, zoom), a card back and a table, then draw cards. | The look changes and every card stays readable. | Free: locked tiles show a preview but can't be picked. | Not tested | |
-| KC-08 | Share and load rule sets and decks | SB+RC · P | Share a rule set and a deck; load both on a second Premium phone. | Same rules and deck on the second phone. | F can't load. | Blocked (SB+RC) | |
-| 🔴 KC-09 | Premium lapse | L · P→F | Premium lapse with a custom rule set and deck selected. | The next game uses the classic rules and deck. Saved sets are kept. | – | Not tested | |
+| KC-08 | Share and load decks | SB+RC · P | Share a deck; load it on a second Premium phone. | Same deck on the second phone. | F can't load. | Blocked (SB+RC) | |
+| 🔴 KC-09 | Premium lapse | L · P→F | Premium lapse with custom rules and a deck selected. | The next game uses the classic rules and deck. Saved decks are kept. | – | Not tested | |
 
 ### 1.4 Klatschen (one phone)
 
@@ -230,18 +229,16 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 ### 1.7 Mäxchen (one phone)
 
 - **Free:** Classic.
-- **Premium:** house rules (blind shake, equal values, what a Mäxchen costs) saved as presets; playing for points or lives; a tournament (set rounds, fewest points wins); dice and tables.
+- **Premium:** house rules (blind shake, equal values, what a Mäxchen costs); playing for points or lives; a tournament (set rounds, fewest points wins); dice and tables.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 MAX-00 | Classic regression | L · F | Play a full classic game. | It plays as before. | – | Not tested | |
 | 🔴 MAX-01 | Locks | L · F | Tap "Blind shake, equal values, what a Mäxchen costs", the Premium choices under "Playing for", the tournament, and the Premium dice and tables. | Lock check. | Nothing changes. | Not tested | |
 | MAX-02 | House rules | L · P | Turn the blind shake on, change equal values, and set a Mäxchen to cost 1, then 2. | Each rule applies in play. | Locked for F. | Not tested | |
-| MAX-03 | House rules as presets | L · P | Save, rename, edit and delete, then reload. | Changes persist. | Locked for F. | Not tested | |
 | MAX-04 | Points or lives | L · P | Play once for points and once for lives. | Points: the fewest wins. Lives: the last player standing wins. | Locked for F. | Not tested | |
 | MAX-05 | Tournament | L · P | Set a number of rounds and play them. | Penalty points add up, and the fewest wins overall. | Locked for F. | Not tested | |
 | MAX-06 | Dice and tables | L · P | Pick Premium dice and a table. | The dice stay readable. | Preview only for F. | Not tested | |
-| MAX-07 | Share and load house rules | SB+RC · P | Share and load on a second Premium phone. | Same rules. | F can't load. | Blocked (SB+RC) | |
 | 🔴 MAX-08 | Premium lapse | L · P→F | Premium lapse with house rules and a tournament selected. | The next game is Classic. | – | Not tested | |
 
 ### 1.8 Schweinerei (one phone)
@@ -288,7 +285,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 ### 1.10 Palace (one phone and rooms, `rules-1`)
 
 - **Free:** Classic.
-- **Premium:** special cards (2, 3, 7, 10); Chaos and Hardcore; a tournament of 3/5/7 games; rule sets; card backs and tables.
+- **Premium:** special cards (2, 3, 7, 10); Chaos and Hardcore; a tournament of 3/5/7 games; card backs and tables.
 - **Excluded:** Custom Starting Setup.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
@@ -299,16 +296,14 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | PAL-03 | Chaos | L · P | Play Chaos. | An 8 skips the next player, and a Jack turns the direction. | Locked for F. | Not tested | |
 | PAL-04 | Hardcore | L · P | Play Hardcore. | No risking it from the stock, and four of a kind don't clear the pile. | Locked for F. | Not tested | |
 | PAL-05 | Tournament | L · P | Play 3 games. | The most wins takes it. Next game re-checks Premium. | Locked for F. | Not tested | |
-| PAL-06 | Rule sets | L · P | The shelf cycle, then reload. | The tournament length is saved with it. | Locked for F. | Not tested | |
 | 🔴 PAL-07 | Exclusion: no custom starting setup | L · P | Look through all the settings. | Dealing can't be changed. | – | Not tested | |
 | PAL-08 | Card backs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
-| PAL-09 | Share and load rule sets | SB+RC · P | Share and load. | Same rules. | F can't load. | Blocked (SB+RC) | |
 | 🔴 PAL-10 | Premium lapse | L · P→F | Premium lapse between two tournament games. | The next game is classic. | – | Not tested | |
 
 ### 1.11 President (one phone and rooms, `rules-1`)
 
 - **Free:** Classic.
-- **Premium:** the card exchange (0–3 cards, or off); Chaos and Reverse; a tournament of 3/5/7 rounds with points by place; rule sets; card backs and tables.
+- **Premium:** the card exchange (0–3 cards, or off); Chaos and Reverse; a tournament of 3/5/7 rounds with points by place; card backs and tables.
 - **Excluded:** Custom Ranking System.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
@@ -319,10 +314,8 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | PRES-03 | Chaos | L · P | Play Chaos and lay four of a kind. | A revolution: low beats high until the round ends. | Locked for F. | Not tested | |
 | PRES-04 | Reverse | L · P | Play Reverse. | Low beats high from the start. | Locked for F. | Not tested | |
 | PRES-05 | Tournament | L · P | Play 3 rounds. | Points by place; the most points wins. Once Premium ends, the next round carries no rules, and without them President plays on without points. | Locked for F. | Not tested | |
-| PRES-06 | Rule sets | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | 🔴 PRES-07 | Exclusion: no custom ranking | L · P | Look through all the settings. | The ranks are fixed. | – | Not tested | |
 | PRES-08 | Card backs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
-| PRES-09 | Share and load | SB+RC · P | Share and load. | Same rules. | F can't load. | Blocked (SB+RC) | |
 | 🔴 PRES-10 | Premium lapse | L · P→F | Premium lapse mid-tournament. | The next round is classic. | – | Not tested | |
 
 ### 1.12 Arschloch (one phone and rooms, `rules-1`)
@@ -354,21 +347,18 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
   - Race settings: 3–12 rows, fewer side cards.
   - Championship (3 or 5 races, always for points) and Mystery Race.
   - Betting: points instead of sips, and a highest stake of 1–10.
-  - Presets of the whole race.
   - Race looks: horses, race cars or dogs; turf, circuit or dog-park tracks; three commentators.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
 | 🔴 HR-00 | Classic regression | L · F | Play a classic race with 6 rows, with bets. | A side card in every row, sips settled as before. The finish screen shows the winning Ace. | – | Not tested | |
-| 🔴 HR-01 | Locks | L · F | Tap "3 to 12 rows, fewer side cards, saved races", Championship, Mystery Race, "Points instead of sips, a highest stake", and the Premium tiles in "Race looks". | Lock check. Free "Track length" offers 5–8 rows only. | Nothing changes. | Not tested | |
+| 🔴 HR-01 | Locks | L · F | Tap "3 to 12 rows, fewer side cards", Championship, Mystery Race, "Points instead of sips, a highest stake", and the Premium tiles in "Race looks". | Lock check. Free "Track length" offers 5–8 rows only. | Nothing changes. | Not tested | |
 | HR-02 | Race settings | L · P | Set 3 rows, then 12. Set fewer side cards (0 up to the number of rows). | The track and side cards are as set. **A track over 8 rows is always played for points.** | Locked for F. | Not tested | |
 | HR-03 | Championship | L · P | Play 3 races. | Played for points, with standings between races; the best total wins. | Locked for F. | Not tested | |
 | 🔴 HR-04 | Mystery Race | L · P | Play several Mystery Races with sips. | Side cards can boost an Ace, send it back or stop it. **It never adds drinking:** compare with HR-00, where no Mystery race gives out more sips. | Locked for F. | Not tested | |
 | 🔴 HR-05 | Betting rules | L · P | 1. Turn on points instead of sips. 2. Set a highest stake of 3. 3. Try to bet more. | Stakes are capped at 3. With points no sips show. **Stakes never go above the classic 10 sips.** | Locked for F. | Not tested | |
-| HR-06 | Presets | L · P | Save the whole race (rows, side cards, mode, betting); rename, edit, delete; reload. | Changes persist. | Locked for F. | Not tested | |
 | HR-07 | Race looks | L · P | Pick race cars, the circuit, a commentator, then dogs and the dog park. | The picked figure runs the track and stands on the finish screen. The commentator has its own moves and finish. | Preview only for F. | Not tested | |
 | HR-08 | Mode labels on a phone | L · P | Phone width, German and English. | "Championship" and "Mystery Race" each sit on one row, unclipped. | – | Not tested | |
-| HR-09 | Share and load a race | SB+RC · P | Share and load. | Same race. | F can't load. | Blocked (SB+RC) | |
 | 🔴 HR-10 | Premium lapse | L · P→F | Premium lapse with 12 rows, Championship and points. | The next race is classic (5–8 rows, sips). | – | Not tested | |
 
 ### 1.14 Trash (one phone and rooms, `rules-trash-1`)
@@ -488,7 +478,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 ### 1.19 Egyptian Rat Screw (one phone and rooms, `rules-ers-1`)
 
 - **Free:** Classic.
-- **Premium:** slap rules on/off plus up to 6 combinations of your own; Chaos and Survival (3 lives); a tournament; presets; card backs and tables.
+- **Premium:** slap rules on/off plus up to 6 combinations of your own; Chaos and Survival (3 lives); a tournament; card backs and tables.
 - **Excluded:** Custom Deck Settings.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
@@ -499,10 +489,8 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | ERS-03 | Chaos | L · P | Play Chaos. | A 7 turns the direction. | Locked for F. | Not tested | |
 | ERS-04 | Survival | L · P | Play Survival. | A wrong slap costs one of 3 lives; the last player in wins. | Locked for F. | Not tested | |
 | ERS-05 | Tournament | L · P | Play 3 games. | The most wins takes it. | Locked for F. | Not tested | |
-| ERS-06 | Presets | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | 🔴 ERS-07 | Exclusion: no deck settings | L · P | Look through all the settings. | The deck can't be changed. | – | Not tested | |
 | ERS-08 | Card backs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
-| ERS-09 | Share and load | SB+RC · P | Share and load. | Same rules. | F can't load. | Blocked (SB+RC) | |
 | 🔴 ERS-10 | Premium lapse | L · P→F | Premium lapse. | The next game is classic. | – | Not tested | |
 
 ### 1.20 Color Clash (one phone and rooms, `rules-clash-1`)
@@ -648,7 +636,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 - **Premium:**
   - Points of your own; Hardcore and Strategic.
   - Your own round sequence: any order, repeats, up to 12 rounds, a fresh deal each.
-  - 2 v 2 teams; a tournament; presets (tournament length included); card backs and tables.
+  - 2 v 2 teams; a tournament; card backs and tables.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -660,9 +648,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | VIE-05 | Round sequence | L · P | 1. 2× Damenrunde, 3× Kreuz-König, in your own order (up to 12). 2. Try a 13th. | Each round has a fresh deal and the points add up. Play shows the planned sequence and the rounds still to come. A 13th is refused. | Locked for F. | Not tested | |
 | VIE-06 | 2 v 2 teams | L · P | Teams on. | Partners sit across; the team totals add up. | Locked for F. | Not tested | |
 | VIE-07 | Tournament | L · P | Play 3 games. | Scores add up; whoever loses the fewest points wins. | Locked for F. | Not tested | |
-| VIE-08 | Presets | L · P | Save everything, including the sequence and the tournament; reload; load it. | The whole configuration comes back. | Locked for F. | Not tested | |
 | VIE-09 | Card backs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
-| VIE-10 | Share and load | SB+RC · P | Share and load. | Same configuration. | F can't load. | Blocked (SB+RC) | |
 | 🔴 VIE-11 | Premium lapse | L · P→F | Premium lapse. | The next game is classic. | – | Not tested | |
 
 ### 1.27 Pub Quiz (room quiz and one-phone quiz, `rules-quiz-1`)
@@ -723,7 +709,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 
 ## 3. Shared presets and share codes
 
-The shelf ("Rule sets", "Decks", "Your rides", "Saved quizzes", …) is the same in every game that has one. Fool, Color Clash, 5000, Fuck the Dealer, Speed and Trash have had none since 2026-12-24 (their settings stay; the rows FTD-05/09/12, 5K-05/10, SPD-06/08, ARS-08/10, TRA-07/09 and CC-07/10 went with it). Sharing needs the backend **and** the server to know about Premium: a migrated Supabase test project plus a real (sandbox) entitlement, or a test row you insert in `public.entitlements` in a **non-production** project.
+The shelf ("Decks", "Your rides", "Saved quizzes", …) is the same in every game that has one. No game has had saved rule sets since 2026-12-24 (the settings stay; the rows FTD-05/09/12, 5K-05/10, SPD-06/08, ARS-08/10, TRA-07/09, CC-07/10, KC-03, MAX-03/07, PAL-06/09, PRES-06/09, HR-06/09, ERS-06/09 and VIE-08/10 went with them). What is made to be played keeps its shelf: decks, rides, challenges and start positions. Sharing needs the backend **and** the server to know about Premium: a migrated Supabase test project plus a real (sandbox) entitlement, or a test row you insert in `public.entitlements` in a **non-production** project.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
