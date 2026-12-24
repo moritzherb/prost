@@ -30,7 +30,7 @@ Both games are appended to the registry after Luck of the Irish (`src/games/lazy
 ### Pairs (Q5)
 
 - Setup: Players (Solo or Two players), Cards (one deck or two decks), and what a match is (a pair or four of a kind). A line above the start button says the chosen variant in words, with the card count.
-- Pair: two cards of the same rank and the same colour (7 of hearts and 7 of diamonds).
+- Pair: two cards of the same rank, whatever their suit (7 of hearts and 7 of clubs). Until 2026-12-23 the colour had to match too; the owner changed it because two equal numbers read as a pair.
 - Four of a kind: four cards of the same rank, any suit (Q5).
 - Two decks: 104 cards; the board scrolls (Q5).
 - Two players: the most pairs (or sets) wins; equal is a draw.

@@ -53,8 +53,11 @@ export interface HomeProps {
 /** How far to pull home down before the search opens (px), and how much the finger's way counts. */
 const PULL = 70;
 const GIVE = 0.8;
-/** How far down from the top of the App Library a finger goes before its search opens (px). */
-const LIB_PULL = 40;
+/** The App Library's bar pulled down: how much of the finger's way it goes, how far at most, and from
+ *  where on letting go opens its search (px). */
+const LIB_GIVE = 0.55;
+const LIB_MAX = 90;
+const LIB_PULL = 30;
 /** The pulled field gliding into its place as the search opens (Search.tsx does the same). */
 /** A finger this far sideways (more than up or down) is turning the page. */
 const TURN = 10;
@@ -64,25 +67,30 @@ const FAST = 0.3;
 /** The pages settling, as an iPhone's do. */
 const SETTLE = 'transform 0.38s cubic-bezier(0.2, 0.8, 0.25, 1)';
 
+/** A page's height for its rows: less the room for the dots under them and the grid's top (10 px, in pop.css). */
+const pageRoom = (grid: HTMLElement) => {
+  const page = grid.closest<HTMLElement>('.sb-page')!;
+  return page.clientHeight - parseFloat(getComputedStyle(page).paddingBottom) - 10;
+};
+
 /** The page home showed last (-1: the App Library): back from a game or any other screen, it shows again. */
 let lastPage = 0;
 
 /**
- * The iPhone home screen: the crew and the last game as widgets, four rows of games under them,
- * the rest on the next page and the App Library last. Above the dock, the page dots. Pulling home
- * down brings the search, as on an iPhone: its field comes down from the top with the finger.
+ * The iPhone home screen: the crew and the last game as widgets, the games under them in as many
+ * rows as the phone has room for, the rest on the next page and the App Library last. Above the
+ * dock, the page dots. Pulling home down brings the search, as on an iPhone: its field comes down
+ * from the top with the finger.
  *
  * The pages turn the phone's way, one per swipe: they follow the finger, and a short flick (or
  * past a quarter of the width) brings the next one, never further, never past the last.
  */
 export default function Springboard({ players, recent, returning, dock, wall, onSearch, onShuffle, games, onOrder, onRemove, onAdd }: HomeProps) {
   const grid = useRef<HTMLDivElement>(null);
-  const rows = useRows(grid, 2, 4);
-  const first = rows * 4;
-  // The next pages have the first one's grid, from the top (no widgets there): the rows as far
-  // apart as on the first page, as many as fit (about two more: the widgets' room).
-  const [pitch, setPitch] = useState<{ gap: number; rows: number }>();
-  const more = (pitch?.rows ?? rows + 2) * 4;
+  // One grid on every page, as on an iPhone; the widgets have the place of its top two rows.
+  const fit = useRows(grid, pageRoom);
+  const first = Math.max(1, fit.rows - 2) * 4;
+  const more = fit.rows * 4;
   const pages = [games.slice(0, first)];
   for (let i = first; i < games.length; i += more) pages.push(games.slice(i, i + more));
   const count = pages.length + 1;
@@ -94,7 +102,10 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   // (the second, the App Library) again, not the first.
   const want = useRef(lastPage);
   const [page, setPage] = useState(() => Math.max(0, want.current));
-  const [libSearch, setLibSearch] = useState(false);
+  /** The App Library's search open: its bar comes from this far below its place (null: closed). */
+  const [libSearch, setLibSearch] = useState<number | null>(null);
+  const lib = useRef<HTMLElement>(null);
+  const libPulled = useRef(0);
   const pageRef = useRef(page);
   const countRef = useRef(count);
   countRef.current = count;
@@ -129,25 +140,6 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const [folder, setFolder] = useState<{ category: Category; from: DOMRect } | null>(null);
   // Left of the first page: the Season Pass, pulled in by a swipe to the right there.
   const pass = usePassPanel();
-
-  useLayoutEffect(() => {
-    const el = grid.current;
-    const page = el?.closest<HTMLElement>('.sb-page');
-    if (!el || !page) return;
-    const measure = () => {
-      const a = el.querySelectorAll<HTMLElement>('.app');
-      if (a.length <= 4) return;
-      const h = a[0].offsetHeight;
-      const gap = a[4].offsetTop - a[0].offsetTop - h;
-      const cs = getComputedStyle(page);
-      // The page's height less its padding and the grid's top (6 px, in pop.css).
-      const room = page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6;
-      setPitch({ gap, rows: Math.max(rows, Math.floor((room + gap) / (h + gap))) });
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [rows, games.length]);
 
   // Pulling down: the search field follows the finger from the top (past its place it gives a
   // little more), and the search's veil comes over home with it. Only these two move (by transform
@@ -228,8 +220,9 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       e.touches.length > 1
         ? null
         : (() => {
-            const lib = (e.target as Element).closest('.sb-library');
-            return { x: t0.clientX, y: t0.clientY, dx: 0, dy: 0, lib: !!lib, libTop: !!lib && lib.scrollTop <= 0, trail: [[Date.now(), t0.clientX]] };
+            const el = (e.target as Element).closest('.sb-library');
+            const top = !!el && (el.querySelector('.sb-lib-scroll')?.scrollTop ?? 0) <= 0;
+            return { x: t0.clientX, y: t0.clientY, dx: 0, dy: 0, lib: !!el, libTop: top, trail: [[Date.now(), t0.clientX]] };
           })();
   };
   const onTouchMove = (e: ReactTouchEvent) => {
@@ -251,8 +244,8 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         s.mode = 'pull';
         pullStarts();
       } else if (s.dy > 12 && s.libTop && !edit.editing) {
-        // Down from the top of the App Library: its own search, as on the phone (the list doesn't
-        // bounce down with the finger, pop.css).
+        // Down from the top of the App Library: its bar comes down with the finger, and let go it
+        // turns into the search (LibrarySearch.tsx), as on the phone.
         s.mode = 'lib';
       }
       else if (Math.abs(s.dy) > 12) s.mode = 'none';
@@ -274,10 +267,20 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         return endPull(0);
       }
       showPull(Math.max(0, s.dy - 12) * GIVE);
-    } else if (s.mode === 'lib' && s.dy > LIB_PULL) {
-      s.mode = 'none';
-      setLibSearch(true);
-    }
+    } else if (s.mode === 'lib') pullLib(Math.max(0, Math.min(LIB_MAX, (s.dy - 12) * LIB_GIVE)));
+  };
+  const pullLib = (d: number, glide = false) => {
+    const el = lib.current;
+    if (!el) return;
+    libPulled.current = d;
+    el.style.transition = glide ? 'transform 0.25s cubic-bezier(0.2, 0.8, 0.25, 1)' : 'none';
+    el.style.transform = d ? `translateY(${d}px)` : '';
+  };
+  const endLib = (open: boolean) => {
+    const d = libPulled.current;
+    // The search has the same bar, and starts it just where this one is.
+    if (open && d >= LIB_PULL) setLibSearch(d);
+    pullLib(0, true);
   };
   const onTouchEnd = () => {
     const s = swipe.current;
@@ -293,6 +296,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       const dir = Math.abs(v) > FAST ? -Math.sign(v) : Math.abs(s.dx) > w * PAST ? -Math.sign(s.dx) : 0;
       go(pageRef.current + dir);
     } else if (s?.mode === 'pull') endPull(Math.max(0, s.dy - 12) * GIVE);
+    else if (s?.mode === 'lib') endLib(true);
   };
   const onTouchCancel = () => {
     const s = swipe.current;
@@ -301,6 +305,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       pass.api.settle(false);
       go(pageRef.current);
     } else if (s?.mode === 'pull') endPull(0);
+    else if (s?.mode === 'lib') endLib(false);
   };
 
   // Without a finger: a sideways wheel or trackpad swipe turns a page, one at a time.
@@ -318,7 +323,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     <main
       ref={main}
       className={`screen os-home ios${returning ? ' back' : ''}${edit.editing ? ' editing' : ''}${wall.background ? ' has-wall' : ''}${wall.photo ? ' wall-photo' : ''}`}
-      style={{ ...(wall.background ? { background: wall.background } : {}), ...(pitch ? { '--sb-row-gap': `${pitch.gap}px` } : {}) } as CSSProperties}
+      style={{ ...(wall.background ? { background: wall.background } : {}), '--sb-row-gap': `${fit.gap}px`, '--sb-cell': `${fit.cell}px` } as CSSProperties}
       {...edit.handlers}
     >
       {/* The search's veil and its own bar (see Search.tsx), coming down with the finger. */}
@@ -363,16 +368,18 @@ export default function Springboard({ players, recent, returning, dock, wall, on
               </div>
             </section>
           ))}
-          <section className="sb-page sb-library" aria-label={t('App Library')} {...libDrag.handlers}>
-            {/* The library's own search (an A–Z list), not Spotlight. */}
-            <Tap className="sb-lib-search" onClick={() => setLibSearch(true)}>
+          <section ref={lib} className={`sb-page sb-library${libSearch !== null ? ' searching' : ''}`} aria-label={t('App Library')} {...libDrag.handlers}>
+            {/* The library's own search (a list from A to Z), not Spotlight. The bar stays, the folders scroll under it. */}
+            <Tap className="sb-lib-search" onClick={() => setLibSearch(0)}>
               <SearchIcon />
               {t('App Library')}
             </Tap>
-            <div className="sb-folders">
-              {CATEGORIES.map((c) => (
-                <LibraryGroup key={c.id} category={c} onOpen={(from) => setFolder({ category: c, from })} />
-              ))}
+            <div className="sb-lib-scroll">
+              <div className="sb-folders">
+                {CATEGORIES.map((c) => (
+                  <LibraryGroup key={c.id} category={c} onOpen={(from) => setFolder({ category: c, from })} />
+                ))}
+              </div>
             </div>
           </section>
         </div>
@@ -396,7 +403,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       </nav>
       {pass.node}
       {folder && <LibraryFolder category={folder.category} from={folder.from} onClose={() => setFolder(null)} />}
-      {libSearch && <LibrarySearch onClose={() => setLibSearch(false)} />}
+      {libSearch !== null && <LibrarySearch pulled={libSearch} onClose={() => setLibSearch(null)} />}
     </main>
   );
 }

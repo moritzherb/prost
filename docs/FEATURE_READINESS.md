@@ -27,11 +27,11 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 
 | Area | Built | Before it can be finished |
 | --- | --- | --- |
-| 49 games | all 49 | Phones. The 24 room games also need rooms over the real Supabase Realtime |
+| 46 games | all 46 | Phones. The 24 room games also need rooms over the real Supabase Realtime |
 | Planned games | 0 of 2 | Crepet and Summit wait for decisions |
 | App shell, home screen, settings | yes | Phones |
 | Accounts | yes | E-mail sender, Apple, Google, phones |
-| Friends, groups, stories | text stories yes, photos no | Accounts, two phones, the photo decision |
+| Friends | yes | Accounts, two phones |
 | Progress, achievements, Dice | yes | Real days and weeks, phones |
 | Challenges, seasons, shop items | server and screens yes, content partly | Season 1 content, shop items, a way to test with time passing |
 | Purchases and Premium | yes, some Premium extras not built | RevenueCat, both stores |
@@ -40,7 +40,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 
 ## Games
 
-All 49 are visible in the app and need no switch. "Unit tests; browser click-through" means an automated run that starts the game and taps through it. It does not judge how the game feels.
+All 46 are visible in the app and need no switch. "Unit tests; browser click-through" means an automated run that starts the game and taps through it. It does not judge how the game feels.
 
 | # | Game | Played on, players | Built | Local | Staging | Real service | iPhone | Android | Evidence | Missing besides phones |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | 4 | Rulebreaker (`klatschen`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 5 | F*ck the Dealer (`fuck-the-dealer`) | room, 2+ | yes | yes | no | no | no | no | Browser: whole room game (3.8b) | Names no winner (the game has none) |
 | 6 | 5000 (`five-thousand`) | one phone and room, 2+ | yes | part | no | no | no | no | Room logic tests; browser on one phone only | No browser run of a room on record; team wins name no winner |
-| 7 | Max und Moritz (`maexchen`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 7 | Max (`maexchen`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 8 | Pigs (`schweinerei`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
 | 9 | Speed (`speed`) | room, 2+ | yes | yes | part | no | no | no | Browser: two phones to the end screen, EN and DE, both rule sets | Relay teams name no winner; Spit mode has its own row in the room plan |
 | 10 | Palace (`palace`) | room, 2 to 5 | yes | part | no | no | no | no | Room logic tests | No browser run of a room on record |
@@ -75,24 +75,21 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | 29 | Quiz Board (`quiz-board`) | one phone and room, 2+ | yes | yes | part | no | no | no | Browser: three phones |  |
 | 30 | Geography Bee (`geo-bee`) | one phone and room, 2+ | yes | yes | no | no | no | no | Browser: three phones, world map only | City rounds in a room; names no winner |
 | 31 | Dice Roulette (`dice-roulette`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 32 | Titanic (`titanic`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 33 | Cross Out (`cross-out`) | room, 2+ | yes | part | no | no | no | no | Room logic tests | No browser run of a room on record |
-| 34 | Sevens Out (`sevens-out`) | one phone, 2 to 5 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 35 | Double Trouble (`double-trouble`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 36 | Ready Steady Go (`ready-steady-go`) | one phone, 3+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 37 | Luck of the Irish (`luck-of-the-irish`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 38 | War (`war`) | one phone, 2 | yes | yes | yes | n/a | no | no | Unit tests; browser click-through |  |
-| 39 | Pairs (`pairs`) | one phone, 1 to 2 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 40 | 20 Words or Less (`twenty-words`) | one phone, 2 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 41 | Reverse Charades (`reverse-charades`) | one phone, 6 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 42 | Pizza Box (`pizza-box`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
-| 43 | King’s Corner (`kings-corner`) | room, 2 to 4 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
-| 44 | Elevens (`elevens`) | room, 2 to 5 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
-| 45 | 21 (`twenty-one`) | room, 3 to 7 | yes | yes | no | no | no | no | Browser: three phones to the winner, EN and DE |  |
-| 46 | Gin (`gin`) | room, 2 to 6 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
-| 47 | Six Stack (`six-stack`) | room, 2 | yes | part | no | no | no | no | Browser: two phones, never reached the end screen | Play one to the end in a browser or on phones |
-| 48 | Spoons (`spoons`) | room, 5 to 10 | yes | yes | no | no | no | no | Browser: five phones, EN and DE |  |
-| 49 | Kemp’s (`kemps`) | room, 4 | yes | yes | no | no | no | no | Browser: four phones, EN and DE | Names no winner to the server (teams) |
+| 32 | Cross Out (`cross-out`) | room, 2+ | yes | part | no | no | no | no | Room logic tests | No browser run of a room on record |
+| 33 | Rows (`double-trouble`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 34 | Ready Steady Go (`ready-steady-go`) | one phone, 3+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 35 | Luck (`luck-of-the-irish`) | one phone, 2+ | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 36 | War (`war`) | one phone, 2 | yes | yes | yes | n/a | no | no | Unit tests; browser click-through |  |
+| 37 | Pairs (`pairs`) | one phone, 1 to 2 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 38 | Pantomime (`reverse-charades`) | one phone, 6 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 39 | Pizza Box (`pizza-box`) | one phone, 2 to 10 | yes | yes | no | n/a | no | no | Unit tests; browser click-through |  |
+| 40 | King’s Corner (`kings-corner`) | room, 2 to 4 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
+| 41 | Elevens (`elevens`) | room, 2 to 5 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
+| 42 | 21 (`twenty-one`) | room, 3 to 7 | yes | yes | no | no | no | no | Browser: three phones to the winner, EN and DE |  |
+| 43 | Gin (`gin`) | room, 2 to 6 | yes | yes | no | no | no | no | Browser: three phones, EN and DE |  |
+| 44 | Six Stack (`six-stack`) | room, 2 | yes | part | no | no | no | no | Browser: two phones, never reached the end screen | Play one to the end in a browser or on phones |
+| 45 | Spoons (`spoons`) | room, 5 to 10 | yes | yes | no | no | no | no | Browser: five phones, EN and DE |  |
+| 46 | Kemp’s (`kemps`) | room, 4 | yes | yes | no | no | no | no | Browser: four phones, EN and DE | Names no winner to the server (teams) |
 
 "Real service" for room games is a room whose messages go over the real Supabase Realtime. So far they went over a local test relay or a public test server.
 
@@ -156,11 +153,8 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Friends by code and username, requests, block | yes | yes | part | n/a | no | no | accounts only | Staging: rows rolled back only |
 | Active now, with its privacy switch | yes | yes | no | n/a | no | no | accounts only | |
-| Groups and activity feed | yes | yes | no | n/a | no | no | visible | |
-| Leaderboards, head to head, group statistics | yes | yes | no | n/a | no | no | Premium | |
-| Text stories with a game, 24 hours, report and block | yes | yes | no | n/a | no | no | accounts only | Nobody is named yet who reads the reports |
-| Photo stories | no | no | no | no | no | no | not in the app | Waits for the owner (decision D2) |
-| Discover events | no | no | no | n/a | no | no | not in the app | None planned in detail |
+| Leaderboard, head to head | yes | yes | no | n/a | no | no | Premium | |
+| Groups with their statistics, activity feed, text stories | server only | server only | no | n/a | no | no | not in the app | Taken off the Friends page on 2026-12-23 (owner: keep it simple). The server's functions are still there and nothing calls them |
 
 ## Progress and Dice
 
@@ -174,7 +168,7 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Collecting a game's reward | yes | yes | yes | n/a | no | no | visible | `docs/STAGING_SETUP.md`, third round |
 | Daily and weekly challenges | yes | yes | part | n/a | no | no | off: `private.challenge_rules.enabled` | Daily claim real, weekly with invented rows. A real change of day and week is untested. Room challenges need migration `20270109000000_room_challenge_participants.sql`, see Known gaps |
 | Seasons and Season Pass | part | yes | no | no | no | no | off: no published season | Season 1's artwork and rewards are missing |
-| Shop | part | yes | part | n/a | no | no | visible, empty | Items and artwork are missing |
+| Store and wallet | part | yes | part | n/a | no | no | visible | Looks and modes show as Premium. Nothing is for sale for Dice yet: `private.shop_items` is empty |
 
 ## Premium and purchases
 
@@ -197,7 +191,7 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Consent (Google's form, Apple's tracking question) | yes | part | n/a | no | no | no | store app; Apple's question only with an ad unit and without Premium or No Ads | |
 | Advertisement after a game | yes | part | n/a | no | no | no | store app, not with Premium or No Ads | |
 | Wheel of Luck advertisement | yes | yes | part | no | no | no | off: `private.ad_rules.enabled` | The callbacks on staging were simulated |
-| Shop advertisement, 5 Dice, three a day | yes | yes | no | no | no | no | off, the same switch | |
+| Wallet advertisement, 5 Dice, three a day | yes | yes | no | no | no | no | off, the same switch | |
 | Google's signed callback (`admob-ssv`) | yes | yes | part | no | n/a | n/a | server | A forged one was refused. A real one never arrived |
 
 ## Phone features
@@ -210,7 +204,7 @@ All 49 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Links `prost://hub/...` and `prost://join/...` | yes | yes | n/a | n/a | no | no | both | |
 | Season Pass page left of the first home page | yes | yes | no | n/a | no | no | visible with a season | P6-C |
 | Menu to arrange home screen widgets (P6-A) | no | no | n/a | n/a | no | no | not in the app | Owner |
-| Story widget (P6-B) | no | no | no | n/a | no | no | not in the app | Owner, after the photo decision |
+| Story widget (P6-B) | no | no | no | n/a | no | no | not in the app | The app has no stories any more |
 | Home indicator (P6-E) | no | no | n/a | n/a | no | no | not in the app | Owner |
 
 ## Known gaps
@@ -221,14 +215,13 @@ Found or confirmed while room sessions were connected. Only number 3 has been ch
 2. **Some results name no winner:** team games, ties, Fool (only a loser) and President (open-ended). Players still get the game itself.
 3. **The room challenges trusted the word "room".** Fixed in `20270109000000_room_challenge_participants.sql`, applied on staging and tested there on 2026-12-22, **not in production**: without it `daily-room-1` and `weekly-room-5` count a room nobody else was in. Do not switch challenges on where it is missing. What stays: one person with two phones and two guests is a room of two for the server, as for the room achievements. If the other player deletes their account before you claim, that room no longer counts.
 4. **Phones that never report.** If half of a room closes the app before the end screen, nobody settles the win. The server has a call for it (`session_settle`), the app does not use it.
-5. **One list for the public build does not exist yet.** Hiding a feature that is not finished (button, page and link) is a change in the code, to be made when the launch scope is decided. Friends, stories, usernames and sync have no switch on the server either, see `docs/PRODUCTION_MIGRATION_PLAN.md`.
+5. **One list for the public build does not exist yet.** Hiding a feature that is not finished (button, page and link) is a change in the code, to be made when the launch scope is decided. Friends, usernames and sync have no switch on the server either, see `docs/PRODUCTION_MIGRATION_PLAN.md`.
 6. **Late calls around a sign-in merge.** Fixed in `20270110000000_late_calls.sql`, tested locally and on staging (`docs/STAGING_SETUP.md`, "Fifth round"), **not in production**: a store purchase reported during or after the merge was paid to the emptied guest and lost for the account, a shop purchase during it was not charged, a refund could deadlock with it, two phones syncing at once could hide a change from a third, and a game ending during "Delete my data" left rows behind. Apply it before the shop and purchases are switched on. Achievement rewards never had the gap: guests are not paid any. Still open: an ad watched as a guest and confirmed after the merge pays nobody.
 
 ## Decisions that are open
 
-- Photo stories: whether, and who reads the reports.
 - The first shop items and Season 1's content.
-- Crepet, Summit, Advanced Host Mode, Premium profile styling, avatar and sound packs, animated backgrounds, widget menu, story widget, home indicator: one by one.
+- Crepet, Summit, Advanced Host Mode, Premium profile styling, avatar and sound packs, animated backgrounds, widget menu, home indicator: one by one.
 - Domain and e-mail sender, legal page, Supabase's paid plan.
 - Names of the Dice packages in the stores.
 - How the stores' reviewers can test a purchase of Dice, since test purchases pay nothing in production.

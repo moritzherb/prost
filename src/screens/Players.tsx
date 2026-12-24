@@ -64,7 +64,7 @@ export default function Players({ next }: { next: string | null }) {
     buzz();
     addPlayer(name);
     setName('');
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
   };
 
   const done = () => navigate(next ?? backTo(paths.home));

@@ -353,7 +353,8 @@ export function FiveThousandTable({
         )}
       </div>
 
-      {!mine && (g.phase === 'roll' || g.phase === 'choose') && (
+      {/* No button on this phone: a line as tall as one, so the table above keeps its size. */}
+      {(turnOver ? !local && seat == null : !mine && !won) && (
         <div className="sticky-action">
           <p className="fk-wait">{t('{name}’s turn', { name: me.name })}</p>
         </div>
