@@ -151,8 +151,10 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       setPitch(pitchFor(room, h, gap));
     };
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // As in useRows: the first page's height can change without the window's.
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
   }, [rows, games.length]);
 
   // Pulling down: the search field follows the finger from the top (past its place it gives a

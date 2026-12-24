@@ -30,8 +30,10 @@ export function useRows(grid: RefObject<HTMLElement | null>, min: number, max: n
       setRows(Math.max(min, Math.min(max, n)));
     };
     fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    // The grid itself, not the window: an iPhone tells the page its edges only after the start, without a resize.
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
   }, [grid, min, max]);
   return rows;
 }
