@@ -135,7 +135,7 @@ Every address was opened on the final page in German and English, light and dark
 | `/players` | Crew | nothing found |
 | `/profile` | Profile | corrected here: U3, U8, U19 |
 | `/settings` | Settings | corrected here: U8, A3, A13 to A15 |
-| `/hub` and ten areas | Hub: nights, friends, discover, collection, achievements, pass, store, coins, shop, profile | corrected here: U6, U7, U10 |
+| `/hub` and ten areas | Hub: nights, friends, discover, collection, achievements, pass, store, coins, shop, profile (since December 2026 discover and shop open the store) | corrected here: U6, U7, U10 |
 | `/room`, `/join/CODE` | Room, join link | corrected here: R4, R17, U8 |
 | unknown address | Home, list or Hub | works |
 | before the age question | Age question for every address | works |

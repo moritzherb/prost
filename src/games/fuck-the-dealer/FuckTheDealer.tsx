@@ -288,7 +288,7 @@ function WaitForTable({ host, deck }: { host?: string; deck?: string }) {
     <div className="bd">
       <div className="connecting">
         <div className="connecting-emoji">🃏</div>
-        <h2 className="bd-title">{deck ? t('{name} has the deck', { name: deck }) : t('You’re the deck')}</h2>
+        <h2 className="bd-title">{deck ? t('{name} has the deck', { name: deck }) : t('F*ck the Dealer')}</h2>
         <p className="lead">{deck ? t('This phone just watches this game.') : host ? t('Waiting for {name} to start the game…', { name: host }) : t('Waiting for the table…')}</p>
       </div>
     </div>

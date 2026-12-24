@@ -339,7 +339,7 @@ function Table({
         <>
           <div className="as-table">
             {top ? (
-              <div className="as-trick" key={`${g.round}:${g.log.length}`}>
+              <div className="as-trick" key={top.cards.map(cardName).join()}>
                 <span className="as-trick-cards" style={{ '--n': top.cards.length } as CSSProperties}>
                   {top.cards.map((c, i) => (
                     <span key={`${c.value}${c.suit}`} className="as-trick-card" style={{ '--i': i } as CSSProperties}>

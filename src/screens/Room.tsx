@@ -46,7 +46,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
     setNameMissing(true);
     sfx.boo();
     buzz([30, 40, 30]);
-    document.getElementById('room-nick')?.focus();
+    document.getElementById('room-nick')?.focus({ preventScroll: true });
     return false;
   };
 
@@ -54,7 +54,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
     if (!ready()) return;
     if (code.length < 4) {
       sfx.boo();
-      document.getElementById('room-code')?.focus();
+      document.getElementById('room-code')?.focus({ preventScroll: true });
       return;
     }
     // The link's fingerprint counts only for the room the link is for.

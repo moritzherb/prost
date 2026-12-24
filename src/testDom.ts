@@ -40,6 +40,9 @@ export class FakeNode extends Target {
   parentNode: FakeNode | null = null;
   attrs: Record<string, string> = {};
   style: Record<string, unknown> = {
+    getPropertyValue(k: string) {
+      return (this as Record<string, unknown>)[k] ?? '';
+    },
     setProperty(k: string, v: string) {
       (this as Record<string, unknown>)[k] = v;
     },
@@ -131,6 +134,10 @@ export class FakeNode extends Target {
       contains: has,
       add: (c: string) => void (has(c) || (this.className = `${this.className} ${c}`.trim())),
       remove: (c: string) => void (this.className = this.className.split(/\s+/).filter((x) => x !== c).join(' ')),
+      toggle: (c: string, on = !has(c)) => {
+        this.classList[on ? 'add' : 'remove'](c);
+        return on;
+      },
     };
   }
   setAttribute(k: string, v: string) {
@@ -158,10 +165,24 @@ export class FakeNode extends Target {
   appendChild(n: FakeNode) {
     return this.insertBefore(n, null);
   }
+  append(...all: FakeNode[]) {
+    for (const n of all) this.appendChild(n);
+  }
+  remove() {
+    this.parentNode?.removeChild(this);
+  }
   removeChild(n: FakeNode) {
     this.childNodes = this.childNodes.filter((c) => c !== n);
     n.parentNode = null;
     return n;
+  }
+  cloneNode(deep = false): FakeNode {
+    const c = new FakeNode(this.nodeType, this.nodeName, this.data);
+    Object.assign(c.attrs, this.attrs);
+    Object.assign(c.style, this.style);
+    Object.assign(c.dataset, this.dataset);
+    if (deep) c.append(...this.childNodes.map((n) => n.cloneNode(true)));
+    return c;
   }
   contains(n: FakeNode | null): boolean {
     return !!n && (n === this || this.contains(n.parentNode));
@@ -196,9 +217,10 @@ export class FakeNode extends Target {
   animate() {
     return { cancel() {}, finished: Promise.resolve() };
   }
-  focus() {}
+  focus(_?: FocusOptions) {}
   blur() {}
   scrollTo() {}
+  scrollBy(_: ScrollToOptions) {}
   scrollIntoView() {}
   setPointerCapture() {}
   releasePointerCapture() {}
@@ -215,6 +237,7 @@ const doc = Object.assign(new FakeNode(9, '#document'), {
   createElementNS: (ns: string, name: string) => el(name, ns),
   createTextNode: (s: string) => new FakeNode(3, '#text', s),
   createComment: (s: string) => new FakeNode(8, '#comment', s),
+  getElementById: (id: string): FakeNode | null => (document as unknown as FakeNode).all().find((n) => n.getAttribute('id') === id) ?? null,
   documentElement: el('html'),
   body: el('body'),
   head: el('head'),

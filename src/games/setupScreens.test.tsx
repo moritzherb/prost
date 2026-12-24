@@ -67,12 +67,12 @@ describe('Rulebreaker', () => {
 describe('random picks', () => {
   // The grey box under the chips (who starts, the dealer, the rest's bets), the same in every setup.
   it.each([
-    ['five-thousand', 'Random pick'],
-    ['schweinerei', 'Random pick'],
-    ['maexchen', 'Random pick'],
-    ['bus-driver', 'Pick a random dealer'],
+    ['five-thousand', 'Pick random'],
+    ['schweinerei', 'Pick random'],
+    ['maexchen', 'Pick random'],
+    ['bus-driver', 'Pick random Dealer'],
     ['horse-race', 'Random for the rest'],
-    ['trash', 'Random dealer'],
+    ['trash', 'Pick random Dealer'],
   ])('%s has one grey random button', (id, label) => {
     const out = setupOf(id, id === 'trash' ? 2 : 4);
     expect(out.match(/class="text-btn random-btn"[^>]*>([^<]+)</g)).toEqual([expect.stringContaining(`>${label}<`)]);

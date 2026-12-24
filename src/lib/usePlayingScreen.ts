@@ -30,6 +30,8 @@ export function usePageScrolls(ref: RefObject<HTMLElement | null>) {
     const el = ref.current;
     if (!el) return;
     const look = () => {
+      // Someone writes: the page scrolls inside itself for that long (lib/keyboard.ts).
+      if (document.documentElement.classList.contains('kb-open')) return;
       const page = document.scrollingElement ?? document.documentElement;
       setScrolls(page.scrollHeight > window.innerHeight + 1);
     };
@@ -43,4 +45,11 @@ export function usePageScrolls(ref: RefObject<HTMLElement | null>) {
     };
   }, [ref]);
   return scrolls;
+}
+
+/** A setup or an end screen may be scrolled down: the screen that follows it starts at its top. */
+export function useStartAtTop(setup: boolean, ended: boolean) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [setup, ended]);
 }

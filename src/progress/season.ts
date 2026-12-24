@@ -66,6 +66,14 @@ export function cleanSeason(raw: unknown): Season | null {
 /** How many levels the player has reached. */
 export const reached = (s: Season) => s.levels.filter((l) => s.xp >= l.xp).length;
 
+/** The XP since the last level reached, and how much of it the next level takes; null once every level is reached. */
+export function toNext(s: Season): { have: number; need: number } | null {
+  const at = reached(s);
+  if (at === s.levels.length) return null;
+  const from = at ? s.levels[at - 1].xp : 0;
+  return { have: s.xp - from, need: s.levels[at].xp - from };
+}
+
 /**
  * How high the liquid stands in the pass's pipes, in rows from the bottom: level k's node sits at
  * k - 0.5, and between two nodes it rises with the XP. Full once the last level is reached.

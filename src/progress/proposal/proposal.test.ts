@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../achievements';
 import { MIN_ACCOUNT_AGE_MS, PROPOSED_ACHIEVEMENTS, TIERS, achievementXp, verifiedParticipants, type AccountInfo, type SeatReport } from './achievementsProposal';
-import { GAME_PROFILES, MODELS, PLAYERS, SEASON_WEEKS, fastest, fastestFrom, gameDay, mostIn, gameXp, levelAt, levelTable, maxDay, model, seasonTotal, seasonWeek, simulate, underCap } from './economy';
+import { GAME_PROFILES, MODELS, PLAYERS, RETIRED, SEASON_WEEKS, fastest, fastestFrom, gameDay, mostIn, gameXp, levelAt, levelTable, maxDay, model, seasonTotal, seasonWeek, simulate, underCap } from './economy';
 import { renderGenerated } from './render';
 import { SEASON_ASSETS } from './assets';
 import { COSMETICS } from '../../premium/cosmetics';
@@ -13,7 +13,7 @@ const A = MODELS[0];
 describe('season economy proposal', () => {
   it('has a profile for every game in the registry, and only those', async () => {
     const { GAMES } = await import('../../games/registry');
-    expect(GAME_PROFILES.map((g) => g.id).sort()).toEqual(GAMES.map((g) => g.id).sort());
+    expect(GAME_PROFILES.map((g) => g.id).sort()).toEqual([...GAMES.map((g) => g.id), ...RETIRED].sort());
     for (const g of GAME_PROFILES) expect(g.floor).toBeLessThan(g.full);
     // Loads every game: give it time on a busy machine.
   }, 30_000);

@@ -1,6 +1,6 @@
 # prost
 
-49 drinking games as a web app (React 19, TypeScript, Vite), in English and German. `mobile/` is the store app (Expo, a WebView shell). `supabase/` is the backend. State, plan and known problems: `docs/HANDOVER.md`. What works and what is only built: `docs/FEATURE_READINESS.md`.
+46 drinking games as a web app (React 19, TypeScript, Vite), in English and German. `mobile/` is the store app (Expo, a WebView shell). `supabase/` is the backend. State, plan and known problems: `docs/HANDOVER.md`. What works and what is only built: `docs/FEATURE_READINESS.md`.
 
 `main` is far behind the work, and **every push to `main` publishes the website**. Start from the branch named in `docs/HANDOVER.md`, section 2.
 

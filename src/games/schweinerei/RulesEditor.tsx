@@ -54,7 +54,7 @@ export default function RulesEditor({ initial, onDone }: { initial: { id: string
             {t('That’s the most this phone keeps. Delete one to save another.')}
           </p>
         )}
-        <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
         <h3 className="section-title">{t('Bonus throws ({n} of {max})', { n: bonuses.length, max: MAX_BONUSES })}</h3>
         {bonuses.map((b, i) => (
           <div key={i} className="panel nf-opts sw-bonus-edit">
