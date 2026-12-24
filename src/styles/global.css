@@ -390,7 +390,9 @@ li {
 .screen:not(.game-detail, .ended) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
 .screen:not(.game-detail, .ended) > .bd:not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
 /* The same in a game's own box (.fk, .who-drinks, .kc, …): its button stands where the setup's did. */
-.screen.play-screen:not(.game-detail, .ended) > :not(.sticky-action, .top-bar, .bd):not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))) {
+.screen.play-screen:not(.game-detail, .ended) > :not(.sticky-action, .top-bar, .bd):not(:has(~ :not(.sheet-backdrop, .boarding))) > .sticky-action:not(:has(~ :not(.sheet-backdrop, .boarding))),
+/* President's round end stands one box deeper. */
+.screen.play-screen:not(.game-detail, .ended) .as-over > .sticky-action {
   margin-bottom: calc(-20px - env(safe-area-inset-bottom));
 }
 
@@ -400,6 +402,14 @@ li {
    less --foot-gap. */
 .screen.play-screen:not(.game-detail) {
   --foot-gap: 18px;
+  /* The Start game button's height (.big-btn-xl). */
+  --foot-btn: 60px;
+}
+
+/* Every button at the bottom of a game is as high as its Start game button, whatever its own size: it doesn't
+   jump from one screen to the next. (Android's are all 56px, styles/material.css.) */
+.play-screen :is(.sticky-action, .bd-foot, .pq-judge, .pq-master-foot, .pl-actions, .ar-actions, .hr-actions, .vr-actions, .vt-next, .ph-choices, .sol-foot) .big-btn {
+  min-height: var(--foot-btn);
 }
 
 .screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq > .pq-judge, .pq-master-foot, .pl-actions, .vr-actions, .vt-next, .ph-choices):last-child {
@@ -3567,6 +3577,8 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .seg-main {
+  /* A long word (Klassisch) gets smaller in its tile (FitText) instead of running over its edge. */
+  max-width: 100%;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.208rem;
@@ -5726,7 +5738,7 @@ html[data-look='pop'] .sheet-dim {
 
 .mx-slot {
   display: block;
-  height: 54px;
+  height: var(--foot-btn);
 }
 
 /* After a Mäxchen there's nothing to believe: why, in place of that button. */
@@ -10357,7 +10369,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .hr-turn-actions.with-pass {
-  height: calc(2 * 54px + 10px);
+  height: calc(2 * var(--foot-btn) + 10px);
 }
 
 .hr-turn-actions.teach {
@@ -10365,7 +10377,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .hr-turn-actions.with-pass.teach {
-  height: calc(2 * 54px + 10px + 10px + 1.3 * 0.9rem);
+  height: calc(2 * var(--foot-btn) + 10px + 10px + 1.3 * 0.9rem);
 }
 
 /* One line (FitText makes a long one smaller), as every line here takes its room from the middle. */
@@ -10434,7 +10446,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   }
 
   .hr-player .hr-turn-actions.with-pass.teach {
-    height: calc(2 * 54px + 10px);
+    height: calc(2 * var(--foot-btn) + 10px);
   }
 }
 
@@ -11379,7 +11391,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 56px;
+  min-height: var(--foot-btn);
   justify-content: flex-end;
 }
 
@@ -11418,7 +11430,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .pl-turn-actions {
-  height: 56px;
+  height: var(--foot-btn);
   min-height: 0;
 }
 
@@ -12539,7 +12551,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
    playing them, choosing what to say, nothing ever moves. */
 .ar {
   --ar-hand: clamp(128px, 19dvh, 168px);
-  --ar-actions: 54px;
+  --ar-actions: var(--foot-btn);
   --ar-gap: 8px;
   position: relative;
   display: flex;
@@ -12614,7 +12626,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 @media (max-height: 720px) {
   .ar {
     --ar-hand: 112px;
-    --ar-actions: 52px;
     --ar-gap: 6px;
   }
 
@@ -12639,10 +12650,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 
   .ar-seats .as-seat-sub {
     font-size: 0.66rem;
-  }
-
-  .ar-actions .big-btn {
-    min-height: 52px;
   }
 }
 
@@ -19056,8 +19063,12 @@ html[data-look] .play-screen > .top-bar .round-btn {
   height: 156px;
 }
 
+/* On the start button's line at the bottom of the screen, out of the foot: that keeps its height, so the board stays. */
 .mt-foot > .big-btn {
-  margin-top: auto;
+  position: absolute;
+  inset-inline: var(--gutter);
+  bottom: calc(2px + env(safe-area-inset-bottom));
+  width: auto;
 }
 
 /* An end screen has no room of its own at the bottom, a running game has: without it the board, in the
@@ -19962,9 +19973,11 @@ html.table-phone .game-bar .top-bar-side.right {
 .sol-foot {
   --cw: 56px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 14px;
   height: calc(56px * 1.4);
+  /* On the start button's line. */
+  margin-bottom: calc(-1 * var(--foot-gap));
 }
 
 .sol-foot .big-btn {
@@ -20671,7 +20684,7 @@ html.table-phone .game-bar .top-bar-side.right {
 
 
 .vr-actions {
-  height: 54px;
+  height: var(--foot-btn);
   display: flex;
   align-items: center;
   gap: 8px;

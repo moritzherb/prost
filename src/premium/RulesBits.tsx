@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import Collection, { LooksRow } from './Collection';
 import type { CosmeticCategory } from './cosmetics';
+import FitText from '../components/FitText';
 import { t } from '../i18n';
 import { load, save } from '../lib/storage';
 import { unlocked, type FeatureId } from './catalog';
@@ -31,15 +32,16 @@ export function useMay() {
 export function ModeSeg<M extends string>({ value, modes, feature, onPick, stack }: { value: M; modes: { id: M; name: string }[]; feature: FeatureId; onPick: (m: M) => void; stack?: boolean }) {
   const may = useMay();
   return (
-    <div className={stack ? 'seg stack' : 'seg'} role="radiogroup" aria-label={t('Mode')}>
+    // Two or three in a row, never four: "Klassisch" ran over a tile a quarter of a phone wide.
+    <div className={`seg ${stack ? 'stack' : modes.length % 2 ? 'three' : 'two'}`} role="radiogroup" aria-label={t('Mode')}>
       {modes.map((m, i) =>
         i === 0 || may(feature) ? (
           <button key={m.id} type="button" role="radio" aria-checked={value === m.id} className={`seg-btn${value === m.id ? ' active' : ''}`} onClick={() => onPick(m.id)}>
-            <span className="seg-main">{m.name}</span>
+            <FitText className="seg-main">{m.name}</FitText>
           </button>
         ) : (
           <Locked key={m.id} feature={feature} locked radio className="seg-btn" label={m.name}>
-            <span className="seg-main">{m.name}</span>
+            <FitText className="seg-main">{m.name}</FitText>
           </Locked>
         ),
       )}

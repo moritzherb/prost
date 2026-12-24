@@ -122,6 +122,8 @@ export default function PresetShelf<T>({
   const [message, setMessage] = useState<{ title: string; text: string; code?: string; report?: { code: string; id: string } } | null>(null);
   const items = listPresets(spec.game, spec.kind);
   const usable = (p: Preset<unknown>) => importPreset(p, spec);
+  /** Which "Load" is still wanted: cancelled, a late answer does nothing. (Over the return below, as every hook: Premium comes and goes while this is on the screen.) */
+  const wanted = useRef(0);
 
   if (!unlocked)
     return (
@@ -142,8 +144,6 @@ export default function PresetShelf<T>({
     }
   };
 
-  /** Which "Load" is still wanted: cancelled, a late answer does nothing. */
-  const wanted = useRef(0);
   const load = async () => {
     const mine = ++wanted.current;
     setBusy(true);
