@@ -27,10 +27,10 @@ export default function Finished({ game, players, end = false, solved = false, w
     // This phone's owner, in the crew: their profile's numbers already count it.
     .filter((k) => k !== load<Profile | null>('me', null)?.clientId);
   useEffect(() => {
-    // Friends see it in their feed when this phone joined the Hub's social part (net/social.ts).
+    // The friends' leaderboard counts it when this phone joined the Hub's social part (net/social.ts).
     const at = Date.now();
     if (recordFinished(game, at, keys.current)) {
-      shareFinished(game, loadStats().played);
+      shareFinished(loadStats().played);
       // The server verifies the game and decides its XP and achievements (progress/sessions.ts).
       // Without a final screen the game goes on: it's reported when it's left.
       if (end) void finishGame(game, solved, true, winner);

@@ -1,39 +1,27 @@
-// German for the Phase 3 games: Pigs' dice mode, Sevens Out, Double Trouble, Ready Steady Go and Luck of the Irish.
+// German for the Phase 3 games: Pigs' dice mode, Rows, Ready Steady Go and Luck.
 const phase3: Record<string, string> = {
-  // Bank-or-roll dice table (Sevens Out, Pigs with dice)
+  // Bank-or-roll dice table (Pigs with dice)
   'Banked points': 'Gesicherte Punkte',
-  'This turn: {n} · Banked: {total}': 'Dieser Zug: {n} · Gesichert: {total}',
   'Bank {n} points': '{n} Punkte sichern',
   '{n} points banked.': '{n} Punkte gesichert.',
   'Then the dice go round to the left. First to {n} wins.': 'Dann gehen die Würfel nach links weiter. Wer zuerst {n} hat, gewinnt.',
 
   // Pigs: dice mode
   'Play with': 'Spielen mit',
-  'A 1! The {n} points of this turn are gone.': 'Eine 1! Die {n} Punkte dieses Zugs sind weg.',
-  'A 1! The turn is over.': 'Eine 1! Der Zug ist vorbei.',
+  'How many?': 'Wie viele?',
+  'A 1': 'Eine 1',
+  'The {n} points of this turn are gone.': 'Die {n} Punkte dieses Zugs sind weg.',
+  'The turn is over.': 'Der Zug ist vorbei.',
+  Banked: 'Gesichert',
   'Roll as long as you like. A 1 on either die loses this turn’s points.': 'Würfle, so lange du willst. Eine 1 auf einem der Würfel kostet die Punkte dieses Zugs.',
   'Roll as long as you like. A 1 loses this turn’s points.': 'Würfle, so lange du willst. Eine 1 kostet die Punkte dieses Zugs.',
-  'Roll on or bank your turn’s points. A 1 loses the points of this turn, never the banked ones. First to {n} banked points wins.':
-    'Würfle weiter oder sichere die Punkte deines Zugs. Eine 1 kostet die Punkte dieses Zugs, nie die gesicherten. Wer zuerst {n} gesicherte Punkte hat, gewinnt.',
   'Dice mode: play with one or two dice instead of the pigs. Roll as often as you like to add up your turn, or bank it.':
     'Würfelmodus: Spielt mit einem oder zwei Würfeln statt mit den Schweinchen. Würfle so oft du willst und sammle Punkte für deinen Zug, oder sichere sie.',
   'A 1 (with two dice: a 1 on either die) loses the points of this turn and ends it; banked points are never lost. Any other roll adds the dice’s sum.':
     'Eine 1 (mit zwei Würfeln: eine 1 auf einem der beiden) kostet die Punkte dieses Zugs und beendet ihn; gesicherte Punkte gehen nie verloren. Jeder andere Wurf zählt die Augensumme dazu.',
   'In dice mode, first to 50 banked points wins.': 'Im Würfelmodus gewinnt, wer zuerst 50 gesicherte Punkte hat.',
 
-  // Sevens Out
-  'Sevens Out': 'Sieben raus',
-  'Roll on, until the seven banks it.': 'Würfle weiter, bis die Sieben sichert.',
-  'Seven! {n} points banked, the turn is over.': 'Sieben! {n} Punkte gesichert, der Zug ist vorbei.',
-  'Roll as long as you like. A 7 banks what you have.': 'Würfle, so lange du willst. Eine 7 sichert, was du hast.',
-  'Double {d}: +{n}': 'Pasch {d}: +{n}',
-  'Two dice. On your turn roll as often as you like: every roll adds to your turn.': 'Zwei Würfel. In deinem Zug würfelst du so oft du willst: Jeder Wurf zählt zu deinem Zug.',
-  'A roll counts the sum of the two dice. A double counts twice its sum: two 4s are 16.': 'Ein Wurf zählt die Augensumme. Ein Pasch zählt doppelt: zwei 4er sind 16.',
-  'A 7 adds nothing: it banks the points you had before it, and your turn is over.': 'Eine 7 zählt nichts: Sie sichert die Punkte, die du davor hattest, und dein Zug ist vorbei.',
-  'You may also bank your turn’s points yourself, before a 7 comes.': 'Du darfst die Punkte deines Zugs auch selbst sichern, bevor eine 7 kommt.',
-  'First to 500 banked points wins.': 'Wer zuerst 500 gesicherte Punkte hat, gewinnt.',
-
-  // Double Trouble
+  // Rows (its name is in horseRace.ts: a race's rows)
   '36 squares. You write the rules.': '36 Felder. Ihr schreibt die Regeln.',
   'The board has 6 × 6 squares; rows and columns are numbered 1 to 6. All squares start empty.': 'Das Brett hat 6 × 6 Felder; Reihen und Spalten sind von 1 bis 6 nummeriert. Am Anfang sind alle Felder leer.',
   'On your turn roll the die twice: the first roll picks the row, the second the column.': 'In deinem Zug würfelst du zweimal: Der erste Wurf bestimmt die Reihe, der zweite die Spalte.',
@@ -50,8 +38,20 @@ const phase3: Record<string, string> = {
   'Rules on the board: {n} of {total}': 'Regeln auf dem Brett: {n} von {total}',
   'Roll the row': 'Reihe würfeln',
   'Roll the column': 'Spalte würfeln',
-  'Empty square: write a rule for it': 'Leeres Feld: Schreib eine Regel hinein',
+  'An empty square: write its rule': 'Ein leeres Feld: Schreib seine Regel',
   'e.g. Everyone with glasses drinks': 'z. B. Alle mit Brille trinken',
+  'e.g. The youngest gives out 2 sips': 'z. B. Wer am jüngsten ist, verteilt 2 Schlucke',
+  'e.g. Only ask questions for one round': 'z. B. Eine Runde lang nur Fragen stellen',
+  'e.g. Everyone wearing black drinks': 'z. B. Alle in Schwarz trinken',
+  'e.g. Last one to touch the floor drinks': 'z. B. Wer zuletzt den Boden berührt, trinkt',
+  'e.g. Swap seats with someone': 'z. B. Tausch mit jemandem den Platz',
+  'e.g. No first names until your next turn': 'z. B. Keine Vornamen, bis du wieder dran bist',
+  'e.g. Show your best dance move': 'z. B. Zeig deinen besten Tanzschritt',
+  'e.g. The player on your left drinks': 'z. B. Links von dir wird getrunken',
+  'e.g. Say a tongue twister or drink 2': 'z. B. Sag einen Zungenbrecher oder trink 2',
+  'e.g. Talk in an accent for one round': 'z. B. Sprich eine Runde lang mit Akzent',
+  'e.g. Everyone with a pet drinks': 'z. B. Alle mit Haustier trinken',
+  'This square is empty': 'Dieses Feld ist leer',
   'Your rule': 'Deine Regel',
   'Save the rule': 'Regel speichern',
   'Do what it says': 'Tu, was dort steht',
@@ -80,8 +80,7 @@ const phase3: Record<string, string> = {
   'Who did what': 'Wer was gemacht hat',
   'Chose {a} · Bought {b} · Drank {c}': 'Gewählt {a} · Gezahlt {b} · Getrunken {c}',
 
-  // Luck of the Irish
-  'Luck of the Irish': 'Irisches Glück',
+  Luck: 'Glück',
   'Call the coin in the air. Miss, and it goes in the middle.': 'Sag die Münze in der Luft an. Daneben, und sie kommt in die Mitte.',
   'Everyone has a coin. Before you start, agree on a penalty everyone is fine with.': 'Alle haben eine Münze. Einigt euch vor dem Start auf eine Strafe, mit der alle einverstanden sind.',
   'The round’s starter flips a coin for the round: heads, everyone gets one flip; tails, two.': 'Wer die Runde beginnt, wirft eine Münze für die Runde: Kopf, alle haben einen Wurf; Zahl, zwei.',
@@ -101,19 +100,8 @@ const phase3: Record<string, string> = {
   'Still to flip': 'Noch dran',
   'In the middle': 'In der Mitte',
   'Lost': 'Verloren',
-  'Call it while it’s in the air!': 'Sag an, solange sie in der Luft ist!',
-  'Unlucky this round: {names}. Penalty: {penalty}': 'Pech in dieser Runde: {names}. Strafe: {penalty}',
   'Nobody lost this round.': 'Diese Runde hat niemand verloren.',
-  'Heads: one flip each this round.': 'Kopf: diese Runde ein Wurf für alle.',
-  'Tails: two flips each this round.': 'Zahl: diese Runde zwei Würfe für alle.',
-  '{name} called {call}: {side}.': '{name} hat {call} angesagt: {side}.',
-  'Safe!': 'Sicher!',
-  'All or nothing lost: {name} loses the round.': 'Alles oder nichts verloren: {name} verliert die Runde.',
-  'The coin goes in the middle.': 'Die Münze kommt in die Mitte.',
-  'Wrong. One more flip.': 'Falsch. Noch ein Wurf.',
-  'flips for the round': 'wirft für die Runde',
   'Round {n} is over': 'Runde {n} ist vorbei',
-  'All or nothing!': 'Alles oder nichts!',
   'Coin in the middle': 'Münze in der Mitte',
   'Flip {u} of {n}': 'Wurf {u} von {n}',
   'Round {n}, play-off {p}': 'Runde {n}, Stechen {p}',
@@ -124,6 +112,19 @@ const phase3: Record<string, string> = {
   'All or nothing: one more flip. Right, and {name} is safe; wrong, and {name} loses the round.': 'Alles oder nichts: noch ein Wurf. Richtig, und {name} ist sicher; falsch, und {name} verliert die Runde.',
   'All or nothing': 'Alles oder nichts',
   'Leave it in the middle': 'In der Mitte lassen',
+  'Heads or tails?': 'Kopf oder Zahl?',
+  'Call it while it’s in the air.': 'Ansagen, solange sie in der Luft ist.',
+  '{name} calls {call}': '{name} sagt {call} an',
+  'Unlucky: {names}': 'Pech gehabt: {names}',
+  '{side}: right, {name} is safe': '{side}: richtig, {name} ist sicher',
+  '{side}: wrong': '{side}: falsch',
+  '{name} loses the round.': '{name} verliert die Runde.',
+  'One more flip.': 'Noch ein Wurf.',
+  'Flip the coin, then call it.': 'Münze werfen, dann ansagen.',
+  'decides the round': 'entscheidet die Runde',
+  '1 flip each': 'je 1 Wurf',
+  '2 flips each': 'je 2 Würfe',
+  'Middle': 'Mitte',
   'Rounds lost': 'Verlorene Runden',
 };
 

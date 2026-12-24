@@ -28,5 +28,8 @@ describe('the pigs', () => {
     expect(src).toMatch(/setSniff\(\{ who: g\.turn, at: Date\.now\(\) \}\);\s*setG\(bank\(g\)\);/);
     const css = readFileSync(join(__dirname, '../../styles/global.css'), 'utf8');
     expect(css).toMatch(/\.sw-sniff \{[^}]*animation: sw-sniff/);
+    // Points put in the pen: the score's whole bubble is the snout, its edge the rim, not a small one in the middle.
+    expect(css).toMatch(/\.sw-sniff \{[^}]*inset: 0;[^}]*box-shadow: inset 0 0 0 3px/);
+    expect(css).toMatch(/\.sw-sniff::before,\s*\.sw-sniff::after \{[^}]*height: 50%;[^}]*animation: sw-sniff 1\.1s/);
   });
 });

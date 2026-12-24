@@ -1,5 +1,5 @@
 /*
- * The part dice games like Sevens Out and Pigs' dice mode share: everyone has a banked score, the
+ * What push-your-luck dice games (Pigs' dice mode) share: everyone has a banked score, the
  * player on turn adds up a turn subtotal, and the turn ends by banking it or by losing it. Banked
  * points are never lost. Reaching the target with a bank wins. The roll rules are the game's own.
  */

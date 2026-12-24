@@ -10,6 +10,8 @@ describe('hub addresses', () => {
 
   it('knows its pages and nothing else', () => {
     expect(['achievements', 'pass', 'store', 'friends'].every(isHubPath)).toBe(true);
+    // An app from before the Store still links to Discover (its widget and shortcuts): the Store opens.
+    expect(isHubPath('discover')).toBe(true);
     expect(isHubPath('settings')).toBe(false);
     expect(isHubPath(undefined)).toBe(false);
   });

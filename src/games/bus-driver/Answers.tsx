@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import Tap from '../../components/Tap';
 import { t, tx } from '../../i18n';
-import { SUIT_SYMBOL, SUITS, type Suit } from '../../lib/cards';
+import Suit from '../../components/Suit';
+import { SUITS, type Suit as SuitName } from '../../lib/cards';
 import type { Guess, Outcome, QuestionId } from './logic';
 import Glyph from '../../components/Glyph';
 import type { GlyphName } from '../../lib/glyphs';
 
-const SUIT_LABEL: Record<Suit, string> = { hearts: tx('Hearts'), diamonds: tx('Diamonds'), spades: tx('Spades'), clubs: tx('Clubs') };
+const SUIT_LABEL: Record<SuitName, string> = { hearts: tx('Hearts'), diamonds: tx('Diamonds'), spades: tx('Spades'), clubs: tx('Clubs') };
 
 /** The big answer buttons for each Bus Driver question (used in part 1 and the bus ride). */
 export default function Answers({ questionId, onAnswer }: { questionId: QuestionId; onAnswer: (g: Guess) => void }) {
@@ -21,8 +22,8 @@ export default function Answers({ questionId, onAnswer }: { questionId: Question
     case 'color':
       return (
         <div className="answer-grid">
-          {btn('red', '♥♦', t('Red'), 'tone-red', { q: 'color', color: 'red' })}
-          {btn('black', '♠♣', t('Black'), 'tone-black', { q: 'color', color: 'black' })}
+          {btn('red', <><Suit suit="hearts" /><Suit suit="diamonds" /></>, t('Red'), 'tone-red', { q: 'color', color: 'red' })}
+          {btn('black', <><Suit suit="spades" /><Suit suit="clubs" /></>, t('Black'), 'tone-black', { q: 'color', color: 'black' })}
         </div>
       );
     case 'higher-lower':
@@ -50,7 +51,7 @@ export default function Answers({ questionId, onAnswer }: { questionId: Question
       return (
         <div className="answer-grid four">
           {SUITS.map((suit) =>
-            btn(suit, SUIT_SYMBOL[suit], t(SUIT_LABEL[suit]), suit === 'hearts' || suit === 'diamonds' ? 'tone-suit-red' : 'tone-suit-black', {
+            btn(suit, <Suit suit={suit} />, t(SUIT_LABEL[suit]), suit === 'hearts' || suit === 'diamonds' ? 'tone-suit-red' : 'tone-suit-black', {
               q: 'suit',
               suit,
             }),
@@ -66,12 +67,14 @@ export default function Answers({ questionId, onAnswer }: { questionId: Question
  * and lies there on its own for a moment (the stamp's animation-delay in the CSS is the same).
  */
 export const VERDICT_DELAY_MS = 650;
-/** On the ride, how long a right answer's verdict stays before the next question comes by itself. */
+/** How long the verdict stays before the next player is on (the bar on the button fills meanwhile; see .bd-auto-next). */
+export const AUTO_NEXT_MS = 2200;
+/** The same on the ride, before the next question (.bd-auto-next.onward). */
 export const ONWARD_MS = 1500;
 
 /**
- * Right or wrong: a big stamp pops up over the table once the card has turned, with the sips to
- * drink or give out (or what happens now), and goes again.
+ * Right or wrong: a big stamp pops up over the table once the card has turned, and goes again. Who
+ * drinks how much stands in the round's rules and on the driver's count, not here.
  */
 export function Verdict({ tone, icon, title, sub }: { tone: Outcome; icon: GlyphName; title: string; sub?: string }) {
   return (

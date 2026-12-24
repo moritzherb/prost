@@ -4,7 +4,7 @@ import PlayingCard from '../../components/PlayingCard';
 import { t } from '../../i18n';
 import { rankLabel, type Card } from '../../lib/cards';
 import { buzz, sfx } from '../../lib/fx';
-import { useApp, type Player } from '../../state/AppState';
+import type { Player } from '../../state/AppState';
 import { Verdict, VERDICT_DELAY_MS } from './Answers';
 import { dealTiebreak, flipTiebreak, type TiebreakOutcome, type TiebreakState } from './pyramid-logic';
 import Avatar from '../../components/Avatar';
@@ -27,7 +27,6 @@ interface Props {
  * Your value shows up → you're safe. The last one still holding a card drives the bus.
  */
 export default function Tiebreak({ tied, onDone }: Props) {
-  const known = useApp().knows('bus-driver');
   const [tb, setTb] = useState<TiebreakState>(() => dealTiebreak(tied.map((p) => p.id)));
   const [attempt, setAttempt] = useState(1);
   const [outcome, setOutcome] = useState<TiebreakOutcome>({ kind: 'continue' });
@@ -94,7 +93,6 @@ export default function Tiebreak({ tied, onDone }: Props) {
       <div className="bd-head">
         <span className="kicker">{attempt > 1 ? t('Tiebreaker, round {n}', { n: attempt }) : t('Tiebreaker')}</span>
         <h2 className="bd-title">{t('Whose card shows up first?')}</h2>
-        {!known && <p className="lead">{t('Everyone got a new card. We flip the deck: when your value shows up, you’re safe. The last one left drives the bus.')}</p>}
       </div>
 
       {/* Four or more: compact rows in two columns, so it all still fits one screen. */}
@@ -165,7 +163,7 @@ export default function Tiebreak({ tied, onDone }: Props) {
 function DrawnCard({ card, className, delay = 0, size }: { card: Card; className: string; delay?: number; size?: 'lg' }) {
   const [up, setUp] = useState(false);
   useEffect(() => {
-    const id = window.setTimeout(() => setUp(true), delay + 380);
+    const id = window.setTimeout(() => setUp(true), delay + 220);
     return () => window.clearTimeout(id);
   }, [delay]);
   return (

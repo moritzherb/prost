@@ -10,7 +10,6 @@ import { cardName, rankLabel, type Card } from '../../lib/cards';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { recordLoss } from '../../lib/stats';
 import { BLANK, canSeal, ownHandOnly, useTable, type TableGame } from '../../net/table';
-import { useApp } from '../../state/AppState';
 import { layRing, type Slot } from '../kings-cup/ring';
 import { call, draw, JACK, loserValues, lowestClaim, MAX_PLAYERS, MIN_PLAYERS, newGame, options, play, same, type ArschRules, type Entry, type Game } from './logic';
 import { allowedArsch, CLASSIC_ARSCH, cleanArsch, isClassic } from './premium';
@@ -18,6 +17,7 @@ import RulesPanel, { cleanSetup, loserText } from './RulesPanel';
 import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { outdated } from '../../net/protocol';
 import Finished from '../../components/Finished';
+import Waiting from '../../components/Waiting';
 
 interface Seat {
   id: string;
@@ -75,7 +75,6 @@ export const TABLE: TableGame<Shared, Move> = {
 /** Arschloch: lie about your cards; every player on their own phone. */
 export default function Arschloch() {
   const { state, set, move, room, isHost, myId, connected } = useTable('ar', TABLE);
-  const known = useApp().knows('arschloch');
   // Everyone in the room: a phone that's locked for a moment still plays.
   const people = room.members;
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -92,11 +91,7 @@ export default function Arschloch() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <div className="connecting-emoji">💩</div>
-            <h2 className="bd-title">{t('Fool')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to lay out the circle…', { name: host.name }) : t('Waiting for the host to start…')}</p>
-          </div>
+          <Waiting game="arschloch" text={host ? t('Waiting for {name} to lay out the circle…', { name: host.name }) : t('Waiting for the host to start…')} />
         </div>
       );
     }
@@ -110,7 +105,6 @@ export default function Arschloch() {
         <div className="bd-head">
           <span className="kicker">{t('2 to 8 players, 32 cards')}</span>
           <h2 className="bd-title big">{t('Fool')}</h2>
-          {!known && <p className="lead">{t('Each player on their own phone. Lie about your cards, catch the liars, and don’t end up with all four Jacks.')}</p>}
         </div>
         <h3 className="section-title">{t('Who plays?')}</h3>
         <div className="pick-grid">
@@ -123,7 +117,6 @@ export default function Arschloch() {
             </Tap>
           ))}
         </div>
-        {!known && <p className="fine-print">{t('The order of the room is the order at the table. Everyone else in the room watches.')}</p>}
         <RulesPanel setup={setup} onChange={setSetup} />
         <OldApps members={people} />
         <OldPhones members={room.members} custom={!isClassic(allowedArsch(setup.rules, may))} />

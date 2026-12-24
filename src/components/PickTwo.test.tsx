@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { phone, show } from '../testDom';
 import Pairs from '../games/pairs/Pairs';
 import Trash from '../games/trash/Trash';
-import TwentyWords from '../games/twenty-words/TwentyWords';
 import type { GameProps } from '../games/types';
 import War from '../games/war/War';
 import { AppProvider, type Player } from '../state/AppState';
@@ -28,7 +27,6 @@ describe('a duel when the crew changes on its setup screen', () => {
   it.each([
     ['War', War],
     ['Pairs', Pairs],
-    ['20 Words', TwentyWords],
     ['Trash', Trash],
   ])('%s: a picked player is taken out of three', async (_name, Game) => {
     const s = await show(screen(Game, [lena, tom, mia]));

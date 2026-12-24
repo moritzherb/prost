@@ -224,7 +224,7 @@ export default function PresetShelf<T>({
           </BigButton>
         }
       >
-        <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label={t('Name')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label={t('Name')} />
       </Sheet>
 
       <Sheet
@@ -242,7 +242,7 @@ export default function PresetShelf<T>({
           </BigButton>
         }
       >
-        <input className="friends-input preset-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('6-letter code')} maxLength={9} autoCapitalize="characters" aria-label={t('6-letter code')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('6-letter code')} maxLength={9} autoCapitalize="characters" aria-label={t('6-letter code')} />
       </Sheet>
 
       <Sheet open={!!message} onClose={() => setMessage(null)} title={message?.title ?? ''} closeLabel={t('Done')}>

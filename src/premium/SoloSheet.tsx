@@ -164,7 +164,7 @@ export default function SoloSheet<R>({
           }
         >
           <div className="nf-editor">
-            <input className="friends-input preset-input" value={editing.name} maxLength={40} placeholder={t('Name')} aria-label={t('Name')} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+            <input enterKeyHint="done" className="friends-input preset-input" value={editing.name} maxLength={40} placeholder={t('Name')} aria-label={t('Name')} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             {parsed && (
               <>
                 <h3 className="section-title">{t('The cards, in dealing order')}</h3>
@@ -194,6 +194,7 @@ export default function SoloSheet<R>({
               </>
             )}
             <textarea
+              enterKeyHint="done"
               className="friends-input preset-input kc-rule-text"
               value={editing.c.cards}
               rows={6}

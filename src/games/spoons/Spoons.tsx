@@ -21,11 +21,10 @@ export default function Spoons() {
   const known = useApp().knows('spoons');
   const [mode, setMode] = useState<Mode>('letters');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="🥄" title={t('Spoons')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="spoons" />;
     return (
       <Lobby
-        emoji="🥄"
-        title={t('Spoons')}
+        game="spoons"
         kicker={t('Pass fast, grab faster')}
         lead={!known && t('Each player on their own phone. Pass cards on until you hold four of a kind, then grab a spoon. Whoever ends up without one gets a letter.')}
         min={MIN_PLAYERS}

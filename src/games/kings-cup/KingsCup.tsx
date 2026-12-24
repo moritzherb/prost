@@ -449,7 +449,8 @@ export default function KingsCup({ players, exit }: GameProps) {
           )}
           {landed && s.current?.value === 10 && !lastKing && (
             <button type="button" className="text-btn random-btn kc-idea" onClick={() => setCategory((c) => nextIdea<string>(CATEGORY_IDEAS, c ?? undefined))}>
-              {category ? t(category) : t('Need a category?')}
+              <span className="kc-chip-text">{category ? t(category) : t('Need a category?')}</span>
+              <Glyph key={category} name="dice" className={category ? 'glyph rolled' : 'glyph'} />
             </button>
           )}
         </div>

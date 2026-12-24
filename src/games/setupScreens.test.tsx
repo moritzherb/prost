@@ -1,10 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { setDevEntitlements } from '../premium/store';
 import { AppProvider } from '../state/AppState';
+import { show } from '../testDom';
+import FoolRules, { cleanSetup as cleanFool } from './arschloch/RulesPanel';
+import ClashRules, { cleanSetup as cleanClash } from './color-clash/RulesPanel';
+import { CLASSIC_ARSCH } from './arschloch/premium';
+import { CLASSIC_FTD } from './fuck-the-dealer/premium';
+import DealerRules from './fuck-the-dealer/RulesPanel';
 import { loadGame } from './lazy';
 import { GAMES } from './registry';
+import SpeedRules, { cleanSetup as cleanSpeed } from './speed/RulesPanel';
 
 // Game screens load on demand (lazy.tsx): fetch them all first, as the info page does.
 beforeAll(() => Promise.all(GAMES.map(loadGame)));
@@ -64,15 +72,59 @@ describe('Rulebreaker', () => {
   });
 });
 
+describe('rule sets of your own', () => {
+  const premium = (ui: () => string) => {
+    setDevEntitlements(['premium']);
+    try {
+      return ui();
+    } finally {
+      setDevEntitlements([]);
+    }
+  };
+  const none = () => {};
+  const shelf = /Nothing saved yet|Load a code/;
+  // Taken out on the owner's wish: their settings stay, saving and loading them is gone.
+  it.each([
+    ['5000', () => setupOf('five-thousand')],
+    ['Trash', () => setupOf('trash')],
+    ['Color Clash', () => renderToStaticMarkup(<ClashRules setup={cleanClash(null)} onChange={none} />)],
+    ['Speed', () => renderToStaticMarkup(<SpeedRules setup={cleanSpeed(null)} onChange={none} />)],
+    ['Fool', () => renderToStaticMarkup(<FoolRules setup={cleanFool(null)} onChange={none} />)],
+    ['Beat the Dealer', () => renderToStaticMarkup(<DealerRules rules={CLASSIC_FTD} onChange={none} />)],
+  ])('%s has no shelf to save or load them', (_, ui) => {
+    expect(premium(ui)).not.toMatch(shelf);
+  });
+  it('Rulebreaker still has its decks', () => expect(premium(() => setupOf('klatschen'))).toMatch(shelf));
+});
+
+describe('Back to the classic rules', () => {
+  // Stays on the owner's wish, also where the rule sets beside it are gone: everything but the mode is reset.
+  it.each([
+    ['Fool', (change: (s: unknown) => void) => <FoolRules setup={{ rules: { ...CLASSIC_ARSCH, loser: 9, quadSips: 5, mode: 'double' } }} onChange={change} />, { rules: { ...CLASSIC_ARSCH, mode: 'double' } }],
+    ['Beat the Dealer', (change: (s: unknown) => void) => <DealerRules rules={{ ...CLASSIC_FTD, misses: 5, scoring: 'points', mode: 'reverse' }} onChange={change} />, { ...CLASSIC_FTD, mode: 'reverse' }],
+  ])('%s has it, and it keeps the mode', async (_, ui, classic) => {
+    setDevEntitlements(['premium']);
+    const change = vi.fn();
+    const s = await show(<AppProvider>{ui(change)}</AppProvider>);
+    try {
+      s.tap('Back to the classic rules');
+      expect(change).toHaveBeenLastCalledWith(classic);
+    } finally {
+      await s.close();
+      setDevEntitlements([]);
+    }
+  });
+});
+
 describe('random picks', () => {
   // The grey box under the chips (who starts, the dealer, the rest's bets), the same in every setup.
   it.each([
-    ['five-thousand', 'Random pick'],
-    ['schweinerei', 'Random pick'],
-    ['maexchen', 'Random pick'],
-    ['bus-driver', 'Pick a random dealer'],
+    ['five-thousand', 'Pick random'],
+    ['schweinerei', 'Pick random'],
+    ['maexchen', 'Pick random'],
+    ['bus-driver', 'Pick random Dealer'],
     ['horse-race', 'Random for the rest'],
-    ['trash', 'Random dealer'],
+    ['trash', 'Pick random Dealer'],
   ])('%s has one grey random button', (id, label) => {
     const out = setupOf(id, id === 'trash' ? 2 : 4);
     expect(out.match(/class="text-btn random-btn"[^>]*>([^<]+)</g)).toEqual([expect.stringContaining(`>${label}<`)]);
