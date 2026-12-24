@@ -127,17 +127,16 @@ export default function ClassicRide({
       nextLabel = t('Finish the ride');
     } else if (!failed) {
       verdict = (
-        <Verdict tone="correct" icon="check" title={t('Correct')} sub={t('Next: {question}', { question: t(questions[q + 1].title) })} />
+        <Verdict tone="correct" icon="check" title={t('Correct')} />
       );
       nextLabel = t('Next');
     } else {
-      const { sips, outcome } = reveal.result;
+      const { outcome } = reveal.result;
       verdict = (
         <Verdict
           tone={outcome}
           icon={outcome === 'same' ? 'zap' : 'beer'}
-          title={outcome === 'same' ? t('Same value. Drink {n}', { n: sips }) : t('Wrong. Drink {n}', { n: sips })}
-          sub={onWrong === 'stay' ? t('Same question again') : t('Back to question 1.')}
+          title={outcome === 'same' ? t('Same value') : t('Wrong')}
         />
       );
       nextLabel = onWrong === 'stay' ? t('Try again') : t('Start over');

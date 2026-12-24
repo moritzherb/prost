@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointer
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
+import Waiting from '../../components/Waiting';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { winTitle } from '../../lib/winTitle';
@@ -137,10 +138,7 @@ export default function CrossOutOnline() {
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
-        <div className="connecting">
-          <h2 className="bd-title">{t('Cross Out')}</h2>
-          <p className="lead">{host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')}</p>
-        </div>
+        <Waiting game="cross-out" text={host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')} />
       </div>
     );
   }

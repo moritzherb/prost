@@ -4,6 +4,7 @@ import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import Stepper from '../../components/Stepper';
+import Waiting from '../../components/Waiting';
 import { getLang, t } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { winTitle } from '../../lib/winTitle';
@@ -83,10 +84,7 @@ export function QuizBoardOnline() {
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
-        <div className="connecting">
-          <h2 className="bd-title">{t('Quiz Board')}</h2>
-          <p className="lead">{host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')}</p>
-        </div>
+        <Waiting game="quiz-board" text={host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')} />
       </div>
     );
   }

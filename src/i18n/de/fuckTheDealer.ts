@@ -24,8 +24,6 @@ const fuckTheDealer: Record<string, string> = {
 
   // Setup
   'Two phones': 'Zwei Handys',
-  'This phone lies in the middle as the table. The second phone is the deck: it always goes to the dealer, who peeks at the card on it.':
-    'Dieses Handy liegt als Tisch in der Mitte. Das zweite Handy ist das Kartendeck: Es geht immer an den Dealer, der sich darauf die Karte anschaut.',
   'Deck phone: {name}': 'Deck-Handy: {name}',
   'Connect a second phone to this room. It becomes the deck.': 'Verbinde ein zweites Handy mit diesem Raum. Es wird zum Kartendeck.',
   'Waiting for the deck phone…': 'Warte auf das Deck-Handy…',
@@ -132,10 +130,6 @@ const fuckTheDealer: Record<string, string> = {
   'Tap a value to move it one place lower. “Higher” and “lower” follow this order.': 'Tipp einen Wert an, um ihn einen Platz tiefer zu setzen. „Höher“ und „tiefer“ folgen dieser Reihenfolge.',
   'Ace high': 'Ass hoch',
   'Ace low': 'Ass niedrig',
-  'After a right guess (optional)': 'Nach einem richtigen Tipp (optional)',
-  'After a right guess': 'Nach einem richtigen Tipp',
-  'After a miss (optional)': 'Nach einem Fehler (optional)',
-  'After a miss': 'Nach einem Fehler',
   'Back to the classic rules': 'Zurück zu den klassischen Regeln',
   'Order, misses, rewards, points instead of sips': 'Reihenfolge, Fehler, Belohnungen, Punkte statt Schlucke',
   'Lives': 'Leben',

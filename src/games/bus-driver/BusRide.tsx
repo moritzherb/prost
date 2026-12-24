@@ -2,10 +2,9 @@ import { useCallback, useState } from 'react';
 import BigButton from '../../components/BigButton';
 import Tap from '../../components/Tap';
 import { t, tx } from '../../i18n';
-import { useApp, type Player } from '../../state/AppState';
+import type { Player } from '../../state/AppState';
 import Boarding from './Boarding';
 import BoardRide from './BoardRide';
-import { BOARD_ROWS } from './board';
 import { unlocked, type FeatureId } from '../../premium/catalog';
 import PresetShelf from '../../premium/PresetShelf';
 import { Locked } from '../../premium/PremiumLock';
@@ -23,38 +22,14 @@ import type { RideSetup } from './premium';
 
 type RideMode = Road;
 
-const LENGTH_INFO: Record<RideLength, { name: string; text: string }> = {
-  short: { name: tx('Short'), text: tx('A shorter ride: three questions, or three rows of cards.') },
-  classic: { name: tx('Classic'), text: tx('The ride as it always was.') },
-  long: { name: tx('Long'), text: tx('A longer ride: eight questions, or seven rows. A miss never costs more than 5 sips.') },
-};
+const LENGTH_NAME: Record<RideLength, string> = { short: tx('Short'), classic: tx('Classic'), long: tx('Long') };
 
 const RIDE_SPEC = { game: 'bus-driver', kind: 'ride', data: cleanRide };
 
-const MODES: { id: RideMode; name: string; layout: number[]; explain: string }[] = [
-  {
-    id: 'classic',
-    name: tx('Classic'),
-    layout: [5],
-    explain:
-      tx('Fresh deck, all five questions from part 1 in a row. Get one wrong: drink the question number in sips and start again from question 1.'),
-  },
-  {
-    id: 'diamond',
-    name: tx('Diamond'),
-    layout: BOARD_ROWS.diamond,
-    explain:
-      tx(
-        'A 1-2-3-2-1 diamond. Bottom card: red or black? Then higher or lower, row by row, following the road: you can only pick a card that touches the one below. Wrong: drink the row number, the turned cards get covered, start again at the bottom.',
-      ),
-  },
-  {
-    id: 'zigzag',
-    name: '1-2-1-2-1',
-    layout: BOARD_ROWS.zigzag,
-    explain:
-      tx('Single cards: red or black? Pairs: pick a card, higher or lower? Wrong: drink the row number, the turned cards get covered, start again at the bottom.'),
-  },
+const MODES: { id: RideMode; name: string }[] = [
+  { id: 'classic', name: tx('Classic') },
+  { id: 'diamond', name: tx('Diamond') },
+  { id: 'zigzag', name: '1-2-1-2-1' },
 ];
 
 /** The road's name, already translated. */
@@ -105,7 +80,6 @@ interface Props {
 
 /** Part 3: pick how the bus is driven, drive it, arrive. */
 export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) {
-  const known = useApp().knows('bus-driver');
   const [mode, setMode] = useState<RideMode>('classic');
   const [length, setLength] = useState<RideLength>('classic');
   const [custom, setCustom] = useState<{ id: string; ride: CustomRide } | null>(null);
@@ -196,7 +170,6 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
               );
             })}
           </div>
-          {!known && <p className="lead">{t(current.explain)}</p>}
         </section>
 
         <section className="section no-fold">
@@ -204,17 +177,16 @@ export default function BusRide({ driver, onPlayAgain, onExit, online }: Props) 
           <div className="seg three" role="radiogroup" aria-label={t('How long?')}>
             {(['classic', 'short', 'long'] as const).map((l) =>
               l !== 'classic' && !may('bus-driver.length') ? (
-                <Locked key={l} feature="bus-driver.length" locked radio className="seg-btn" label={t(LENGTH_INFO[l].name)}>
-                  <span className="seg-main">{t(LENGTH_INFO[l].name)}</span>
+                <Locked key={l} feature="bus-driver.length" locked radio className="seg-btn" label={t(LENGTH_NAME[l])}>
+                  <span className="seg-main">{t(LENGTH_NAME[l])}</span>
                 </Locked>
               ) : (
                 <button key={l} type="button" role="radio" aria-checked={drive.length === l} className={`seg-btn${drive.length === l ? ' active' : ''}`} onClick={() => (setCustom(null), setLength(l))}>
-                  <span className="seg-main">{t(LENGTH_INFO[l].name)}</span>
+                  <span className="seg-main">{t(LENGTH_NAME[l])}</span>
                 </button>
               ),
             )}
           </div>
-          {!known && <p className="lead">{t(LENGTH_INFO[drive.length].text)}</p>}
         </section>
 
         </>

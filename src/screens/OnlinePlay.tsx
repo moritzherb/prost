@@ -130,9 +130,14 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
               {t('End game')}
             </BigButton>
           ) : (
-            <BigButton variant="danger" onClick={() => navigate(paths.home)}>
-              {t('Leave game')}
-            </BigButton>
+            <>
+              <BigButton variant="danger" onClick={() => navigate(paths.home)}>
+                {t('Leave game')}
+              </BigButton>
+              <BigButton variant="glass" onClick={() => navigate(paths.room)}>
+                {t('Back to Lobby')}
+              </BigButton>
+            </>
           )
         }
       >

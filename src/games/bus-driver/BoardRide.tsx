@@ -112,7 +112,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
       nextLabel = t('Finish the ride');
     } else if (!failed) {
       verdict = (
-        <Verdict tone="correct" icon="check" title={t('Correct')} sub={t('Next row: {question}', { question: t(TITLES[questions[row + 1]]) })} />
+        <Verdict tone="correct" icon="check" title={t('Correct')} />
       );
       nextLabel = t('Next');
     } else {
@@ -120,8 +120,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
         <Verdict
           tone={step.outcome}
           icon={step.outcome === 'same' ? 'zap' : 'beer'}
-          title={step.outcome === 'same' ? t('Same value. Drink {n}', { n: step.sips }) : t('Wrong. Drink {n}', { n: step.sips })}
-          sub={t('Turned cards get covered. Back to the bottom.')}
+          title={step.outcome === 'same' ? t('Same value') : t('Wrong')}
         />
       );
       nextLabel = t('Start over');

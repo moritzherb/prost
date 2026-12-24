@@ -7,6 +7,7 @@ import EndActions from '../../components/EndActions';
 import Bump from '../../components/Bump';
 import Finished from '../../components/Finished';
 import Tap from '../../components/Tap';
+import Waiting from '../../components/Waiting';
 import { getLang, t, tx } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
 import { winTitle } from '../../lib/winTitle';
@@ -170,21 +171,16 @@ const guestMove = (cur: Shared, next: Shared, from: string) => !!cur.quiz && !!n
 export default function PubQuiz() {
   const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP, guestMove, undefined, forBuzzer);
   useCrewButton(!state.quiz && isHost ? 'room' : null);
-  if (!state.quiz) return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : <Waiting host={room.members.find((m) => m.host)?.name} />;
+  const host = room.members.find((m) => m.host)?.name;
+  if (!state.quiz)
+    return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : (
+      <div className="bd">
+        <Waiting game="pub-quiz" text={host ? t('Waiting for {name} to start the quiz…', { name: host }) : t('Waiting for the host to start…')} />
+      </div>
+    );
   const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(checked(s.quiz)) } : s));
   const quiz = checked(state.quiz);
   return isHost ? <Master q={quiz} act={act} onNew={() => set({ quiz: null })} /> : <Buzzer q={quiz} myId={myId} act={act} />;
-}
-
-function Waiting({ host }: { host?: string }) {
-  return (
-    <div className="bd">
-      <div className="connecting">
-        <h2 className="bd-title">{t('Pub Quiz')}</h2>
-        <p className="lead">{host ? t('Waiting for {name} to start the quiz…', { name: host }) : t('Waiting for the host to start…')}</p>
-      </div>
-    </div>
-  );
 }
 
 function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['room']; onStart: (q: Quiz) => void }) {

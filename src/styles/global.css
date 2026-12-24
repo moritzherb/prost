@@ -395,14 +395,14 @@ li {
 }
 
 /* Games whose button row is their own box rather than a .sticky-action: the same, last in its column. */
-/* A game's own button row (Bus Driver, Pub Quiz, 10/10, Treatment) stands where a game page's Start game button does:
+/* A game's own button row (Bus Driver, Pub Quiz, Palace, President, 4er, 10/10, Treatment) stands where a game page's Start game button does:
    2px and the phone's bottom area above the edge, which is the screen's bottom room (20px and that area)
    less --foot-gap. */
 .screen.play-screen:not(.game-detail) {
   --foot-gap: 18px;
 }
 
-.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq-judge, .vt-next, .ph-choices):last-child {
+.screen.play-screen:not(.game-detail, .ended) :is(.bd-foot, .pq > .pq-judge, .pq-master-foot, .pl-actions, .vr-actions, .vt-next, .ph-choices):last-child {
   margin-bottom: calc(-1 * var(--foot-gap));
   padding-bottom: 0;
 }
@@ -4052,14 +4052,6 @@ html[data-look='pop'] .sheet-dim {
 
 .pyramid-slot.lay-target.ready {
   box-shadow: 0 0 0 3px var(--c-yellow);
-}
-
-.bd-watch-cards {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  min-height: 90px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7943,7 +7935,9 @@ html:not([data-table]) .play-screen:has(.kl) {
 
 .fk-wait {
   margin: 0;
-  padding: 14px 0;
+  min-height: 60px; /* as .big-btn-xl */
+  display: grid;
+  place-items: center;
   text-align: center;
   font-weight: 700;
   color: var(--muted);
@@ -8384,10 +8378,26 @@ html:not([data-table]) .play-screen:has(.kl) {
   text-align: center;
 }
 
-.sp-ready-hint {
-  color: var(--muted);
-  font-size: 0.9rem;
-  text-align: center;
+.sp-match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 8px;
+  color: #fff;
+  font-family: var(--font-display);
+  line-height: 1.05;
+}
+
+.sp-match-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.sp-match-score {
+  font-weight: 900;
+  font-size: 2.6rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .sp-over {
@@ -9723,11 +9733,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   text-align: center;
 }
 
-.connecting-emoji {
-  font-size: 4.5rem;
-  line-height: 1;
-}
-
 .room-code-card {
   display: flex;
   flex-direction: column;
@@ -10356,20 +10361,21 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .hr-turn-actions.teach {
-  height: calc(60px + 10px + 2.6 * 0.9rem);
+  height: calc(60px + 10px + 1.3 * 0.9rem);
 }
 
 .hr-turn-actions.with-pass.teach {
-  height: calc(2 * 54px + 10px + 10px + 2.6 * 0.9rem);
+  height: calc(2 * 54px + 10px + 10px + 1.3 * 0.9rem);
 }
 
+/* One line (FitText makes a long one smaller), as every line here takes its room from the middle. */
 .hr-turn-actions .hr-hint {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  height: 1.17rem;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 0.9rem;
-  line-height: 1.3;
+  line-height: 1.17rem;
 }
 
 /* The middle of the table: green felt, so it never gets mixed up with your own cards. */
@@ -10408,7 +10414,12 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .hr-player .hr-status-text {
+  display: block;
+  height: 1.4rem;
   font-size: 1.2rem;
+  line-height: 1.4rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Phones of medium height: the last move and the hints give their room to the middle. */
@@ -10444,6 +10455,8 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 
 .hr-player .hr-fan {
   --cw: clamp(62px, 10.5dvh, 96px);
+  /* The room a chosen card rises into is partly the gap that is there anyway. */
+  margin-top: -14px;
 }
 
 /* Short phones (iPhone SE and the like): a tighter player screen so it fits without scrolling. */
@@ -10481,8 +10494,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
     padding: 8px 10px 10px;
   }
 
-  .hr-player .hr-hint,
-  .hr-player .hr-last {
+  .hr-player .hr-hint {
     display: none;
   }
 
@@ -10635,13 +10647,18 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   box-shadow: 0 0 0 4px var(--accent), 0 12px 24px -8px rgba(17, 18, 20, 0.5);
 }
 
+/* The cards take the hand's size (.pcard-lg has one of its own): on a short phone they lay over the middle. */
+.hr-fan .pcard {
+  --cw: inherit;
+}
+
 .hr-fan .pcard-front {
   box-shadow: inset 0 0 0 1px #dcdfe4, 0 6px 14px -6px rgba(0, 0, 0, 0.45);
 }
 
 .hr-fan-close {
   position: relative;
-  margin-left: 8px;
+  margin: -4px 0 -4px 8px; /* taller than the line it stands in, which keeps its height */
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--surface-2);
@@ -11384,13 +11401,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   white-space: nowrap;
 }
 
-.pl-hint {
-  text-align: center;
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 0.9rem;
-}
-
 /* A player's phone keeps its table the same size from turn to turn: the lines above it and the buttons below it have fixed room. */
 .pl-player .pl-status-text {
   overflow: hidden;
@@ -11407,32 +11417,9 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   line-height: 1.3;
 }
 
-.pl-player .pl-setup-status .pl-status-sub {
-  -webkit-line-clamp: 1;
-  height: 1.3em;
-}
-
-.pl-player .pl-setup-status.teach .pl-status-sub {
-  -webkit-line-clamp: 3;
-  height: calc(3 * 1.3em);
-}
-
 .pl-turn-actions {
   height: 56px;
   min-height: 0;
-}
-
-.pl-turn-actions.teach {
-  height: calc(56px + 8px + 3 * 1.25 * 0.85rem);
-}
-
-.pl-turn-actions .pl-hint {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  font-size: 0.85rem;
-  line-height: 1.25;
 }
 
 .pl-gone {
@@ -11596,6 +11583,75 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   font-weight: 600;
 }
 
+/* A player's own line: what the pile asks for on the left, whose turn on the right. Quiet, as the
+   cards are what counts: your turn is a green edge, not a green box. */
+.pl-player .pl-status {
+  align-items: center;
+  text-align: center;
+}
+
+.pl-player .pl-status.mine {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.pl-player .pl-status.mine .pl-status-text {
+  color: var(--accent-ink);
+}
+
+.pl-player:not(.tableless) .pl-status:not(.pl-setup-status) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 12px;
+  /* One height whatever the lines say: the table below keeps its size from turn to turn. */
+  height: 58px;
+  padding: 0 14px;
+  align-content: center;
+  text-align: right;
+}
+
+.pl-player:not(.tableless) .pl-status:not(.pl-setup-status):has(> .pl-rules) {
+  height: calc(58px + 1.3 * 0.9rem);
+}
+
+.pl-player:not(.tableless) .pl-status-top {
+  grid-row: span 2;
+  text-align: left;
+}
+
+.pl-player:not(.tableless) .pl-status:not(.pl-setup-status) .pl-status-sub {
+  display: block;
+  height: 1.3em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pl-player:not(.tableless) .pl-status > .pl-status-text:has(+ .pl-status-sub:empty) {
+  grid-row: span 2;
+}
+
+.pl-player:not(.tableless) .pl-status > .pl-status-sub:empty {
+  display: none;
+}
+
+.pl-player:not(.tableless) .pl-status:not(.pl-setup-status) .pl-rules {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  text-align: center;
+}
+
+/* No hand left: your table cards come down to where it was, and bigger. */
+.pl-player .pl-mine.alone {
+  flex-grow: 2.6;
+  align-items: flex-end;
+  padding-bottom: 12px;
+}
+
+.pl-player .pl-mine.alone .pl-palace {
+  --pw: clamp(60px, min(27vw, 15dvh), 130px);
+}
+
 /* Palace without a table phone: the others' table cards and a small table on every phone. */
 .pl-player.tableless .pl-status-top {
   display: none;
@@ -11749,6 +11805,10 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   --pw: clamp(40px, 7.2dvh, 74px);
 }
 
+.pl-player.tableless .pl-mine.alone .pl-palace {
+  --pw: clamp(52px, min(24vw, 12dvh), 110px);
+}
+
 .pl-player.tableless .pl-opp .pl-palace {
   --pw: 36px;
 }
@@ -11780,20 +11840,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 .pl-action-row .big-btn {
   white-space: nowrap;
   font-size: clamp(1rem, 4.8vw, 1.25rem);
-}
-
-@media (max-height: 700px) {
-  .pl-player .pl-hint {
-    display: none;
-  }
-
-  .as .pl-hint {
-    display: none;
-  }
-
-  .pl-turn-actions.teach {
-    height: 56px;
-  }
 }
 
 /* 5000: the winning roll stays on the table and a big 5000 flies at you. */
@@ -12493,7 +12539,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
    playing them, choosing what to say, nothing ever moves. */
 .ar {
   --ar-hand: clamp(128px, 19dvh, 168px);
-  --ar-actions: 56px;
+  --ar-actions: 54px;
   --ar-gap: 8px;
   position: relative;
   display: flex;
@@ -12796,6 +12842,8 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 
 .ar-actions {
   height: var(--ar-actions);
+  /* Where a game page's Start game button stands (overlays may follow, so not the rule for last boxes). */
+  margin-bottom: calc(-1 * var(--foot-gap));
 }
 
 /* The card picked to lay down: big, floating over the bottom of the table, with what to say. */
@@ -12803,7 +12851,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(var(--ar-hand) + var(--ar-actions) + 2 * var(--ar-gap) - 10px);
+  bottom: calc(var(--ar-hand) + var(--ar-actions) + 2 * var(--ar-gap) - 10px - var(--foot-gap));
   z-index: 20;
   display: flex;
   align-items: flex-end;
@@ -13322,7 +13370,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 .play-screen.clean .ar-hint,
 .play-screen.clean .ar-pile-count,
 .play-screen.clean .as .pl-status-sub,
-.play-screen.clean .pl-hint,
 .play-screen.clean .hr-zone-label,
 .play-screen.clean .hr-hint,
 .play-screen.clean .ftd-tablephone > .kc-status,
@@ -13358,6 +13405,11 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 .play-screen.clean .hr-last,
 .play-screen.clean .hr-hand-label {
   visibility: hidden;
+}
+
+/* With the round's words gone, whose turn it is stands in the middle of the box. */
+.play-screen.clean .hr-status-top:not(:has(.hr-stop-banner)) + .hr-status-text {
+  translate: 0 -15px; /* half the row above it and its gap */
 }
 
 /*
@@ -17341,12 +17393,12 @@ button.profile-avatar:not(:disabled):active {
    (not pushed by "It's lower", the card shown or the result). */
 .ftd-deckphone {
   --rh: clamp(56px, 7dvh, 72px);
-  justify-content: center;
   gap: 14px;
 }
 
 .ftd-deckphone-head {
   flex: none;
+  margin-top: auto; /* with the low part's: the spare room above the head and under the deck */
   /* From the top: the line naming the dealer stays put whatever the question below it says. */
   justify-content: flex-start;
   height: calc(0.75rem * 1.4 + 6px + 1.7rem * 1.05 * 2);
@@ -17363,6 +17415,8 @@ button.profile-avatar:not(:disabled):active {
   flex-direction: column;
   gap: 10px;
   height: calc(3 * var(--rh) + 16px + 10px + 1.4em);
+  /* Its last row stands where a game page's Start game button does. */
+  margin-block: auto calc(-1 * var(--foot-gap));
 }
 
 .ftd-deckphone .ftd-rank {
@@ -19607,6 +19661,13 @@ html[data-look='pop'] .kc-slot {
   text-overflow: ellipsis;
 }
 
+/* A short phone has no room for the last move: it stood behind the hand. */
+@media (max-height: 700px) {
+  .hr-player .hr-last {
+    display: none;
+  }
+}
+
 /* Your hand: a little air to the words under it and to the buttons. */
 .hr-hand-label {
   margin-top: 6px;
@@ -19663,9 +19724,11 @@ html.table-phone .game-bar .top-bar-side.right {
 
 .hr-table-turn {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
-  z-index: 5;
+  /* In the bar's row, level with the X, its ring as far from the edge. */
+  top: calc(max(8px, env(safe-area-inset-top)) + 24px); /* the middle of the X */
+  right: calc(var(--gutter) + 6px);
+  z-index: 9; /* over the bar (8), which has a ground of its own */
+  translate: 0 -50%;
   rotate: 90deg;
   font-size: 44px;
   line-height: 0;
@@ -20201,6 +20264,11 @@ html.table-phone .game-bar .top-bar-side.right {
   font-variant-numeric: tabular-nums;
 }
 
+.vr-seat-score.bad,
+.vr-results-n.bad {
+  color: var(--bad-ink);
+}
+
 .vr-status {
   margin: 0;
   height: 44px;
@@ -20239,11 +20307,11 @@ html.table-phone .game-bar .top-bar-side.right {
   position: relative;
 }
 
-/* What a trick cost, rising from the taker's score. */
+/* What a trick cost, rising from the taker's score (inside the box: above it the title bar cuts it off). */
 .vr-gain {
   position: absolute;
   left: 50%;
-  top: -4px;
+  top: 6px;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--bad);
@@ -20258,22 +20326,22 @@ html.table-phone .game-bar .top-bar-side.right {
 @keyframes vr-gain {
   0% {
     opacity: 0;
-    translate: -50% 10px;
+    translate: -50% 28px;
     scale: 0.6;
   }
   20% {
     opacity: 1;
-    translate: -50% -14px;
+    translate: -50% 2px;
     scale: 1.1;
   }
   75% {
     opacity: 1;
-    translate: -50% -18px;
+    translate: -50% 0;
     scale: 1;
   }
   100% {
     opacity: 0;
-    translate: -50% -26px;
+    translate: -50% -4px;
   }
 }
 
@@ -20369,8 +20437,12 @@ html.table-phone .game-bar .top-bar-side.right {
   min-width: 44px;
   text-align: right;
   font-weight: 800;
-  color: #ff8a80;
+  color: #8fe39a;
   font-variant-numeric: tabular-nums;
+}
+
+.vr-roundup-n.bad {
+  color: #ff8a80;
 }
 
 .vr-roundup-n.zero {
@@ -20600,8 +20672,22 @@ html.table-phone .game-bar .top-bar-side.right {
 
 .vr-actions {
   height: 54px;
-  display: grid;
+  display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+.vr-actions > :first-child {
+  flex: 1;
+}
+
+.vr-actions .sort-btn {
+  margin: 0;
+}
+
+/* The line stays in the middle of the screen, not of what the button leaves. */
+.vr-actions > .vr-hint:not(:last-child) {
+  padding-left: 48px;
 }
 
 .vr-hint {

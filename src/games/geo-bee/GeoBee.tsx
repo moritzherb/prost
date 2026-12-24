@@ -8,6 +8,7 @@ import { celebrate, sfx } from '../../lib/fx';
 import { winTitle } from '../../lib/winTitle';
 import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
+import Waiting from '../../components/Waiting';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import { canSeal } from '../../net/table';
@@ -161,10 +162,7 @@ export function GeoBeeOnline() {
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
-        <div className="connecting">
-          <h2 className="bd-title">{t('Geography Bee')}</h2>
-          <p className="lead">{host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')}</p>
-        </div>
+        <Waiting game="geo-bee" text={host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')} />
       </div>
     );
   }
@@ -178,7 +176,6 @@ export function GeoBeeOnline() {
       data={data}
       me={me}
       onGuess={(p) => act((x) => guess(x, myId, p))}
-      waiting={g.players.filter((p) => here(p.id)).length}
     />
   );
 }
@@ -292,11 +289,10 @@ function Prompt({ g }: { g: Geo }) {
   );
 }
 
-function Guess({ g, data, me, onGuess, waiting }: { g: Geo; data: Data; me?: Contestant; onGuess: (p: Point) => void; waiting?: number }) {
+function Guess({ g, data, me, onGuess }: { g: Geo; data: Data; me?: Contestant; onGuess: (p: Point) => void }) {
   const [pin, setPin] = useState<Point | null>(null);
   const done = me ? g.guesses[me.id] : undefined;
   const shown = done ?? pin;
-  const count = Object.keys(g.guesses).length;
   return (
     <div className="bd gb">
       <Prompt g={g} />
@@ -312,7 +308,7 @@ function Guess({ g, data, me, onGuess, waiting }: { g: Geo; data: Data; me?: Con
         {!me ? (
           <p className="lead center">{t('You’re watching this round.')}</p>
         ) : done ? (
-          <p className="lead center">{t('Pin set. Waiting for the others ({n} of {m})…', { n: count, m: waiting ?? g.players.length })}</p>
+          <p className="lead center">{t('Waiting for others…')}</p>
         ) : (
           <BigButton size="xl" disabled={!pin} onClick={() => pin && onGuess(pin)}>
             {pin ? t('Lock in my pin') : t('Tap the map to put your pin')}

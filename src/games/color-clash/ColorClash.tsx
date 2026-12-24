@@ -7,13 +7,13 @@ import Finished from '../../components/Finished';
 import HandFan, { SortButton } from '../../components/HandFan';
 import Sheet from '../../components/Sheet';
 import Tap from '../../components/Tap';
+import Waiting from '../../components/Waiting';
 import { t, tx } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
 import { sortByColour, useSortedHand } from '../../lib/handSort';
 import { flyIn, reducedMotion } from '../../lib/cardFly';
 import { useCardDrag } from '../../lib/useCardDrag';
 import { canSeal, useTable, type TableGame } from '../../net/table';
-import { useApp } from '../../state/AppState';
 import {
   callLast,
   COLORS,
@@ -112,7 +112,6 @@ export default function ColorClash() {
   const { state, set, move, room, isHost, myId } = useTable('clash', TABLE);
   const [setup, setSetup] = useStored('color-clash:setup', cleanSetup);
   const may = useMay();
-  const known = useApp().knows('color-clash');
   // Once per new state (a fresh object every render would re-run the table's effects).
   const game = useMemo(() => state.g && checked(state.g), [state.g]);
   // Everyone in the room: a phone that's locked for a moment still plays.
@@ -126,10 +125,7 @@ export default function ColorClash() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <h2 className="bd-title">{t('Color Clash')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="color-clash" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
         </div>
       );
     }
@@ -143,7 +139,6 @@ export default function ColorClash() {
         <div className="bd-head">
           <span className="kicker">{t('2 to 10 players, 7 cards each')}</span>
           <h2 className="bd-title big">{t('Color Clash')}</h2>
-          {!known && <p className="lead">{t('Match the colour, the number or the action. First one out of cards wins.')}</p>}
         </div>
         <div className="cc-sample" aria-hidden>
           {COLORS.map((c, i) => (
@@ -325,8 +320,8 @@ function Table({
   const status = g.penalty
     ? myTurn
       ? anyFits
-        ? t('{n} cards for you: pass them on with a {card}, or take them', { n: g.penalty.n, card: t(KIND_NAME[g.penalty.kind]) })
-        : t('{n} cards for you: take them, then play', { n: g.penalty.n })
+        ? t('{n} cards: pass on or take', { n: g.penalty.n })
+        : t('Take {n} cards', { n: g.penalty.n })
       : t('{name} takes {n} or passes them on', { name: name(g.turn), n: g.penalty.n })
     : myTurn
       ? g.drawn != null
@@ -462,11 +457,6 @@ function Table({
       <p className={`cc-status${myTurn ? ' mine' : ''}`} aria-live="polite">
         {status}
       </p>
-      {g.rules && (g.rules.mode !== 'classic' || g.rules.jumpIn) && (
-        <p className="pl-rules center">
-          {[...(g.rules.mode === 'chaos' ? [t('Chaos: +2 and +4 answer each other')] : g.rules.mode === 'reverse' ? [t('Reverse: the next number down goes on too')] : []), ...(g.rules.jumpIn ? [t('Jump in')] : [])].join('; ')}
-        </p>
-      )}
       {/* One place under it, as tall whatever it holds: a button to press, or else what to do. */}
       <div className="cc-actions">
         {!canCall && !(myTurn && g.penalty) && !(myTurn && g.drawn != null) && <p className="cc-hint">{hint}</p>}

@@ -2,7 +2,7 @@ import Stepper from '../../components/Stepper';
 import { t, tx } from '../../i18n';
 import { Locked } from '../../premium/PremiumLock';
 import { LooksButton, ModeSeg, RulesBlock, setupCleaner, useMay, type Setup } from '../../premium/RulesBits';
-import { POINTS, type FlowKind } from './logic';
+import { asShown, POINTS, type FlowKind } from './logic';
 import { CLASSIC_VIERER, cleanVierer, FLOW_MAX, type ViererRules } from './premium';
 
 export type ViererSetup = Setup<ViererRules>;
@@ -13,8 +13,8 @@ export const KIND_NAME: Record<FlowKind, string> = { queens: tx('Queens'), king:
 /** What each rule set changes, before the game (English; render with t()). */
 export const SET_TEXT = {
   classic: tx('The classic rules: a round ends early once its Queens or the King of clubs are taken.'),
-  hardcore: tx('Hardcore: all 13 tricks are always played, and whoever takes the last trick of a round gets 20 more points.'),
-  strategic: tx('Strategic: in the Jacks round, every time you have to pass you get 5 points.'),
+  hardcore: tx('Hardcore: all 13 tricks are always played, and whoever takes the last trick of a round loses 20 more points.'),
+  strategic: tx('Strategic: in the Jacks round, every time you have to pass you lose 5 points.'),
 };
 const KINDS: FlowKind[] = ['queens', 'king', 'tricks', 'jacks'];
 
@@ -43,11 +43,11 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
 
       <RulesBlock title={t('Points')} feature="vierer.scoring" locked={t('What Queens, the King, tricks and the Jacks round are worth')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
         <div className="panel nf-opts">
-          <Stepper label={t('Each Queen')} value={p.queen} min={0} max={50} step={5} name={String} onChange={(queen) => set({ points: { ...p, queen } })} />
-          <Stepper label={t('King of clubs')} value={p.king} min={0} max={100} step={10} name={String} onChange={(king) => set({ points: { ...p, king } })} />
-          <Stepper label={t('Each trick')} value={p.trick} min={0} max={20} name={String} onChange={(trick) => set({ points: { ...p, trick } })} />
-          <Stepper label={t('Jacks round: first out')} value={p.first} min={-100} max={0} step={10} name={String} onChange={(first) => set({ points: { ...p, first } })} />
-          <Stepper label={t('Jacks round: second out')} value={p.second} min={-100} max={0} step={10} name={String} onChange={(second) => set({ points: { ...p, second } })} />
+          <Stepper label={t('Each Queen')} value={p.queen} min={0} max={50} step={5} name={asShown} onChange={(queen) => set({ points: { ...p, queen } })} />
+          <Stepper label={t('King of clubs')} value={p.king} min={0} max={100} step={10} name={asShown} onChange={(king) => set({ points: { ...p, king } })} />
+          <Stepper label={t('Each trick')} value={p.trick} min={0} max={20} name={asShown} onChange={(trick) => set({ points: { ...p, trick } })} />
+          <Stepper label={t('Jacks round: first out')} value={p.first} min={-100} max={0} step={10} name={asShown} onChange={(first) => set({ points: { ...p, first } })} />
+          <Stepper label={t('Jacks round: second out')} value={p.second} min={-100} max={0} step={10} name={asShown} onChange={(second) => set({ points: { ...p, second } })} />
         </div>
         <button type="button" className="text-btn" onClick={() => set({ points: POINTS })}>
           {t('Back to the classic points')}
@@ -103,7 +103,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ViererSetup; on
             <button type="button" role="switch" aria-checked={r.teams} className={`setting-row${r.teams ? ' on' : ''}`} onClick={() => set({ teams: !r.teams })}>
               <span className="setting-text">
                 <span className="setting-label">{t('Two teams')}</span>
-                <span className="setting-hint">{t('Partners sit across; the lower team total wins.')}</span>
+                <span className="setting-hint">{t('Partners sit across; the team that loses fewer points wins.')}</span>
               </span>
               <span className="switch">
                 <span className="switch-knob" />

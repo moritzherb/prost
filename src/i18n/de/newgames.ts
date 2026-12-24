@@ -82,7 +82,7 @@ const newGames: Record<string, string> = {
   'Where is {place}?': 'Wo liegt {place}?',
   'Map: tap to put your pin, drag to move around, pinch to zoom': 'Karte: Tippen setzt deine Nadel, Ziehen verschiebt, mit zwei Fingern zoomen',
   'You’re watching this round.': 'Du schaust in dieser Runde zu.',
-  'Pin set. Waiting for the others ({n} of {m})…': 'Nadel gesetzt. Warten auf die anderen ({n} von {m}) …',
+  'Waiting for others…': 'Warte auf die anderen…',
   'Lock in my pin': 'Meine Nadel festlegen',
   'Tap the map to put your pin': 'Tippe auf die Karte, um deine Nadel zu setzen',
   'Spot on': 'Volltreffer',

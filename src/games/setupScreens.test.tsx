@@ -2,9 +2,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { setDevEntitlements } from '../premium/store';
 import { AppProvider } from '../state/AppState';
+import FoolRules, { cleanSetup as cleanFool } from './arschloch/RulesPanel';
+import ClashRules, { cleanSetup as cleanClash } from './color-clash/RulesPanel';
+import { CLASSIC_FTD } from './fuck-the-dealer/premium';
+import DealerRules from './fuck-the-dealer/RulesPanel';
 import { loadGame } from './lazy';
 import { GAMES } from './registry';
+import SpeedRules, { cleanSetup as cleanSpeed } from './speed/RulesPanel';
 
 // Game screens load on demand (lazy.tsx): fetch them all first, as the info page does.
 beforeAll(() => Promise.all(GAMES.map(loadGame)));
@@ -62,6 +68,31 @@ describe('Rulebreaker', () => {
     expect(css).toContain('html:not([data-table]):has(.play-screen .kl),');
     expect(css).toMatch(/html:not\(\[data-table\]\) \.play-screen \.kl-table \{\s*background: none;/);
   });
+});
+
+describe('rule sets of your own', () => {
+  const premium = (ui: () => string) => {
+    setDevEntitlements(['premium']);
+    try {
+      return ui();
+    } finally {
+      setDevEntitlements([]);
+    }
+  };
+  const none = () => {};
+  const shelf = /Nothing saved yet|Load a code/;
+  // Taken out on the owner's wish: their settings stay, saving and loading them is gone.
+  it.each([
+    ['5000', () => setupOf('five-thousand')],
+    ['Trash', () => setupOf('trash')],
+    ['Color Clash', () => renderToStaticMarkup(<ClashRules setup={cleanClash(null)} onChange={none} />)],
+    ['Speed', () => renderToStaticMarkup(<SpeedRules setup={cleanSpeed(null)} onChange={none} />)],
+    ['Fool', () => renderToStaticMarkup(<FoolRules setup={cleanFool(null)} onChange={none} />)],
+    ['Beat the Dealer', () => renderToStaticMarkup(<DealerRules rules={CLASSIC_FTD} onChange={none} />)],
+  ])('%s has no shelf to save or load them', (_, ui) => {
+    expect(premium(ui)).not.toMatch(shelf);
+  });
+  it('Rulebreaker still has its decks', () => expect(premium(() => setupOf('klatschen'))).toMatch(shelf));
 });
 
 describe('random picks', () => {

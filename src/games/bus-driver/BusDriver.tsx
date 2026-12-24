@@ -20,6 +20,7 @@ import { judge, questionsFor, type Guess, type Result } from './logic';
 import Pyramid from './Pyramid';
 import Tiebreak from './Tiebreak';
 import Avatar from '../../components/Avatar';
+import Waiting from '../../components/Waiting';
 
 export interface Seat {
   player: Player;
@@ -89,10 +90,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
   const host = !online || online.host;
   const waiting = (text: string) => (
     <div className="bd">
-      <div className="connecting">
-        <h2 className="bd-title">{t('Bus Driver')}</h2>
-        <p className="lead">{text}</p>
-      </div>
+      <Waiting game="bus-driver" text={text} />
     </div>
   );
   const timer = useRef<number>(undefined);
@@ -403,34 +401,31 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
 
       <h2 className="bd-question">{t(question.title)}</h2>
 
-      {/* Answers, or the verdict and "next": one room of the same height, so the cards never move. */}
-      <div className="bd-foot">
-        {reveal ? (
-          <>
-            <ResultBanner result={reveal.result} />
-            {host && (
-              <BigButton size="xl" variant="light" className="bd-auto-next" onClick={next}>
-                {nextLabel} →
-              </BigButton>
-            )}
-          </>
-        ) : host ? (
-          <Answers questionId={question.id} onAnswer={answer} />
-        ) : (
-          <p className="lead center">{t('{name} says the answer, {host} taps it in.', { name: seat.player.name, host: online!.hostName })}</p>
-        )}
-      </div>
+      {reveal && <ResultBanner result={reveal.result} />}
+      {/* Answers, or "next": one room of the same height, so the cards never move. A phone that only watches
+          has no buttons there, so its cards get that room. */}
+      {host ? (
+        <div className="bd-foot">
+          {reveal ? (
+            <BigButton size="xl" variant="light" className="bd-auto-next" onClick={next}>
+              {nextLabel} →
+            </BigButton>
+          ) : (
+            <Answers questionId={question.id} onAnswer={answer} />
+          )}
+        </div>
+      ) : (
+        <p className="lead center">{t('{name} says the answer, {host} taps it in.', { name: seat.player.name, host: online!.hostName })}</p>
+      )}
     </div>
   );
 }
 
 function ResultBanner({ result }: { result: Result }) {
-  const n = result.sips;
-  const one = n === 1;
   const copy = {
-    correct: { icon: 'party' as const, title: t('Correct'), sub: one ? t('Give out {n} sip', { n }) : t('Give out {n} sips', { n }) },
-    wrong: { icon: 'beer' as const, title: t('Wrong'), sub: one ? t('Drink {n} sip', { n }) : t('Drink {n} sips', { n }) },
-    same: { icon: 'zap' as const, title: t('Same value'), sub: t('Double trouble: drink {n} sips', { n }) },
+    correct: { icon: 'party' as const, title: t('Correct') },
+    wrong: { icon: 'beer' as const, title: t('Wrong') },
+    same: { icon: 'zap' as const, title: t('Same value') },
   }[result.outcome];
   return <Verdict tone={result.outcome} {...copy} />;
 }

@@ -7,8 +7,13 @@ import { phone, show } from '../testDom';
 import OnlinePlay from './OnlinePlay';
 import Play from './Play';
 
-vi.mock('../net/RoomProvider', () => ({ useRoom: () => ({ status: 'open', role: 'host', myId: 'h', code: 'KX7Q', members: [], onGame: () => () => {}, sendTo() {}, sendToHost: () => true }) }));
+let role = 'host';
+vi.mock('../net/RoomProvider', () => ({ useRoom: () => ({ status: 'open', role, myId: 'h', code: 'KX7Q', members: [], onGame: () => () => {}, sendTo() {}, sendToHost: () => true }) }));
 
+// Going somewhere changes the address, as in a browser (as in wayBack.test.tsx).
+vi.stubGlobal('HashChangeEvent', class { constructor(public type: string) {} });
+const to = (state: string | null, _: string, hash: string) => void ((location.hash = hash), Object.assign(history, { state }));
+vi.stubGlobal('history', { state: null, pushState: to, replaceState: to, back() {} });
 // (The room's crew sheet makes its join link of it.)
 Object.assign(location, { hostname: 'app.invalid' });
 
@@ -31,7 +36,10 @@ beforeEach(() => {
   phone.set('prost:players', JSON.stringify(['Lena', 'Tom'].map((name, i) => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }))));
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
 });
-afterEach(() => void vi.useRealTimers());
+afterEach(() => {
+  role = 'host';
+  vi.useRealTimers();
+});
 
 it('the page behind the crew sheet stays as it is until the sheet closes', async () => {
   const s = await show(
@@ -74,5 +82,19 @@ it.each([
   expect(s.text()).toContain('The table');
   expect(scrolled).toHaveBeenCalledWith(0, 0);
   scrolled.mockRestore();
+  await s.close();
+});
+
+it('a guest in a running game gets back to the lobby', async () => {
+  role = 'guest';
+  const s = await show(
+    <AppProvider>
+      <OnlinePlay game={{ id: 'rat-screw', name: 'ERS', minPlayers: 2, rules: [], online: () => <p>The table</p> } as unknown as GameDefinition} />
+    </AppProvider>,
+  );
+  await s.wait(50);
+  s.tap('Close');
+  s.tap('Back to Lobby');
+  expect(location.hash).toBe('#/room');
   await s.close();
 });

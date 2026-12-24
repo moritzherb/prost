@@ -188,9 +188,8 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 
 - **Free:** Classic.
 - **Premium:**
-  - Custom rules: card order, misses before the deck moves on, rewards, points instead of sips, house rules for right and wrong guesses.
+  - Custom rules: card order, misses before the deck moves on, rewards, points instead of sips.
   - Reverse Dealer and Survival modes.
-  - Rule sets you can save and share.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -199,22 +198,18 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | FTD-02 | Card order | L · P | Set your own order of values, low to high, and play. | Higher/lower is judged by your order. | Locked for F. | Not tested | |
 | FTD-03 | Misses before the deck moves on | L · P | Set a different miss count and play. | The dealer changes after that many misses. | Locked for F. | Not tested | |
 | FTD-04 | Rewards for a right guess | L · P | Set rewards and play. | Rewards apply. They are **capped at the classic 6 and 3**. | Locked for F. | Not tested | |
-| FTD-05 | House rules for right and wrong guesses | L · P | Write a rule for right and one for wrong, and play. | Each shows at the right moment. | Locked for F. | Not tested | |
 | FTD-06 | Points instead of sips | L · P | Turn on points and play to the end. | Scores are points, with no sips shown. The end screen ranks by points. | Locked for F. | Not tested | |
 | FTD-07 | Reverse Dealer | L · P | Pick Reverse Dealer and play. | Misses fill the dealer's pot to hand out. **The pot is capped at 10.** | Locked for F. | Not tested | |
 | FTD-08 | Survival | L · P | Pick Survival and play. | A card missed twice costs a life; the last player in wins. Lives show in play. | Locked for F. | Not tested | |
-| FTD-09 | Rule sets: save, rename, edit, delete | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | FTD-10 | Free deck phone, Premium host | D · P host, F deck phone | Room: the Premium host sets custom rules; the free deck phone joins and plays (#49). | The deck phone plays by the host's rules. | The free phone can't change them. | Not tested | |
 | FTD-11 | Saved game continued | L · P | Start a custom game, close the app, reopen it and continue (#50). | The rules are kept. | – | Not tested | |
-| FTD-12 | Share and load rule sets | SB+RC · P | Share and load on a second Premium phone. | Same rules. | F can't load. | Blocked (SB+RC) | |
-| 🔴 FTD-13 | Premium lapse | L · P→F | Premium lapse with Survival and custom rules selected. | The next game is Classic. Rule sets are kept. | – | Not tested | |
+| 🔴 FTD-13 | Premium lapse | L · P→F | Premium lapse with Survival and custom rules selected. | The next game is Classic. | – | Not tested | |
 
 ### 1.6 5000 (one phone and rooms, `rules-5000-1`)
 
 - **Free:** Classic.
 - **Premium:**
   - Custom target (1,000–20,000), custom entry (0–1,000), custom penalties (0–1,000).
-  - Rule sets: save, rename, edit, delete, share, load.
   - Team Mode: two or more teams, one shared score, turns alternate, target fixed at 5,000.
   - Dice and tables.
 - **Excluded:** Custom Scoring.
@@ -226,12 +221,10 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | 5K-02 | Custom target | L · P | Set 3,000, then 10,000, then try 500 and 25,000. | The game ends at the target. Out-of-range values are refused or clamped to 1,000–20,000. In play: "Exactly {n}", "{left} to go" and the score bars. | Locked for F. | Not tested | |
 | 5K-03 | Custom entry | L · P | Set the entry to 0, then to 1,000. | A player is "in" only at or above the entry. | Locked for F. | Not tested | |
 | 5K-04 | Custom penalties | L · P | Set a penalty and trigger it. | The penalty is applied as set (0–1,000). | Locked for F. | Not tested | |
-| 5K-05 | Rule sets | L · P | Save, rename, edit and delete a rule set, then reload. | Changes persist. | Locked for F. | Not tested | |
 | 5K-06 | Team Mode | L · P | Make 2 teams of 2, then 3 teams. Play to the end. | One score per team and turns alternate. The target is fixed at 5,000. The winner's teammates get the win, not the boo. Team chips show in play. | Locked for F. | Not tested | |
 | 🔴 5K-07 | Exclusion: no custom scoring | L · P | Look through all the settings. | What the dice are worth can't be changed anywhere. | – | Not tested | |
 | 5K-08 | Dice and tables | L · P | Pick Premium dice and a table, then play. | All dice faces are clearly readable. | Preview only for F. | Not tested | |
 | 5K-09 | Room: Premium host, free guest | D · P host, F guest | Room game with a custom target and teams. | Guests see no rules in the lobby, only "Waiting for … to start". The host's lead text names the target. In play every phone shows the target and the team chips. | The free guest can't change the rules. | Not tested | |
-| 5K-10 | Share and load rule sets | SB+RC · P | Share a rule set; load it on a second Premium phone. | Same rules. | F can't load. | Blocked (SB+RC) | |
 | 🔴 5K-11 | Premium lapse | L · P→F | Premium lapse with a custom target and teams selected. | The next game is Classic. | – | Not tested | |
 
 ### 1.7 Mäxchen (one phone)
@@ -279,7 +272,6 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 - **Premium:**
   - Hand limit (3–7) and starting cards (10–20 each).
   - Best of 3 or 5; Sudden Death (one game, 10 cards each); Team Relay (two teams, a duel each in turn, best of 3 or 5).
-  - The whole match saved and shared as presets.
   - Card backs and tables.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
@@ -290,9 +282,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | SPD-03 | Best of 3 / 5 | L · P | Play best of 3. | The match ends after 2 wins. Rematch works. | Locked for F. | Not tested | |
 | SPD-04 | Sudden Death | L · P | Play Sudden Death. | One game, 10 cards each. | Locked for F. | Not tested | |
 | SPD-05 | Team Relay | D · P host | Room with 4 phones: Team Relay, best of 3. | The teams follow the pick order (v1 decision), with a duel each in turn. If a relay player leaves, the relay ends. | Locked for F. | Not tested | |
-| SPD-06 | Matches: save, rename, edit, delete | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | SPD-07 | Card backs and tables | L · P | Pick Premium looks. | The cards stay fully readable. | Preview only for F. | Not tested | |
-| SPD-08 | Share and load a match | SB+RC · P | Share and load on a second Premium phone. | Same match. | F can't load. | Blocked (SB+RC) | |
 | 🔴 SPD-09 | Premium lapse | L · P→F | Premium lapse; also press Rematch after it. | The next game and the rematch are the classic duel. | – | Not tested | |
 
 ### 1.10 Palace (one phone and rooms, `rules-1`)
@@ -342,7 +332,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
   - The events editor, including four of a kind (hands out 0–3).
   - The losing condition: value 7–A, 3 or 4 of it.
   - Double Trouble and No Mercy.
-  - A tournament of 3/5/7 games (fewest losses wins); rule sets; card backs and tables.
+  - A tournament of 3/5/7 games (fewest losses wins); card backs and tables.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -354,9 +344,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | ARS-05 | Double Trouble | L · P | Play Double Trouble. | Two values make the Asshole. | Locked for F. | Not tested | |
 | ARS-06 | No Mercy | L · P | Play No Mercy. | Every card must be said higher than the one before. | Locked for F. | Not tested | |
 | ARS-07 | Tournament | L · P | Play 3 games. | Fewest losses wins. | Locked for F. | Not tested | |
-| ARS-08 | Rule sets | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | ARS-09 | Card backs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
-| ARS-10 | Share and load | SB+RC · P | Share and load. | Same rules. | F can't load. | Blocked (SB+RC) | |
 | 🔴 ARS-11 | Premium lapse | L · P→F | Premium lapse. | The next game is classic. | – | Not tested | |
 
 ### 1.13 Horse Race (one phone)
@@ -390,7 +378,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
   - Jack rules (wild, wild but fixed, dead) and Kings wild.
   - Speed and Chaos Trash.
   - Starting setup (4–10 slots).
-  - A tournament of 3/5/7 matches; presets; card backs and tables.
+  - A tournament of 3/5/7 matches; card backs and tables.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|
@@ -401,9 +389,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | TRA-04 | Chaos Trash | L · P | Play Chaos and throw away a Queen. | One of the other side's cards turns back down. | Locked for F. | Not tested | |
 | TRA-05 | Starting setup | L · P | Set 4, then 10 slots. | Each player starts with that many. | Locked for F. | Not tested | |
 | TRA-06 | Tournament | L · P, D | 3 matches, on one phone and in a room. | The most matches wins. The tournament lives in the shared state. | Locked for F. | Not tested | |
-| TRA-07 | Presets | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | TRA-08 | Card backs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
-| TRA-09 | Share and load | SB+RC · P | Share and load. | Same rules. | F can't load. | Blocked (SB+RC) | |
 | 🔴 TRA-10 | Premium lapse | L · P→F | Premium lapse. | The next match is classic. | – | Not tested | |
 
 ### 1.15 Who Drinks? (one phone)
@@ -526,7 +512,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
   - Chaos and Reverse.
   - A deck builder over the existing card types and colours only.
   - "Jump in".
-  - A tournament; presets; tables.
+  - A tournament; tables.
 - **Excluded:** a generic Custom Rules Editor.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
@@ -538,10 +524,8 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | CC-04 | Deck builder | L · P | Change the colours and counts; make a deck too small for the table. | Only existing card types are offered. A deck too small for the table plays the classic deck. | Locked for F. | Not tested | |
 | CC-05 | Jump in | D · P host | Room with 3 phones. Throw in an identical card (same colour and number, or the same action and colour) out of turn. Try a non-identical one. Two phones throw at once (#74). | The thrower takes over and play goes on from them in the normal direction. Action effects resolve. A non-identical card is refused. A simultaneous throw is settled the same on every phone. | Locked for F. | Not tested | |
 | CC-06 | Tournament | L · P | Play 3 games. | The most wins takes it. | Locked for F. | Not tested | |
-| CC-07 | Presets | L · P | The shelf cycle, then reload. | Changes persist. | Locked for F. | Not tested | |
 | 🔴 CC-08 | Exclusion: no generic rules editor | L · P | Look through all the settings. | Only the listed options exist. | – | Not tested | |
 | CC-09 | Tables | L · P | Pick a Premium table. | Readable. | Preview only for F. | Not tested | |
-| CC-10 | Share and load | SB+RC · P | Share and load. | Same configuration. | F can't load. | Blocked (SB+RC) | |
 | 🔴 CC-11 | Premium lapse | L · P→F | Premium lapse. | The next game is classic. | – | Not tested | |
 
 ### 1.21 Spellbound (one phone and rooms, `rules-spell-1`)
@@ -671,11 +655,11 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 | 🔴 VIE-00 | Classic regression | L, D · F | A full classic game, on one phone and in a room. | The four rounds and their scoring are as before. | – | Not tested | |
 | 🔴 VIE-01 | Locks | L · F | Tap Hardcore, Strategic, Points, "Which rounds, in which order, how often", "Two teams", "Tournament", and the looks. | Lock check. | Nothing changes. | Not tested | |
 | VIE-02 | Points of your own | L · P | Change the values for Queens, the King of clubs, tricks and the Jacks round. | They are scored as set. | Locked for F. | Not tested | |
-| VIE-03 | Hardcore | L · P | Play Hardcore. | All 13 tricks are played, and the last one costs +20, shown in the trick bubble on every phone. It is explained before the start, in play and in the rules. | Locked for F. | Not tested | |
-| VIE-04 | Strategic | L · P | Play Strategic and pass in the Jacks round. | Each pass scores +5. | Locked for F. | Not tested | |
+| VIE-03 | Hardcore | L · P | Play Hardcore. | All 13 tricks are played, and the last one costs −20, shown in the trick bubble on every phone. It is explained before the start, in play and in the rules. | Locked for F. | Not tested | |
+| VIE-04 | Strategic | L · P | Play Strategic and pass in the Jacks round. | Each pass costs 5 points, shown as −5. | Locked for F. | Not tested | |
 | VIE-05 | Round sequence | L · P | 1. 2× Damenrunde, 3× Kreuz-König, in your own order (up to 12). 2. Try a 13th. | Each round has a fresh deal and the points add up. Play shows the planned sequence and the rounds still to come. A 13th is refused. | Locked for F. | Not tested | |
 | VIE-06 | 2 v 2 teams | L · P | Teams on. | Partners sit across; the team totals add up. | Locked for F. | Not tested | |
-| VIE-07 | Tournament | L · P | Play 3 games. | Scores add up; the lowest total wins. | Locked for F. | Not tested | |
+| VIE-07 | Tournament | L · P | Play 3 games. | Scores add up; whoever loses the fewest points wins. | Locked for F. | Not tested | |
 | VIE-08 | Presets | L · P | Save everything, including the sequence and the tournament; reload; load it. | The whole configuration comes back. | Locked for F. | Not tested | |
 | VIE-09 | Card backs and tables | L · P | Pick Premium looks. | Readable. | Preview only for F. | Not tested | |
 | VIE-10 | Share and load | SB+RC · P | Share and load. | Same configuration. | F can't load. | Blocked (SB+RC) | |
@@ -739,7 +723,7 @@ There are 27 games, and there is no 28th (implementation plan, "Game registry").
 
 ## 3. Shared presets and share codes
 
-The shelf ("Rule sets", "Decks", "Your rides", "Saved quizzes", …) is the same in every game. Sharing needs the backend **and** the server to know about Premium: a migrated Supabase test project plus a real (sandbox) entitlement, or a test row you insert in `public.entitlements` in a **non-production** project.
+The shelf ("Rule sets", "Decks", "Your rides", "Saved quizzes", …) is the same in every game that has one. Fool, Color Clash, 5000, Fuck the Dealer, Speed and Trash have had none since 2026-12-24 (their settings stay; the rows FTD-05/09/12, 5K-05/10, SPD-06/08, ARS-08/10, TRA-07/09 and CC-07/10 went with it). Sharing needs the backend **and** the server to know about Premium: a migrated Supabase test project plus a real (sandbox) entitlement, or a test row you insert in `public.entitlements` in a **non-production** project.
 
 | ID | Feature | Env · State | Steps | Expected | Free-user check | Status | Notes / bugs / screenshots |
 |---|---|---|---|---|---|---|---|

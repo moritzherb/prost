@@ -4,9 +4,11 @@ import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import Glyph from '../../components/Glyph';
+import { SortButton } from '../../components/HandFan';
 import SuitIcon from '../../components/Suit';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
+import Waiting from '../../components/Waiting';
 import { t, tx } from '../../i18n';
 import { cardColor, cardName, rankLabel, SUITS, type Card } from '../../lib/cards';
 import { flyIn } from '../../lib/cardFly';
@@ -15,7 +17,7 @@ import { winTitle } from '../../lib/winTitle';
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { canSeal, ownHandOnly, useTable, type TableGame } from '../../net/table';
 import { useApp } from '../../state/AppState';
-import { call, canMove, canPlay, JACK, KING_OF_CLUBS, newGame, play, PLAYERS, POINTS, QUEEN, ROUNDS, same, skip, teamScores, winners, type FlowKind, type Game, type RoundKind } from './logic';
+import { asShown, call, canMove, canPlay, JACK, KING_OF_CLUBS, newGame, play, PLAYERS, POINTS, QUEEN, ROUNDS, same, skip, teamScores, winners, type FlowKind, type Game, type RoundKind } from './logic';
 import { allowedVierer, CLASSIC_VIERER, cleanVierer, isClassic, type ViererRules } from './premium';
 import RulesPanel, { cleanSetup, KIND_NAME, SET_TEXT } from './RulesPanel';
 import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
@@ -50,8 +52,6 @@ const ROUND_RULE: Record<RoundKind, [string, keyof typeof POINTS]> = {
   king: [tx('{n} points for whoever takes the King of clubs'), 'king'],
   tricks: [tx('{n} points for every trick you take'), 'trick'],
 };
-/** A round's points as shown: a plus only for what costs (the Jacks round gives minus points). */
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 /** What a phone may do at the table, for its own seat (the host makes it, or drops it). */
 export type Move = { k: 'play'; card: Card } | { k: 'call'; round: RoundKind } | { k: 'skip' };
@@ -86,10 +86,7 @@ export default function Vierer() {
       const host = people.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <h2 className="bd-title">{t('4er')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to start…')}</p>
-          </div>
+          <Waiting game="vierer" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to start…')} />
         </div>
       );
     }
@@ -103,7 +100,7 @@ export default function Vierer() {
         <div className="bd-head">
           <span className="kicker">{t('4 players, 52 cards')}</span>
           <h2 className="bd-title big">{t('4er')}</h2>
-          {!known && <p className="lead">{t('Four rounds, and every point is bad: the fewest points at the end win.')}</p>}
+          {!known && <p className="lead">{t('Four rounds, and every point counts against you: whoever loses the fewest wins.')}</p>}
         </div>
         <h3 className="section-title">{t('Who plays?')}</h3>
         <div className="pick-grid">
@@ -169,6 +166,7 @@ function Table({
   const myTurn = me >= 0 && g.turn === me && (g.phase === 'tricks' || g.phase === 'jacks');
   useYourTurn(myTurn || (me >= 0 && g.phase === 'call' && g.caller === me));
   const [sel, setSel] = useState<Card | null>(null);
+  const [byValue, setByValue] = useState(false);
   useEffect(() => setSel(null), [g.seq]);
   // The trick just taken stays on the table a moment before it goes to its taker: what it cost
   // rises from the taker's score, and a Queen or the King of clubs is called out on the table.
@@ -187,7 +185,7 @@ function Table({
     const base = lt.kind === 'queens' ? queens * P.queen : lt.kind === 'king' ? (king ? P.king : 0) : lt.kind === 'tricks' ? P.trick : 0;
     const pts = lt.pts ?? base;
     const card = lt.kind === 'queens' && queens ? (queens === 1 ? t('A Queen') : t('{n} Queens', { n: queens })) : lt.kind === 'king' && king ? t('The King of clubs') : null;
-    const what = pts > base ? [card, t('Last trick +{n}', { n: pts - base })].filter(Boolean).join(', ') : card;
+    const what = pts > base ? [card, t('Last trick {n}', { n: asShown(pts - base) })].filter(Boolean).join(', ') : card;
     setGain(pts ? { seat: lt.by, pts, what, key: g.seq } : null);
     if (what) {
       sfx.boo();
@@ -197,14 +195,14 @@ function Table({
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per trick taken
   }, [trickKey]);
-  // A round over: a look back at who got what and why, until tapped away (or after a while).
+  // A round over: a look back at who got what and why, until tapped away (or the next round is on).
   const [seenDeal, setSeenDeal] = useState(g.deal);
   const roundUp = g.lastRound && seenDeal !== g.deal && g.phase !== 'over' ? g.lastRound : null;
+  const dealt = useRef(g.deal);
   useEffect(() => {
-    if (!roundUp) return;
-    const id = window.setTimeout(() => setSeenDeal(g.deal), 7000);
-    return () => window.clearTimeout(id);
-  }, [roundUp, g.deal]);
+    if (dealt.current === g.deal) setSeenDeal(g.deal);
+    dealt.current = g.deal;
+  }, [g.seq, g.deal]);
   // Where your card was in your hand when you played it: it flies to the table from there.
   const launch = useRef<DOMRect | null>(null);
   const over = g.phase === 'over';
@@ -231,11 +229,11 @@ function Table({
                 <Avatar name={s.name} color={s.color} photo={photoOf(s.id)} />
               </span>
               <span className="vr-results-name">{s.name}</span>
-              <span className="vr-results-n">{g.scores[i]}</span>
+              <span className={`vr-results-n${g.scores[i] > 0 ? ' bad' : ''}`}>{asShown(g.scores[i])}</span>
             </li>
           ))}
         </ol>
-        {g.rules?.teams && <p className="pl-rules center">{t('Team {a}: {x} · Team {b}: {y}', { a: `${seats[0].name} & ${seats[2].name}`, x: teamScores(g)[0], b: `${seats[1].name} & ${seats[3].name}`, y: teamScores(g)[1] })}</p>}
+        {g.rules?.teams && <p className="pl-rules center">{t('Team {a}: {x} · Team {b}: {y}', { a: `${seats[0].name} & ${seats[2].name}`, x: asShown(teamScores(g)[0]), b: `${seats[1].name} & ${seats[3].name}`, y: asShown(teamScores(g)[1]) })}</p>}
         <EndActions again={isHost ? onNewGame : undefined} />
       </div>
     );
@@ -295,10 +293,10 @@ function Table({
               <Avatar name={s.name} color={s.color} photo={photoOf(s.id)} />
             </span>
             <span className="vr-seat-name">{name(i)}</span>
-            <span className="vr-seat-score">{g.scores[i] + g.roundPoints[i]}</span>
+            <span className={`vr-seat-score${g.scores[i] + g.roundPoints[i] > 0 ? ' bad' : ''}`}>{asShown(g.scores[i] + g.roundPoints[i])}</span>
             {gain?.seat === i && (
               <span key={gain.key} className="vr-gain">
-                +{gain.pts}
+                {asShown(gain.pts)}
               </span>
             )}
           </span>
@@ -310,24 +308,25 @@ function Table({
           {status}
         </span>
       </p>
-      {g.rules && g.rules.set !== 'classic' && <p className="pl-rules center">{t(SET_TEXT[g.rules.set])}</p>}
       {coming.length > 0 && <p className="pl-rules center">{t('Still to come: {rounds}', { rounds: coming.join(', ') })}</p>}
 
       <div className="vr-board vr-drop">
-        {g.phase === 'call' ? (
-          g.caller === me ? (
-            <div className="vr-calls">
-              {ROUNDS.filter((r) => !g.played.includes(r)).map((r) => (
+        {/* The round's last trick and the look back come before the next round is picked. */}
+        {g.phase === 'call' && !roundUp ? (
+          <div className="vr-calls">
+            {g.rules && g.rules.set !== 'classic' && <p className="vr-wait">{t(SET_TEXT[g.rules.set])}</p>}
+            {g.caller === me ? (
+              ROUNDS.filter((r) => !g.played.includes(r)).map((r) => (
                 <button key={r} type="button" className="vr-call" onClick={() => move({ k: 'call', round: r })}>
                   <strong>{t(ROUND_NAME[r])}</strong>
-                  <span>{t(ROUND_RULE[r][0], { n: (g.rules?.points ?? POINTS)[ROUND_RULE[r][1]] })}</span>
+                  <span>{t(ROUND_RULE[r][0], { n: asShown((g.rules?.points ?? POINTS)[ROUND_RULE[r][1]]) })}</span>
                 </button>
-              ))}
-            </div>
-          ) : (
-            <p className="vr-wait">{t('Left: {rounds}', { rounds: ROUNDS.filter((r) => !g.played.includes(r)).map((r) => t(ROUND_NAME[r])).join(', ') })}</p>
-          )
-        ) : g.phase === 'jacks' ? (
+              ))
+            ) : (
+              <p className="vr-wait">{t('Left: {rounds}', { rounds: ROUNDS.filter((r) => !g.played.includes(r)).map((r) => t(ROUND_NAME[r])).join(', ') })}</p>
+            )}
+          </div>
+        ) : g.phase === 'jacks' && !roundUp ? (
           <JackLines g={g} />
         ) : (
           <TrickCross
@@ -343,7 +342,7 @@ function Table({
         {shownTrick && gain?.what && (
           <div key={gain.key} className="vr-callout" style={{ '--chip': seats[gain.seat]?.color } as CSSProperties}>
             <strong>{gain.what}</strong>
-            <span>{t('+{n} for {name}', { n: gain.pts, name: name(gain.seat) })}</span>
+            <span>{t('{n} for {name}', { n: asShown(gain.pts), name: name(gain.seat) })}</span>
           </div>
         )}
         {roundUp && (
@@ -358,7 +357,7 @@ function Table({
                   </span>
                   <span className="vr-roundup-name">{name(i)}</span>
                   <span className="vr-roundup-why">{why(roundUp.kind, roundUp.points[i], g.rules)}</span>
-                  <span className={`vr-roundup-n${roundUp.points[i] ? '' : ' zero'}`}>{signed(roundUp.points[i])}</span>
+                  <span className={`vr-roundup-n${roundUp.points[i] > 0 ? ' bad' : roundUp.points[i] ? '' : ' zero'}`}>{asShown(roundUp.points[i])}</span>
                 </span>
               ))}
             </span>
@@ -367,7 +366,7 @@ function Table({
         )}
       </div>
 
-      <Hand key={g.deal} cards={hand} selected={sel} playable={(c) => myTurn && canPlay(g, me, c)} turn={myTurn} onTap={tap} onDrop={(c) => myTurn && playCard(c)} />
+      <Hand key={g.deal} cards={hand} byValue={byValue} selected={sel} playable={(c) => myTurn && canPlay(g, me, c)} turn={myTurn} onTap={tap} onDrop={(c) => myTurn && playCard(c)} />
 
       <div className="vr-actions">
         {myTurn && g.phase === 'jacks' && !canMove(g, me) ? (
@@ -376,6 +375,15 @@ function Table({
           </BigButton>
         ) : (
           <p className="vr-hint">{myTurn ? (sel ? t('Tap it again or drag it onto the table') : t('Tap a card to pick it')) : ' '}</p>
+        )}
+        {me >= 0 && (
+          <SortButton
+            on={byValue}
+            onClick={() => {
+              sfx.tick();
+              setByValue(!byValue);
+            }}
+          />
         )}
       </div>
     </div>
@@ -482,7 +490,9 @@ function JackLines({ g }: { g: Game }) {
  * there, never one jumping over its neighbours); let go to pick it, tap it again to play it, or pull it
  * up onto the table. Dealt in card by card; on your turn the cards you may play bob.
  */
-function Hand({ cards, selected, playable, turn, onTap, onDrop }: { cards: Card[]; selected: Card | null; playable: (c: Card) => boolean; turn: boolean; onTap: (c: Card) => void; onDrop: (c: Card) => void }) {
+function Hand({ cards: dealt, byValue, selected, playable, turn, onTap, onDrop }: { cards: Card[]; byValue: boolean; selected: Card | null; playable: (c: Card) => boolean; turn: boolean; onTap: (c: Card) => void; onDrop: (c: Card) => void }) {
+  // Dealt by suit. By value they only move over: each keeps its place in the page, or it would be dealt in anew.
+  const cards = byValue ? [...dealt].sort((a, b) => a.value - b.value) : dealt;
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(358);
   useEffect(() => {
@@ -543,7 +553,8 @@ function Hand({ cards, selected, playable, turn, onTap, onDrop }: { cards: Card[
       }}
       onPointerCancel={end}
     >
-      {cards.map((c, i) => {
+      {dealt.map((c) => {
+        const i = cards.indexOf(c);
         const k = cardName(c);
         const sel = !!selected && same(selected, c);
         const held = drag?.i === i ? drag : null;

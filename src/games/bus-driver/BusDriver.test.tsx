@@ -6,10 +6,14 @@ import { phone, show } from '../../testDom';
 import BoardRide from './BoardRide';
 import BusDriver from './BusDriver';
 import ClassicRide from './ClassicRide';
+import RideFinish from './RideFinish';
+
+const celebrate = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/fx', async (original) => ({ ...(await original<object>()), celebrate }));
 
 const crew = ['Lena', 'Tom', 'Mia'].map((name, i): Player => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }));
 type Screen = Awaited<ReturnType<typeof show>>;
-const ANSWER = /Red|Higher|Inside|Yes|♥/;
+const ANSWER = /Red|Higher|Inside|Yes|♥|Hearts/;
 /** Answers until a verdict of that kind is on the table. */
 async function until(s: Screen, verdict: RegExp) {
   for (let i = 0; i < 100; i++) {
@@ -64,7 +68,7 @@ describe('Bus Driver: every tap counts', () => {
   for (const [name, ride] of Object.entries(rides)) {
     it(`the first tap after “Start over” turns the card (${name})`, async () => {
       const s = await show(<AppProvider>{ride()}</AppProvider>);
-      await until(s, /Drink/);
+      await until(s, /Wrong|Same value/);
       s.tap('Start over');
       s.tap(ANSWER);
       expect(s.has(ANSWER)).toBe(false);
@@ -76,7 +80,7 @@ describe('Bus Driver: every tap counts', () => {
       await until(s, /Correct/);
       s.tap('Next');
       expect(s.text()).not.toContain('Correct');
-      expect(s.has(/Red|Higher|Inside|Yes|♥|Pick card/)).toBe(true);
+      expect(s.has(/Red|Higher|Inside|Yes|♥|Hearts|Pick card/)).toBe(true);
       await s.close();
     });
   }
@@ -131,10 +135,40 @@ describe('Bus Driver: every tap counts', () => {
         <ClassicRide driver={crew[0]} onWrong="stay" onFinish={() => {}} />
       </AppProvider>,
     );
-    await until(s, /Drink/);
+    await until(s, /Wrong|Same value/);
     expect(s.has('Start over')).toBe(false);
     s.tap('Try again');
     expect(s.has(ANSWER)).toBe(true);
+    await s.close();
+  });
+
+  it('right or wrong says only that, not who drinks what', async () => {
+    const s = await show(
+      <AppProvider>
+        <BusDriver players={crew} exit={() => {}} />
+      </AppProvider>,
+    );
+    s.tap('Deal the cards');
+    s.tap('Let’s go');
+    s.tap(/Red/);
+    expect(s.box.querySelector('.bd-pop')?.textContent).toMatch(/^(Correct|Wrong)$/);
+    await s.close();
+    for (const ride of Object.values(rides)) {
+      const r = await show(<AppProvider>{ride()}</AppProvider>);
+      await until(r, /Wrong|Same value/);
+      expect(r.box.querySelector('.bd-pop')?.textContent).toMatch(/^(Wrong|Same value)$/);
+      await r.close();
+    }
+  });
+
+  it('confetti when the driver made it, on every phone that shows the end', async () => {
+    celebrate.mockClear();
+    const s = await show(
+      <AppProvider>
+        <RideFinish driver={crew[0]} stats={{ attempt: 1, drunk: 0, drawn: 5 }} />
+      </AppProvider>,
+    );
+    expect(celebrate).toHaveBeenCalledTimes(1);
     await s.close();
   });
 });
