@@ -6,7 +6,7 @@ import { unlocked, type FeatureId } from '../../premium/catalog';
 import { Locked } from '../../premium/PremiumLock';
 import { useEntitlements } from '../../premium/store';
 import { VALUES, type FtdRules } from './logic';
-import { LIMITS } from './premium';
+import { CLASSIC_FTD, LIMITS } from './premium';
 
 /** "6 sips" or "6 points", as the game is scored. */
 export const amount = (n: number, scoring: FtdRules['scoring']) =>
@@ -92,7 +92,6 @@ export default function RulesPanel({ rules, onChange }: { rules: FtdRules; onCha
               </div>
             </div>
             {rules.scoring === 'points' && <p className="nf-opt-note on">{t('Points instead of sips: nobody has to drink. The fewest points win.')}</p>}
-
           </section>
 
           <section className="section">
@@ -113,9 +112,13 @@ export default function RulesPanel({ rules, onChange }: { rules: FtdRules; onCha
                 {t('Ace low')}
               </BigButton>
             </div>
-
           </section>
 
+          <section className="section">
+            <button type="button" className="text-btn" onClick={() => onChange({ ...CLASSIC_FTD, mode: rules.mode })}>
+              {t('Back to the classic rules')}
+            </button>
+          </section>
         </>
       ) : (
         <section className="section">

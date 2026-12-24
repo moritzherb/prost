@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { setDevEntitlements } from '../premium/store';
 import { AppProvider } from '../state/AppState';
+import { show } from '../testDom';
 import FoolRules, { cleanSetup as cleanFool } from './arschloch/RulesPanel';
 import ClashRules, { cleanSetup as cleanClash } from './color-clash/RulesPanel';
+import { CLASSIC_ARSCH } from './arschloch/premium';
 import { CLASSIC_FTD } from './fuck-the-dealer/premium';
 import DealerRules from './fuck-the-dealer/RulesPanel';
 import { loadGame } from './lazy';
@@ -93,6 +95,25 @@ describe('rule sets of your own', () => {
     expect(premium(ui)).not.toMatch(shelf);
   });
   it('Rulebreaker still has its decks', () => expect(premium(() => setupOf('klatschen'))).toMatch(shelf));
+});
+
+describe('Back to the classic rules', () => {
+  // Stays on the owner's wish, also where the rule sets beside it are gone: everything but the mode is reset.
+  it.each([
+    ['Fool', (change: (s: unknown) => void) => <FoolRules setup={{ rules: { ...CLASSIC_ARSCH, loser: 9, quadSips: 5, mode: 'double' } }} onChange={change} />, { rules: { ...CLASSIC_ARSCH, mode: 'double' } }],
+    ['Beat the Dealer', (change: (s: unknown) => void) => <DealerRules rules={{ ...CLASSIC_FTD, misses: 5, scoring: 'points', mode: 'reverse' }} onChange={change} />, { ...CLASSIC_FTD, mode: 'reverse' }],
+  ])('%s has it, and it keeps the mode', async (_, ui, classic) => {
+    setDevEntitlements(['premium']);
+    const change = vi.fn();
+    const s = await show(<AppProvider>{ui(change)}</AppProvider>);
+    try {
+      s.tap('Back to the classic rules');
+      expect(change).toHaveBeenLastCalledWith(classic);
+    } finally {
+      await s.close();
+      setDevEntitlements([]);
+    }
+  });
 });
 
 describe('random picks', () => {

@@ -6,7 +6,7 @@ import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
 import { ModeSeg, useMay } from '../../premium/RulesBits';
 import { loserValues } from './logic';
-import { cleanArsch, LIMITS, type ArschRules } from './premium';
+import { CLASSIC_ARSCH, cleanArsch, LIMITS, type ArschRules } from './premium';
 
 export interface ArschSetup {
   rules: ArschRules;
@@ -48,25 +48,30 @@ export default function RulesPanel({ setup, onChange }: { setup: ArschSetup; onC
       <section className="section">
         <h3 className="section-title">{t('Rules')}</h3>
         {may('arschloch.rules') ? (
-          <div className="panel nf-opts">
-            <div className="nf-opt wrap" role="radiogroup" aria-label={t('Makes the Fool')}>
-              <span className="nf-opt-label">{t('Makes the Fool')}</span>
-              {VALUES.map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={rules.loser === v} className={`nf-pill sm${rules.loser === v ? ' on' : ''}`} onClick={() => set({ loser: v })}>
-                  {rankLabel(v)}
-                </button>
-              ))}
+          <>
+            <div className="panel nf-opts">
+              <div className="nf-opt wrap" role="radiogroup" aria-label={t('Makes the Fool')}>
+                <span className="nf-opt-label">{t('Makes the Fool')}</span>
+                {VALUES.map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={rules.loser === v} className={`nf-pill sm${rules.loser === v ? ' on' : ''}`} onClick={() => set({ loser: v })}>
+                    {rankLabel(v)}
+                  </button>
+                ))}
+              </div>
+              <div className="nf-opt" role="radiogroup" aria-label={t('How many of them')}>
+                <span className="nf-opt-label">{t('How many of them')}</span>
+                {LIMITS.count.map((n) => (
+                  <button key={n} type="button" role="radio" aria-checked={rules.count === n} className={`nf-pill${rules.count === n ? ' on' : ''}`} onClick={() => set({ count: n })}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <Stepper label={t('Four of a kind hand out')} value={rules.quadSips} min={LIMITS.quadSips.min} max={LIMITS.quadSips.max} name={(n) => (n === 1 ? t('1 sip') : t('{n} sips', { n }))} onChange={(quadSips) => set({ quadSips })} />
             </div>
-            <div className="nf-opt" role="radiogroup" aria-label={t('How many of them')}>
-              <span className="nf-opt-label">{t('How many of them')}</span>
-              {LIMITS.count.map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={rules.count === n} className={`nf-pill${rules.count === n ? ' on' : ''}`} onClick={() => set({ count: n })}>
-                  {n}
-                </button>
-              ))}
-            </div>
-            <Stepper label={t('Four of a kind hand out')} value={rules.quadSips} min={LIMITS.quadSips.min} max={LIMITS.quadSips.max} name={(n) => (n === 1 ? t('1 sip') : t('{n} sips', { n }))} onChange={(quadSips) => set({ quadSips })} />
-          </div>
+            <button type="button" className="text-btn" onClick={() => onChange({ rules: { ...CLASSIC_ARSCH, mode: rules.mode } })}>
+              {t('Back to the classic rules')}
+            </button>
+          </>
         ) : (
           <Locked feature="arschloch.rules" locked className="preset-locked">
             <span className="preset-locked-title">{t('What makes the Fool, what four of a kind hand out')}</span>
