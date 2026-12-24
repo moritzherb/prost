@@ -20,7 +20,7 @@ import { EASE, SETTLE as GLIDE, tween } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp, GameGlyph, IconArt } from './AppIcon';
 import { useHomeEdit, type Pager } from './useHomeEdit';
-import { pitchFor, useRows } from './useRows';
+import { useRows } from './useRows';
 import { GAMES } from '../games/registry';
 import LibrarySearch from './LibrarySearch';
 import { useLibraryDrag } from './useLibraryDrag';
@@ -67,25 +67,30 @@ const FAST = 0.3;
 /** The pages settling, as an iPhone's do. */
 const SETTLE = 'transform 0.38s cubic-bezier(0.2, 0.8, 0.25, 1)';
 
+/** A page's height for its rows: less the room for the dots under them and the grid's top (10 px, in pop.css). */
+const pageRoom = (grid: HTMLElement) => {
+  const page = grid.closest<HTMLElement>('.sb-page')!;
+  return page.clientHeight - parseFloat(getComputedStyle(page).paddingBottom) - 10;
+};
+
 /** The page home showed last (-1: the App Library): back from a game or any other screen, it shows again. */
 let lastPage = 0;
 
 /**
- * The iPhone home screen: the crew and the last game as widgets, four rows of games under them,
- * the rest on the next page and the App Library last. Above the dock, the page dots. Pulling home
- * down brings the search, as on an iPhone: its field comes down from the top with the finger.
+ * The iPhone home screen: the crew and the last game as widgets, the games under them in as many
+ * rows as the phone has room for, the rest on the next page and the App Library last. Above the
+ * dock, the page dots. Pulling home down brings the search, as on an iPhone: its field comes down
+ * from the top with the finger.
  *
  * The pages turn the phone's way, one per swipe: they follow the finger, and a short flick (or
  * past a quarter of the width) brings the next one, never further, never past the last.
  */
 export default function Springboard({ players, recent, returning, dock, wall, onSearch, onShuffle, games, onOrder, onRemove, onAdd }: HomeProps) {
   const grid = useRef<HTMLDivElement>(null);
-  const rows = useRows(grid, 2, 4);
-  const first = rows * 4;
-  // The next pages have the first one's grid, from the top (no widgets there): as many rows as fit
-  // (about two more: the widgets' room), as far apart as on the first page or a little closer.
-  const [pitch, setPitch] = useState<{ gap: number; rows: number }>();
-  const more = (pitch?.rows ?? rows + 2) * 4;
+  // One grid on every page, as on an iPhone; the widgets have the place of its top two rows.
+  const fit = useRows(grid, pageRoom);
+  const first = Math.max(1, fit.rows - 2) * 4;
+  const more = fit.rows * 4;
   const pages = [games.slice(0, first)];
   for (let i = first; i < games.length; i += more) pages.push(games.slice(i, i + more));
   const count = pages.length + 1;
@@ -135,27 +140,6 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const [folder, setFolder] = useState<{ category: Category; from: DOMRect } | null>(null);
   // Left of the first page: the Season Pass, pulled in by a swipe to the right there.
   const pass = usePassPanel();
-
-  useLayoutEffect(() => {
-    const el = grid.current;
-    const page = el?.closest<HTMLElement>('.sb-page');
-    if (!el || !page) return;
-    const measure = () => {
-      const a = el.querySelectorAll<HTMLElement>('.app');
-      if (a.length <= 4) return;
-      const h = a[0].offsetHeight;
-      const gap = a[4].offsetTop - a[0].offsetTop - h;
-      const cs = getComputedStyle(page);
-      // The page's height less its padding and the grid's top (6 px, in pop.css).
-      const room = page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6;
-      setPitch(pitchFor(room, h, gap));
-    };
-    measure();
-    // As in useRows: the first page's height can change without the window's.
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [rows, games.length]);
 
   // Pulling down: the search field follows the finger from the top (past its place it gives a
   // little more), and the search's veil comes over home with it. Only these two move (by transform
@@ -339,7 +323,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     <main
       ref={main}
       className={`screen os-home ios${returning ? ' back' : ''}${edit.editing ? ' editing' : ''}${wall.background ? ' has-wall' : ''}${wall.photo ? ' wall-photo' : ''}`}
-      style={{ ...(wall.background ? { background: wall.background } : {}), ...(pitch ? { '--sb-row-gap': `${pitch.gap}px` } : {}) } as CSSProperties}
+      style={{ ...(wall.background ? { background: wall.background } : {}), '--sb-row-gap': `${fit.gap}px`, '--sb-cell': `${fit.cell}px` } as CSSProperties}
       {...edit.handlers}
     >
       {/* The search's veil and its own bar (see Search.tsx), coming down with the finger. */}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { pitchFor } from './useRows';
+import { gridFor } from './useRows';
 
 const global = readFileSync('src/styles/global.css', 'utf8');
 const pop = readFileSync('src/styles/pop.css', 'utf8');
@@ -43,14 +43,27 @@ describe('the App Library', () => {
   });
 });
 
-describe('the pages after the first', () => {
-  it('take one row more when only a few pixels are missing (an iPhone 16 Pro had room for a sixth: 16 px short)', () => {
-    expect(pitchFor(625, 81, 31)).toEqual({ rows: 6, gap: 27 });
+describe('the grid of a home page', () => {
+  it('has the rows the phone has room for, and shares what is left between them', () => {
+    // The room and an app's height on an iPhone SE, a 17 Pro and a 17 Pro Max.
+    expect(gridFor(486, 77)).toEqual({ rows: 5, gap: 25 });
+    expect(gridFor(625, 81)).toEqual({ rows: 6, gap: 27 });
+    expect(gridFor(704, 84)).toEqual({ rows: 7, gap: 19 });
   });
-  it('keep the first page’s rows where they fit as they are, and never squeeze them', () => {
-    expect(pitchFor(680, 81, 31)).toEqual({ rows: 6, gap: 31 });
-    expect(pitchFor(560, 81, 31)).toEqual({ rows: 5, gap: 31 });
-    expect(pitchFor(90, 81, 31)).toEqual({ rows: 1, gap: 31 });
+  it('a bigger phone never has fewer rows, and no phone has them squeezed or cut off', () => {
+    let before = 0;
+    for (let room = 200; room < 1300; room++) {
+      const { rows, gap } = gridFor(room, 81);
+      expect(rows).toBeGreaterThanOrEqual(before);
+      expect(gap).toBeGreaterThanOrEqual(16);
+      expect(rows * 81 + (rows - 1) * gap).toBeLessThanOrEqual(room);
+      before = rows;
+    }
+    expect(before).toBeGreaterThan(7);
+  });
+  it('is one row where there is hardly any room', () => {
+    expect(gridFor(90, 81).rows).toBe(1);
+    expect(gridFor(-40, 81).rows).toBe(1);
   });
 });
 

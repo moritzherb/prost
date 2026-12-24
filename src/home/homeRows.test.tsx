@@ -6,7 +6,7 @@ const m = vi.hoisted(() => ({ phone: 'ios' as 'ios' | 'android' }));
 vi.mock('../state/AppState', async (real) => ({ ...(await real<object>()), useApp: () => ({ players: [], settings: { phone: m.phone } }) }));
 vi.mock('../net/RoomProvider', () => ({ useRoom: () => ({ status: 'idle', code: null, members: [] }) }));
 Object.assign(document, { getElementById: () => ({}) });
-vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '', opacity: '1', transform: 'none', rowGap: '14px', paddingTop: '4px', paddingBottom: '54px' }));
+vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '', opacity: '1', transform: 'none', rowGap: '14px', paddingBottom: '54px' }));
 
 /** What is watched, and who wants to know when its size changes. */
 const watched = new Map<FakeNode, Set<() => void>>();
@@ -25,43 +25,65 @@ vi.stubGlobal(
   },
 );
 const { default: PopHome } = await import('./PopHome');
+const { GAMES } = await import('../games/registry');
 
 beforeEach(() => {
   vi.useFakeTimers();
   watched.clear();
 });
 
-/** The browser gives the first grid its height: rows of 81 px icons, `pitch` apart, on a page of `page` px. */
-function lay(box: FakeNode, height: number, pitch = 0, page = 0) {
+/** The browser lays the home screen out: apps 81 px high, a first grid of `height` px, pages of `page` px. */
+function lay(box: FakeNode, height: number, page = 0) {
   const grid = box.querySelector('.os-grid')!;
-  grid.querySelectorAll('.app').forEach((a, i) => Object.assign(a, { offsetHeight: 81, offsetTop: Math.floor(i / 4) * pitch }));
+  grid.querySelectorAll('.app').forEach((a) => Object.assign(a, { offsetHeight: 81 }));
   grid.clientHeight = height;
   box.querySelectorAll('.sb-page').forEach((p) => (p.clientHeight = page));
   // The window keeps its size: an iPhone tells the page its edges a moment after the start, without a resize.
-  act(() => [...(watched.get(grid) ?? [])].forEach((fn) => fn()));
+  act(() => [...watched.values()].forEach((fns) => fns.forEach((fn) => fn())));
 }
+const all = GAMES.length;
 const onPage = (box: FakeNode, n: number) => box.querySelectorAll('.sb-page')[n].querySelectorAll('.app').length;
 
-it('iPhone: the pages after the first follow when the first one changes its height, without the window changing', async () => {
+it('iPhone: a bigger phone has more rows on every page, a smaller one fewer; the widgets take two of them', async () => {
   m.phone = 'ios';
   const { box, close } = await show(<PopHome />);
-  // Before the edges are known the page is 96 px too high …
-  lay(box, 520, 126, 785);
-  expect(onPage(box, 1)).toBe(28);
-  // … and then as high as it stays: a row less, and closer.
-  lay(box, 440, 112, 689);
-  expect(onPage(box, 1)).toBe(24);
-  expect(box.querySelector('.os-home')!.style['--sb-row-gap']).toBe('27px');
+  for (const [page, first, next] of [
+    [770, 20, Math.min(28, all - 20)], // a Pro Max: seven rows, room for all games on two pages
+    [689, 16, 24], // a Pro: six
+    [550, 12, 20], // an SE: five
+  ]) {
+    lay(box, 400, page);
+    expect([onPage(box, 0), onPage(box, 1)]).toEqual([first, next]);
+  }
   await close();
 });
 
-it('Android: a row less on the home screen when its grid gets lower, without the window changing', async () => {
+it('iPhone: every page has the same rows, which follow when the page changes its height without the window', async () => {
+  m.phone = 'ios';
+  const { box, close } = await show(<PopHome />);
+  // Before the edges are known the page is 96 px too high …
+  lay(box, 520, 785);
+  expect(onPage(box, 0)).toBe(20);
+  // … and then as high as it stays: a row less.
+  lay(box, 440, 689);
+  expect(onPage(box, 0)).toBe(16);
+  const home = box.querySelector('.os-home')!;
+  expect([home.style['--sb-row-gap'], home.style['--sb-cell']]).toEqual(['27px', '81px']);
+  await close();
+});
+
+it('Android: as many rows as the phone has room for, also when its grid changes without the window', async () => {
   m.phone = 'android';
   const { box, close } = await show(<PopHome />);
   const shown = () => box.querySelector('.os-grid')!.querySelectorAll('.app').length;
-  lay(box, 400);
-  expect(shown()).toBe(16);
-  lay(box, 300);
-  expect(shown()).toBe(12);
+  for (const [height, apps] of [
+    [600, 24],
+    [520, 20],
+    [420, 16],
+    [320, 12],
+  ]) {
+    lay(box, height);
+    expect(shown()).toBe(apps);
+  }
   await close();
 });

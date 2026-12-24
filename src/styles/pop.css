@@ -1193,6 +1193,7 @@ html[data-look='pop'] .os-home.android {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  row-gap: 16px;
 }
 
 .la-dock {
@@ -1390,7 +1391,7 @@ html[data-look='pop'] .os-home.android {
    the system font; the dock row and the search pill at the bottom. */
 
 html[data-look='pop'] .os-home.ios {
-  --ic: clamp(52px, 15.3vw, 66px);
+  --ic: clamp(52px, 15.3vw, 64px);
   --mx: clamp(14px, 7vw, 34px);
   --wg: 5.6vw;
   padding-left: var(--mx);
@@ -1421,20 +1422,32 @@ html[data-look='pop'] .os-home.ios {
   column-gap: 0;
 }
 
+/* One grid on every page (home/useRows.ts): its rows start 10 px down, room for a wiggling app's minus.
+   Rows of whole pixels: a third of a pixel more on each of seven cut the last names off. */
 .os-home.ios .os-grid.movable {
-  row-gap: 14px;
-}
-
-/* The next pages: no widgets, the apps from the top in the first page's rows (no gaps between). */
-.os-home.ios .sb-more .os-grid.movable {
   align-content: start;
-  row-gap: var(--sb-row-gap, 14px);
-  padding-top: 6px;
+  align-items: start;
+  grid-auto-rows: var(--sb-cell);
+  row-gap: var(--sb-row-gap);
+  padding-top: 10px;
 }
 
+.os-home.ios .sb-page:not(.sb-library) {
+  gap: calc(var(--sb-row-gap) - 10px);
+  padding-top: 0;
+}
+
+/* The widgets have the place of the first page's top two rows. */
 .os-home.ios .sb-widgets {
+  height: calc(2 * var(--sb-cell) + var(--sb-row-gap));
+  margin-top: 10px;
   grid-template-columns: 1fr 1fr;
   column-gap: var(--wg);
+}
+
+/* On a tablet the columns are wider than two rows are high. */
+.os-home.ios .sb-widgets .widget {
+  max-height: 100%;
 }
 
 .os-home.ios .sb-widgets > * {

@@ -273,7 +273,7 @@ for (const [k, v] of Object.entries({
   ResizeObserver: Watcher,
   MutationObserver: Watcher,
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-  getComputedStyle: () => ({ getPropertyValue: () => '', opacity: '1', transform: 'none', backgroundColor: 'rgba(0, 0, 0, 0)' }),
+  getComputedStyle: () => ({ getPropertyValue: () => '', opacity: '1', transform: 'none', backgroundColor: 'rgba(0, 0, 0, 0)', paddingBottom: '0px' }),
   addEventListener: win.addEventListener.bind(win),
   removeEventListener: win.removeEventListener.bind(win),
   dispatchEvent: () => true,
