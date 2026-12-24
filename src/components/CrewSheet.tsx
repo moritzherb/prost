@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
@@ -27,8 +27,18 @@ export default function CrewSheet({ game, open, onClose }: { game: GameDefinitio
   const full = players.length >= cap;
   const duplicate = players.some((p) => p.name.toLowerCase() === name.trim().toLowerCase());
 
+  // Someone added: their chip is the last one, in sight over the keyboard too.
+  const count = useRef(players.length);
+  useEffect(() => {
+    const el = list.current;
+    if (players.length > count.current && el) el.scrollTop = el.scrollHeight;
+    count.current = players.length;
+  }, [players.length]);
+
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
+    // Nothing typed: the keyboard's Done key puts it away.
+    if (!name.trim() && document.activeElement === input.current) return input.current?.blur();
     if (!name.trim() || full || duplicate) {
       sfx.boo();
       buzz([30, 40, 30]);
@@ -39,11 +49,11 @@ export default function CrewSheet({ game, open, onClose }: { game: GameDefinitio
     motion.before();
     addPlayer(name);
     setName('');
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={t('The crew')} closeLabel={t('Done')}>
+    <Sheet open={open} onClose={onClose} title={t('The crew')} closeLabel={t('Done')} still>
       <div className="crew-sheet">
         <form className="add-player" onSubmit={submit}>
           <input
@@ -72,7 +82,7 @@ export default function CrewSheet({ game, open, onClose }: { game: GameDefinitio
         ) : (
           <p className="crew-sheet-note">{t('New players join in where the game can take them: right away, or from the next round.')}</p>
         )}
-        <ul ref={list} className="crew-sheet-list">
+        <ul ref={list} className="crew-sheet-list sheet-list">
           {players.map((p) => (
             <li key={p.id} data-key={p.id} className="crew-sheet-row" style={{ '--chip': p.color } as CSSProperties}>
               <span className="bd-avatar xs" style={{ background: p.color }}>

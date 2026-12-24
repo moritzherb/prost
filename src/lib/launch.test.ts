@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { swoosh } from './launch';
+import { stand, swoosh } from './launch';
 
 describe('splash glide curve', () => {
   it('starts on the icon and ends in the middle', () => {
@@ -22,5 +22,22 @@ describe('splash glide curve', () => {
     }
     // The last stretch is soft: under 1% of the way in the final 5% of the time.
     expect(1 - swoosh(0.95)).toBeLessThan(0.01);
+  });
+});
+
+describe('splash picture size', () => {
+  /** How big a transform draws, and how big an iPhone takes it to be when it draws the layer (it leaves out the depth). */
+  const sizes = (css: string) => {
+    const depth = Number(/perspective\((.+?)px\)/.exec(css)![1]);
+    const z = Number(/translateZ\((.+?)px\)/.exec(css)![1]);
+    return { drawn: depth / (depth - z), flat: /scale/.test(css) ? 0 : 1 };
+  };
+
+  it('is as small as asked, yet drawn at its full size: an iPhone enlarges the drawing it starts with', () => {
+    for (const k of [0.2, 0.5, 1, 1.035]) {
+      const { drawn, flat } = sizes(stand(k));
+      expect(drawn).toBeCloseTo(k, 6);
+      expect(flat).toBe(1);
+    }
   });
 });

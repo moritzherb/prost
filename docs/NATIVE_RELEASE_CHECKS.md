@@ -22,7 +22,7 @@ Every native part has now been compiled at least once on each platform.
 
 `mobile/plugins/withHubLinks.js` (a local config plugin, no new dependency) adds at `expo prebuild`:
 
-- **Static app shortcuts** (`res/xml/prost_shortcuts.xml`, linked from the main activity and from the launcher entry of every app icon: `expo-alternate-app-icons` gives each icon its own `activity-alias`, and Android reads shortcuts only there): four (Discover, Friends, Game Nights, My Profile), each opening `prost://hub/<area>`.
+- **Static app shortcuts** (`res/xml/prost_shortcuts.xml`, linked from the main activity and from the launcher entry of every app icon: `expo-alternate-app-icons` gives each icon its own `activity-alias`, and Android reads shortcuts only there): four (Store, Friends, Game Nights, My Profile), each opening `prost://hub/<area>`.
 - **A home-screen widget** `ProstHubWidget` (Kotlin `AppWidgetProvider`, 4×1 cells, min 250dp wide): four buttons, one per shortcut, each opening `prost://hub/<area>`.
 - English and German labels.
 
@@ -41,7 +41,7 @@ Needs an Expo account with access to the project. A `preview` build is an intern
    - **Pass:** the build finishes. A Kotlin or manifest error here means the plugin output must be fixed.
 2. Install the APK on an Android phone (Android 8 or newer; open the build page's link on the phone).
 3. **Shortcuts:** long-press the prost icon.
-   - Expect four shortcuts: Discover, Friends, Game Nights, My Profile (German names on a German phone).
+   - Expect four shortcuts: Store, Friends, Game Nights, My Profile (German names on a German phone; apps up to build 8 still say Discover, which opens the Store).
    - Tap each one, with the app closed and again with it open in the background. Each must open that Hub area, past the age gate if it has already been answered.
    - Drag one shortcut to the home screen and tap it.
 4. **Widget:** long-press the home screen → Widgets → prost → place the Hub widget.
@@ -64,7 +64,7 @@ Needs an Expo account with access to the project. A `preview` build is an intern
 **What it is.** `mobile/widgets/HubWidget.tsx`: a home-screen widget written with `@expo/ui/swift-ui` components and the `'widget'` directive; the `expo-widgets` config plugin (`app.config.ts`) generates the WidgetKit extension target at prebuild.
 
 - **Small:** "prost", "Your Hub", three area tiles; tapping anywhere opens `prost://hub`.
-- **Medium:** "prost Hub" and five tiles (Discover, Profile, Friends, Game Nights, Collection), each a `Link` to `prost://hub/<area>`; the rest of the widget opens `prost://hub`.
+- **Medium:** "prost Hub" and five tiles (Store, Profile, Friends, Game Nights, Collection), each a `Link` to `prost://hub/<area>`; the rest of the widget opens `prost://hub`.
 - Same area colors and SF Symbols as the Hub. The ground follows light/dark. Colors only in full-color mode, so tinted and clear Home Screens stay readable.
 - English or German: the app's language setting, else the phone's language (`mobile/src/widgetLang.ts`, unit-tested).
 - **No private data**: no name, stats, friends or account. **No network**: the widget has no timeline and fetches nothing. The app writes one snapshot (`updateSnapshot({ lang })`) at launch and when the language setting changes, and only when the language actually changed (`mobile/src/hubWidget.ts`). Nothing else ever needs a refresh.
@@ -87,7 +87,7 @@ Before this change the plugin fell back to the same values and printed "using fa
 
 `expo-quick-actions` (6.0.2, not an official SDK package) has no SDK 58 row, so Quick Actions live in `mobile/plugins/withHubLinks.js`, next to the Android shortcuts:
 
-- `UIApplicationShortcutItems` in Info.plist: Discover, Friends, Game Nights, My Profile (the same `AREAS` as the Android shortcuts), SF Symbol icons. Each item's type is its link, `prost://hub/<area>`.
+- `UIApplicationShortcutItems` in Info.plist: Store, Friends, Game Nights, My Profile (the same `AREAS` as the Android shortcuts), SF Symbol icons. Each item's type is its link, `prost://hub/<area>`.
 - German titles through `locales.de` in `app.config.ts` (generates `de.lproj/InfoPlist.strings`, keyed by the English title). It also adds the German camera permission text.
 - `SceneDelegate.swift` (Expo's SDK 58 template is scene-based) gets a patch at its "Extension point for config plugins" line:
   - **Cold start:** the item arrives before JS listens, so it is passed to the app as the root prop `quickAction`; `App.tsx` treats it like an initial link.

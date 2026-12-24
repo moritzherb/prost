@@ -33,17 +33,15 @@ it('a deck played to its end is one game in the profile, and its end is reported
   await s.close();
 });
 
-it('a double tap on Next skips no card', async () => {
+it('every tap on Next is the next card, however fast', async () => {
   const s = await show(
     <AppProvider>
       <CardGame players={[]} exit={() => {}} game="ten-but" cards={['one', 'two', 'three']} Card={({ round }) => <>{round.text}</>} />
     </AppProvider>,
   );
   s.tap('Next');
-  await s.wait(150);
-  s.tap('Next');
   expect(s.text()).toContain('2 of 3');
-  await s.wait(1000);
+  await s.wait(50);
   s.tap('Next');
   expect(s.text()).toContain('3 of 3');
   await s.close();

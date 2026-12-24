@@ -5,17 +5,19 @@ import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import PlayingCard from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
+import Waiting from '../../components/Waiting';
 import { t } from '../../i18n';
 import { cardName, type Card } from '../../lib/cards';
 import { useCrewButton } from '../../lib/turn';
 import { useRoom } from '../../net/RoomProvider';
 import { canSeal } from '../../net/table';
 import { OldApps } from '../../premium/RulesBits';
+import { findGame } from '../registry';
 import { sameCard, toSeats, type Seat } from './seats';
 import './Table.css';
 
 /** Host: pick who plays and deal. Guests: wait for the host. */
-export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }: { emoji: string; title: string; kicker: string; lead: string | false; min: number; max: number; onDeal: (seats: Seat[]) => void; children?: ReactNode }) {
+export function Lobby({ game, kicker, lead, min, max, onDeal, children }: { game: string; kicker: string; lead: string | false; min: number; max: number; onDeal: (seats: Seat[]) => void; children?: ReactNode }) {
   const room = useRoom();
   const isHost = room.role === 'host';
   useCrewButton(isHost ? 'room' : null);
@@ -26,11 +28,7 @@ export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }
     const host = room.members.find((m) => m.host);
     return (
       <div className="bd">
-        <div className="connecting">
-          <div className="connecting-emoji">{emoji}</div>
-          <h2 className="bd-title">{title}</h2>
-          <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-        </div>
+        <Waiting game={game} text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
       </div>
     );
   }
@@ -41,7 +39,7 @@ export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }
     <div className="bd">
       <div className="bd-head center">
         <span className="kicker">{kicker}</span>
-        <h2 className="bd-title big">{title}</h2>
+        <h2 className="bd-title big">{t(findGame(game)!.name)}</h2>
         {lead && <p className="lead">{lead}</p>}
       </div>
       <h3 className="section-title no-fold">{t('Who plays?')}</h3>
@@ -56,7 +54,6 @@ export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }
           </Tap>
         ))}
       </div>
-      <p className="fine-print center">{t('Everyone else in the room watches.')}</p>
       {children}
       <div className="sticky-action">
         <BigButton size="xl" disabled={seats.length < min} onClick={() => onDeal(seats)}>
@@ -68,14 +65,10 @@ export function Lobby({ emoji, title, kicker, lead, min, max, onDeal, children }
 }
 
 /** A guest that hasn't heard from the host yet. */
-export function Connecting({ emoji, title }: { emoji: string; title: string }) {
+export function Connecting({ game }: { game: string }) {
   return (
     <div className="bd">
-      <div className="connecting">
-        <div className="connecting-emoji">{emoji}</div>
-        <h2 className="bd-title">{title}</h2>
-        <p className="lead">{t('Connecting to the host…')}</p>
-      </div>
+      <Waiting game={game} text={t('Connecting to the host…')} />
     </div>
   );
 }

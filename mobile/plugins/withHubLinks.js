@@ -10,7 +10,7 @@ const { AndroidConfig, withAndroidManifest, withDangerousMod, withInfoPlist } = 
 
 // Mirrors HUB_LINKS in src/links.ts (a test checks they match).
 const AREAS = [
-  { id: 'discover', en: 'Discover', de: 'Entdecken' },
+  { id: 'store', en: 'Store', de: 'Shop' },
   { id: 'friends', en: 'Friends', de: 'Freunde' },
   { id: 'game-nights', en: 'Game Nights', de: 'Spieleabende' },
   { id: 'profile', en: 'My Profile', de: 'Mein Profil' },
@@ -114,7 +114,7 @@ function write(file, text) {
 }
 
 // SF Symbols for the iOS Quick Actions, same as the iOS widget.
-const SYMBOLS = { discover: 'star.fill', friends: 'person.2.fill', 'game-nights': 'calendar', profile: 'person.fill' };
+const SYMBOLS = { store: 'cart.fill', friends: 'person.2.fill', 'game-nights': 'calendar', profile: 'person.fill' };
 const MARK = '// prost: quick actions';
 // Cold start: the item arrives in connectionOptions before JS listens, so it goes to the page as
 // the root prop `quickAction`. While running: the app opens its own link, the usual URL path.

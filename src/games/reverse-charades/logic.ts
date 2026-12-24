@@ -1,4 +1,4 @@
-// Reverse Charades: one player guesses while the rest of their team acts the word out. Approved rules
+// Pantomime (id reverse-charades): one player guesses while the rest of their team acts the word out. Approved rules
 // (docs/PHASE3_PLAN.md, Q7): six to ten players in two teams; the words are typed in by the players,
 // each entry hidden; the guesser rotates inside each team; a turn is 30 seconds and the team gets
 // as many words as it can; the guesser never sees the word; no skipping (and, at the table, no

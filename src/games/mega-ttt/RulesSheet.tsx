@@ -142,7 +142,7 @@ export default function RulesSheet({
           }
         >
           <div className="nf-editor">
-            <input className="friends-input preset-input" value={editing.name} maxLength={40} placeholder={t('Name')} aria-label={t('Name')} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+            <input enterKeyHint="done" className="friends-input preset-input" value={editing.name} maxLength={40} placeholder={t('Name')} aria-label={t('Name')} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             <p className="nf-opt-note on">{t('Tap a cell: X, then O, then empty again.')}</p>
             <div className="ttt-editor">
               {editing.p.cells.map((board, b) => (

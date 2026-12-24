@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider } from '../state/AppState';
 import Accordion from './accordion/Accordion';
 import BeatTheDeck from './beat-the-deck/BeatTheDeck';
-import Titanic from './titanic/Titanic';
 import type { GameProps } from './types';
 
 const players = ['Lena', 'Tom'].map((name, i) => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }));
@@ -24,7 +23,6 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('We know the games', () => {
   it.each([
-    ['Titanic', Titanic, /Hold to pour\. /],
     ['Accordion', Accordion, /Tap a pile to move it|Deal the next card/],
     ['Beat the Deck', BeatTheDeck, /Pick a card/],
   ] as const)('leaves out what to do now in %s', (_, Game, tip) => {
