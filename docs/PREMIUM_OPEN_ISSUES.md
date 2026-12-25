@@ -128,7 +128,7 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 71 | All three rooms use the room protocol: custom rules only with every phone on this version (`OldPhones`, `outdated`), rules refused from guests (`rulesInPlay`). Part of the two-device test (#70). | rooms | note |
 | 72 | Trash tournament on one phone lives in memory: leaving the game ends it. In a room it lives in the shared state. | `Trash.tsx` | minor |
 | 73 | Color Clash: a deck of your own too small for the table (7 each plus 20 to draw) plays the classic 108 cards; the lobby says so but doesn't block. Universal cards then offer only the deck's colours. | Color Clash | note |
-| 74 | Dazwischen werfen: two phones throwing in at the same moment are settled by the shared state's version check (the second is refused and gets the new state). Needs the two-device test. | Color Clash | note |
+| 74 | Jump in: two phones throwing in at the same moment are settled by the shared state's version check (the second is refused and gets the new state). Needs the two-device test. | Color Clash | note |
 | 75 | Rat Screw Survival: the lives show in the rules line on each phone; the table doesn't show everyone's lives yet. | `RatScrew.tsx` | minor |
 
 ## Phase 3 batch 6b (Who Drinks?, Princess/King Treatment, He's a 10/10, but…)
@@ -152,7 +152,7 @@ The compatibility approach is approved: every phone reports its capabilities (`c
 | 85 | Challenges of your own are card codes (AS, 10H, QD …) in dealing order; the cards not listed follow in a fixed order, so everyone with the code gets the same deck. There is no drag-and-drop card picker. | `SoloSheet.tsx` | minor |
 | 86 | Time attack runs on the screen's clock: leaving the screen and coming back starts a new game anyway. | Beat the Deck | note |
 | 87 | Fixed after review (6a): Rat Screw Survival can't get stuck any more (the last player in wins and takes every card); a player who is out in Survival can't play, claim or take the pile. Each room game now has its own capability (`ROOM_CAPS`: Trash, Rat Screw, Color Clash; `rules-1` for the batch-5 games), so a phone from an earlier batch never counts as able to play a newer game's rules. A Color Clash deck too small for the table is dropped from the rules (all colours in play). Trash rooms re-check received rules. President: an older phone joining mid-tournament ends the tournament with its standings instead of dropping them. Trash shows its rules in play; Rat Screw's lost-life flash replays. | batch 6a | done |
-| 88 | Color Clash's deck presets save the whole rule set (mode, Dazwischen werfen and the deck), as "rule/deck configurations" in the spec. | Color Clash | note |
+| 88 | Color Clash's deck presets save the whole rule set (mode, Jump in and the deck), as "rule/deck configurations" in the spec. | Color Clash | note |
 
 ## Phase 3 batch 6c, part 2 (Mega Tic Tac Toe)
 

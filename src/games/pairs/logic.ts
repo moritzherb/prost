@@ -1,8 +1,8 @@
 // Pairs (the matching game sometimes called Memory): all cards face down, turn some over, keep the
 // ones that match. Approved rules (docs/PHASE3_PLAN.md, Q5): one 52-card deck; a pair is two cards
-// of the same rank and colour; two players, most pairs wins; Solo counts turns and time. Harder
+// of the same rank, whatever their suit (the owner's change of 2026-12-23); two players, most pairs wins; Solo counts turns and time. Harder
 // variants: two decks (104 cards, the board scrolls) and sets of four of the same rank, any suit.
-import { cardColor, newDeck, type Card } from '../../lib/cards';
+import { newDeck, type Card } from '../../lib/cards';
 import { shuffle } from '../../lib/random';
 
 export type Match = 'pairs' | 'fours';
@@ -34,7 +34,6 @@ export interface Pairs {
   open: number[];
   /** Cards in a set: 2 for pairs, 4 for fours. */
   need: 2 | 4;
-  match: Match;
   /** Sets found, per player (one entry in Solo). */
   scores: number[];
   /** Whose turn it is. */
@@ -53,7 +52,6 @@ export function newPairs(setup: Setup, players: number, starter = 0, deck?: Card
     gone: cards.map(() => false),
     open: [],
     need: setup.match === 'fours' ? 4 : 2,
-    match: setup.match,
     scores: Array.from({ length: Math.max(1, players) }, () => 0),
     turn: starter,
     turns: 0,
@@ -62,11 +60,8 @@ export function newPairs(setup: Setup, players: number, starter = 0, deck?: Card
   };
 }
 
-/** Do these cards still belong to one set? (Same rank; for pairs, same colour too.) */
-export function together(cards: Card[], match: Match) {
-  const [a] = cards;
-  return cards.every((c) => c.value === a.value && (match === 'fours' || cardColor(c) === cardColor(a)));
-}
+/** Do these cards still belong to one set? */
+export const together = (cards: Card[]) => cards.every((c) => c.value === cards[0].value);
 
 /** Sets on the whole board. */
 export const sets = (g: Pairs) => g.cards.length / g.need;
@@ -76,7 +71,7 @@ export function turnOver(g: Pairs, i: number): Pairs {
   if (g.over || g.shown || g.gone[i] || g.open.includes(i) || i < 0 || i >= g.cards.length) return g;
   const open = [...g.open, i];
   const cards = open.map((j) => g.cards[j]);
-  const shown = !together(cards, g.match) ? 'miss' : open.length === g.need ? 'hit' : null;
+  const shown = !together(cards) ? 'miss' : open.length === g.need ? 'hit' : null;
   return { ...g, open, shown };
 }
 

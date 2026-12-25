@@ -132,6 +132,18 @@ function Row({ icon, label, hint, onClick }: { icon: RowGlyph; label: string; hi
   );
 }
 
+/** Making an account (or signing in) right on the page that needs one, in the usual way. `onDone`: it is made, with or without a username. */
+export function MakeAccount({ why, onDone }: { why: string; onDone: () => void }) {
+  const [made, setMade] = useState(false);
+  return (
+    <section className="hub-card make-account">
+      <h2>{made ? t('Pick a username') : t('Make an account')}</h2>
+      {!made && <p className="setting-hint">{why}</p>}
+      {made ? <UsernameSheet onPage open onClose={onDone} current={null} locked={false} /> : <SignInSheet onPage open onClose={() => {}} onUpgraded={() => setMade(true)} />}
+    </section>
+  );
+}
+
 const PROVIDER_LABEL: Record<Provider, string> = { apple: 'Apple', google: 'Google' };
 
 /** An account adds Apple or Google as another way to sign in. */
@@ -256,7 +268,8 @@ const PasswordInput = ({ value, onChange, fresh }: { value: string; onChange: (v
 
 type SignStep = { at: 'email' } | { at: 'password' } | { at: 'forgot' } | { at: 'code'; pending: Pending } | { at: 'new-password' } | { at: 'choose-password' };
 
-function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: () => void; onUpgraded: () => void }) {
+/** `onPage`: its steps stand on the page itself (MakeAccount), without the sheet. */
+function SignInSheet({ open, onClose, onUpgraded, onPage }: { open: boolean; onClose: () => void; onUpgraded: () => void; onPage?: boolean }) {
   const [step, setStep] = useState<SignStep>({ at: 'email' });
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
@@ -287,8 +300,9 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
     setCode('');
     setStep({ at: 'code', pending });
   };
-  return (
-    <Sheet open={open} onClose={closeAll} title={t('Account')} closeLabel={t('Cancel')}>
+  const byEmail = t('Continue with {provider}', { provider: t('E-mail') });
+  const steps = (
+    <>
       {step.at === 'email' && (
         <>
           <ProviderButtons
@@ -303,10 +317,11 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
               {providerError}
             </p>
           )}
-          <p className="lead">{t('We send a 6-digit code to your e-mail. New here? That makes your account. Have one already? That signs you in, and what this phone earned joins it.')}</p>
-          <Step button={t('Send code')} ready={looksLikeEmail(email)} run={() => sendCode(email).then(toCode)}>
+          {(providersOffered().apple || providersOffered().google) && <p className="or-line">{t('or')}</p>}
+          <Step button={byEmail} ready={looksLikeEmail(email)} run={() => sendCode(email).then(toCode)}>
             <EmailInput value={email} onChange={setEmail} />
           </Step>
+          <p className="fine-print">{t('New here or back again: we send you a 6-digit code.')}</p>
           <button type="button" className="text-btn" onClick={() => setStep({ at: 'password' })}>
             {t('Sign in with password')}
           </button>
@@ -349,7 +364,7 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
               })
             }
           >
-            <input className="friends-input" type="text" name="code" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="go" placeholder={t('Code')} aria-label={t('Code from the e-mail')} value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} />
+            <input className="friends-input" type="text" name="code" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="one-time-code" enterKeyHint="go" placeholder={t('Code')} aria-label={t('Code from the e-mail')} value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} />
           </Step>
           <button type="button" className="text-btn" onClick={reset}>
             {t('Use another e-mail')}
@@ -394,23 +409,43 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
           </button>
         </>
       )}
+    </>
+  );
+  if (onPage) return steps;
+  return (
+    <Sheet open={open} onClose={closeAll} title={t('Account')} closeLabel={t('Cancel')}>
+      {steps}
     </Sheet>
   );
 }
 
-function UsernameSheet({ open, onClose, current, locked }: { open: boolean; onClose: () => void; current: string | null; locked: boolean }) {
+function UsernameSheet({ open, onClose, current, locked, onPage }: { open: boolean; onClose: () => void; current: string | null; locked: boolean; onPage?: boolean }) {
   const [name, setName] = useState(current ?? '');
   useEffect(() => {
     if (open) setName(current ?? '');
   }, [open, current]);
   const caseOnly = !!current && name.trim().toLowerCase() === current.toLowerCase();
-  return (
-    <Sheet open={open} onClose={onClose} title={t('Username')} closeLabel={t('Cancel')}>
+  const form = (
+    <>
       <p className="lead">{t('Friends find you by it. 3 to 20 letters, digits, _ or . After a change, the next one is possible in 30 days.')}</p>
       {locked && !caseOnly && <p className="fine-print">{t('You changed your username recently. You can change it again later.')}</p>}
       <Step button={t('Save')} ready={USERNAME.test(name.trim()) && name.trim() !== current && (!locked || caseOnly)} run={() => setUsername(name).then(onClose)}>
         <input className="friends-input" type="text" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder={t('Username')} aria-label={t('Username')} value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
       </Step>
+    </>
+  );
+  if (onPage)
+    return (
+      <>
+        {form}
+        <button type="button" className="text-btn" onClick={onClose}>
+          {t('Skip')}
+        </button>
+      </>
+    );
+  return (
+    <Sheet open={open} onClose={onClose} title={t('Username')} closeLabel={t('Cancel')}>
+      {form}
     </Sheet>
   );
 }

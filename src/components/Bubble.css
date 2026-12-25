@@ -1,0 +1,41 @@
+/* A bubble over a spot of a board (Bubble.tsx). Moved left by the same share of its own width as the
+   spot is across the board: at the left edge it lies to the right of the spot, and so on. */
+.spot-bubble {
+  position: absolute;
+  z-index: 4;
+  width: max-content;
+  max-width: 250px;
+  transform: translate(calc(-1 * var(--x)), calc(-100% - 9px));
+  pointer-events: none;
+}
+.spot-bubble-box {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  transform-origin: var(--x) calc(100% + 9px);
+  animation: spot-bubble-in 0.18s var(--ease-out);
+}
+.spot-bubble-box::after {
+  content: '';
+  position: absolute;
+  left: clamp(20px, var(--x), 100% - 20px);
+  bottom: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 0 0 3px;
+  background: var(--ink);
+  transform: translateX(-50%) rotate(45deg);
+}
+@keyframes spot-bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}

@@ -57,19 +57,19 @@ The identifiers use a double underscore because whether RevenueCat accepts `:` c
 
 1. **App Store Connect:**
    - Sign the Paid Apps agreement and fill in tax and banking.
-   - Create a subscription group "prost Premium" with its subscription(s).
+   - Create a subscription group "prost Premium" with two subscriptions, one a month and one a year. The prices of Premium and No Ads are in `docs/PHASE5_ECONOMY.md` ("Season model A"); the app shows whatever the store says.
    - Create non-consumables for No Ads, each season pass and each pack.
    - Dice Coin packages (Phase 5, `docs/PHASE5_ECONOMY.md` 5.8): four **consumables** `dice_coins_500` (EUR 0.99), `dice_coins_1500` (2.99), `dice_coins_4000` (5.99) and `dice_coins_10000` (12.99) (owner decision E12, `docs/PHASE5_ECONOMY.md` "Corrections"). If they ever change, change the rows in `private.coin_packages` too. They grant no entitlement: no Premium, no No Ads.
    - Enable the In-App Purchase capability, which is on by default for new App IDs.
 2. **Google Play Console:**
    - Create a merchant account.
-   - Create the subscription with its base plan(s) and the one-time products, the four Dice Coin packages included (consumable).
+   - Create the subscription with a monthly and a yearly base plan, and the one-time products, the four Dice Coin packages included (consumable).
    - Link a Google Cloud service account to RevenueCat, following RevenueCat's guide.
 3. **RevenueCat:**
    - Create the project and add the iOS and Android apps.
    - Create the entitlements with the identifiers in the table above, and attach the products.
    - Create a **current** offering. Its packages become the paywall's list, in that order.
-   - Create a second offering with the identifier **`coins`** holding the four coin packages, attached to no entitlement. The store app marks its products as coin packages; the Premium sheet leaves them out and the Dice Coins page sells them. Do not put coin packages in the current offering.
+   - Create a second offering with the identifier **`coins`** holding the four coin packages, attached to no entitlement. The store app marks its products as coin packages; the Premium sheet leaves them out and the Store's wallet sells them. Do not put coin packages in the current offering.
 4. **EAS environment variables** (public SDK keys; never the secret key):
    - `EXPO_PUBLIC_REVENUECAT_IOS_KEY`
    - `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`

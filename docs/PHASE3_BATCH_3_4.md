@@ -32,19 +32,18 @@ All three are free (no Premium gate), played on one phone, lazy-loaded as their 
 
 ### Pizza Box (Q3)
 
-- The lid is a fixed square. A player swipes the coin up from below the lid and lets go; the speed of the last moment of the swipe sends it sliding, slowing evenly, until it stops.
-- The coin's centre stops inside a circle: do that rule, then Next.
-- It stops on an empty part of the lid: a circle of the one fixed size goes there and the player writes a rule in it (up to 140 characters).
-- It misses the lid or slides off: that player misses their next turn.
-- The game ends when no new circle fits anywhere on the lid.
+Changed by the owner on 2026-12-23 (Build 8, part 2): the coin can no longer miss, and the player draws the circle.
+
+- The floor of the open box is a fixed square. A player holds the coin in front of the box, swings and lets go. However hard or wide the throw, the coin comes down in the box: it flies, hops, bounces off the walls, sometimes rolls on its edge, and wobbles flat (`toss.ts`). Nobody misses a turn.
+- The coin's centre stops inside a circle: do that rule, then Next. Where circles overlap, the oldest counts and lies on top.
+- It stops on an empty part of the floor: the player draws a line round the coin (0.079 to 0.2 floor widths from its centre; let go after four fifths of the way and the rest is closed), it fills with a random colour, and they write a rule for it (up to 140 characters).
+- Tapping a circle shows its rule.
+- The game ends when circles cover all but 42 % of the floor, or when 12 throws in a row land in a circle (a group that always throws the same way would never fill the box). In a simulation most games take 35 to 60 throws, however they are thrown (`logic.test.ts`). Waiting until no circle fits anywhere took up to 370.
 
 ## Interpretation notes (where the approved rules leave a case open)
 
 - 20 Words: the round's result belongs to the hint giver (the pair plays as a team for that round). A hint is checked against the answer by equal text only (case, spacing and punctuation ignored), not by word stems.
 - Reverse Charades: when the bowl runs out, the group can add more words and play on, or end the game there; the team with more points wins, and equal points is a draw. A word not guessed when time runs out goes back into the bowl.
-- Pizza Box: a coin that stops close to the edge gets its circle pushed in so the whole circle is on the lid.
-- Pizza Box: a coin that stops on an empty spot too close to another circle gets its circle moved to the nearest place within one radius where it fits. Only when there is no such place does nothing happen and the next player goes. Without this, the browser run showed games that never filled the box (169 "too close" landings for 11 circles in about 350 flicks). With it, a simulation of 40 games with random landings filled the box in a median of 56 flicks (90th percentile 93, longest 122).
-- Pizza Box: "full" is checked on a grid of 0.01 lid widths. The approved rule says nothing about the coin hitting an existing circle's rim; the centre decides.
 
 ## Server catalog
 

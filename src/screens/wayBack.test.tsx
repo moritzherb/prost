@@ -28,18 +28,18 @@ beforeEach(() => {
 
 describe('the way back', () => {
   it('from a game opened in the list of all games: the list, in its category, then where the list was opened', async () => {
-    navigate(paths.games(), paths.hub('discover'));
+    navigate(paths.games(), paths.hub('store'));
     // Another category is the same screen: its way back stays.
     navigate(paths.games('dice'));
     const ui = await show(<Library category="dice" />);
     expect(ui.box.querySelectorAll('.chip').filter((c) => c.getAttribute('aria-pressed') === 'true').length).toBe(1);
-    ui.tap(/Max und Moritz/);
+    ui.tap(/MaxTwo dice/);
     await ui.close();
     expect(at()).toMatch(/^\/games\/\w/);
     back();
     expect(at()).toBe(paths.games('dice'));
     back();
-    expect(at()).toBe(paths.hub('discover'));
+    expect(at()).toBe(paths.hub('store'));
   });
 
   it('from the profile: where it was opened (a room to join, with its code)', async () => {

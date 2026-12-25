@@ -31,7 +31,10 @@ export interface GameProfile {
   estimated?: boolean;
 }
 
-/** Every game in the registry (a test checks the list is complete). */
+/** Taken out of the app in December 2026, but still in the server's catalog. */
+export const RETIRED = ['sevens-out', 'titanic', 'twenty-words'];
+
+/** Every game in the registry and the retired ones (a test checks the list is complete). */
 export const GAME_PROFILES: GameProfile[] = [
   { id: 'accordion', length: 'short', floor: 2, full: 5, win: 'solved', end: 'no move left, or one pile' },
   { id: 'beat-the-deck', length: 'short', floor: 2, full: 5, win: 'solved', end: 'deck played out, or every place closed' },
@@ -50,7 +53,7 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'pairs', length: 'medium', floor: 3, full: 8, win: 'none', end: 'the board is cleared' },
   { id: 'twenty-words', length: 'medium', floor: 3, full: 8, win: 'none', end: 'both rounds were played' },
   { id: 'reverse-charades', length: 'medium', floor: 5, full: 12, win: 'none', end: 'a team reached 11 points, or the words ran out' },
-  { id: 'pizza-box', length: 'medium', floor: 5, full: 12, win: 'none', end: 'no new circle fits on the box' },
+  { id: 'pizza-box', length: 'medium', floor: 5, full: 12, win: 'none', end: 'the box is full of circles' },
   { id: 'kings-corner', length: 'medium', floor: 5, full: 12, win: 'room', end: 'one player emptied their hand' },
   { id: 'elevens', length: 'medium', floor: 4, full: 10, win: 'room', end: 'the deck ran out and the last hands were played' },
   { id: 'twenty-one', length: 'medium', floor: 5, full: 12, win: 'room', end: 'a player reached five round wins' },

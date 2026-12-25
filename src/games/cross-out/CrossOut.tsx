@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointer
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
+import Waiting from '../../components/Waiting';
 import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { winTitle } from '../../lib/winTitle';
 import { load, save } from '../../lib/storage';
 import { useCrewButton } from '../../lib/turn';
 import { useRoom } from '../../net/RoomProvider';
@@ -136,10 +138,7 @@ export default function CrossOutOnline() {
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
-        <div className="connecting">
-          <h2 className="bd-title">{t('Cross Out')}</h2>
-          <p className="lead">{host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')}</p>
-        </div>
+        <Waiting game="cross-out" text={host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')} />
       </div>
     );
   }
@@ -494,7 +493,7 @@ function End({ g, again }: { g: Game; again?: () => void }) {
       <Finished game="cross-out" end winner={winners.length === 1 ? winners[0].id : null} />
       <div className="bd-head center">
         <span className="kicker">{winners.some((p) => p.crossed.length >= g.setup.tiles) ? t('Grid crossed out') : t('The board ran out')}</span>
-        <h2 className="bd-title big">{winners.length > 1 ? t('{names} win', { names: winners.map((p) => p.name).join(' & ') }) : t('{name} wins', { name: winners[0]?.name ?? '' })}</h2>
+        <h2 className="bd-title big">{winTitle(winners.map((p) => p.name))}</h2>
       </div>
       <ol className="vr-results">
         {order.map((p) => (

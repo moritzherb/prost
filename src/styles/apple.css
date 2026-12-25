@@ -30,6 +30,8 @@ html[data-look='pop'] {
   --muted: #636366;
   --accent: #b8f01e;
   --accent-ink: #000000;
+  /* A question's red action: the brightest red that still reads on the box. */
+  --alert-red: #d70015;
   --accent-soft: rgba(184, 240, 30, 0.22);
   --on-accent: #000000;
   --hero-bg: #e9e9ee;
@@ -90,6 +92,7 @@ html[data-look='pop'][data-os='android'] {
     --ink-2: #aba8a0;
     --muted: #aba8a0;
     --bad-ink: #ff8a82;
+    --alert-red: #ff635a;
     --accent: #b8f01e;
     --accent-ink: #ffffff;
     --on-accent: #000000;
@@ -129,6 +132,7 @@ html[data-look='pop'][data-theme='dark'] {
   --ink-2: #aba8a0;
   --muted: #aba8a0;
   --bad-ink: #ff8a82;
+  --alert-red: #ff635a;
   --accent: #b8f01e;
   --accent-ink: #ffffff;
   --on-accent: #000000;

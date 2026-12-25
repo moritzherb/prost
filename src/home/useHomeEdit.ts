@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject, type SyntheticEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { buzz } from '../lib/fx';
 import { useLayer } from '../lib/layers';
 import { moveTo } from './order';
@@ -7,14 +8,13 @@ import { moveTo } from './order';
 const HOLD = 480;
 /** A finger moving this far is a move (before the hold: a swipe, not a hold; on a tap: not a tap). */
 const SLOP = 10;
-/** While the apps wiggle, a finger on an app that is this quick sideways flicks the page instead (ms). */
-const FLICK = 130;
+/** While the apps wiggle, a finger on an app that is this quick sideways flicks the page instead (ms):
+ *  one that lands already moving. Taking an app along starts slower. */
+const FLICK = 70;
 /** Near the side of the screen while dragging: after a moment the next (or previous) page. */
 const EDGE = 26;
 const EDGE_WAIT = 550;
-/** Between two reorders, so the apps sliding away don't swap back under the finger. */
-const SETTLE = 260;
-/** The finger rests over another app this long before the apps make room (as on an iPhone: passing
+/** The app rests over another place this long before the apps make room (as on an iPhone: passing
  *  over apps on the way somewhere doesn't shuffle them). */
 const DWELL = 220;
 /** The apps making room, and the dragged one landing. */
@@ -37,18 +37,50 @@ interface Press {
   timer?: number;
   dragging: boolean;
   ghost?: HTMLElement;
-  /** The ghost's place when lifted, and where the finger was then: it follows by a transform. */
+  /** The ghost's place and size when lifted, and where the finger was then: it follows by a transform. */
   gx: number;
   gy: number;
+  gw: number;
+  gh: number;
   lx: number;
   ly: number;
   frame?: number;
   edge?: number;
-  last: number;
-  /** The app (or page end) the finger is resting over, since when, and the timer to act then. */
+  /** Whose place it is over, and the timer to take it. */
   over?: string;
-  overAt?: number;
   dwell?: number;
+}
+
+/** The middle of the copy that follows the finger. */
+export const middle = (p: { x: number; y: number; gx: number; gy: number; gw: number; gh: number; lx: number; ly: number }) => ({ x: p.gx + p.x - p.lx + p.gw / 2, y: p.gy + p.y - p.ly + p.gh / 2 });
+
+/** Where an app really is in the grid (not where it is mid-slide): its slide doesn't count. */
+const placeOf = (a: HTMLElement) => {
+  const r = a.getBoundingClientRect();
+  const slide = a.getAnimations()[0]?.effect;
+  if (!slide || !(slide instanceof KeyframeEffect)) return r;
+  // Mid-slide: the transform it has now, taken off.
+  const m = new DOMMatrix(getComputedStyle(a).transform === 'none' ? undefined : getComputedStyle(a).transform);
+  return new DOMRect(r.left - m.e, r.top - m.f, r.width, r.height);
+};
+
+/**
+ * Whose place on the page showing an app with its middle at `at` is over: the nearest one's, so there
+ * is no dead ground between them (the finger may hold the app at any corner). Past the last app it's the
+ * last one's; under the page (the dock) nobody's. The app's own place counts too: over it, nothing moves.
+ */
+export function placeUnder(root: HTMLElement | null, at: { x: number; y: number }): string | undefined {
+  const cells = [...(root?.querySelectorAll<HTMLElement>('.os-grid.movable .app[data-id]') ?? [])]
+    .map((a) => ({ id: a.dataset.id, r: placeOf(a) }))
+    .filter(({ r }) => r.right > 0 && r.left < window.innerWidth)
+    .map(({ id, r }) => ({ id, x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }));
+  const last = cells.at(-1);
+  const foot = root?.querySelectorAll<HTMLElement>('.os-grid.movable')[0]?.getBoundingClientRect().bottom ?? Infinity;
+  if (!last || at.y > foot + last.h / 2) return undefined;
+  const below = at.y - last.y;
+  if (below > last.h * 0.6 || (at.x > last.x && below > last.h * -0.6)) return last.id;
+  const far = (c: { x: number; y: number }) => Math.hypot(c.x - at.x, c.y - at.y);
+  return cells.reduce((a, b) => (far(b) < far(a) ? b : a)).id;
 }
 
 /** The pages, when there are several (iPhone, home/Springboard.tsx). */
@@ -128,6 +160,8 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     p.ghost = ghost;
     p.gx = r.left;
     p.gy = r.top;
+    p.gw = r.width;
+    p.gh = r.height;
     p.lx = p.x;
     p.ly = p.y;
     p.dragging = true;
@@ -145,10 +179,14 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     edge(p);
   };
 
-  const drop = () => {
+  /** The finger is off: the app stays where it was let go (`place`), also without having rested there. */
+  const drop = (place = true) => {
     const p = press.current;
-    press.current = null;
     if (!p) return;
+    const key = place && p.dragging && placeUnder(root.current, middle(p));
+    // At once: the landing below needs the new places.
+    if (key) flushSync(() => move(p, key));
+    press.current = null;
     window.clearTimeout(p.timer);
     window.clearTimeout(p.edge);
     window.clearTimeout(p.dwell);
@@ -159,7 +197,7 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     const ghost = p.ghost;
     if (home && ghost) {
       // The app flies into its place, then is itself again.
-      const r = home.getBoundingClientRect();
+      const r = placeOf(home);
       ghost.classList.add('landing');
       const fly = ghost.animate([{ transform: ghost.style.transform || 'none' }, { transform: `translate3d(${r.left - p.gx}px, ${r.top - p.gy}px, 0)` }], {
         duration: LAND,
@@ -181,54 +219,23 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     }
   };
 
-  /** Where an app really is in the grid (not where it is mid-slide): its slide doesn't count. */
-  const placeOf = (a: HTMLElement) => {
-    const r = a.getBoundingClientRect();
-    const slide = a.getAnimations()[0]?.effect;
-    if (!slide || !(slide instanceof KeyframeEffect)) return r;
-    // Mid-slide: the transform it has now, taken off.
-    const m = new DOMMatrix(getComputedStyle(a).transform === 'none' ? undefined : getComputedStyle(a).transform);
-    return new DOMRect(r.left - m.e, r.top - m.f, r.width, r.height);
-  };
-
-  /** The finger resting over another app: the dragged one takes its place. */
-  const reorder = (p: Press) => {
-    const now = Date.now();
-    const over = apps().find((a) => {
-      if (a.dataset.id === p.id) return false;
-      const r = placeOf(a);
-      // The middle of the app, not its very edge: brushing past doesn't count.
-      const ix = r.width * 0.15;
-      const iy = r.height * 0.15;
-      return p.x >= r.left + ix && p.x <= r.right - ix && p.y >= r.top + iy && p.y <= r.bottom - iy && r.right > 0 && r.left < window.innerWidth;
-    });
-    // Over an empty spot of a page: to the end of that page.
-    const page = over
-      ? null
-      : [...(root.current?.querySelectorAll<HTMLElement>('.os-grid.movable') ?? [])].find((g) => {
-          const r = g.getBoundingClientRect();
-          return p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
-        });
-    const target = over ?? [...(page?.querySelectorAll<HTMLElement>('.app[data-id]') ?? [])].pop();
-    const key = target?.dataset.id;
-    if (key !== p.over) {
-      // Something new under the finger: wait a moment to see whether it stays there.
-      p.over = key;
-      p.overAt = now;
-      window.clearTimeout(p.dwell);
-      p.dwell = key ? window.setTimeout(() => press.current === p && p.dragging && reorder(p), DWELL) : undefined;
-      return;
-    }
-    if (!target || now - (p.overAt ?? now) < DWELL || now - p.last < SETTLE) return;
+  /** The dragged app goes to place `key` (another app's); the others make room. */
+  const move = (p: Press, key: string) => {
     const list = idsRef.current;
     const from = list.indexOf(p.id);
-    const to = list.indexOf(target.dataset.id!);
+    const to = list.indexOf(key);
     if (from < 0 || to < 0 || from === to) return;
     before.current = new Map(apps().map((a) => [a.dataset.id!, a.getBoundingClientRect()]));
-    p.last = now;
-    // The same app under the finger again (after the slide) needs another rest before it moves.
-    p.overAt = now;
     onOrder(moveTo(list, from, to));
+  };
+
+  /** Resting over another place: after a moment the others make room there. */
+  const reorder = (p: Press) => {
+    const key = placeUnder(root.current, middle(p));
+    if (key === p.over) return;
+    p.over = key;
+    window.clearTimeout(p.dwell);
+    p.dwell = key && key !== p.id ? window.setTimeout(() => press.current === p && p.dragging && move(p, key), DWELL) : undefined;
   };
 
   /** At the side of the screen: after a moment, the page there. */
@@ -295,7 +302,7 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
   useLayer(editing, () => setEditing(false));
 
   // Leaving home mid-drag: nothing left floating.
-  useEffect(() => () => drop(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => drop(false), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPointerDown = (e: ReactPointerEvent) => {
     // A new touch: whatever the last one left to swallow is over.
@@ -316,9 +323,10 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
       dragging: false,
       gx: 0,
       gy: 0,
+      gw: 0,
+      gh: 0,
       lx: 0,
       ly: 0,
-      last: 0,
     };
     press.current = p;
     if (editingRef.current) return;
@@ -345,6 +353,9 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
         return;
       }
       lift(p);
+      // Held where it was taken, not where the finger has got to by now.
+      p.lx = p.x0;
+      p.ly = p.y0;
     }
     p.frame ??= requestAnimationFrame(() => step(p));
   };

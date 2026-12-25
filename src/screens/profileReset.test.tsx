@@ -5,6 +5,17 @@ vi.mock('../state/AppState', async (real) => ({ ...(await real<object>()), useAp
 const { loadStats, recordFinished } = await import('../lib/stats');
 const { default: Profile } = await import('./Profile');
 
+it('shows a favourite game once there is one, and no empty box before', async () => {
+  phone.clear();
+  const before = await show(<Profile />);
+  expect(before.text()).not.toContain('Favourite');
+  await before.close();
+  recordFinished('speed', Date.now());
+  const after = await show(<Profile />);
+  expect(after.text()).toContain('Favourite: Speed');
+  await after.close();
+});
+
 it('"Reset stats" wants its second tap soon: later it is only the first one again', async () => {
   vi.useFakeTimers();
   phone.clear();

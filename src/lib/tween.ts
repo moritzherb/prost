@@ -48,3 +48,15 @@ export function tween(ms: number, ease: (k: number) => number, step: (progress: 
   raf = requestAnimationFrame(frame);
   return () => cancelAnimationFrame(raf);
 }
+
+/** How far a picture stands from the eye at its own size (px). */
+const DEPTH = 1000;
+
+/**
+ * A transform for something `size` times as big (1: its own size), by standing nearer or further off
+ * instead of by a scale. An iPhone draws a layer for the scales its animation has and only then moves
+ * that drawing: scaled up from an icon's size a picture stayed blurred until it landed, and home,
+ * zooming in from far bigger, was drawn that much bigger first (its first frames were gone by then).
+ * Depth it leaves out of that sum: the drawing is the one at its own size, from the first frame on.
+ */
+export const stand = (size: number) => `perspective(${DEPTH}px) translateZ(${DEPTH * (1 - 1 / size)}px)`;
