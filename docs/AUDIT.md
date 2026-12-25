@@ -135,7 +135,7 @@ Every address was opened on the final page in German and English, light and dark
 | `/players` | Crew | nothing found |
 | `/profile` | Profile | corrected here: U3, U8, U19 |
 | `/settings` | Settings | corrected here: U8, A3, A13 to A15 |
-| `/hub` and ten areas | Hub: nights, friends, discover, collection, achievements, pass, store, coins, shop, profile | corrected here: U6, U7, U10 |
+| `/hub` and ten areas | Hub: nights, friends, discover, collection, achievements, pass, store, coins, shop, profile (since December 2026 discover and shop open the store) | corrected here: U6, U7, U10 |
 | `/room`, `/join/CODE` | Room, join link | corrected here: R4, R17, U8 |
 | unknown address | Home, list or Hub | works |
 | before the age question | Age question for every address | works |
@@ -273,6 +273,23 @@ Open sheets, alerts, the search, folders and the pass panel now share one list. 
 | Rat Screw after a wrong slap, three windows | 25 to 31 FPS | 45 to 49 FPS |
 | Rat Screw, four windows | 7 to 12 FPS | 22 FPS; 59 with only one window drawing, as on a phone |
 | Data in a quiet room, 8 phones, per minute | 3.7 MB | 14 kB |
+
+**Moving through the app, 2026-12-25** (in the cloud, in Chromium at iPhone size, slowed down four times; not on a phone):
+
+| Movement | Longest block before | After |
+|---|---|---|
+| Coming back to the home screen | 285 to 291 ms | 82 to 91 ms |
+| Pulling the search down | 194 ms | 91 ms |
+| Pushing the search away | 142 ms | none over 50 ms |
+| Tapping into a writing field | 77 ms | 4 ms |
+| Letting go of a home page | 39 ms, all 84 apps drawn again | 23 ms, none drawn again |
+| The Hub opening (store app) | 143 ms | 104 ms |
+| A game, Settings or the Store opening | 100 to 152 ms | about the same (hidden by the splash or the veil) |
+
+- **Who moves it:** the veil between two screens, the search and the start screen fading now run on the phone's own animator (`glide` in `src/lib/tween.ts`). A script moved them before, which an iPhone allows 60 pictures a second, 30 in Low Power Mode, and none while a screen is being built. Whether the animator itself goes above 30 in Low Power Mode is not confirmed.
+- **Home:** the page that shows is drawn first, the others 0.7 seconds later or as soon as a finger touches (`Springboard.tsx`).
+- **Glows:** the ring at the buzzer and the light round the table in Max only fade and grow. Growing shadows cost 368 and 757 ms of work a second.
+- **The home pages deliberately do not scroll natively.** They did until 2026-11-04 (`29ee771`): a swipe sometimes flew past a page to the last one, or needed a long way. So a page follows the finger by script, at up to 30 pictures a second in Low Power Mode, and settles on the animator.
 
 No animation was removed, and no new library was added. This cheaper die did not measurably raise Party's frame rate; the later work on PF-1 did (below).
 

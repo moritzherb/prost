@@ -7,8 +7,10 @@ import EndActions from '../../components/EndActions';
 import Bump from '../../components/Bump';
 import Finished from '../../components/Finished';
 import Tap from '../../components/Tap';
+import Waiting from '../../components/Waiting';
 import { getLang, t, tx } from '../../i18n';
 import { buzz as vibrate, celebrate, sfx } from '../../lib/fx';
+import { winTitle } from '../../lib/winTitle';
 import { useTapGuard } from '../../lib/tapGuard';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
@@ -169,21 +171,16 @@ const guestMove = (cur: Shared, next: Shared, from: string) => !!cur.quiz && !!n
 export default function PubQuiz() {
   const { state, set, room, isHost, myId } = useShared<Shared>('pq', { quiz: null }, quizRulesInPlay, CAP, guestMove, undefined, forBuzzer);
   useCrewButton(!state.quiz && isHost ? 'room' : null);
-  if (!state.quiz) return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : <Waiting host={room.members.find((m) => m.host)?.name} />;
+  const host = room.members.find((m) => m.host)?.name;
+  if (!state.quiz)
+    return isHost ? <Setup room={room} onStart={(quiz) => set({ quiz })} /> : (
+      <div className="bd">
+        <Waiting game="pub-quiz" text={host ? t('Waiting for {name} to start the quiz…', { name: host }) : t('Waiting for the host to start…')} />
+      </div>
+    );
   const act = (next: (q: Quiz) => Quiz) => set((s) => (s.quiz ? { quiz: next(checked(s.quiz)) } : s));
   const quiz = checked(state.quiz);
   return isHost ? <Master q={quiz} act={act} onNew={() => set({ quiz: null })} /> : <Buzzer q={quiz} myId={myId} act={act} />;
-}
-
-function Waiting({ host }: { host?: string }) {
-  return (
-    <div className="bd">
-      <div className="connecting">
-        <h2 className="bd-title">{t('Pub Quiz')}</h2>
-        <p className="lead">{host ? t('Waiting for {name} to start the quiz…', { name: host }) : t('Waiting for the host to start…')}</p>
-      </div>
-    </div>
-  );
 }
 
 function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['room']; onStart: (q: Quiz) => void }) {
@@ -257,6 +254,7 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
             <div key={k} className="pq-team" style={{ '--chip': colorOf(k) } as CSSProperties}>
               <button type="button" className="pq-team-color" aria-label={t('Change colour')} onClick={() => recolor(k)} />
               <input
+                enterKeyHint="done"
                 className="pq-team-name"
                 value={names[k] ?? ''}
                 placeholder={t(TEAM_NAMES[hues[k]])}
@@ -493,7 +491,7 @@ export function End({ q, onNew }: { q: Quiz; onNew?: () => void }) {
       <Finished game="pub-quiz" end winner={winners.length === 1 && winners[0].members.length === 1 ? winners[0].members[0] : null} />
       <div className="bd-head center">
         <span className="kicker">{t('Quiz over')}</span>
-        <h2 className="bd-title big">{t('{name} wins', { name: winners.map((s) => s.name).join(' & ') })}</h2>
+        <h2 className="bd-title big">{winTitle(winners.map((s) => s.name))}</h2>
       </div>
       <ol className="vr-results">
         {order.map((s) => (

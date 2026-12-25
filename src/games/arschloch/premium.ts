@@ -4,7 +4,7 @@ import { CLASSIC_ARSCH, LOWEST, ACE, type ArschRules } from './logic';
 /*
  * Arschloch's Premium options (master spec 6.12): which value (and how many of it) makes the
  * Arschloch instead of four Jacks, what four of a kind hand out (never more than 3), and the
- * Double Trouble and No Mercy modes; saved as presets. With any of them, a pile taken up costs at
+ * Double Trouble and No Mercy modes. With any of them, a pile taken up costs at
  * most 10 sips.
  */
 

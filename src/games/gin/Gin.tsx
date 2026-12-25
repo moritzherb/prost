@@ -27,11 +27,10 @@ export default function Gin() {
   const { view, act, isHost, room, waiting } = useHosted('gin', GAME);
   const known = useApp().knows('gin');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="🍸" title={t('Gin')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="gin" />;
     return (
       <Lobby
-        emoji="🍸"
-        title={t('Gin')}
+        game="gin"
         kicker={t('2 to 6 players, one deck')}
         lead={!known && t('Each player on their own phone. Draw one, discard one; lay all seven down in melds to win.')}
         min={MIN_PLAYERS}

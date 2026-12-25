@@ -11,7 +11,7 @@ export function savedFor<T>(storeKey: string, field: string, isHost: boolean, co
 }
 
 /** Where the room games keep the host's saved copy (see each game's STORE_KEY and useShared). */
-export const GAME_STORES = ['speed:match', 'palace:match', 'hose-runter:game', 'ftd:session', 'tr:shared', 'tr:hosted', 'fk:shared', 'pres:shared', 'pres:hosted', 'ar:shared', 'ar:hosted', 'ers:shared', 'ers:hosted', 'clash:shared', 'clash:hosted', 'spell:shared', 'spell:hosted', 'vr:shared', 'vr:hosted', 'pq:shared', 'bd:shared', 'qb:shared', 'gb:shared', 'xo:shared', 'kc:hosted', 'el:hosted', 'bj:hosted', 'gin:hosted', 'six:hosted', 'spn:hosted', 'kemps:hosted'];
+export const GAME_STORES = ['speed:match', 'palace:match', 'hose-runter:game', 'ftd:session', 'tr:shared', 'tr:hosted', 'fk:shared', 'pres:shared', 'pres:hosted', 'ar:shared', 'ar:hosted', 'ers:shared', 'ers:hosted', 'clash:shared', 'clash:hosted', 'spell:shared', 'spell:hosted', 'vr:shared', 'vr:hosted', 'pq:shared', 'bd:shared', 'qb:shared', 'gb:shared', 'xo:shared', 'kc:hosted', 'el:hosted', 'bj:hosted', 'gin:hosted', 'six:hosted', 'spn:hosted', 'kemps:hosted', 'lt:hosted'];
 
 /** The host ended the game for everyone: starting one again starts fresh. */
 export function forgetSavedGames() {

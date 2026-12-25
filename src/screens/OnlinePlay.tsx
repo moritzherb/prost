@@ -12,9 +12,10 @@ import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
 import { CrewButtonContext, EndedContext, PlayingContext, TurnContext, type CrewButton, type TurnPlayer } from '../lib/turn';
-import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
+import { usePageScrolls, usePlayingScreen, useStartAtTop } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
+import { diceAhead } from '../lib/fx';
 import { useWakeLock } from '../lib/wakeLock';
 import { useProfile } from '../net/profile';
 import { useRoom } from '../net/RoomProvider';
@@ -40,8 +41,10 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   const screen = useRef<HTMLElement>(null);
   const playing = usePlayingScreen(screen, said);
   const scrolls = usePageScrolls(screen);
+  useStartAtTop(!!crewButton, ended);
   useTableDark(!!game && hasTable(game.id));
   useWakeLock();
+  useEffect(diceAhead, []);
   // Quitting forgets the rules and modes picked: the next game starts classic.
   useEffect(() => forgetSetups, []);
   // Everyone in the room: a game played to its end counts for them on this phone too.
@@ -129,9 +132,14 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
               {t('End game')}
             </BigButton>
           ) : (
-            <BigButton variant="danger" onClick={() => navigate(paths.home)}>
-              {t('Leave game')}
-            </BigButton>
+            <>
+              <BigButton variant="danger" onClick={() => navigate(paths.home)}>
+                {t('Leave game')}
+              </BigButton>
+              <BigButton variant="glass" onClick={() => navigate(paths.room)}>
+                {t('Back to Lobby')}
+              </BigButton>
+            </>
           )
         }
       >

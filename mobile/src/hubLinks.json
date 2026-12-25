@@ -1,5 +1,5 @@
 [
-  { "id": "discover", "label": "Discover" },
+  { "id": "store", "label": "Store" },
   { "id": "friends", "label": "Friends" },
   { "id": "game-nights", "label": "Game Nights" },
   { "id": "profile", "label": "My Profile" }

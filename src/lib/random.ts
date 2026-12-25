@@ -29,3 +29,9 @@ export function fairIndex(n: number): number {
   while (box[0] >= limit);
   return box[0] % n;
 }
+
+/** One of them and the rest: a card drawn from anywhere in the deck, each still in it equally likely. */
+export function draw<T>(items: readonly T[]): [T, T[]] {
+  const at = fairIndex(items.length);
+  return [items[at], items.filter((_, i) => i !== at)];
+}

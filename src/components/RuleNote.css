@@ -1,0 +1,91 @@
+/* The note for a rule of one's own (RuleNote.tsx): over the game, in the middle of the screen. */
+.rule-note-over {
+  position: fixed;
+  /* The screen without the keyboard, also where that makes the window smaller. */
+  inset: 0 0 auto;
+  height: var(--app-h, 100dvh);
+  display: grid;
+  align-content: center;
+  /* Under the bar (8): quitting, starting over and the rules stay in reach. */
+  z-index: 7;
+  /* The same below as the bar takes above: the middle is the screen's. */
+  padding: calc(max(8px, env(safe-area-inset-top)) + 62px) var(--gutter);
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  animation: fade-in 0.16s linear;
+  touch-action: none;
+}
+.rule-note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 100%);
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--note), 0 18px 50px rgb(0 0 0 / 0.4);
+  text-align: center;
+  animation: rule-note-in 0.24s var(--ease-out);
+  /* Up with the keyboard and back (lib/keyboard.ts). */
+  transition: transform 0.3s var(--ease-out);
+}
+@keyframes rule-note-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.rule-note-title {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.rule-note-sub {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+/* What is written stands in the middle of the field, the example too. */
+.rule-note-field {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: 118px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  cursor: text;
+}
+.rule-note-field textarea {
+  display: block;
+  width: 100%;
+  max-height: 106px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  background: none;
+  color: var(--ink);
+  font: 700 1.1rem/1.35 var(--font-body);
+  text-align: center;
+}
+.rule-note-field:focus-within {
+  box-shadow: inset 0 0 0 2px var(--note);
+}
+.rule-note-eg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  color: var(--muted);
+  font: 500 1rem/1.35 var(--font-body);
+  pointer-events: none;
+}
+/* The cursor blinks in the middle: the example makes room for it. */
+.rule-note-field:focus-within .rule-note-eg {
+  place-items: end center;
+  padding-bottom: 12px;
+  font-size: 0.9rem;
+}

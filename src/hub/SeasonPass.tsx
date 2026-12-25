@@ -9,7 +9,7 @@ import { COSMETICS } from '../premium/cosmetics';
 import Glyph from '../components/Glyph';
 import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
-import { claim, claimable, fetchSeason, liquid, reached, weekOf, type Level, type Reward, type Season, type Track } from '../progress/season';
+import { claim, claimable, fetchSeason, lastSeason, liquid, reached, weekOf, type Level, type Reward, type Season, type Track } from '../progress/season';
 import { SkeletonCard, SkeletonGroup, Skeleton, SkeletonText } from '../components/Skeleton';
 import { HubPage } from './HubPage';
 
@@ -55,7 +55,7 @@ const SEEN = 'pass-seen';
  */
 export function PassBody() {
   const owned = useEntitlements();
-  const [season, setSeason] = useState<Season | null | undefined>(undefined);
+  const [season, setSeason] = useState<Season | null | undefined>(lastSeason.get);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());

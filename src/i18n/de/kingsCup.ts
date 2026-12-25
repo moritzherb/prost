@@ -83,7 +83,6 @@ const kingsCup: Record<string, string> = {
   'The card still does its job in the game (mate, rule, Question Master or the cup); your text is what it says.': 'Die Karte macht im Spiel weiter ihren Job (Trinkpartner, Regel, Fragenmeister oder der Becher); dein Text ist, was draufsteht.',
   'Back to the classic rule': 'Zurück zur klassischen Regel',
   'A rule needs a name and what happens; until then the classic one is played.': 'Eine Regel braucht einen Namen und was passiert; bis dahin gilt die klassische.',
-  'Our rules': 'Unsere Regeln',
   'Your own rule for every card': 'Deine eigene Regel für jede Karte',
   'Deck': 'Deck',
   '{n} cards, {k} Kings. The last King drawn ends the cup.': '{n} Karten, {k} Könige. Der letzte gezogene König beendet den Becher.',

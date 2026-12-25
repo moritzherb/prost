@@ -6,7 +6,6 @@ import { CLASSIC_ERS, cleanErs, MAX_COMBOS, type ErsRules } from './premium';
 
 export type ErsSetup = Setup<ErsRules>;
 export const cleanSetup = setupCleaner(cleanErs);
-const SPEC = { game: 'rat-screw', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanErs(raw) : null) };
 /** English; render with t(). */
 export const SLAP_NAME = { joker: tx('Joker'), double: tx('Double'), sandwich: tx('Sandwich'), tens: tx('Tens'), run: tx('Four in a row'), marriage: tx('Marriage') };
 const VALUES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
@@ -27,11 +26,11 @@ function ValuePick({ label, value, onPick }: { label: string; value: number; onP
   );
 }
 
-/** Egyptian Rat Screw's rules before a game: mode, slap rules and combinations of your own, presets, looks. */
+/** Egyptian Rat Screw's rules before a game: mode, slap rules and combinations of your own, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: ErsSetup; onChange: (s: ErsSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
-  const set = (x: Partial<ErsRules>) => onChange({ ...setup, id: undefined, rules: { ...r, ...x } });
+  const set = (x: Partial<ErsRules>) => onChange({ rules: { ...r, ...x } });
   const setCombo = (i: number, c: Combo) => set({ custom: r.custom.map((x, j) => (j === i ? c : x)) });
   const mode = may('rat-screw.modes') ? r.mode : 'classic';
   return (
@@ -53,7 +52,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ErsSetup; onCha
         </p>
       </section>
 
-      <RulesBlock title={t('Slap rules')} feature="rat-screw.rules" locked={t('Slap rules on and off, combinations of your own')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
+      <RulesBlock title={t('Slap rules')} feature="rat-screw.rules" locked={t('Slap rules on and off, combinations of your own')}>
         <div className="panel settings-list">
           {SLAPS.map((k) => (
             <button key={k} type="button" role="switch" aria-checked={r.slaps[k]} className={`setting-row${r.slaps[k] ? ' on' : ''}`} onClick={() => set({ slaps: { ...r.slaps, [k]: !r.slaps[k] } })}>
@@ -94,7 +93,7 @@ export default function RulesPanel({ setup, onChange }: { setup: ErsSetup; onCha
         <button type="button" className="text-btn" disabled={r.custom.length >= MAX_COMBOS} onClick={() => set({ custom: [...r.custom, { kind: 'value', v: 7 }] })}>
           {t('Add a combination')}
         </button>
-        <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: { ...CLASSIC_ERS, mode: r.mode } })}>
+        <button type="button" className="text-btn" onClick={() => onChange({ rules: { ...CLASSIC_ERS, mode: r.mode } })}>
           {t('Back to the classic rules')}
         </button>
       </RulesBlock>

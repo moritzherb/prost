@@ -77,6 +77,17 @@ describe('what the store app is told about the edges', () => {
     expect(posted.at(-1)).toEqual({ type: 'bars', dark: true, ground: '#262624' });
   });
 
+  it('leaves the page alone as a colour fades: the strip under the clock is the website’s, the app has none', async () => {
+    const { theme } = await inApp('#262624');
+    const asked = vi.spyOn(document, 'querySelector');
+    const metas = vi.spyOn(document, 'querySelectorAll');
+    const layer = theme.topLayer('#20211c');
+    layer.set('#d2fa4c');
+    layer.release();
+    // (Setting it, and the speck that has an iPhone look again, laid the page out anew every frame.)
+    expect([asked.mock.calls.length, metas.mock.calls.length]).toEqual([0, 0]);
+  });
+
   it('goes by the ground on Android: the app paints it behind the clock there, whatever lies over the page', async () => {
     const { theme, posted } = await inApp('#f2f2f7', 'android');
     // The Hub's dim over a light home screen: a light clock was drawn on the light bar.

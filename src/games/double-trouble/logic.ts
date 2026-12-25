@@ -1,5 +1,5 @@
 /*
- * Double Trouble (approved rules): a 6 × 6 board, both sides numbered 1 to 6. On your turn roll a
+ * Rows (id double-trouble; approved rules): a 6 × 6 board, both sides numbered 1 to 6. On your turn roll a
  * die twice: the first roll picks the row, the second the column. An empty square: you write a rule
  * of your own into it. A square with a rule: do what it says. The game ends when all 36 squares
  * have a rule.
@@ -39,6 +39,15 @@ export const filled = (g: Game) => g.cells.filter((c) => c != null).length;
 export function cleanRule(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   return raw.replace(/\s+/g, ' ').trim().slice(0, MAX_RULE).trim();
+}
+
+const TINTS = ['orange', 'blue', 'mint', 'pink', 'lilac', 'yellow', 'red', 'indigo', 'teal'];
+
+/** The colour of a square with a rule: any of them, but always the same one for the same square and rule. */
+export function tint(index: number, rule: string): string {
+  let h = index * 7 + 1;
+  for (const c of rule) h = (h * 31 + c.codePointAt(0)!) % 9973;
+  return `var(--c-${TINTS[h % TINTS.length]})`;
 }
 
 /** A die rolled: first the row, then the column, which leads to the square. */

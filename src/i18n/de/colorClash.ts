@@ -4,7 +4,6 @@ const colorClash: Record<string, string> = {
   'Play goes anticlockwise': 'Es geht gegen den Uhrzeigersinn weiter',
   'Color Clash': 'Color Clash',
   'Match the colour, the number or the action. Empty your hand first.': 'Gleiche Farbe, Zahl oder Aktion. Wer zuerst keine Karten mehr hat, gewinnt.',
-  'Match the colour, the number or the action. First one out of cards wins.': 'Gleiche Farbe, Zahl oder Aktion. Wer zuerst keine Karten mehr hat, gewinnt.',
   '2 to 10 players, 7 cards each': '2 bis 10 Spieler, je 7 Karten',
   Crimson: 'Karmin',
   Azure: 'Azur',
@@ -34,8 +33,7 @@ const colorClash: Record<string, string> = {
   'Down to one card: tap “Last card!” right after playing, before the next player moves. Forgot? You draw 2.':
     'Nur noch eine Karte: Tipp gleich nach dem Spielen auf „Letzte Karte!“, bevor der Nächste zieht. Vergessen? Du ziehst 2.',
   'Choose colour': 'Farbwahl',
-  '{n} cards for you: pass them on with a {card}, or take them': '{n} Karten für dich: Gib sie mit einer {card} weiter oder nimm sie',
-  '{n} cards for you: take them, then play': '{n} Karten für dich: Nimm sie, dann spielst du',
+  '{n} cards: pass on or take': '{n} Karten: weitergeben oder nehmen',
   '{name} takes {n} or passes them on': '{name} nimmt {n} oder gibt sie weiter',
   'Nothing fits: draw a card': 'Nichts passt: Zieh eine Karte',
   'Tap it again or drag it onto the pile': 'Nochmal antippen oder auf den Stapel ziehen',

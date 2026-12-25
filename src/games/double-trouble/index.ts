@@ -5,7 +5,8 @@ import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const doubleTrouble: GameDefinition = {
   id: 'double-trouble',
-  name: tx('Double Trouble'),
+  table: 'full',
+  name: tx('Rows'),
   emoji: '🎯',
   tagline: tx('36 squares. You write the rules.'),
   color: 'var(--c-orange)',
