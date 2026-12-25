@@ -475,6 +475,8 @@ function step(to: string) {
 
 /** How far in from the side a touch counts as the phone's swipe-through-the-history gesture. */
 const EDGE = 18;
+/** A finger here is kept from the phone (below): it scrolls nothing. */
+export const atEdge = (x: number) => x <= EDGE || x >= window.innerWidth - EDGE;
 
 /** When the phone last stepped back through the history by itself (a swipe or the back button), 0 if never. */
 let swipedAt = 0;
@@ -516,7 +518,7 @@ if (typeof window !== 'undefined') {
       edgeTap = null;
       if (e.touches.length !== 1 || !e.cancelable) return;
       const { clientX, clientY } = e.touches[0];
-      if (clientX > EDGE && clientX < window.innerWidth - EDGE) return;
+      if (!atEdge(clientX)) return;
       const hash = window.location.hash;
       if (!isHome(hash) && !isGame(hash) && history.state !== GAME_ROOT) return;
       const target = e.target as Element | null;
