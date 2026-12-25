@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { SearchIcon } from '../components/Icons';
+import SearchPill from '../components/SearchPill';
 import { GAMES } from '../games/registry';
 import { CATEGORIES } from '../games/types';
 import { t } from '../i18n';
@@ -41,19 +41,7 @@ export default function LibrarySearch({ pulled = 0, onClose }: { pulled?: number
   return (
     <div ref={root} className="lib-search" style={{ '--pulled': `${pulled}px` } as CSSProperties} role="dialog" aria-modal="true" aria-label={t('App Library')}>
       <div className="lib-search-bar">
-        <label className="lib-search-field">
-          <SearchIcon />
-          <input
-            ref={input}
-            type="search"
-            value={query}
-            placeholder={t('App Library')}
-            autoComplete="off"
-            enterKeyHint="search"
-            aria-label={t('Search games')}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <SearchPill ref={input} placeholder={t('App Library')} aria-label={t('Search games')} value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
         <button type="button" className="lib-search-cancel" onClick={onClose}>
           {t('Cancel')}
         </button>

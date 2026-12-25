@@ -15052,8 +15052,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 .profile-color,
 .kc-chip,
 .sw-bonus,
-.chip,
-.sb-lib-search {
+.chip {
   position: relative;
 }
 
@@ -15065,8 +15064,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 .profile-color::after,
 .kc-chip::after,
 .sw-bonus::after,
-.chip::after,
-.sb-lib-search::after {
+.chip::after {
   content: '';
   position: absolute;
   top: min(0px, calc((100% - 44px) / 2));
@@ -15086,7 +15084,8 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   z-index: 2;
   top: -8px;
   margin-top: -8px;
-  padding: 8px 0;
+  /* Above it, room for the bar's shadow (an iPhone's). */
+  padding: 20px 0 8px;
   background: inherit;
 }
 
@@ -15117,10 +15116,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   background: transparent;
   box-shadow: none;
   border: 1.5px dashed var(--line);
-}
-
-.pt-kind-search-wrap .pt-kind-search {
-  width: 100%;
 }
 
 /* The profile picture is a button too (tap it for a new photo). */

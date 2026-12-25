@@ -150,6 +150,7 @@ describe('each phone’s own way', () => {
       const ui = await open(os);
       const bar = ui.field().closest('.set-search')!;
       expect(bar.hasAttribute('data-lift')).toBe(true);
+      expect(ui.field().closest('.search-pill')).not.toBeNull();
       expect(!!bar.closest('.screen-head')).toBe(os === 'android');
       await ui.close();
     }

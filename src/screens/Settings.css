@@ -48,47 +48,6 @@ html[data-look='pop'] .settings-page .setting-row .look-seg {
   height: 100%;
 }
 
-/* The search. The keyboard lifts it when it is in its way (data-lift: lib/keyboard.ts). */
-.set-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  cursor: text;
-}
-
-.set-search > svg {
-  flex: none;
-}
-
-.set-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-}
-
-.set-search input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
-
-.set-search-x {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-right: -14px;
-  color: var(--ink-2);
-  font-size: 20px;
-}
-
 .set-none {
   padding: 48px var(--gutter);
   color: var(--muted);
@@ -114,6 +73,7 @@ html[data-look='pop'] .settings-page .setting-row .look-seg {
     --fill-2: #59595e;
     --seg-on: #636366;
     --glass: rgba(58, 58, 60, 0.62);
+    --search: var(--glass);
   }
 }
 
@@ -275,6 +235,7 @@ html[data-look='pop'][data-os='ios'] .settings-page .panel {
   padding: 16px 20px;
 }
 
+/* The search floats over the page. The keyboard lifts it (data-lift: lib/keyboard.ts). */
 html[data-look='pop'][data-os='ios'] .settings-page > .set-search {
   position: fixed;
   z-index: 5;
@@ -282,21 +243,15 @@ html[data-look='pop'][data-os='ios'] .settings-page > .set-search {
   bottom: max(16px, env(safe-area-inset-bottom) - 6px);
   left: 0;
   width: min(100% - 56px, var(--max) - 56px);
-  height: 47px;
   margin: 0 auto;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 0.5px var(--glass-line), 0 4px 20px rgba(0, 0, 0, 0.18);
-  -webkit-backdrop-filter: blur(12px) saturate(1.6);
-  backdrop-filter: blur(12px) saturate(1.6);
-  font-size: 1.0625rem;
   /* Up with the keyboard and back. */
   transition: transform 0.3s var(--ease-out);
 }
 
-html[data-look='pop'][data-os='ios'] .settings-page > .set-search > svg {
-  font-size: 22px;
+/* (Only here something goes by behind the bar.) */
+html[data-look='pop'][data-os='ios'] .set-search .search-pill {
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
 }
 
 /* ---------- Android ---------- */
@@ -313,23 +268,6 @@ html[data-look='pop'][data-os='android'] .settings-page .set-bar {
 html[data-look='pop'][data-os='android'] .settings-page .set-search {
   flex: 1;
   min-width: 0;
-  height: 56px;
-  padding: 0 20px;
-  gap: 14px;
-  border-radius: 28px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--md-outline-variant);
-  /* On a narrow phone the German words still fit. */
-  font-size: clamp(1rem, 4.4vw, 1.125rem);
-}
-
-html[data-look='pop'][data-os='android'] .settings-page .set-search > svg {
-  color: var(--ink-2);
-  font-size: 24px;
-}
-
-html[data-look='pop'][data-os='android'] .settings-page .set-search:focus-within {
-  box-shadow: inset 0 0 0 2px var(--md-outline);
 }
 
 html[data-look='pop'][data-os='android'] .settings-page .setting-row {

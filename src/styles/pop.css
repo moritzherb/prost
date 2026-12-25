@@ -932,34 +932,15 @@ html[data-os='android'] .app-icon.sm {
   display: none;
 }
 
-/* The library's bar and its search's field are one and the same to the eye. */
-.sb-lib-search,
-.lib-search-field {
-  flex: none;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--pop-sunk);
-  box-shadow: var(--pop-sink);
-  color: var(--muted);
-  font: 400 17px/1.2 var(--font-body);
-}
-
 /* Pulled down, it comes over the folders. */
 .sb-lib-search {
   position: relative;
   z-index: 1;
 }
 
-.sb-lib-search svg,
-.lib-search-field svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--accent-ink);
+/* On a wallpaper it is solid, as the folders are: a photo behind the glass made it hard to read. */
+.os-home.has-wall .sb-lib-search {
+  --search: var(--surface);
 }
 
 .sb-folders {
@@ -1222,35 +1203,26 @@ html[data-look='pop'] .os-home.android {
   justify-items: center;
 }
 
+/* (Its Done while moving apps has the same shape.) */
 .la-search {
   flex: none;
-  height: 52px;
-  margin-bottom: 4px;
-  padding: 0 18px 0 8px;
-  border-radius: 999px;
+  height: 56px;
+  border-radius: 28px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: var(--pop-sunk);
-  box-shadow: var(--pop-sink);
-  color: var(--muted);
-  font: 500 15px/1 var(--font-body);
-  text-align: left;
 }
 
-.la-search-text {
-  flex: 1;
-}
-
-/* The house (to the Hub) and the search are two buttons in the one bar. */
+/* The search and the house (to the Hub) are two buttons in the one bar: the first has all of it but
+   the house, its left end too. */
 .la-search-go {
   flex: 1;
   align-self: stretch;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: inherit;
   min-width: 0;
-  padding: 0;
+  margin-left: -20px;
+  padding: 0 0 0 20px;
   border: 0;
   background: none;
   color: inherit;
@@ -1258,16 +1230,11 @@ html[data-look='pop'] .os-home.android {
   text-align: start;
 }
 
-.la-search svg {
-  width: 20px;
-  height: 20px;
-  color: var(--accent-ink);
-}
-
 .la-mark {
   flex: none;
   width: 36px;
   height: 36px;
+  margin-right: -10px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -1278,13 +1245,8 @@ html[data-look='pop'] .os-home.android {
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 3px 6px rgba(0, 0, 0, 0.45);
 }
 
-/* (Over a wallpaper too: the search icon's light ink is not for the mark.) */
-.la-search .la-mark svg,
-.os-home.has-wall .la-search .la-mark svg {
-  width: 20px;
-  height: 20px;
+.la-mark svg {
   fill: #151612;
-  color: #151612;
 }
 
 /* The drawer: all games, A to Z, from the bottom. */
@@ -1323,42 +1285,6 @@ html[data-look='pop'] .os-home.android {
   height: 5px;
   border-radius: 3px;
   background: var(--line);
-}
-
-.la-drawer-search {
-  flex: none;
-  height: 48px;
-  padding: 0 16px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--pop-sunk);
-  box-shadow: var(--pop-sink);
-  color: var(--muted);
-  font: 500 15px/1 var(--font-body);
-}
-
-.la-drawer-search svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--accent-ink);
-}
-
-.la-drawer-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: 0;
-  background: none;
-  font: 500 16px/1 var(--font-body);
-  color: var(--ink);
-}
-
-.la-drawer-search input::placeholder {
-  color: var(--muted);
 }
 
 /* Over the keyboard while searching: Done puts it away. */
@@ -1503,7 +1429,7 @@ html[data-look='pop'] .os-home.android {
   margin-inline: 6px;
 }
 
-/* Dock and search as glass over the wallpaper, as the phones have them. */
+/* The dock as glass over the wallpaper, as the phones have it. */
 html[data-look='pop'] .os-home {
   --pop-glass: rgba(255, 255, 255, 0.5);
 }
@@ -1520,8 +1446,7 @@ html[data-look='pop'] .os-home.has-wall {
 }
 
 .os-home .sb-dock,
-.os-home .sb-search:not(.os-done),
-.os-home .la-search:not(.os-done) {
+.os-home .sb-search:not(.os-done) {
   background: var(--pop-glass);
   -webkit-backdrop-filter: blur(24px) saturate(1.5);
   backdrop-filter: blur(24px) saturate(1.5);
@@ -1538,14 +1463,12 @@ html[data-look='pop'] .os-home.has-wall {
 .os-home.has-wall .app-label,
 .os-home.has-wall .la-date,
 .os-home.has-wall .sb-search:not(.os-done),
-.os-home.has-wall .la-search:not(.os-done),
 .os-home.has-wall .lib-label {
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-.os-home.has-wall .sb-search-label svg,
-.os-home.has-wall .la-search svg {
+.os-home.has-wall .sb-search-label svg {
   color: #fff;
 }
 
@@ -1647,12 +1570,6 @@ html[data-look='pop'] .os-home.has-wall {
 
 .sb-peek {
   will-change: transform, opacity;
-}
-
-.sb-peek-text {
-  flex: 1;
-  font: 500 16px/1 var(--font-body);
-  color: var(--muted);
 }
 
 /* The dots where the search pill was (same room, so nothing moves). */
@@ -2037,7 +1954,55 @@ html[data-look] .sheet-backdrop.la-drawer-wrap {
   transform: translateY(100%) !important;
 }
 
-/* ---------- Search: Spotlight on the iPhone, the search bar's page on Android ---------- */
+/* ---------- The search bar (components/SearchPill.tsx), one everywhere: its look is the phone's (apple.css, material.css) ---------- */
+
+.search-pill {
+  flex: none;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: text;
+}
+
+/* (Beside its Cancel.) */
+:is(.os-search-bar, .lib-search-bar) > .search-pill {
+  flex: 1;
+}
+
+.search-pill svg {
+  flex: none;
+}
+
+.search-pill input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+.search-pill input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.search-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -14px;
+  color: var(--ink-2);
+  font-size: 20px;
+}
+
+/* ---------- Search: Spotlight, on the iPhone (Android searches in its drawer) ---------- */
 
 .os-search {
   --ic: 60px;
@@ -2068,46 +2033,6 @@ html[data-look] .sheet-backdrop.la-drawer-wrap {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.os-search-field {
-  flex: 1;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--pop-sunk);
-  box-shadow: var(--pop-sink);
-}
-
-html[data-os='android'] .os-search-field {
-  border-radius: 999px;
-  height: 50px;
-  padding: 0 16px;
-}
-
-.os-search-field svg {
-  width: 17px;
-  height: 17px;
-  color: var(--accent-ink);
-  flex: none;
-}
-
-.os-search-field input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  font: 500 16px/1 var(--font-body);
-  color: var(--ink);
-}
-
-.os-search-field input::placeholder {
-  color: var(--muted);
-  opacity: 1;
 }
 
 .os-search-cancel {
@@ -2324,7 +2249,6 @@ html[data-look='pop'] .look-seg button.active {
 @media (prefers-reduced-transparency: reduce) {
   .os-home .sb-dock,
   .os-home .sb-search:not(.os-done),
-  .os-home .la-search:not(.os-done),
   .sb-dots-bar .sb-dots,
   .sb-folder-wrap,
   .os-alert,
@@ -2369,25 +2293,6 @@ html[data-look='pop'] .look-seg button.active {
   from {
     transform: translateY(var(--pulled, 0px));
   }
-}
-
-.lib-search-field {
-  flex: 1;
-  min-width: 0;
-}
-
-.lib-search-field input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--ink);
-  font: 400 17px/1.2 var(--font-body);
-}
-
-.lib-search-field input::placeholder {
-  color: var(--muted);
 }
 
 .lib-search-cancel {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PhoneIcon, SearchIcon } from '../components/Icons';
+import SearchPill from '../components/SearchPill';
 import Tap from '../components/Tap';
 import { GAMES } from '../games/registry';
 import { CATEGORIES, type GameDefinition } from '../games/types';
@@ -135,16 +136,16 @@ export default function Launcher({
           {t('Done')}
         </button>
       ) : (
-        <div className="la-search">
+        <div className="la-search search-pill">
+          <button type="button" className="la-search-go" onClick={() => setDrawer('search')}>
+            <SearchIcon />
+            {t('Search games')}
+          </button>
           {/* A house: straight to the Hub. */}
           <button type="button" className="la-mark" aria-label={t('Hub')} onClick={() => navigate(paths.hub())}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
               <path d="M12 3.6 3.4 10.7a1.2 1.2 0 0 0 1.5 1.9l.6-.5v7.1c0 .9.7 1.6 1.6 1.6h3.2v-5.2h3.4v5.2h3.2c.9 0 1.6-.7 1.6-1.6v-7.1l.6.5a1.2 1.2 0 0 0 1.5-1.9z" />
             </svg>
-          </button>
-          <button type="button" className="la-search-go" onClick={() => setDrawer('search')}>
-            <span className="la-search-text">{t('Search games')}</span>
-            <SearchIcon />
           </button>
         </div>
       )}
@@ -317,22 +318,18 @@ function Drawer({
         }}
       >
         <button type="button" className="la-handle" onClick={close} aria-label={t('Close')} />
-        <label className="la-drawer-search">
-          <SearchIcon />
-          <input
-            ref={input}
-            type="search"
-            enterKeyHint="done"
-            autoComplete="off"
-            placeholder={t('Search games')}
-            aria-label={t('Search games')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setKb((k) => k ?? 0)}
-            onBlur={() => setKb(null)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          />
-        </label>
+        <SearchPill
+          ref={input}
+          enterKeyHint="done"
+          placeholder={t('Search games')}
+          aria-label={t('Search games')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onClear={() => setQuery('')}
+          onFocus={() => setKb((k) => k ?? 0)}
+          onBlur={() => setKb(null)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
         {shown.length ? (
           <div className="os-grid la-drawer-grid" ref={list} {...holdHandlers}>
             {shown.map((g) => (

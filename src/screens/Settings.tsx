@@ -10,7 +10,8 @@ import Collection from '../premium/Collection';
 import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
 import { setTesterPremium, testerAvailable } from '../premium/tester';
-import { BackIcon, ChevronIcon, CloseIcon, PeopleIcon, PersonIcon, PlusIcon, RowIcon, SearchIcon } from '../components/Icons';
+import { BackIcon, ChevronIcon, PeopleIcon, PersonIcon, PlusIcon, RowIcon } from '../components/Icons';
+import SearchPill from '../components/SearchPill';
 import SettingRow, { type Tone } from '../components/SettingRow';
 import TopBar, { RoundButton } from '../components/TopBar';
 import { getLang, LANGS, t, tx } from '../i18n';
@@ -379,30 +380,20 @@ function SearchBar({ query, onQuery }: { query: string; onQuery: (q: string) => 
   // The phone's back button ends the search first.
   useLayer(!!query, end);
   return (
-    <label className="set-search" data-lift>
-      <SearchIcon />
-      <input
+    <div className="set-search" data-lift>
+      <SearchPill
         ref={input}
-        type="search"
         value={query}
         placeholder={ios ? t('Search') : t('Search settings')}
         aria-label={t('Search settings')}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="search"
+        onClear={end}
         onChange={(e) => {
           onQuery(e.target.value);
           // What it finds begins at the top (the page scrolls in itself while someone writes: lib/keyboard.ts).
           document.getElementById('root')?.scrollTo(0, 0);
         }}
       />
-      {query && (
-        <button type="button" className="set-search-x" aria-label={t('Clear')} onClick={end}>
-          <CloseIcon />
-        </button>
-      )}
-    </label>
+    </div>
   );
 }
 

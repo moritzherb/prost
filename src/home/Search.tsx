@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { SearchIcon } from '../components/Icons';
+import SearchPill from '../components/SearchPill';
 import { GAMES } from '../games/registry';
 import { CATEGORIES, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
@@ -123,18 +123,7 @@ export default function Search({ suggestions, pulledBy, onClose }: { suggestions
   return (
     <div ref={root} className={`sheet-backdrop os-search${pulled ? ' pulled' : ''}`} role="dialog" aria-modal="true" aria-label={t('Search')} onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="os-search-bar" ref={bar}>
-        <label className="os-search-field">
-          <SearchIcon />
-          <input
-            ref={input}
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            placeholder={t('Search games')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <SearchPill ref={input} placeholder={t('Search games')} value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
         <button type="button" className="os-search-cancel" onClick={close}>
           {t('Cancel')}
         </button>

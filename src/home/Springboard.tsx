@@ -334,9 +334,9 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       <div className="sb-pull-dim" ref={dim} aria-hidden />
       <div className="sb-peek" ref={peek} aria-hidden>
         <div className="os-search-bar">
-          <span className="os-search-field">
+          <span className="search-pill">
             <SearchIcon />
-            <span className="sb-peek-text">{t('Search games')}</span>
+            {t('Search games')}
           </span>
           <span className="os-search-cancel">{t('Cancel')}</span>
         </div>
@@ -384,7 +384,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
           ))}
           <section ref={lib} className={`sb-page sb-library${libSearch !== null ? ' searching' : ''}`} aria-label={t('App Library')} {...libDrag.handlers}>
             {/* The library's own search (a list from A to Z), not Spotlight. The bar stays, the folders scroll under it. */}
-            <Tap className="sb-lib-search" onClick={() => setLibSearch(0)}>
+            <Tap className="sb-lib-search search-pill" onClick={() => setLibSearch(0)}>
               <SearchIcon />
               {t('App Library')}
             </Tap>
