@@ -7,6 +7,7 @@ import BoardRide from './BoardRide';
 import BusDriver from './BusDriver';
 import ClassicRide from './ClassicRide';
 import RideFinish from './RideFinish';
+import Tiebreak from './Tiebreak';
 
 const celebrate = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/fx', async (original) => ({ ...(await original<object>()), celebrate }));
@@ -170,5 +171,29 @@ describe('Bus Driver: every tap counts', () => {
     );
     expect(celebrate).toHaveBeenCalledTimes(1);
     await s.close();
+  });
+});
+
+describe('Bus Driver: what stands where', () => {
+  it('tiebreaker: how many are flipped stands above the deck and the pile, not under what the card did', async () => {
+    const s = await show(
+      <AppProvider>
+        <Tiebreak tied={crew} onDone={() => {}} />
+      </AppProvider>,
+    );
+    s.tap(/Flip/);
+    await s.wait(2000);
+    const table = s.box.querySelector('.tb-table')!;
+    expect(table.children[0].textContent).toBe('1 flipped');
+    expect(table.children[1].className).toBe('tb-cards');
+    await s.close();
+  });
+
+  it('part 3 counts the attempts, without the sips (classic and board)', async () => {
+    for (const ride of [<ClassicRide driver={crew[0]} onFinish={() => {}} />, <BoardRide driver={crew[0]} mode="zigzag" onFinish={() => {}} />]) {
+      const s = await show(<AppProvider>{ride}</AppProvider>);
+      expect(s.box.querySelector('.bd-player-sub')!.textContent).toBe('Attempt 1');
+      await s.close();
+    }
   });
 });

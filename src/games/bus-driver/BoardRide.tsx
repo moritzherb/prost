@@ -142,7 +142,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
         <span className="bd-player-text">
           <span className="bd-player-name">{driver.name}</span>
           <span className="bd-player-sub">
-            {t('Attempt {n}: {sips} sips', { n: board.attempt - (failed ? 1 : 0), sips: board.drunk })}
+            {t('Attempt {n}', { n: board.attempt - (failed ? 1 : 0) })}
           </span>
         </span>
         <DeckCount left={board.deck.length} />

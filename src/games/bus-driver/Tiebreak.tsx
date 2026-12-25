@@ -116,6 +116,7 @@ export default function Tiebreak({ tied, onDone }: Props) {
       </div>
 
       <div className="tb-table">
+        <span className="fine-print">{t('{n} flipped', { n: tb.flipped.length })}</span>
         <div className="tb-cards">
           <span className="tb-deck" aria-hidden>
             <PlayingCard card={null} faceUp={false} size="lg" />
@@ -132,7 +133,6 @@ export default function Tiebreak({ tied, onDone }: Props) {
         <span key={line} className="tb-flip-text">
           {line}
         </span>
-        <span className="fine-print">{t('{n} flipped', { n: tb.flipped.length })}</span>
       </div>
 
       {ended.kind === 'driver' && <Verdict tone="same" icon="bus" title={t('{name} drives the bus', { name: byId(ended.id).name })} />}

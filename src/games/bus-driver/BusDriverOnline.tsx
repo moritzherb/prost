@@ -393,7 +393,7 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
         </span>
         <span className="bd-player-text">
           <span className="bd-player-name">{driver.name}</span>
-          <span className="bd-player-sub">{p ? t('Attempt {n}: {sips} sips', { n: p.attempt, sips: p.drunk }) : roadName(ride.drive.road)}</span>
+          <span className="bd-player-sub">{p ? t('Attempt {n}', { n: p.attempt }) : roadName(ride.drive.road)}</span>
         </span>
       </div>
       <CardRow count={p?.cards.length || 1}>{p?.cards.map((c, i) => <PlayingCard key={i} card={c} />)}</CardRow>

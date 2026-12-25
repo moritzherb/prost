@@ -153,7 +153,7 @@ const busDriver: Record<string, string> = {
   'Next question →': 'Nächste Frage →',
   'Start over': 'Nochmal von vorn',
   'Question {n} of {total}': 'Frage {n} von {total}',
-  'Attempt {n}: {sips} sips': 'Versuch {n}: {sips} getrunken',
+  'Attempt {n}': 'Versuch {n}',
   'Next row →': 'Nächste Reihe →',
   'Row {n} of {total}': 'Reihe {n} von {total}',
   'Pick card {n}': 'Karte {n} wählen',
