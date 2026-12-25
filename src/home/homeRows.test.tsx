@@ -72,6 +72,17 @@ it('iPhone: every page has the same rows, which follow when the page changes its
   await close();
 });
 
+it('iPhone: back on the home screen the rows are right from the first frame on', async () => {
+  m.phone = 'ios';
+  const before = await show(<PopHome />);
+  lay(before.box, 400, 770);
+  await before.close();
+  // What the first render has, before anything is measured.
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const [firstPage] = renderToStaticMarkup(<PopHome />).split('sb-more');
+  expect(firstPage.match(/data-id=/g)).toHaveLength(20);
+});
+
 it('Android: as many rows as the phone has room for, also when its grid changes without the window', async () => {
   m.phone = 'android';
   const { box, close } = await show(<PopHome />);

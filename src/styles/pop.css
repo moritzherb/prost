@@ -498,8 +498,6 @@ html[data-os='android'] .app-icon svg.game-art.flat {
 
 .launch-emoji svg.game-art {
   display: block;
-  width: 1.3636em;
-  height: 1.3636em;
 }
 
 .app-icon.lime svg {
@@ -1425,6 +1423,8 @@ html[data-look='pop'] .os-home.ios {
 /* One grid on every page (home/useRows.ts): its rows start 10 px down, room for a wiggling app's minus.
    Rows of whole pixels: a third of a pixel more on each of seven cut the last names off. */
 .os-home.ios .os-grid.movable {
+  /* The rows always fit; coming home they start a little outside (lib/intro.ts) and were cut off there. */
+  overflow: visible;
   align-content: start;
   align-items: start;
   grid-auto-rows: var(--sb-cell);
@@ -2200,7 +2200,7 @@ html[data-look='pop'] .os-search {
   }
 }
 
-/* Holds the picture while it flies on to the game page (lib/launch.ts clips it to the page's card). */
+/* Holds the pictures (lib/launch.ts clips it to the page's card as they fly there). */
 .launch-clip {
   position: absolute;
   inset: 0;
@@ -2216,15 +2216,13 @@ html[data-look='pop'] .os-search {
   will-change: opacity;
 }
 
+/* As big as the picture on the game's page (.detail-emoji), with the same shadow: it lands there and
+   the two trade places. `--part`: the smaller drawing for the first stretch off the icon. */
 .launch-emoji {
+  grid-area: 1 / 1;
   position: relative;
-  font-size: 110px;
-  /* In pixels, not em: a phone keeps the filter it first drew while the size animates, then jumps to the grown one. */
-  filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.4));
-}
-
-.launch-emoji svg.game-art.flat {
-  filter: drop-shadow(0 3.5px 5.5px rgba(0, 0, 0, 0.33));
+  font-size: calc(clamp(6.5rem, 30vw, 8.5rem) * var(--part, 1));
+  filter: drop-shadow(0 calc(14px * var(--part, 1)) calc(10px * var(--part, 1)) rgba(0, 0, 0, 0.45));
 }
 
 /* ---------- Settings: the look ---------- */

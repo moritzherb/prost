@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { stand, swoosh } from './launch';
+import { swoosh } from './launch';
+import { stand } from './tween';
 
 describe('splash glide curve', () => {
   it('starts on the icon and ends in the middle', () => {

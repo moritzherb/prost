@@ -13,17 +13,21 @@ export function gridFor(room: number, cell: number) {
   return { rows, gap: rows > 1 ? Math.floor((room - rows * cell) / (rows - 1)) : TIGHT };
 }
 
+/** What fitted last: home coming back is right from its first frame on (measured only then, it was laid out
+ *  twice, and a row that came with the second had no part in the zoom back home, lib/intro.ts). */
+let last = { rows: 6, gap: TIGHT, cell: 80 };
+
 const ownHeight = (grid: HTMLElement) => grid.clientHeight;
 
 /** The grid that fits the grid's own height, or `room(grid)`, measured on the apps in it. Nothing on the home screen scrolls. */
 export function useRows(grid: RefObject<HTMLElement | null>, room = ownHeight) {
-  const [fit, setFit] = useState({ rows: 6, gap: TIGHT, cell: 80 });
+  const [fit, setFit] = useState(last);
   useLayoutEffect(() => {
     const el = grid.current;
     if (!el) return;
     const measure = () => {
       const cell = el.querySelector<HTMLElement>('.app')?.offsetHeight;
-      if (cell) setFit({ ...gridFor(room(el), cell), cell });
+      if (cell) setFit((last = { ...gridFor(room(el), cell), cell }));
     };
     measure();
     // The grid itself, not the window: an iPhone tells the page its edges only after the start, without a resize.
