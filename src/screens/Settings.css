@@ -20,21 +20,47 @@
   touch-action: manipulation;
 }
 
+/* Settings in a box over the page (home screen, Shot-o-Clock): the same rows. */
+.set-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* (The box has the room at the sides already.) */
+html[data-look='pop'][data-os] .set-box .setting-row {
+  padding-inline: 0;
+}
+
+html[data-look='pop'][data-os] .set-box .setting-row + .setting-row::before {
+  right: 0;
+  left: 0;
+}
+
+.set-box .wall-swatch {
+  width: 100%;
+}
+
+.set-box .nf-pill {
+  min-width: 14vw;
+}
+
 /* The phones and the wallpapers to choose from: the row's whole width under their name. */
-html[data-look='pop'] .settings-page .setting-row:has(.look-seg) .setting-text {
+html[data-look='pop'] .set-box .setting-row:has(.look-seg) .setting-text {
   flex: 1 1 0;
 }
 
-html[data-look='pop'] .settings-page .setting-row .look-seg {
+html[data-look='pop'] .set-box .setting-row .look-seg {
   margin-left: 0;
 }
 
-.settings-page .wall-options {
+.set-box .wall-options {
   display: grid;
-  grid-template-columns: repeat(6, 44px);
-  gap: 10px 0;
+  grid-template-columns: repeat(6, minmax(0, 44px));
+  gap: 10px 4px;
   justify-content: space-between;
-  padding: 2px 0 6px;
+  /* (Room for the ring round the picked one.) */
+  padding: 4px 4px 6px;
 }
 
 .set-avatar {
@@ -173,6 +199,10 @@ html[data-look='pop'][data-os='ios'] .settings-page .set-me .setting-row {
 }
 
 html[data-look='pop'][data-os='ios'] .settings-page .set-me .setting-row + .setting-row::before {
+  left: 20px;
+}
+
+html[data-look='pop'][data-os='ios'] .settings-page .set-me .set-profile + .setting-row::before {
   left: 88px;
 }
 

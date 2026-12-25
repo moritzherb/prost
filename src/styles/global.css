@@ -13141,7 +13141,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 .crop-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 45;
+  z-index: 1501; /* over the sheet it is asked from */
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -21413,6 +21413,8 @@ html.table-phone .game-bar .top-bar-side.right {
 
 .friends-add {
   display: grid;
+  /* (Never wider than its box: a field is about 200px wide by itself.) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 

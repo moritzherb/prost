@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Alert from '../components/Alert';
-import AccountSection from '../components/AccountSection';
+import AccountSection, { AccountBox } from '../components/AccountSection';
 import Avatar from '../components/Avatar';
 import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
@@ -343,8 +343,8 @@ function useAppIcon() {
 export const inviteMessage = () => ({ text: t('Let’s play prost together:'), url: `${window.location.origin}${window.location.pathname}` });
 
 /** The pages inside the settings. */
-type Page = 'account' | 'home' | 'shot';
-const PAGES: Record<Page, string> = { account: tx('Account & backup'), home: tx('Home screen'), shot: tx('Shot-o-Clock') };
+type Page = 'account';
+const PAGES: Record<Page, string> = { account: tx('Account & backup') };
 const isPage = (page: string | undefined): page is Page => !!page && page in PAGES && (page !== 'account' || cloudOn);
 
 interface Item {
@@ -397,19 +397,19 @@ function SearchBar({ query, onQuery }: { query: string; onQuery: (q: string) => 
   );
 }
 
-/** Who plays on this phone, first of all; under it the account. */
-function MeCard({ account }: { account: Item }) {
+/** Who plays on this phone, first of all; under it the account. `onCreate`: without an account that comes first, and the profile under it. */
+function MeCard({ account, me, onCreate }: { account: Item; me: Item; onCreate?: () => void }) {
   const ios = usePlatform() === 'ios';
   const { profile } = useProfile();
   return (
     <div className="settings-list set-me">
-      <button type="button" className="setting-row set-profile" onClick={openProfile}>
+      <button type="button" className="setting-row set-profile" onClick={onCreate ?? me.act}>
         <span className="set-avatar" aria-hidden="true">
           <Avatar name={profile.name} color={profile.color} photo={sharp(profile.photo)} />
         </span>
         <span className="setting-text">
-          <span className="setting-label">{profile.name.trim() || t('Your profile')}</span>
-          <span className="setting-hint">{t('Name, photo and stats')}</span>
+          <span className="setting-label">{onCreate ? t('Create account') : profile.name.trim() || me.label}</span>
+          <span className="setting-hint">{onCreate ? t('Your stats, friends and purchases on every phone') : me.hint}</span>
         </span>
         {ios && (
           <span className="look-chevron" aria-hidden="true">
@@ -417,6 +417,7 @@ function MeCard({ account }: { account: Item }) {
           </span>
         )}
       </button>
+      {onCreate && <ItemRow item={me} />}
       {cloudOn && <ItemRow item={account} />}
     </div>
   );
@@ -438,6 +439,9 @@ export default function Settings({ page }: { page?: string }) {
   const [diceOpen, setDiceOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
+  const [homeOpen, setHomeOpen] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [inviteNote, invite] = useShareNote();
   const [query, setQuery] = useState('');
   const icons = useAppIcon();
@@ -481,13 +485,14 @@ export default function Settings({ page }: { page?: string }) {
     buzz();
   };
 
-  const account: Item = { label: t('Account & backup'), icon: <PersonIcon />, tone: 'blue', value: permanent ? (username ? `@${username}` : t('Signed in')) : t('Sign in'), act: () => openPage('account') };
-  const home: Item = { label: t('Home screen'), icon: <RowIcon name="phone" />, tone: 'indigo', hint: t('Phone, Wallpaper, Order'), act: () => openPage('home') };
+  const account: Item = { label: t('Account & backup'), icon: <PersonIcon />, tone: 'blue', value: permanent ? (username ? `@${username}` : t('Signed in')) : undefined, act: () => openPage('account') };
+  const me: Item = { label: t('Your profile'), icon: <PersonIcon />, hint: t('Name, photo and stats'), act: openProfile };
+  const home: Item = { label: t('Home screen'), icon: <RowIcon name="phone" />, tone: 'indigo', hint: t('Phone, Wallpaper, Order'), act: () => setHomeOpen(true) };
   const groups: (Item | false)[][] = [
     [
       { label: t('Sounds'), icon: <RowIcon name="sound" />, tone: 'pink', on: settings.sound, act: () => flip('sound') },
       { label: t('Vibration'), icon: <RowIcon name="vibrate" />, tone: 'red', on: settings.haptics, act: () => flip('haptics') },
-      { label: t('Shot-o-Clock'), icon: <RowIcon name="alarm" />, tone: 'orange', value: shot.on ? t('On') : t('Off'), act: () => openPage('shot') },
+      { label: t('Shot-o-Clock'), icon: <RowIcon name="alarm" />, tone: 'orange', value: shot.on ? t('On') : t('Off'), act: () => setShotOpen(true) },
       // The app speaks the phone's language; it's changed in the phone's settings.
       { label: t('Language'), icon: <RowIcon name="lang" />, tone: 'blue', value: language, act: () => setLangOpen(true) },
     ],
@@ -518,7 +523,7 @@ export default function Settings({ page }: { page?: string }) {
   const found = () => {
     const on = (item: Item, labels: string[]) => labels.map((label): Item => ({ ...item, label, value: undefined, hint: undefined, inside: item.label }));
     const all: Item[] = [
-      { label: t('Your profile'), icon: <PersonIcon />, hint: t('Name, photo and stats'), act: openProfile },
+      me,
       ...(cloudOn ? [account] : []),
       ...groups.flat().filter((i) => !!i),
       ...on(home, [t('Wallpaper'), t('Reset home screen')]),
@@ -567,8 +572,6 @@ export default function Settings({ page }: { page?: string }) {
         </p>
       )}
 
-      {inside === 'home' && <HomeSettings />}
-      {inside === 'shot' && <ShotSettings />}
       {inside === 'account' && (
         <>
           <AccountSection />
@@ -591,7 +594,7 @@ export default function Settings({ page }: { page?: string }) {
 
       {!inside && !searching && (
         <>
-          <MeCard account={account} />
+          <MeCard account={account} me={me} onCreate={cloudOn && !permanent ? () => setAccountOpen(true) : undefined} />
           {groups.map((group, i) => (
             <div key={i} className="settings-list">
               {group.map((item) => item && <ItemRow key={item.label} item={item} />)}
@@ -612,6 +615,13 @@ export default function Settings({ page }: { page?: string }) {
 
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
       <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
+      <Sheet open={homeOpen} onClose={() => setHomeOpen(false)} title={t('Home screen')} closeLabel={t('Done')}>
+        <div className="set-box"><HomeSettings /></div>
+      </Sheet>
+      <Sheet open={shotOpen} onClose={() => setShotOpen(false)} title={t('Shot-o-Clock')} closeLabel={t('Done')}>
+        <div className="set-box"><ShotSettings /></div>
+      </Sheet>
+      <AccountBox open={accountOpen} onClose={() => setAccountOpen(false)} />
       {/* Open settings stands with Done in the sheet's own button row (the same gap as every sheet). */}
       <Sheet
         open={langOpen}

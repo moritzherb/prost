@@ -10,6 +10,12 @@ vi.stubGlobal('history', { state: null, pushState: to, replaceState: to, back() 
 // Which elements the keyboard comes up for (lib/keyboard.ts).
 for (const [name, tag] of [['HTMLInputElement', 'input'], ['HTMLTextAreaElement', 'textarea']]) vi.stubGlobal(name, class { static [Symbol.hasInstance] = (n: FakeNode) => n?.localName === tag; });
 vi.mock('../net/cloud', async (real) => ({ ...(await real<object>()), cloudOn: true }));
+// Without an account until a test says otherwise.
+const who = { permanent: false, username: null as string | null };
+vi.mock('../net/account', async (real) => {
+  const account = await real<typeof import('../net/account')>();
+  return { ...account, useAccount: () => ({ ...account.useAccount(), ...who }) };
+});
 vi.mock('../net/RoomProvider', () => ({ useRoom: () => ({ role: null, code: null }) }));
 const { AppProvider } = await import('../state/AppState');
 const { closeTop } = await import('../lib/layers');
@@ -18,6 +24,8 @@ const { default: Settings } = await import('./Settings');
 
 const at = () => location.hash.replace('#', '');
 const saved = (key: string) => JSON.parse(phone.get(`prost:${key}`) ?? 'null');
+const box = () => document.body.querySelector('.sheet') as unknown as FakeNode | null;
+const boxTitle = () => box()?.querySelector('.sheet-title')?.textContent;
 const names = (box: FakeNode) => box.querySelectorAll('.setting-label').map((n) => n.textContent);
 
 async function open(os: 'ios' | 'android', page?: string, lang = 'en') {
@@ -37,12 +45,14 @@ beforeEach(() => {
   phone.clear();
   phone.set('prost:me', JSON.stringify({ clientId: 'me', name: 'Ada', avatar: '🙂', color: '#ffd23f' }));
   document.body.textContent = '';
+  Object.assign(who, { permanent: false, username: null });
   navigate(paths.home);
   navigate(paths.settings);
 });
 
 describe.each(['ios', 'android'] as const)('the settings on %s', (os) => {
   it('begin with the profile, which opens it', async () => {
+    Object.assign(who, { permanent: true, username: 'ada' });
     const ui = await open(os);
     expect(names(ui.box)[0]).toBe('Ada');
     ui.tap(/^AAda/); // the picture without a photo: the first letter
@@ -51,24 +61,47 @@ describe.each(['ios', 'android'] as const)('the settings on %s', (os) => {
     await ui.close();
   });
 
+  it('without an account they begin with making one, in a box; the profile is the row under it', async () => {
+    const ui = await open(os);
+    expect(names(ui.box).slice(0, 3)).toEqual(['Create account', 'Your profile', 'Account & backup']);
+    ui.tap(/^ACreate account/);
+    await ui.wait(20);
+    expect(at()).toBe(paths.settings);
+    expect(boxTitle()).toBe('Account');
+    expect(box()!.querySelector('input')!.getAttribute('placeholder')).toBe('E-mail');
+    ui.tap('Cancel');
+    await ui.wait(400);
+    expect(box()).toBeNull();
+    ui.tap(/^Your profile/);
+    expect(at()).toBe(paths.profile);
+    await ui.close();
+  });
+
   it('have every setting, on the first page or one tap further', async () => {
     const ui = await open(os);
     for (const label of ['Account & backup', 'Sounds', 'Vibration', 'Shot-o-Clock', 'Language', 'Home screen', 'Cards', 'Dice, tables & worlds', 'Clean table', 'We know the games', 'prost Premium', 'Friends', 'Invite friends', 'Privacy policy']) expect(names(ui.box), label).toContain(label);
     expect(ui.text()).toContain('Never drink and drive.');
-    ui.tap(/^Home screen/);
-    expect(at()).toBe('/settings/home');
+    ui.tap(/^Account & backup/);
+    expect(at()).toBe('/settings/account');
     await ui.close();
+    const inside = await open(os, 'account');
+    for (const label of ['Create an account or sign in', 'Make a backup code', 'Keep my backup up to date', 'Bring in a backup', 'Delete my data on the server']) expect(names(inside.box), label).toContain(label);
+    await inside.close();
+  });
 
-    const pages: Record<string, string[]> = {
-      home: ['Wallpaper', 'Reset home screen'],
-      shot: ['Shot-o-Clock'],
-      account: ['Create an account or sign in', 'Make a backup code', 'Keep my backup up to date', 'Bring in a backup', 'Delete my data on the server'],
-    };
-    for (const [page, labels] of Object.entries(pages)) {
-      const inside = await open(os, page);
-      for (const label of labels) expect(names(inside.box), label).toContain(label);
-      await inside.close();
+  it('home screen and Shot-o-Clock open in a box over the settings, like the cards, not on a page of their own', async () => {
+    const ui = await open(os);
+    for (const [row, labels] of [['Home screen', ['Phone', 'Wallpaper', 'Reset home screen']], ['Shot-o-Clock', ['Shot-o-Clock']]] as const) {
+      ui.tap(new RegExp(`^${row}`));
+      await ui.wait(20);
+      expect(at()).toBe(paths.settings);
+      expect(boxTitle()).toBe(row);
+      expect(names(box()!)).toEqual(labels);
+      ui.tap('Done');
+      await ui.wait(400);
+      expect(box()).toBeNull();
     }
+    await ui.close();
   });
 
   it('switch things on and off, also from a search', async () => {
@@ -88,7 +121,10 @@ describe.each(['ios', 'android'] as const)('the settings on %s', (os) => {
     await ui.type('wall');
     expect(names(ui.box)).toEqual(['Wallpaper', 'Home screen']);
     ui.tap(/^Wallpaper/);
-    expect(at()).toBe('/settings/home');
+    await ui.wait(20);
+    expect(boxTitle()).toBe('Home screen');
+    ui.tap('Done');
+    await ui.wait(400);
     await ui.type('restore');
     expect(names(ui.box)).toContain('prost Premium');
     await ui.type('qqq');
@@ -97,7 +133,7 @@ describe.each(['ios', 'android'] as const)('the settings on %s', (os) => {
     // The phone's back button ends the search first.
     expect(closeTop()).toBe(true);
     await ui.wait(20);
-    expect(names(ui.box)[0]).toBe('Ada');
+    expect(names(ui.box)[0]).toBe('Create account');
     expect(closeTop()).toBe(false);
     await ui.close();
   });
@@ -113,10 +149,10 @@ describe.each(['ios', 'android'] as const)('the settings on %s', (os) => {
     navigate(paths.hub('friends'));
     navigate(paths.settings, paths.hub('friends'));
     const ui = await open(os);
-    ui.tap(/^Shot-o-Clock/);
+    ui.tap(/^Account & backup/);
     await ui.close();
-    expect(at()).toBe('/settings/shot');
-    const inside = await open(os, 'shot');
+    expect(at()).toBe('/settings/account');
+    const inside = await open(os, 'account');
     inside.tap('Back');
     expect(at()).toBe(paths.settings);
     expect(backTo(paths.home)).toBe(paths.hub('friends'));

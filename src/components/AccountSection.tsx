@@ -119,6 +119,18 @@ export default function AccountSection() {
   );
 }
 
+/** Making an account (or signing in) in a box over the page: with Apple, Google or an e-mail, then its username. */
+export function AccountBox({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [made, setMade] = useState(false);
+  const close = () => (setMade(false), onClose());
+  return (
+    <>
+      <SignInSheet open={open && !made} onClose={close} onUpgraded={() => setMade(true)} />
+      <UsernameSheet open={open && made} onClose={close} current={null} locked={false} />
+    </>
+  );
+}
+
 /** Making an account (or signing in) right on the page that needs one, in the usual way. `onDone`: it is made, with or without a username. */
 export function MakeAccount({ why, onDone }: { why: string; onDone: () => void }) {
   const [made, setMade] = useState(false);

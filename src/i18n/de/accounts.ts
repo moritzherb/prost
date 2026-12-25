@@ -25,6 +25,8 @@ const accounts: Record<string, string> = {
   'Delete account': 'Konto löschen',
   'Your account and everything in it on the server': 'Dein Konto und alles darin auf dem Server',
   'Keep your stats, friends and purchases with you on every phone. Your players and settings stay as they are.': 'Nimm deine Statistiken, Freunde und Käufe auf jedes Handy mit. Deine Spieler und Einstellungen bleiben, wie sie sind.',
+  'Create account': 'Konto erstellen',
+  'Your stats, friends and purchases on every phone': 'Statistiken, Freunde und Käufe auf jedem Handy',
   'Create an account or sign in': 'Konto erstellen oder anmelden',
   'Code sent to {email}': 'Code an {email} geschickt',
   'With your e-mail': 'Mit deiner E-Mail',
