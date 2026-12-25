@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import BigButton from '../components/BigButton';
 import Dice, { Die, fill } from '../components/Dice';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
-import { claimChallenge, fetchChallenges, type Challenge } from '../economy/challenges';
-import { COIN_PAGE, fetchCoins, type CoinEntry, type Coins } from '../economy/coins';
+import { claimChallenge, fetchChallenges, lastChallenges, type Challenge } from '../economy/challenges';
+import { COIN_PAGE, fetchCoins, lastCoins, type CoinEntry, type Coins } from '../economy/coins';
 import { captchaProblem } from '../components/CloudBits';
 import { getLang, t, tx } from '../i18n';
 import { cloudOn } from '../net/cloud';
@@ -102,16 +102,17 @@ export function Challenges({ list, busy, onClaim }: { list: Challenge[]; busy: s
 
 /** #/hub/coins: the balance, the challenges, how the currency is earned, and every change. Ads and packages are in the Store's wallet (Wallet.tsx). */
 export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
-  const [coins, setCoins] = useState<Coins | null>(null);
+  const [coins, setCoins] = useState<Coins | null>(() => lastCoins.get() ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(coins?.history.length === COIN_PAGE);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: ReactNode } | null>(null);
-  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [challenges, setChallenges] = useState<Challenge[]>(() => lastChallenges.get() ?? []);
   const [claiming, setClaiming] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
+    void fetchChallenges().then(setChallenges, () => setChallenges([]));
     try {
       const c = await fetchCoins();
       setCoins(c);
@@ -119,7 +120,6 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
     } catch (e) {
       setError(captchaProblem(e) ?? t('That didn’t work. Try again.'));
     }
-    setChallenges(await fetchChallenges().catch(() => []));
   }, []);
 
   const claim = async (c: Challenge) => {

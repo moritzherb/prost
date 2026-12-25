@@ -1,7 +1,12 @@
-import { lazy, Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
+import { fetchCoins, lastCoins } from '../economy/coins';
+import { fetchCatalog } from '../economy/shop';
+import { lazyGame, loadAhead } from '../games/lazy';
 import { findGame } from '../games/registry';
 import { t } from '../i18n';
-import { navigate, paths } from '../lib/router';
+import { backTo, navigate, paths } from '../lib/router';
+import { cloudOn, keptUser } from '../net/cloud';
+import { fetchSeason } from '../progress/season';
 import Profile from '../screens/Profile';
 import AchievementsPage from './Achievements';
 import { isHubPath } from './areas';
@@ -14,9 +19,19 @@ import { loadCoins } from './loadCoins';
 import { loadPass } from './loadPass';
 import { loadShop } from './loadShop';
 
-const SeasonPass = lazy(loadPass);
-const CoinsPage = lazy(loadCoins);
-const ShopPage = lazy(loadShop);
+// Loaded ahead (below) they show in their first frame. React's own lazy() always starts with the
+// empty page and holds it for 0.3 s, also in the store app, where nothing has to be fetched.
+const SeasonPass = lazyGame(loadPass);
+const CoinsPage = lazyGame(loadCoins);
+const ShopPage = lazyGame(loadShop);
+
+/** What the Store and its pages need, fetched while the Hub is looked at. Never makes a user for it. */
+function useStoreAhead() {
+  useEffect(() => {
+    void loadAhead(ShopPage, CoinsPage, SeasonPass);
+    if (cloudOn && keptUser() && !lastCoins.get()) for (const ask of [fetchCoins, fetchCatalog, fetchSeason]) ask().catch(() => undefined);
+  }, []);
+}
 
 /**
  * The prost Hub (spec §7): five areas, each an app of its own with its icon, as on the home screen. Its start
@@ -24,10 +39,11 @@ const ShopPage = lazy(loadShop);
  * `area`: the one open (#/hub/<area>); an unknown one shows the Hub itself. `still`: no fly-out (coming back from an area).
  */
 export default function Hub({ area, still }: { area?: string; still?: boolean }) {
+  useStoreAhead();
   if (isHubPath(area)) {
     switch (area) {
       case 'profile':
-        return <Profile onBack={() => navigate(paths.hub())} />;
+        return <Profile onBack={() => navigate(backTo(paths.hub()))} />;
       case 'friends':
         return <FriendsArea />;
       case 'game-nights':

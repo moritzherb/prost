@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useState, type ReactNode } from 'react';
 import Avatar from '../components/Avatar';
 import BigButton from '../components/BigButton';
 import { captchaProblem } from '../components/CloudBits';
@@ -7,8 +7,8 @@ import Glyph from '../components/Glyph';
 import { BackIcon, PlusIcon } from '../components/Icons';
 import Sheet from '../components/Sheet';
 import { RoundButton } from '../components/TopBar';
-import { fetchCoins } from '../economy/coins';
-import { buyItem, fetchCatalog, type Catalog } from '../economy/shop';
+import { balanceIs, fetchCoins, lastCoins } from '../economy/coins';
+import { buyItem, fetchCatalog, lastCatalog, type Catalog } from '../economy/shop';
 import { findGame } from '../games/registry';
 import { GameGlyph, IconArt } from '../home/AppIcon';
 import { t, tx } from '../i18n';
@@ -25,7 +25,7 @@ import type { Entitlement } from '../premium/entitlements';
 import { periodText, premiumOnly } from '../premium/Paywall';
 import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
-import { fetchSeason, reached, toNext, type Season } from '../progress/season';
+import { fetchSeason, lastSeason, reached, toNext, type Season } from '../progress/season';
 import { HubRow } from './HubPage';
 import { ShopCard } from './ShopCard';
 import Wallet from './Wallet';
@@ -92,10 +92,11 @@ const noAdsPrice = (products: StoreProduct[] | null) => {
 export default function ShopPage() {
   const owned = useEntitlements();
   const { profile } = useProfile();
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [balance, setBalance] = useState<number | null>(null);
+  const [catalog, setCatalog] = useState<Catalog | null>(() => lastCatalog.get() ?? null);
+  const [balance, showBalance] = useState<number | null>(() => lastCoins.get()?.balance ?? null);
+  const setBalance = useCallback((n: number) => (balanceIs(n), showBalance(n)), []);
   // undefined: the server hasn't said; null: no season runs.
-  const [season, setSeason] = useState<Season | null | undefined>(cloudOn ? undefined : null);
+  const [season, setSeason] = useState<Season | null | undefined>(cloudOn ? lastSeason.get : null);
   const [products, setProducts] = useState(premiumOnly(storeProducts ?? null));
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState<Good | null>(null);
@@ -105,9 +106,12 @@ export default function ShopPage() {
   // The look just asked for with too few Dice: for a moment it is grey, shakes and says so.
   const [short, setShort] = useState<Good | null>(null);
   const [, setPicks] = useState(0);
+  // The shelves below the first screen are drawn right after it: all at once held the page's first frame.
+  const below = useDeferredValue(true, false);
 
   const load = useCallback(async () => {
     setError(null);
+    void fetchSeason().then(setSeason, () => undefined);
     try {
       const [c, w] = await Promise.all([fetchCatalog(), fetchCoins()]);
       setCatalog(c);
@@ -115,8 +119,7 @@ export default function ShopPage() {
     } catch (e) {
       setError(captchaProblem(e) ?? t('That didn’t work. Try again.'));
     }
-    await fetchSeason().then(setSeason, () => undefined);
-  }, []);
+  }, [setBalance]);
   useEffect(() => {
     if (cloudOn) void load();
   }, [load]);
@@ -176,7 +179,8 @@ export default function ShopPage() {
   const next = season ? toNext(season) : null;
   const got = !!pick && owns(pick.look, owned);
   return (
-    <main className="screen hub-page shop">
+    // (Tall meanwhile, so coming back lands where the page was left.)
+    <main className="screen hub-page shop" style={below ? undefined : { minHeight: 9000 }}>
       <div className="screen-head">
         <header className="top-bar shop-top">
           <div className="top-bar-side">
@@ -242,14 +246,14 @@ export default function ShopPage() {
         </div>
       </section>
 
-      {SECTIONS.map((s) => (
+      {(below ? SECTIONS : SECTIONS.slice(0, 1)).map((s) => (
         <section key={s.title} className="shop-section">
           <h2 className="section-title">{t(s.title)}</h2>
           <div className="shop-shelf">{goods(s.looks, catalog, owned).map((g) => lookCard(g, s.title))}</div>
         </section>
       ))}
 
-      <section className="shop-section">
+      {below && <section className="shop-section">
         <h2 className="section-title">{t('Modes')}</h2>
         <div className="settings-list">
           {premiumByGame().map(({ game, features }) => {
@@ -270,7 +274,7 @@ export default function ShopPage() {
             );
           })}
         </div>
-      </section>
+      </section>}
 
       <Sheet open={!!pick} onClose={() => !busy && setPick(null)} title={pick ? t(pick.look.name) : ''} closeLabel={got ? t('Done') : t('Cancel')}>
         {pick && balance !== null && (

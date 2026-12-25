@@ -45,10 +45,12 @@ const { galleryLooks } = await import('../premium/Collection');
 const { COSMETICS, selectedCosmetic } = await import('../premium/cosmetics');
 const { closePaywall, getPaywall } = await import('../premium/paywallStore');
 const { setDevEntitlements, setShopItems } = await import('../premium/store');
+const { forgetAnswers } = await import('../net/last');
 const set = (...e: Entitlement[]) => new Set<Entitlement>(e);
 
 beforeEach(() => {
   phone.clear();
+  forgetAnswers();
   Object.assign(server, { down: false, listDown: false, balance: 1000, items: [], mine: [], season: null, calls: [] });
   setShopItems([]);
   setDevEntitlements([]);

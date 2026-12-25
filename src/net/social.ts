@@ -1,5 +1,6 @@
 import { load, save } from '../lib/storage';
 import { alreadySignedIn, cleanCode, cloudFail, cloudOn, CloudError, signedIn } from './cloud';
+import { lastAnswer } from './last';
 
 /*
  * The Hub's social part on the server (supabase/migrations/20261208000000_social.sql): a profile
@@ -187,6 +188,7 @@ export function readVerified(data: unknown): VerifiedStats | null {
   };
 }
 
+export const lastStats = lastAnswer<VerifiedStats | null>();
 /**
  * Your verified stats (no friend code), or a friend's who shares them; null when there is nothing
  * to show (not signed in yet, or not a friend who shares). Never signs in by itself.
@@ -197,7 +199,8 @@ export async function profileStats(handle?: string): Promise<VerifiedStats | nul
   if (!sb) return null;
   const { data, error } = await sb.rpc('profile_stats', handle ? { p_handle: handle } : {});
   if (error) cloudFail(error);
-  return readVerified(data);
+  const stats = readVerified(data);
+  return handle ? stats : lastStats.set(stats);
 }
 
 /** How often the app says it is open, while it is in front. The server writes at most once a minute. */

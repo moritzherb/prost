@@ -7,6 +7,7 @@ import { reducedMotion } from '../lib/cardFly';
 import { buzz, sfx } from '../lib/fx';
 import { CloudError } from '../net/cloud';
 import { adsHere, collectRewards, confirmation, fetchWaiting, oddsText, openTicket, playAd, type AdTicket, type Waiting, type WaitingReward } from './ads';
+import { balanceIs } from './coins';
 import Wheel from './Wheel';
 
 /** choose: both ways open. spinning, watching, confirming: the ad's steps. won, collected: paid. */
@@ -114,6 +115,7 @@ export default function RewardPanel({ waiting, onGone }: { waiting: Waiting; onG
   const settle = async (r: WaitingReward, tk: AdTicket) => {
     keepTicket(r.session, tk);
     if (!tk.refused) {
+      balanceIs(tk.balance);
       setWaiting((w) => ({ balance: tk.balance, rewards: w.rewards.filter((x) => x.session !== r.session) }));
       setPaid({ n: tk.base * tk.multiplier + (r.day ?? 0), ticket: tk });
       setPhase('won');

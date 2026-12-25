@@ -13,7 +13,8 @@ const world = vi.hoisted(() => ({
   paid: 0,
 }));
 vi.mock('../economy/coins', async (original) => ({ ...(await original<object>()), fetchCoins: async () => ({ balance: world.balance, history: [], rules: {} }) }));
-vi.mock('../economy/packs', () => ({
+vi.mock('../economy/packs', async (original) => ({
+  ...(await original<object>()),
   fetchPacks: async () => world.sold,
   buyPack: async () => {
     if (world.answer === 'ok') setTimeout(() => (world.balance += world.paid), 3000);

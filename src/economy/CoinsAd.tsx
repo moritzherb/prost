@@ -3,7 +3,7 @@ import Dice, { fill } from '../components/Dice';
 import { getLang, t } from '../i18n';
 import { CloudError } from '../net/cloud';
 import { HubRow } from '../hub/HubPage';
-import { adsHere, coinConfirmation, fetchCoinOffer, openCoinTicket, playAd, type CoinOffer } from './ads';
+import { adsHere, coinConfirmation, fetchCoinOffer, lastOffer, openCoinTicket, playAd, type CoinOffer } from './ads';
 
 type Phase = 'idle' | 'busy' | 'done' | 'closed' | 'unavailable' | 'timeout' | 'limit' | 'late' | 'account' | 'error';
 
@@ -19,7 +19,7 @@ export const resetTime = (iso: string, lang = getLang()) =>
  * are switched off on the server the offer is shown, but can't be tapped.
  */
 export default function CoinsAd({ onBalance }: { onBalance: (n: number) => void }) {
-  const [offer, setOffer] = useState<CoinOffer | null>(null);
+  const [offer, setOffer] = useState<CoinOffer | null>(() => lastOffer.get() ?? null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [paid, setPaid] = useState(0);
 

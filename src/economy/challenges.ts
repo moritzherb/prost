@@ -1,4 +1,5 @@
 import { cloudFail, signedIn } from '../net/cloud';
+import { lastAnswer } from '../net/last';
 
 /*
  * Daily and weekly challenges (docs/PHASE5_ECONOMY.md, "Corrections", E6; supabase/migrations/
@@ -38,10 +39,11 @@ export function cleanChallenges(raw: unknown): Challenge[] {
   });
 }
 
+export const lastChallenges = lastAnswer<Challenge[]>();
 export async function fetchChallenges(): Promise<Challenge[]> {
   const { data, error } = await (await signedIn()).rpc('challenges_mine');
   if (error) cloudFail(error);
-  return cleanChallenges(data);
+  return lastChallenges.set(cleanChallenges(data));
 }
 
 /** Claims a finished challenge; the server checks it and pays at most once a period. */

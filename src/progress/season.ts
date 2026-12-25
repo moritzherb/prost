@@ -1,6 +1,7 @@
 import { forgetShop } from '../economy/shop';
 import { load, save } from '../lib/storage';
 import { cloudFail, cloudOn, keptUser, signedIn } from '../net/cloud';
+import { forgetAnswers, lastAnswer } from '../net/last';
 import { setRewards } from '../premium/store';
 import { flushFinishes, forgetSessions } from './sessions';
 
@@ -114,6 +115,7 @@ export const weekOf = (s: Season, now: number) => ({
 /** Set once anything was claimed: a guest's app fetches the rewards on every start from then on. */
 const CLAIMED = 'season-claimed';
 
+export const lastSeason = lastAnswer<Season | null>();
 /** Open the pass: the running season (null: none). */
 export async function fetchSeason(): Promise<Season | null> {
   const sb = await signedIn();
@@ -121,7 +123,7 @@ export async function fetchSeason(): Promise<Season | null> {
   const { data, error } = await sb.rpc('season_current');
   if (error) cloudFail(error);
   void fetchRewards().catch(() => undefined);
-  return cleanSeason(data);
+  return lastSeason.set(cleanSeason(data));
 }
 
 /** The rewards claimed in every season, added to what's owned (in memory, like purchases). */
@@ -151,4 +153,5 @@ export function forgetProgress() {
   forgetShop();
   save(CLAIMED, false);
   forgetSessions();
+  forgetAnswers();
 }

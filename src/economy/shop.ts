@@ -1,5 +1,6 @@
 import { load, save } from '../lib/storage';
 import { CloudError, cloudFail, cloudOn, keptUser, signedIn } from '../net/cloud';
+import { lastAnswer } from '../net/last';
 import { addShopItem, setShopItems } from '../premium/store';
 
 /*
@@ -48,12 +49,13 @@ export function cleanCatalog(raw: unknown): Catalog | null {
   return { items, prices };
 }
 
+export const lastCatalog = lastAnswer<Catalog>();
 export async function fetchCatalog(): Promise<Catalog> {
   const { data, error } = await (await signedIn()).rpc('shop_catalog');
   if (error) cloudFail(error);
   const c = cleanCatalog(data);
   if (!c) throw new CloudError('failed');
-  return c;
+  return lastCatalog.set(c);
 }
 
 /** What this user bought, as the server lists it, added to what's owned. */
