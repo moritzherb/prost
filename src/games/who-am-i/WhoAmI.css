@@ -92,18 +92,27 @@
 .who-write .as-seats {
   flex-wrap: wrap;
 }
-/* Writing: the note itself is the field, so high up that no keyboard reaches it. */
-.play-screen > .bd.who-write > .bd-head:first-child {
-  margin-top: 8px;
+/* Writing: the note itself is the field, in the middle of the screen. */
+.who-ask {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  /* Up with the keyboard and back (lib/keyboard.ts). */
+  transition: transform 0.3s var(--ease-out);
 }
 .who-write .who-note {
+  position: relative;
   width: min(100%, 320px);
+  height: 76px;
   padding: 0;
+}
+.who-write .who-head {
+  grid-template-rows: 44px auto;
 }
 .who-write input {
   box-sizing: border-box;
   width: 100%;
-  height: 58px;
+  height: 100%;
   padding: 0 14px;
   border: 0;
   border-radius: 3px;
@@ -112,9 +121,37 @@
   font: inherit;
   font-size: 1.15rem;
   text-align: center;
+  outline: 0;
 }
-.who-write input::placeholder {
+/* The note's own edge shows that it is being written on. */
+.who-write .who-note:focus-within {
+  box-shadow: inset 0 0 0 2px #8a7212, 0 2px 6px rgb(0 0 0 / 0.22);
+}
+.who-eg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   color: #6f5f1c;
+  font-size: 1.05rem;
   font-weight: 600;
-  opacity: 1;
+  pointer-events: none;
+}
+/* The cursor blinks in the middle: the example makes room for it. */
+.who-note:focus-within .who-eg {
+  place-items: end center;
+  padding-bottom: 7px;
+  font-size: 0.85rem;
+}
+/* Twelve players on a short phone: everyone is still seen over the button. */
+@media (max-height: 660px) {
+  .who-write {
+    gap: 8px;
+  }
+  .who-ask {
+    gap: 8px;
+  }
+  .who-write .who-note {
+    height: 60px;
+  }
 }

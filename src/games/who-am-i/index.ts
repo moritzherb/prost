@@ -5,6 +5,7 @@ import { MAX_PLAYERS, MIN_PLAYERS } from './logic';
 
 const whoAmI: GameDefinition = {
   id: 'who-am-i',
+  table: 'full',
   name: tx('Who am I?'),
   emoji: '🤔',
   tagline: tx('Everyone can see who you are, except you.'),
@@ -13,7 +14,6 @@ const whoAmI: GameDefinition = {
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
   minutes: [10, 30],
-  explains: true,
   needs: [tx('Every player’s phone')],
   rules: [
     tx('Everyone writes a name for one other player: somebody everybody knows, real or made up.'),

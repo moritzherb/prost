@@ -17,3 +17,9 @@ it('a field that gets the focus doesn’t have the whole page styled anew', () =
   // `:has()` on no box in particular made every element on the page a suspect.
   expect(css).not.toMatch(/html\.kb-open [^{]*(^|\s):has\(/m);
 });
+
+it('a page whose field no keyboard covers stands still: room for the keyboard is only added where there is some (an empty box would still bring the gap before it, and lift centred pages by half of it)', () => {
+  const room = [...css.matchAll(/([^{}]+)\{[^{}]*height: var\(--kb, 0px\);[^{}]*\}/g)].map((m) => m[1].trim());
+  expect(room).toHaveLength(1);
+  expect(room[0]).toMatch(/#root\[style\*='--kb'\] /);
+});

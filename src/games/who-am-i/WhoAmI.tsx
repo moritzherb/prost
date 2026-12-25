@@ -4,17 +4,34 @@ import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
-import { t } from '../../i18n';
+import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { pick } from '../../lib/random';
 import { useHosted } from '../../net/hosted';
 import { useRoom } from '../../net/RoomProvider';
-import { useApp } from '../../state/AppState';
 import type { Seat } from '../hands/seats';
 import { Connecting, Lobby, Seats } from '../hands/Table';
 import { apply, MAX_NAME, MAX_PLAYERS, MIN_PLAYERS, tidy, viewFor, type Action, type View } from './logic';
 import './WhoAmI.css';
 
 const GAME = { apply, viewFor };
+
+const EXAMPLES = [
+  tx('e.g. Cleopatra'),
+  tx('e.g. Sherlock Holmes'),
+  tx('e.g. Albert Einstein'),
+  tx('e.g. Snow White'),
+  tx('e.g. Santa Claus'),
+  tx('e.g. The Mona Lisa'),
+  tx('e.g. Napoleon'),
+  tx('e.g. Dracula'),
+  tx('e.g. Robin Hood'),
+  tx('e.g. Mozart'),
+  tx('e.g. Your own grandma'),
+  tx('e.g. The neighbour’s cat'),
+];
+let last = '';
+const example = () => (last = pick(EXAMPLES.filter((x) => x !== last)));
 
 /** Who am I?: everyone writes a name for someone else, and sees every name but their own. */
 export default function WhoAmI() {
@@ -53,6 +70,7 @@ function Head({ seat, name, guessed, children }: { seat: Seat; name?: string; gu
 function Write({ v, act, waiting }: { v: View; act: (a: Action) => void; waiting: boolean }) {
   const to = v.seats[v.writesFor] as Seat | undefined;
   const [name, setName] = useState(v.mine ?? '');
+  const [eg] = useState(example);
   const sent = v.mine != null && tidy(name) === v.mine;
   const send = () => {
     if (!tidy(name) || sent || waiting) return;
@@ -60,26 +78,28 @@ function Write({ v, act, waiting }: { v: View; act: (a: Action) => void; waiting
     act({ k: 'write', name });
   };
   return (
-    // Nothing moves while someone types (data-still, lib/keyboard.ts).
+    // Nothing moves while someone types (data-still, lib/keyboard.ts); the note only when a keyboard would lie on it (data-lift).
     <div className="bd who who-write" data-still>
-      <div className="bd-head center">
+      <div className="who-ask" data-lift>
         <h2 className="bd-title big">{to ? t('Who is {name}?', { name: to.name }) : t('Everyone is writing a name')}</h2>
+        {to && (
+          <Head seat={to}>
+            <input
+              value={name}
+              maxLength={MAX_NAME}
+              enterKeyHint="done"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              autoCapitalize="words"
+              aria-label={t('A name for {name}', { name: to.name })}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && send()}
+            />
+            {!name && <span className="who-eg">{t(eg)}</span>}
+          </Head>
+        )}
       </div>
-      {to && (
-        <Head seat={to}>
-          <input
-            value={name}
-            maxLength={MAX_NAME}
-            enterKeyHint="done"
-            autoComplete="off"
-            autoCapitalize="words"
-            aria-label={t('A name for {name}', { name: to.name })}
-            placeholder={t('Somebody all of you know')}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && send()}
-          />
-        </Head>
-      )}
       <Seats seats={v.seats} me={v.me} turn={-1} sub={(i) => (v.wrote[i] ? t('Done') : t('Writing…'))} />
       {to && (
         <div className="sticky-action">
@@ -94,7 +114,6 @@ function Write({ v, act, waiting }: { v: View; act: (a: Action) => void; waiting
 
 /** Everyone with their note; this phone's own player reads "?" until they've guessed it. */
 function Names({ v, act, isHost, waiting }: { v: View; act: (a: Action) => void; isHost: boolean; waiting: boolean }) {
-  const known = useApp().knows('who-am-i');
   const [ask, setAsk] = useState<'mine' | 'all' | null>(null);
   const over = v.phase === 'over';
   const playing = v.me >= 0;
@@ -107,10 +126,11 @@ function Names({ v, act, isHost, waiting }: { v: View; act: (a: Action) => void;
   const order = v.seats.map((_, i) => i).sort((a, b) => Number(b === v.me) - Number(a === v.me));
   return (
     <div className="bd who">
-      <div className="bd-head center">
-        <h2 className="bd-title big">{over ? t('Who was who') : t('Who am I?')}</h2>
-        {!over && !known && <p className="lead">{t('Take turns asking questions that can be answered with yes or no.')}</p>}
-      </div>
+      {over && (
+        <div className="bd-head center">
+          <h2 className="bd-title big">{t('Who was who')}</h2>
+        </div>
+      )}
       <div className="who-heads">
         {order.map((i) => (
           <Head key={v.seats[i].id} seat={v.seats[i]} name={i === v.me ? t('You') : v.seats[i].name} guessed={v.guessed[i]}>
@@ -125,17 +145,16 @@ function Names({ v, act, isHost, waiting }: { v: View; act: (a: Action) => void;
         </>
       ) : (
         <div className="sticky-action stack">
-          {playing && !guessed && (
-            <BigButton size="xl" disabled={waiting} onClick={() => setAsk('mine')}>
-              {t('I guessed it')}
+          {/* The same buttons before and after, so the names over them stay where they are. */}
+          {playing && (
+            <BigButton size="xl" variant={guessed ? 'glass' : undefined} disabled={guessed || waiting} onClick={() => setAsk('mine')}>
+              {guessed ? t('Waiting for the others…') : t('I guessed it')}
             </BigButton>
           )}
-          {isHost ? (
+          {isHost && (
             <BigButton variant="glass" onClick={() => setAsk('all')}>
               {t('Show all names')}
             </BigButton>
-          ) : (
-            guessed && <p className="lead center">{t('Waiting for the others…')}</p>
           )}
         </div>
       )}

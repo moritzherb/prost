@@ -21624,8 +21624,9 @@ html.kb-open #root:has(.sticky-action) {
 }
 
 /* (The boxes named: with any element as good as another here, the whole page was styled anew each time a
-   field got the focus.) */
-html.kb-open #root :is(div, main, section, form):has(> .sticky-action)::after {
+   field got the focus. And only where the keyboard needs room, --kb: an empty box brings a gap of its own,
+   which lifted a page standing in the middle by half of it.) */
+html.kb-open #root[style*='--kb'] :is(div, main, section, form):has(> .sticky-action)::after {
   content: '';
   flex: none;
   order: 1;

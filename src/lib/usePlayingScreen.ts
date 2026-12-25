@@ -38,9 +38,13 @@ export function usePageScrolls(ref: RefObject<HTMLElement | null>) {
     look();
     const watch = new ResizeObserver(look);
     watch.observe(el);
+    // The writing is over: the next screen may have come, and its height changed, while nobody looked.
+    const written = new MutationObserver(look);
+    written.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', look);
     return () => {
       watch.disconnect();
+      written.disconnect();
       window.removeEventListener('resize', look);
     };
   }, [ref]);
