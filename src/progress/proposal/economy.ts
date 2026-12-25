@@ -53,6 +53,7 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'pairs', length: 'medium', floor: 3, full: 8, win: 'none', end: 'the board is cleared' },
   { id: 'twenty-words', length: 'medium', floor: 3, full: 8, win: 'none', end: 'both rounds were played' },
   { id: 'reverse-charades', length: 'medium', floor: 5, full: 12, win: 'none', end: 'a team reached 11 points, or the words ran out' },
+  { id: 'who-am-i', length: 'medium', floor: 5, full: 12, win: 'none', end: 'everyone knew who they were, or the host showed the names', estimated: true },
   { id: 'pizza-box', length: 'medium', floor: 5, full: 12, win: 'none', end: 'the box is full of circles' },
   { id: 'kings-corner', length: 'medium', floor: 5, full: 12, win: 'room', end: 'one player emptied their hand' },
   { id: 'elevens', length: 'medium', floor: 4, full: 10, win: 'room', end: 'the deck ran out and the last hands were played' },

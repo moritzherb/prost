@@ -1,6 +1,6 @@
 # New games and Shot-o-Clock
 
-Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette, Low Tide and the app-wide Shot-o-Clock. (Titanic came with them and was taken out again in December 2026, like Sevens Out.) The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
+Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette, Low Tide, Who am I? and the app-wide Shot-o-Clock. (Titanic came with them and was taken out again in December 2026, like Sevens Out.) The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
 
 ## Spin the Bottle (`src/games/spin-bottle/`)
 
@@ -20,6 +20,16 @@ A card game for 2 to 8 players, on one phone or in a room (Ebbe in German). Ever
 - Who has everything open ends the round after one more turn for each of the others. Who ended it without having the fewest points alone counts double, if the points are above zero.
 - The highest total of open cards starts the first round, later rounds are started by who ended the one before. At 100 points in all the game ends, and the fewest points win. Equal points share the win; a shared win is reported to the server without a winner.
 - Rooms: the host's phone deals and checks every move. Other phones get a face-down card without its number and the stock without its cards (`private.test.ts`).
+
+## Who am I? (`src/games/who-am-i/`)
+
+The game with the note on the forehead, for 2 to 12 phones in a room (Wer bin ich? in German). There is no one-phone version: every phone must show something else.
+
+- Everyone writes a name for one other player. Who writes for whom is drawn as a ring, so everyone writes once, gets one name and never writes their own. A name can be changed until the last one is in.
+- Once all have written, every phone gets the names of all the others. Its own player's name is not sent to it, and the host's phone does not show it (`viewFor`, `logic.test.ts`).
+- Questions are asked out loud. "I guessed it" shows the own name on the own phone and a tick on everyone's. The host can show all names, which ends the round.
+- Nobody wins, so the server hears no winner.
+- Limitations: whoever wrote your name knows it, as on paper. If somebody leaves while others write, the host has to leave the game and open it again.
 
 ## Dice Roulette (`src/games/dice-roulette/`)
 
@@ -112,7 +122,8 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 - New migration `supabase/migrations/20261216000000_phase3_hand_games.sql` adds King's Corner, Elevens, 21 and Gin the same way, with `win = 'room'`. It is also **not applied to production** (staging has it).
 - New migration `supabase/migrations/20261217000000_phase3_live_games.sql` adds Six Stack, Spoons and Kemp's the same way, with `win = 'room'`. Spit is a mode of Speed and needs no entry. It is also **not applied to production** (staging has it).
 - New migration `supabase/migrations/20270113000000_low_tide.sql` adds Low Tide the same way, with `win = 'room'`. It is **not applied anywhere**, neither on staging nor in production.
-- `src/progress/proposal/economy.ts` lists the five games (and Cross Out and Low Tide) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
+- New migration `supabase/migrations/20270114000000_who_am_i.sql` adds Who am I? the same way (medium length, `win = 'none'`). It is **not applied anywhere** either.
+- `src/progress/proposal/economy.ts` lists the five games (and Cross Out, Low Tide and Who am I?) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 
 ## Still to test on real phones

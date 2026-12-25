@@ -1,0 +1,120 @@
+/* Who am I?: every player with a yellow note stuck on their forehead. */
+.who {
+  gap: 18px;
+}
+.who-heads {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 12px;
+}
+.who-heads > .who-head {
+  width: calc((100% - 12px) / 2);
+}
+.who-head {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: 26px auto auto;
+  justify-items: center;
+  min-width: 0;
+}
+/* The face starts in the first row, the note lies across its top. */
+.who-face {
+  position: relative;
+  grid-area: 2 / 1;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+}
+.who-face .avatar-photo,
+.who-face .avatar-initial {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.who-face .avatar-letter {
+  padding-top: 24px;
+  font-size: 34px;
+}
+.who-note {
+  z-index: 1;
+  grid-area: 1 / 1 / 3 / 1;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: min(100%, 168px);
+  min-height: 58px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background: #ffe169;
+  color: #2a2206;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.22);
+  /* The longest word on one line, down to a size that still reads. */
+  font-size: clamp(0.8rem, calc((100cqw - 24px) * 1.6 / var(--long, 1)), 1.05rem);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transform: rotate(-2deg);
+}
+.who-head:nth-child(2n) .who-note {
+  transform: rotate(1.6deg);
+}
+.who-name {
+  max-width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who-tick {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #111;
+}
+.who-tick svg {
+  width: 16px;
+  height: 16px;
+}
+/* Everyone in sight: whoever is still writing may not hide behind the edge. */
+.who-write .as-seats {
+  flex-wrap: wrap;
+}
+/* Writing: the note itself is the field, so high up that no keyboard reaches it. */
+.play-screen > .bd.who-write > .bd-head:first-child {
+  margin-top: 8px;
+}
+.who-write .who-note {
+  width: min(100%, 320px);
+  padding: 0;
+}
+.who-write input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 58px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  text-align: center;
+}
+.who-write input::placeholder {
+  color: #6f5f1c;
+  font-weight: 600;
+  opacity: 1;
+}

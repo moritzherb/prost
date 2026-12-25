@@ -16,6 +16,7 @@ import * as bj from './twenty-one/logic';
 import * as vr from './vierer/logic';
 import * as xo from './cross-out/logic';
 import * as lt from './low-tide/logic';
+import type { State as Who } from './who-am-i/logic';
 
 /* As roomScreens.test.tsx, for the other room games: the host's phone and the guests' phones at one
  * table, each running the game's real screen; messages go over a pretend room (in order, 5 ms late). */
@@ -45,6 +46,7 @@ const screens = {
   spn: (await import('./spoons/Spoons')).default,
   kemps: (await import('./kemps/Kemps')).default,
   lt: (await import('./low-tide/LowTideOnline')).default,
+  who: (await import('./who-am-i/WhoAmI')).default,
 } satisfies Record<string, ComponentType>;
 
 type Ear = (data: unknown, from: string) => void;
@@ -322,4 +324,60 @@ it('Low Tide: the host counts a round and deals the next one; the others wait, a
   expect(state<{ g: lt.Game }>('lt').g).toMatchObject({ phase: 'peek', round: 2, starter: 0 });
   await settle(mia);
   expect(text(mia)).toContain('Turn over two of your cards');
+});
+
+it('Who am I?: a name from everyone, then all of them but the own one on each phone, until it is guessed', async () => {
+  const { on } = table('who', 3);
+  const phones = [await on(0), await on(1), await on(2)];
+  const [host, tom, mia] = phones;
+  const all = async () => {
+    for (const p of phones) await settle(p);
+  };
+  press(host, 'Start the game');
+  await all();
+  // Ring: who writes for whom is drawn, so each phone writes its target's number.
+  const { writesFor } = state<Who>('who');
+  const figure = (i: number) => `Figure ${i}`;
+  const note = (p: Phone, name: string) => {
+    const field = p.box.querySelector('input') as FakeNode;
+    const key = Object.keys(field).find((k) => k.startsWith('__reactProps$'))!;
+    act(() => (field as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value: name } }));
+  };
+  for (const i of [1, 2]) {
+    expect(text(phones[i])).toContain(`Who is ${names[writesFor[i]]}?`);
+    expect(button(phones[i], 'Done').hasAttribute('disabled')).toBe(true);
+    note(phones[i], figure(writesFor[i]));
+    press(phones[i], 'Done');
+    await all();
+    expect(button(phones[i], 'Waiting for the others…').hasAttribute('disabled')).toBe(true);
+  }
+  // Not yet: one is still writing.
+  for (const p of phones) expect(text(p)).not.toContain('Figure');
+  note(host, figure(writesFor[0]));
+  press(host, 'Done');
+  await all();
+  phones.forEach((p, i) => [0, 1, 2].forEach((k) => (k === i ? expect(text(p)).not.toContain(figure(k)) : expect(text(p)).toContain(figure(k)))));
+
+  // Only the host can end it for all. Asked first, and "Cancel" keeps the name hidden.
+  expect(button(tom, 'Show all names')).toBeUndefined();
+  press(tom, 'I guessed it');
+  /** The question's own buttons, first the red one: one says the same as the button that asks. */
+  const answer = (yes: boolean) => fire((document.body as unknown as FakeNode).querySelectorAll('.os-alert-btn')[yes ? 0 : 1], 'click');
+  answer(false);
+  await all();
+  expect(text(tom)).not.toContain(figure(1));
+  press(tom, 'I guessed it');
+  answer(true);
+  await all();
+  expect(text(tom)).toContain(figure(1));
+  expect(text(mia)).not.toContain(figure(2));
+  press(host, 'Show all names');
+  answer(true);
+  await all();
+  for (const p of phones) [0, 1, 2].forEach((k) => expect(text(p)).toContain(figure(k)));
+  expect(ended.filter((e) => e.game === 'who-am-i' && e.end && !e.winner).length).toBeGreaterThanOrEqual(3);
+  expect(button(mia, 'Play again')).toBeUndefined();
+  press(host, 'Play again');
+  await all();
+  for (const p of phones) expect(text(p)).not.toContain('Figure');
 });

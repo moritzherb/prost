@@ -838,6 +838,29 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'who-am-i': () => (
+    // Somebody with a note on their forehead: the question everybody else can answer.
+    <Flat id="who" box={[8, 4, 56, 60]}
+      shape={
+        <>
+          <circle cx="32" cy="24" r="20" />
+          <path d="M8 60a24 13.5 0 0 1 48 0z" />
+        </>
+      }
+      cut={
+        <>
+          <g transform="rotate(-5 32 15)">
+            <rect x="19" y="5.5" width="26" height="19" rx="2" />
+            <path d="M28.6 11.8a3.5 3.5 0 1 1 5.3 3c-1.3.8-1.9 1.3-1.9 2.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="32" cy="21.2" r="1.6" fill="#fff" />
+          </g>
+          <circle cx="25" cy="30" r="2.3" />
+          <circle cx="39" cy="30" r="2.3" />
+          <path d="M26.5 36.6q5.5 4 11 0" fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" />
+        </>
+      }
+    />
+  ),
   'low-tide': () => (
     // A shell with its ribs, and the water going out below it.
     <Flat id="lt" box={[8, 8, 56, 56]}

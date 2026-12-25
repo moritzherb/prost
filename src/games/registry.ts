@@ -48,9 +48,10 @@ import sixStack from './six-stack';
 import spoons from './spoons';
 import kemps from './kemps';
 import lowTide from './low-tide';
+import whoAmI from './who-am-i';
 
 /** Every game in the app. New games get imported and added here. */
-export const GAMES: GameDefinition[] = [busDriver, hoseRunter, kingsCup, klatschen, fuckTheDealer, fiveThousand, maexchen, schweinerei, speed, palace, president, arschloch, horseRace, trash, whoDrinks, princessTreatment, tenBut, party, ratScrew, colorClash, spellbound, numberFlip, megaTicTacToe, beatTheDeck, accordion, vierer, pubQuiz, spinBottle, quizBoard, geoBee, diceRoulette, crossOut, doubleTrouble, readySteadyGo, luckOfTheIrish, war, pairs, reverseCharades, pizzaBox, kingsCorner, elevens, twentyOne, gin, sixStack, spoons, kemps, lowTide].map(
+export const GAMES: GameDefinition[] = [busDriver, hoseRunter, kingsCup, klatschen, fuckTheDealer, fiveThousand, maexchen, schweinerei, speed, palace, president, arschloch, horseRace, trash, whoDrinks, princessTreatment, tenBut, party, ratScrew, colorClash, spellbound, numberFlip, megaTicTacToe, beatTheDeck, accordion, vierer, pubQuiz, spinBottle, quizBoard, geoBee, diceRoulette, crossOut, doubleTrouble, readySteadyGo, luckOfTheIrish, war, pairs, reverseCharades, pizzaBox, kingsCorner, elevens, twentyOne, gin, sixStack, spoons, kemps, lowTide, whoAmI].map(
   // The store app: no swearing or pants in the icons (names: i18n/store.ts).
   (g) => (storeSafe && STORE_EMOJI[g.emoji] ? { ...g, emoji: STORE_EMOJI[g.emoji] } : g),
 );

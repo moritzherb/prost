@@ -77,6 +77,7 @@ describe('the registry', () => {
       'kings-corner', 'elevens', 'twenty-one', 'gin',
       'six-stack', 'spoons', 'kemps',
       'low-tide',
+      'who-am-i',
     ]);
   });
 

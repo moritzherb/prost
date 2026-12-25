@@ -17,7 +17,7 @@ import { sameCard, toSeats, type Seat } from './seats';
 import './Table.css';
 
 /** Host: pick who plays and deal. Guests: wait for the host. */
-export function Lobby({ game, kicker, lead, min, max, onDeal, children }: { game: string; kicker: string; lead: string | false; min: number; max: number; onDeal: (seats: Seat[]) => void; children?: ReactNode }) {
+export function Lobby({ game, kicker, lead, min, max, onDeal, start, children }: { game: string; kicker: string; lead: string | false; min: number; max: number; onDeal: (seats: Seat[]) => void; /** The button of a game without cards to deal. */ start?: string; children?: ReactNode }) {
   const room = useRoom();
   const isHost = room.role === 'host';
   useCrewButton(isHost ? 'room' : null);
@@ -28,7 +28,7 @@ export function Lobby({ game, kicker, lead, min, max, onDeal, children }: { game
     const host = room.members.find((m) => m.host);
     return (
       <div className="bd">
-        <Waiting game={game} text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
+        <Waiting game={game} text={host ? t(start ? 'Waiting for {name} to start the game…' : 'Waiting for {name} to deal…', { name: host.name }) : t(start ? 'Waiting for the host to start…' : 'Waiting for the host to deal…')} />
       </div>
     );
   }
@@ -57,7 +57,7 @@ export function Lobby({ game, kicker, lead, min, max, onDeal, children }: { game
       {children}
       <div className="sticky-action">
         <BigButton size="xl" disabled={seats.length < min} onClick={() => onDeal(seats)}>
-          {seats.length < min ? t('At least {n} players', { n: min }) : t('Deal the cards')}
+          {seats.length < min ? t('At least {n} players', { n: min }) : (start ?? t('Deal the cards'))}
         </BigButton>
       </div>
     </div>
