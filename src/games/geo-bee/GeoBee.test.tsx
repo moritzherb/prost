@@ -68,6 +68,16 @@ it('Geography Bee: two winners win', async () => {
 });
 
 describe('Geography Bee: lists', () => {
+  it('what to find is told by drawn pictures, not by the phone’s emoji', async () => {
+    const s = await show(screen(crew));
+    await vi.dynamicImportSettled();
+    await s.wait(10);
+    const icons = [...document.querySelectorAll('.gb-kind-icon')];
+    expect(icons.map((i) => i.querySelectorAll('svg.glyph').length)).toEqual([1, 1, 1, 1]);
+    expect(icons.map((i) => i.textContent).join('')).toBe('');
+    await s.close();
+  });
+
   it('the countries close with their button only, and the setup names no map source', async () => {
     const s = await show(screen(crew));
     await vi.dynamicImportSettled();

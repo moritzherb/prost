@@ -2,10 +2,12 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
+import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
 import { getLang, t } from '../../i18n';
 import { celebrate, sfx } from '../../lib/fx';
 import { winTitle } from '../../lib/winTitle';
+import type { GlyphName } from '../../lib/glyphs';
 import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
 import Waiting from '../../components/Waiting';
@@ -193,11 +195,11 @@ function Loading() {
 }
 
 const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');
-const KIND_INFO: Record<Kind, { icon: string; name: () => string }> = {
-  world: { icon: '🌍', name: () => t('Countries') },
-  capitals: { icon: '🏛️', name: () => t('Capitals') },
-  cities: { icon: '🏙️', name: () => t('Big cities') },
-  country: { icon: '📍', name: () => t('Cities of a country') },
+const KIND_INFO: Record<Kind, { icon: GlyphName; name: () => string }> = {
+  world: { icon: 'world', name: () => t('Countries') },
+  capitals: { icon: 'capital', name: () => t('Capitals') },
+  cities: { icon: 'city', name: () => t('Big cities') },
+  country: { icon: 'place', name: () => t('Cities of a country') },
 };
 
 function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void; notice?: ReactNode }) {
@@ -228,7 +230,7 @@ function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; s
               }}
             >
               <span className="gb-kind-icon" aria-hidden="true">
-                {KIND_INFO[k].icon}
+                <Glyph name={KIND_INFO[k].icon} />
               </span>
               {KIND_INFO[k].name()}
             </button>
