@@ -289,7 +289,7 @@ Open sheets, alerts, the search, folders and the pass panel now share one list. 
 - **Who moves it:** the veil between two screens, the search and the start screen fading now run on the phone's own animator (`glide` in `src/lib/tween.ts`). A script moved them before, which an iPhone allows 60 pictures a second, 30 in Low Power Mode, and none while a screen is being built. Whether the animator itself goes above 30 in Low Power Mode is not confirmed.
 - **Home:** the page that shows is drawn first, the others 0.7 seconds later or as soon as a finger touches (`Springboard.tsx`).
 - **Glows:** the ring at the buzzer and the light round the table in Max only fade and grow. Growing shadows cost 368 and 757 ms of work a second.
-- **The home pages deliberately do not scroll natively.** They did until 2026-11-04 (`29ee771`): a swipe sometimes flew past a page to the last one, or needed a long way. So a page follows the finger by script, at up to 30 pictures a second in Low Power Mode, and settles on the animator.
+- **The home pages deliberately do not scroll natively.** They did until 2026-11-04 (`29ee771`): a swipe sometimes flew past a page to the last one, or needed a long way. A second try on 2026-12-24 (pull request 284) failed on the owner's iPhone the same way. So a page follows the finger by script, but each touch hands the phone's own animator a way instead of a place (`src/lib/carry.ts`): drawn at the screen's own rate, also in Low Power Mode, and it does not stand still as the finger lets go. The search, the Season Pass panel and the App Library's bar move the same way.
 
 No animation was removed, and no new library was added. This cheaper die did not measurably raise Party's frame rate; the later work on PF-1 did (below).
 

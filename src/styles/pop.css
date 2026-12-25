@@ -1534,44 +1534,6 @@ html[data-look='pop'] .os-home.has-wall {
   overscroll-behavior-y: none;
 }
 
-/* The search field, coming down from the top with the finger. */
-/* The search's own bar, coming down from the top with the finger: placed just as in the search
-   (.os-search's padding), so opening it nothing moves. */
-.sb-peek {
-  position: fixed;
-  z-index: 10;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: max(14px, env(safe-area-inset-top)) 20px 0;
-  opacity: 0;
-  transform: translateY(-70px);
-  pointer-events: none;
-}
-
-.sb-peek .os-search-bar,
-.os-search.pulled .os-search-bar {
-  animation: none;
-}
-
-/* The search's veil (as .os-search's, blur and all), coming over home with the pull: the search then
-   opens over it looking just the same. */
-.sb-pull-dim {
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  opacity: 0;
-  pointer-events: none;
-  will-change: opacity;
-}
-
-.sb-peek {
-  will-change: transform, opacity;
-}
-
 /* The dots where the search pill was (same room, so nothing moves). */
 .sb-dots-bar {
   flex: none;
@@ -1633,18 +1595,6 @@ html[data-look='pop'][data-theme='dark'] .sb-dots-bar .sb-dots,
 .sb-dots-bar .sb-dots button {
   width: 7px;
   height: 7px;
-}
-
-/* The search opening: its field drops in from the top. */
-.os-search-bar {
-  animation: os-search-drop 0.3s cubic-bezier(0.2, 0.85, 0.25, 1) both;
-}
-
-@keyframes os-search-drop {
-  from {
-    transform: translateY(-24px);
-    opacity: 0;
-  }
 }
 
 /* ---------- Moving apps: hold one until they wiggle, then drag (home/useHomeEdit.ts) ---------- */
@@ -2054,16 +2004,22 @@ html[data-look='pop'] .os-search {
   background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
 
-/* Nothing behind the search scrolls along. The blur is there from the first frame (a fading veil
-   showed the icons sharp through it for a moment); only what's on it comes in. */
+/* It stands ready over home, out of sight, painted: the finger only brings it (home/Search.tsx).
+   Nothing behind it scrolls along. */
 .os-search {
   overscroll-behavior: contain;
+  opacity: 0;
   will-change: opacity;
   animation: none;
 }
 
-.os-search:not(.pulled) > .os-search-body {
-  animation: sheet-dim-in 0.2s var(--ease-out) backwards;
+.os-search-bar,
+.os-search-body {
+  will-change: transform;
+}
+
+.os-search:not(.open) {
+  pointer-events: none;
 }
 
 .os-search-h {

@@ -11,7 +11,6 @@ Object.assign(document, { getElementById: () => ({}) });
 vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '', opacity: '1', transform: 'none', backgroundColor: 'rgb(0, 0, 0)', backgroundImage: 'none', rowGap: '14px', paddingBottom: '54px' }));
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 const { default: PopHome } = await import('./PopHome');
-const { default: Search } = await import('./Search');
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -37,17 +36,13 @@ async function writes(box: FakeNode, at: string) {
 it('iPhone: the home screen’s search and the App Library’s have the settings’ bar', async () => {
   m.phone = 'ios';
   const home = await show(<PopHome />);
-  // Pulled down with the finger, and the library's own at rest.
-  expect(home.box.querySelector('.sb-peek')!.querySelector('.search-pill')).not.toBeNull();
+  await home.wait(800);
+  await writes(home.box, '.os-search');
   const library = home.box.querySelector('.sb-lib-search')!;
   expect(library.matches('.search-pill')).toBe(true);
   press(library);
   await writes(home.box, '.lib-search');
   await home.close();
-
-  const search = await show(<Search suggestions={[]} onClose={() => {}} />);
-  await writes(search.box, '.os-search');
-  await search.close();
 });
 
 it('Android: the home screen’s bar and the drawer’s are the settings’, the house stands at its end', async () => {

@@ -39,7 +39,7 @@ it('App Library: let go far enough down, the search opens with its bar where thi
   letGo();
   expect(box.querySelector('.lib-search')!.style['--pulled'] as string).toBe(`${from}px`);
   // Closed again, the folders are back.
-  expect(at('.sb-lib-scroll').style.opacity ?? '').toBe('');
+  expect(at('.sb-lib-scroll').style.opacity).toBe('1');
   await close();
 });
 
@@ -47,6 +47,6 @@ it('App Library: let go too early, the bar and the folders go back', async () =>
   const { at, box, letGo, close } = await pull(30);
   letGo();
   expect(box.querySelector('.lib-search')).toBeNull();
-  expect([at('.sb-lib-search').style.transform ?? '', at('.sb-lib-scroll').style.opacity ?? '']).toEqual(['', '']);
+  expect([at('.sb-lib-search').style.transform ?? '', at('.sb-lib-scroll').style.opacity ?? '']).toEqual(['translateY(0px)', '1']);
   await close();
 });

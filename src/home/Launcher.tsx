@@ -83,7 +83,7 @@ export default function Launcher({
         s.dx = dx;
         s.trail.push([Date.now(), x]);
         if (s.trail.length > 6) s.trail.shift();
-        pass.api.follow(dx);
+        pass.api.follow(Math.max(0, dx) / (main.current?.clientWidth ?? 1));
       }}
       onTouchEnd={() => {
         const s = pull.current;

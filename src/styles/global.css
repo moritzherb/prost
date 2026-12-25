@@ -22921,8 +22921,7 @@ html.sheet-open body {
   overscroll-behavior: contain;
 }
 
-.pass-panel.open,
-.pass-panel.moving {
+.pass-panel.open {
   visibility: visible;
 }
 

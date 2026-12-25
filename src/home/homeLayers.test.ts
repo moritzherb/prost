@@ -26,12 +26,9 @@ describe('blurred screens', () => {
     expect(pop).toMatch(/\.os-search \{[^}]*animation: none;/);
   });
 
-  it('pulls down the same veil the search has, so nothing darkens as it opens', () => {
-    const dim = rule(pop, '.sb-pull-dim');
-    expect(dim).toMatch(/backdrop-filter: blur\(18px\)/);
-    const searchBg = /html\[data-look='pop'\] \.os-search \{\s*background: ([^;]+);/.exec(pop)?.[1];
-    expect(searchBg).toBeTruthy();
-    expect(dim).toContain(`background: ${searchBg};`);
+  it('has one veil only: the finger brings the search itself, painted and out of sight until then', () => {
+    expect(pop).not.toMatch(/sb-pull-dim|sb-peek/);
+    expect(pop).toMatch(/\.os-search \{[^}]*opacity: 0;[^}]*will-change: opacity;/);
   });
 });
 
