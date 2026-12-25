@@ -1,5 +1,6 @@
 import { reducedMotion } from './cardFly';
 import { detectPlatform } from './platform';
+import { load, save } from './storage';
 
 /*
  * The on-screen keyboard (a text field has the focus). Only the keyboard comes and goes: it lies over
@@ -19,8 +20,9 @@ import { detectPlatform } from './platform';
  *   as much room at its end as the keyboard takes (`--kb`), so its last lines can be reached.
  * - a sheet keeps the size it had.
  *
- * A field inside `[data-still]` stands so high on its screen that the keyboard never covers it: there
- * nothing scrolls at all.
+ * Around a field inside `[data-still]` nothing scrolls at all: it stands so high on its screen that the
+ * keyboard never covers it, or in a box in the middle (`[data-lift]`), which alone goes up as far as the
+ * keyboard needs, and back with it.
  *
  * The app has no bar over the keyboard, so its own key is the only way to close it: every field has an
  * `enterKeyHint`, and Enter closes the keyboard unless the field does something of its own with it.
@@ -48,20 +50,25 @@ const writing = () => html().classList.contains('kb-open');
 /** Zoomed in with two fingers: the picture is the person's to move. */
 const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
 
-/** How high this phone's keyboard was the last time, px; until it has been seen, a good guess. */
-let height = 0;
+/** How high this phone's keyboard was the last time (also before the app was closed), px; until it has been seen, a good guess. */
+let height = Number(load<unknown>('keyboard-height', 0)) || 0;
 /** When a finger last left the screen: a field focused right after brings up the keyboard. */
 let tapped = 0;
 /** The boxes given room at their end, and the sheets held at their size, until the keyboard goes. */
 const roomy = new Set<HTMLElement>();
 const sheets = new Set<HTMLElement>();
+/** The box in the middle that is up, and by how much, px. */
+let lifted: { box: HTMLElement; by: number } | null = null;
 
 /** Where the keyboard starts, from the top of the screen (its end when there is none). */
 function keyboardTop() {
   const full = parseFloat(html().style.getPropertyValue('--app-h')) || window.innerHeight;
   const left = window.visualViewport?.height ?? full;
   // Less is a browser's own bar coming or going, or the strip above a real keyboard.
-  if (full - left > 100) return full - (height = full - left);
+  if (full - left > 100) {
+    if (height !== full - left) save('keyboard-height', (height = full - left));
+    return left;
+  }
   if (Date.now() - tapped > 1000) return full;
   return full - (height || full * (window.innerWidth > full ? 0.6 : 0.45));
 }
@@ -76,14 +83,27 @@ function boxOf(el: HTMLElement) {
   return null;
 }
 
+/** A box in the middle of its layer, up as far as the keyboard makes it, but not under the bar (the layer's padding). */
+function lift(box: HTMLElement, edge: number) {
+  // (Its place in the layer, not where it is on its way there.)
+  const by = Math.max(0, Math.min(box.offsetTop + box.offsetHeight + GAP - edge, box.offsetTop - (parseFloat(getComputedStyle(box.parentElement!).paddingTop) || 0)));
+  // The first keyboard's height was a guess, rather too high: the box stays there instead of coming down again.
+  if (by && lifted?.box === box && by < lifted.by) return;
+  box.style.transform = by ? `translateY(-${by}px)` : '';
+  lifted = { box, by };
+}
+
 /** Everything in its place for the keyboard as it is now (see the top). */
 function fit() {
   if (!writing()) return;
   const el = document.activeElement as HTMLElement;
   // Gone together with its screen: no focusout tells.
   if (!isField(el)) return release();
-  if (el.closest('[data-still]')) return;
   const edge = keyboardTop();
+  if (el.closest('[data-still]')) {
+    const box = el.closest<HTMLElement>('[data-lift]');
+    return box ? lift(box, edge) : undefined;
+  }
   const giveRoom = (box: HTMLElement) => {
     box.style.setProperty('--kb', `${Math.max(0, box.getBoundingClientRect().bottom - edge)}px`);
     roomy.add(box);
@@ -129,6 +149,8 @@ function release() {
   roomy.clear();
   for (const sheet of sheets) sheet.style.height = sheet.style.maxHeight = '';
   sheets.clear();
+  if (lifted) lifted.box.style.transform = '';
+  lifted = null;
   window.scrollTo(0, y);
 }
 
@@ -190,9 +212,11 @@ export function watchKeyboard() {
     'touchend',
     (e) => {
       tapped = Date.now();
-      const el = e.target as HTMLInputElement;
+      const on = e.target as HTMLElement;
+      // A tap beside the line, on the label around it, chooses the field too (a button in it is a button).
+      const el = (isField(on) ? on : (on.closest('label, button') as HTMLLabelElement | null)?.control) as HTMLInputElement;
       if (!isField(el) || el === document.activeElement || el.disabled || touch.moved || tapped - touch.t > 500 || detectPlatform() !== 'ios') return;
-      if (el.closest('[data-still]') || el.getBoundingClientRect().bottom + GAP <= keyboardTop()) return;
+      if (el.getBoundingClientRect().bottom + GAP <= keyboardTop()) return;
       e.preventDefault();
       el.focus({ preventScroll: true });
       // Behind what is there already, as a tap on it would (an e-mail field has no say in it).

@@ -23,8 +23,9 @@ const idea = () => (last = pick(IDEAS.filter((x) => x !== last)));
 
 /**
  * The note a player writes a rule of their own on (the squares of Rows, Pizza Box's circles). It
- * lies over the game, high enough that the keyboard never reaches it, so nothing under it moves when
- * the note comes, while someone types, or when it goes (`data-still`: lib/keyboard.ts).
+ * lies over the game, in the middle of the screen. Nothing under it moves when the note comes, while
+ * someone types, or when it goes (`data-still`: lib/keyboard.ts); only the note makes way for the
+ * keyboard (`data-lift`).
  */
 export default function RuleNote({ title, sub, max, color, onSave }: { title: string; sub?: string; max: number; color: string; onSave: (rule: string) => void }) {
   const [rule, setRule] = useState('');
@@ -39,7 +40,7 @@ export default function RuleNote({ title, sub, max, color, onSave }: { title: st
   }, [rule]);
   return (
     <div className="rule-note-over" data-still>
-      <section className="rule-note" style={{ '--note': color } as CSSProperties} role="dialog" aria-label={title}>
+      <section className="rule-note" data-lift style={{ '--note': color } as CSSProperties} role="dialog" aria-label={title}>
         <h2 className="rule-note-title">{title}</h2>
         {sub && <p className="rule-note-sub">{sub}</p>}
         <label className="rule-note-field">

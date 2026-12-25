@@ -209,6 +209,91 @@ describe('a page while someone writes', () => {
     expect(drags(own, 0, -80)).toBe(false);
   });
 
+  /** A box for writing in the middle of the screen (RuleNote.tsx), 290 to 556 px, under a bar of 70. */
+  const middle = () => {
+    const over = add(page, 'div', { css: { paddingTop: '70px' } } as never);
+    over.setAttribute('data-still', '');
+    const box = add(over, 'section', { offsetTop: 290, offsetHeight: 266 } as never);
+    box.setAttribute('data-lift', '');
+    const own = add(box, 'input');
+    at(own, 420, 445);
+    return { box, own, up: () => (box.style.transform as string | undefined) ?? '' };
+  };
+
+  it('a box in the middle goes up just out of the keyboard’s way, and back with it; nothing else moves', () => {
+    const { own, up } = middle();
+    page.scrollHeight = 1500;
+    focus(own);
+    expect(up()).toBe('');
+    keyboard(500);
+    expect(up()).toBe(`translateY(-${556 + 16 - 500}px)`);
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(room(page)).toBe('0px');
+    expect(drags(own, 0, -80)).toBe(false);
+    // The keyboard put away with the phone's own button, the field still chosen.
+    keyboard(844);
+    expect(up()).toBe('');
+    keyboard(500);
+    blur();
+    vi.advanceTimersByTime(100);
+    expect(up()).toBe('');
+  });
+
+  it('a box in the middle goes no further than the bar', () => {
+    const { own, up } = middle();
+    focus(own);
+    keyboard(300);
+    expect(up()).toBe(`translateY(-${290 - 70}px)`);
+  });
+
+  it('a box in the middle that went up a little too far for the keyboard stays: no way down again', () => {
+    const { own, up } = middle();
+    focus(own);
+    keyboard(500);
+    const first = up();
+    keyboard(520);
+    expect(up()).toBe(first);
+    keyboard(480);
+    expect(up()).toBe(`translateY(-${556 + 16 - 480}px)`);
+  });
+
+  it('the keyboard’s height is known at the next start of the app: a box goes to its place at once', async () => {
+    focus(field);
+    keyboard(500);
+    blur();
+    vi.advanceTimersByTime(100);
+    // The app started anew.
+    for (const n of [doc, vv]) n.listeners = {};
+    vv.height = 844;
+    vi.resetModules();
+    const anew = await import('./keyboard');
+    anew.watchKeyboard();
+    const { own, up } = middle();
+    touch(own, 'touchend');
+    focus(own);
+    expect(up()).toBe(`translateY(-${556 + 16 - 500}px)`);
+    anew.endTyping();
+    // This phone's keyboard: not for the backup or the person's other phones.
+    const { PHONE_ONLY } = await import('../net/cloud');
+    expect(PHONE_ONLY.has('prost:keyboard-height')).toBe(true);
+  });
+
+  it('a tap beside the line, on the field around it, is one on the field', () => {
+    const { box, own } = middle();
+    at(own, 520, 545);
+    const label = add(box, 'label', { control: own } as never);
+    const text = add(label, 'span');
+    const chosen = vi.spyOn(own, 'focus');
+    touch(text, 'touchstart', 50, 530);
+    expect(touch(text, 'touchend').defaultPrevented).toBe(true);
+    expect(chosen).toHaveBeenCalledWith({ preventScroll: true });
+    // A button in it is still a button.
+    blur();
+    const clear = add(label, 'button');
+    touch(clear, 'touchstart', 50, 530);
+    expect(touch(clear, 'touchend').defaultPrevented).toBe(false);
+  });
+
   it('a tapped field the keyboard will cover gets the focus without the phone moving the page', () => {
     at(field, 600, 650);
     const own = vi.spyOn(field, 'focus');
