@@ -3,7 +3,7 @@ import { CLASSIC_PRESIDENT, type PresidentRules } from './logic';
 
 /*
  * President's Premium options (master spec 6.11): how many cards change hands at the start of a
- * round (or none), the Chaos (revolution) and Reverse modes; saved as presets. The ranks themselves stay as they are: a custom ranking system is
+ * round (or none), the Chaos (revolution) and Reverse modes. The ranks themselves stay as they are: a custom ranking system is
  * excluded by the spec.
  */
 

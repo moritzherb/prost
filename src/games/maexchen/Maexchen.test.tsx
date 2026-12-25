@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe('Max und Moritz: lifting the cup', () => {
+describe('Max: lifting the cup', () => {
   it('a double tap doesn’t skip who lost: the next round waits until the verdict has landed', async () => {
     const s = await show(
       <AppProvider>

@@ -12,7 +12,7 @@ Every game's base game is free. Premium adds rules, modes, editors, presets, pac
 | Number Flip | Classic, the 1–9 and 1–12 boxes, Normal/Hard | Tournament, Survival, Daily challenge, Time attack, advanced settings, teams, challenges |
 | Bus Driver | The Classic route, the Daily challenge (today's cards, the same for everyone) | Diamond and Zigzag routes, ride lengths, the ride editor |
 | Party | The free boards, the classic pawns (20 colours), deleting your own boards | Making, editing, saving and sharing boards, loading boards by code, board packs, the 12 special pawns, game settings |
-| Horse Race | The classic race: 5–8 rows, a side card in every row, sips | 3–12 rows, fewer side cards, Championship (3 or 5 races), Mystery Race, points instead of sips, highest stake, presets, race looks. A Championship and a track over 8 rows are always played for points. Mystery effects only move Aces and never add drinking. |
+| Horse Race | The classic race: 5–8 rows, a side card in every row, sips | 3–12 rows, fewer side cards, Championship (3 or 5 races), Mystery Race, points instead of sips, highest stake, race looks. A Championship and a track over 8 rows are always played for points. Mystery effects only move Aces and never add drinking. |
 | Room games | Every classic game | The host's Premium sets the room's rules. Free players in the room play them. |
 
 **The prost Hub (new, 2026-12-08):** the dock's third app opens the Hub: Discover, My Profile, Friends, Game Nights and Collection & Studio.

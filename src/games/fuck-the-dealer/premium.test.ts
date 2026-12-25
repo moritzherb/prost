@@ -9,7 +9,7 @@ describe('Fuck the Dealer rules', () => {
   it('classic for free users; cleaned for Premium; rewards never above 6 and 3', () => {
     const raw = { order: [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2], misses: 5, first: 9, second: 5, mode: 'survival', scoring: 'points', onRight: ' Sing ', onWrong: 'Dance' };
     expect(allowedFtd(raw, () => false)).toEqual(CLASSIC_FTD);
-    expect(cleanFtd(raw)).toEqual({ order: raw.order, misses: 5, first: 6, second: 3, mode: 'survival', scoring: 'points', onRight: 'Sing', onWrong: 'Dance' });
+    expect(cleanFtd(raw)).toEqual({ order: raw.order, misses: 5, first: 6, second: 3, mode: 'survival', scoring: 'points' });
     expect(cleanFtd({ order: [2, 2, 3] }).order).toEqual(CLASSIC_FTD.order);
   });
   it('custom order: higher and lower follow it', () => {

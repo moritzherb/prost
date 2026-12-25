@@ -25,6 +25,8 @@ export interface War {
   done: boolean;
   /** Who took the cards when done; null after a tie. */
   taker: Side | null;
+  /** How many cards the taker got (0 until a battle is decided). */
+  stake: number;
   /** Battles that ended with someone taking the cards. */
   battles: number;
   /** Who won the game: the one with all 52 cards, or the one left when the other can't finish a war. */
@@ -33,7 +35,7 @@ export interface War {
 
 export function newWar(deck: Card[] = shuffle(newDeck())): War {
   const half = deck.length / 2;
-  return { piles: [deck.slice(0, half), deck.slice(half)], won: [[], []], face: [null, null], pot: [], wars: 0, done: false, taker: null, battles: 0, winner: null };
+  return { piles: [deck.slice(0, half), deck.slice(half)], won: [[], []], face: [null, null], pot: [], wars: 0, done: false, taker: null, stake: 0, battles: 0, winner: null };
 }
 
 /** Cards a player still has (pile and winnings), not counting what is on the table. */
@@ -65,6 +67,7 @@ export function flip(prev: War, s: Side): War {
     g.face = [null, null];
     g.done = false;
     g.taker = null;
+    g.stake = 0;
   }
   if (g.wars > 0) for (let i = 0; i < WAR_DOWN; i++) g.pot.push(draw(g, s));
   g.face[s] = draw(g, s);
@@ -74,6 +77,7 @@ export function flip(prev: War, s: Side): War {
   g.done = true;
   if (a.value !== b.value) {
     const t: Side = a.value > b.value ? 0 : 1;
+    g.stake = g.pot.length + 2;
     g.won[t].push(...g.pot, a, b);
     g.pot = [];
     g.wars = 0;

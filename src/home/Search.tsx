@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { SearchIcon } from '../components/Icons';
+import SearchPill from '../components/SearchPill';
 import { GAMES } from '../games/registry';
 import { CATEGORIES, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { useLayer } from '../lib/layers';
-import { SETTLE, tween } from '../lib/tween';
+import { glide, SETTLE } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp } from './AppIcon';
 import { searchGames } from './search-logic';
@@ -26,29 +26,32 @@ export default function Search({ suggestions, pulledBy, onClose }: { suggestions
   const bar = useRef<HTMLDivElement>(null);
   const leaving = useRef(false);
 
-  /** Where the field and the games are now (`dy` up) and how much of the veil shows, and the glide
-   *  moving them (if one is). */
+  /** Where the field and the games are (`dy` up) and how much of the veil shows; where a glide set off
+   *  to there, and what stops it (if one runs), saying how far it got. */
   const at = useRef({ dy: 0, fade: 1 });
-  const glide = useRef<(() => void) | null>(null);
+  const from = useRef(at.current);
+  const gliding = useRef<(() => number) | null>(null);
   /** The field and the games `dy` up, the veil behind them at `fade` (it fades in place: never
-   *  slides over home). At once, or gliding there for `ms` from a script (not a CSS transition: the
-   *  strip under the clock follows the veil's opacity in the same frame, as the splash's does). */
+   *  slides over home). At once, or gliding there for `ms`. */
   const place = (dy: number, fade: number, ms = 0, done?: () => void) => {
     const el = root.current;
     if (!el) return;
-    glide.current?.();
-    glide.current = null;
-    const put = (d: number, f: number) => {
-      at.current = { dy: d, fade: f };
-      el.style.opacity = f < 1 ? String(f) : '';
-      for (const part of [bar.current, body.current]) if (part) part.style.transform = d ? `translateY(${d}px)` : '';
-    };
-    if (!ms) return put(dy, fade);
-    const from = at.current;
-    glide.current = tween(ms, SETTLE, (e) => put(from.dy + (dy - from.dy) * e, from.fade + (fade - from.fade) * e), done);
+    if (gliding.current) {
+      const k = gliding.current();
+      at.current = { dy: from.current.dy + (at.current.dy - from.current.dy) * k, fade: from.current.fade + (at.current.fade - from.current.fade) * k };
+      gliding.current = null;
+    }
+    from.current = at.current;
+    at.current = { dy, fade };
+    const parts = [bar.current, body.current].filter((p) => !!p);
+    el.style.opacity = fade < 1 ? String(fade) : '';
+    for (const part of parts) part.style.transform = dy ? `translateY(${dy}px)` : '';
+    if (!ms) return;
+    const up = (d: number) => ({ transform: `translateY(${d}px)` });
+    gliding.current = glide([[el, { opacity: from.current.fade }, { opacity: fade }], ...parts.map((p): [Element, Keyframe, Keyframe] => [p, up(from.current.dy), up(dy)])], ms, SETTLE, done);
   };
   useTopTint(root);
-  useEffect(() => () => glide.current?.(), []);
+  useEffect(() => () => void gliding.current?.(), []);
 
   /** Away upwards and fading (from wherever the finger left it), then gone. */
   const close = useCallback(() => {
@@ -123,18 +126,7 @@ export default function Search({ suggestions, pulledBy, onClose }: { suggestions
   return (
     <div ref={root} className={`sheet-backdrop os-search${pulled ? ' pulled' : ''}`} role="dialog" aria-modal="true" aria-label={t('Search')} onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="os-search-bar" ref={bar}>
-        <label className="os-search-field">
-          <SearchIcon />
-          <input
-            ref={input}
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            placeholder={t('Search games')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <SearchPill ref={input} placeholder={t('Search games')} value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
         <button type="button" className="os-search-cancel" onClick={close}>
           {t('Cancel')}
         </button>

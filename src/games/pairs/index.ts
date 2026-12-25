@@ -18,7 +18,7 @@ const pairs: GameDefinition = {
   explains: true,
   rules: [
     tx('All 52 cards lie face down in a grid.'),
-    tx('On your turn turn over two cards. Same rank and same colour is a pair: 7 of hearts and 7 of diamonds, say.'),
+    tx('On your turn turn over two cards. Same rank is a pair, whatever the suit: 7 of hearts and 7 of clubs, say.'),
     tx('A pair is yours and leaves the board, and you go again. No pair: they turn back and it’s the other player’s turn.'),
     tx('When the board is empty, whoever has the most pairs wins.'),
     tx('Solo: clear the board alone in as few turns as you can. Turns and time are counted, and your best result is kept on this phone.'),

@@ -47,25 +47,16 @@ const palace: Record<string, string> = {
   'Cleared away: {n}': 'Verbrannt: {n}',
   'Choose your face-up cards on your phone': 'Wählt eure aufgedeckten Karten auf dem Handy',
   'Waiting for the others…': 'Warte auf die anderen…',
-  '{n} still choosing': '{n} wählen noch',
   'Pick 3 cards to lay face up': 'Wähl 3 Karten zum Aufdecken',
-  'Usually your best: high cards, 2s, 3s and 10s. You play them once your hand is gone.':
-    'Meist deine besten: hohe Karten, 2er, 3er und 10er. Du spielst sie, sobald deine Hand leer ist.',
   'Lay them face up': 'Aufgedeckt hinlegen',
   '{n} of 3 picked': '{n} von 3 gewählt',
   'Go again': 'Nochmal legen',
   'You can’t play': 'Du kannst nicht legen',
-  'Turn over a face-down card': 'Deck eine verdeckte Karte auf',
-  'Hand empty: play your face-up cards': 'Hand leer: Spiel deine aufgedeckten Karten',
-  'Hand empty: play your face-down cards, blind': 'Hand leer: Spiel deine verdeckten Karten, blind',
-  'Tap one of your face-down cards. If it doesn’t fit, you take the pile.': 'Tipp auf eine deiner verdeckten Karten. Passt sie nicht, nimmst du den Ablagestapel auf.',
+  'Turn one over': 'Deck eine auf',
   'Play {cards}': '{cards} legen',
   'Pick cards': 'Karten wählen',
-  'Pick one or more cards of one value': 'Wähl eine oder mehrere Karten mit gleichem Wert',
   'Take the pile ({n})': 'Ablage aufnehmen ({n})',
   'Risk it': 'Riskieren',
-  'Risk it: the top card of the stock goes on the pile. If it doesn’t fit, you take the pile and that card.':
-    'Riskieren: Die oberste Karte vom Stapel kommt auf den Ablagestapel. Passt sie nicht, nimmst du den Ablagestapel samt dieser Karte auf.',
   'You may risk it any time while the stock lasts, even if you could play: that way you keep your good cards.':
     'Riskieren darfst du immer, solange der Stapel reicht – auch wenn du legen könntest. So sparst du deine guten Karten.',
   'Four of the same value in a row on the pile clear it too, also when played one after the other (Q, Q, Q, then the fourth Q). A 3 in between breaks the row.':
@@ -83,7 +74,6 @@ const palace: Record<string, string> = {
   'No spare phone for the table? Switch the table phone off: the host plays too, and every phone shows the stock and the pile.':
     'Kein Handy übrig für den Tisch? Schalte das Tisch-Handy aus: Der Host spielt mit, und jedes Handy zeigt Stapel und Ablagestapel.',
   'Every player’s phone (plus one for the table, if you like)': 'Jedes Spieler-Handy (plus eins als Tisch, wenn ihr wollt)',
-  'Tap them again or drag them onto the pile': 'Nochmal antippen oder auf den Stapel ziehen',
   'Take the pile': 'Stapel nehmen',
   '{rank} or lower': '{rank} oder tiefer',
   '1 win': '1 Sieg',

@@ -204,7 +204,7 @@ export async function reportContent(code: string, reason: string) {
  * an account merge still to finish, and this phone's private key and seat in rooms (net/seal.ts, net/profile.ts).
  * Another phone is another user on the server; these would point it at the old one's data.
  */
-export const PHONE_ONLY = new Set([...Object.values(AUTH_KEYS), 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:session-finish', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored', 'prost:room-key', 'prost:room-id']);
+export const PHONE_ONLY = new Set([...Object.values(AUTH_KEYS), 'prost:backup-sync', 'prost:social', 'prost:season', 'prost:season-claimed', 'prost:xp-pending', 'prost:session-finish', 'prost:merge-pending', 'prost:account-sync', 'prost:device', 'prost:sync-restored', 'prost:room-key', 'prost:room-id', 'prost:keyboard-height']);
 
 /** Everything the app keeps on this phone, except what belongs to its sign-in. */
 export function collectBackup(storage: Storage = localStorage): Record<string, string> {

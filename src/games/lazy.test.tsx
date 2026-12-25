@@ -69,11 +69,11 @@ describe('the registry', () => {
     expect(GAMES.map((g) => g.id)).toEqual([
       'bus-driver', 'hose-runter', 'kings-cup', 'klatschen', 'fuck-the-dealer', 'five-thousand', 'maexchen', 'schweinerei', 'speed', 'palace', 'president',
       'arschloch', 'horse-race', 'trash', 'who-drinks', 'princess-treatment', 'ten-but', 'party', 'rat-screw', 'color-clash', 'spellbound', 'number-flip',
-      'mega-ttt', 'beat-the-deck', 'accordion', 'vierer', 'pub-quiz', 'spin-bottle', 'quiz-board', 'geo-bee', 'dice-roulette', 'titanic', 'cross-out',
+      'mega-ttt', 'beat-the-deck', 'accordion', 'vierer', 'pub-quiz', 'spin-bottle', 'quiz-board', 'geo-bee', 'dice-roulette', 'cross-out',
       // Phase 3.2: appended, so every older game keeps its place.
-      'sevens-out', 'double-trouble', 'ready-steady-go', 'luck-of-the-irish',
+      'double-trouble', 'ready-steady-go', 'luck-of-the-irish',
       'war', 'pairs',
-      'twenty-words', 'reverse-charades', 'pizza-box',
+      'reverse-charades', 'pizza-box',
       'kings-corner', 'elevens', 'twenty-one', 'gin',
       'six-stack', 'spoons', 'kemps',
     ]);

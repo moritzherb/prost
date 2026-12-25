@@ -3,7 +3,7 @@ import { CLASSIC_PALACE, SPECIALS, type Effect, type PalaceRules } from './logic
 
 /*
  * Palace's Premium options (master spec 6.10): what the 2, 3, 7 and 10 do (or nothing), and the
- * Chaos and Hardcore modes; saved as presets. How the cards are dealt (the starting setup) stays
+ * Chaos and Hardcore modes. How the cards are dealt (the starting setup) stays
  * as it is: it is excluded by the spec.
  */
 
