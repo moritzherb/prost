@@ -1,9 +1,3 @@
-/**
- * A motion run from a script, a number per frame: the screen and the strip under the clock can both
- * be set from it in the same frame (the splash does it, lib/launch.ts), where a CSS transition
- * would start a moment later on an iPhone than the strip and the two part.
- */
-
 /** CSS's cubic-bezier(x1, y1, x2, y2) as a function of the time (0 to 1) to the progress (0 to 1). */
 export function bezier(x1: number, y1: number, x2: number, y2: number): (k: number) => number {
   const axis = (a: number, b: number, t: number) => 3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t ** 2 + t ** 3;
@@ -24,27 +18,56 @@ export function bezier(x1: number, y1: number, x2: number, y2: number): (k: numb
   };
 }
 
-/** The curves the app uses (pop.css): `ease` as CSS has it, and the quick-then-settling one. */
-export const EASE = bezier(0.25, 0.1, 0.25, 1);
-export const SETTLE = bezier(0.2, 0.85, 0.25, 1);
+/** A curve for the phone's animator (`css`), and as the function it is. */
+interface Curve {
+  css: string;
+  at: (k: number) => number;
+}
+const curve = (...p: [number, number, number, number]): Curve => ({ css: `cubic-bezier(${p.join(', ')})`, at: bezier(...p) });
+
+/** The curves the app uses (pop.css): `ease` as CSS has it, the quick-then-settling one, an even way, and a cubic ease-out. */
+export const EASE = curve(0.25, 0.1, 0.25, 1);
+export const SETTLE = curve(0.2, 0.85, 0.25, 1);
+export const EVEN = curve(0, 0, 1, 1);
+export const OUT = curve(1 / 3, 1, 2 / 3, 1);
 
 /**
- * Runs `step(progress)` every frame for `ms`, the progress along `ease`. A frame never counts for
- * more than two, so a frame the phone spends on drawing something holds the motion a little instead
- * of making it skip. Returns a function that stops it where it is.
+ * Moves each part from one look to the other in `ms` on the phone's own animator, never frame by
+ * frame from a script: an iPhone gives a script 60 frames a second at most, 30 in Low Power Mode,
+ * and none while the app is busy building a screen. Give every part its last look as its own style
+ * first: the motion lies over it and leaves it behind. `done` runs once at the end.
+ *
+ * Returns a function that stops it on the way and says how far it got (0 to 1, along the curve).
  */
-export function tween(ms: number, ease: (k: number) => number, step: (progress: number) => void, done?: () => void): () => void {
-  let at = 0;
-  let prev = performance.now();
-  let raf = 0;
-  const frame = (now: number) => {
-    at += Math.min(Math.max(0, now - prev), 34);
-    prev = now;
-    const k = Math.min(1, at / ms);
-    step(ease(k));
-    if (k < 1) raf = requestAnimationFrame(frame);
-    else done?.();
+export function glide(parts: [el: Element, from: Keyframe, to: Keyframe][], ms: number, ease: Curve, done?: () => void): () => number {
+  const runs = parts.map(([el, from, to]) => el.animate([from, to], { duration: ms, easing: ease.css }));
+  let over = false;
+  const end = () => {
+    if (over) return;
+    over = true;
+    window.clearTimeout(guard);
+    done?.();
   };
-  raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+  // In case the frames stop (the app in the background): over in any case.
+  const guard = window.setTimeout(end, ms + 250);
+  if (runs[0]) runs[0].onfinish = end;
+  return () => {
+    const at = over ? ms : Number(runs[0]?.currentTime ?? 0);
+    over = true;
+    window.clearTimeout(guard);
+    for (const run of runs) run.cancel();
+    return ease.at(at / ms);
+  };
 }
+
+/** How far a picture stands from the eye at its own size (px). */
+const DEPTH = 1000;
+
+/**
+ * A transform for something `size` times as big (1: its own size), by standing nearer or further off
+ * instead of by a scale. An iPhone draws a layer for the scales its animation has and only then moves
+ * that drawing: scaled up from an icon's size a picture stayed blurred until it landed, and home,
+ * zooming in from far bigger, was drawn that much bigger first (its first frames were gone by then).
+ * Depth it leaves out of that sum: the drawing is the one at its own size, from the first frame on.
+ */
+export const stand = (size: number) => `perspective(${DEPTH}px) translateZ(${DEPTH * (1 - 1 / size)}px)`;

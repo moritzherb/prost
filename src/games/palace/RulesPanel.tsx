@@ -2,23 +2,12 @@ import { useState } from 'react';
 import { t, tx } from '../../i18n';
 import Collection, { LooksRow } from '../../premium/Collection';
 import { Locked } from '../../premium/PremiumLock';
-import PresetShelf from '../../premium/PresetShelf';
-import { savePreset } from '../../premium/presets';
-import { ModeSeg, useMay } from '../../premium/RulesBits';
+import { ModeSeg, setupCleaner, useMay, type Setup } from '../../premium/RulesBits';
 import { SPECIALS, type Effect } from './logic';
 import { CLASSIC_PALACE, cleanPalace, EFFECTS, type PalaceRules } from './premium';
 
-export interface PalaceSetup {
-  rules: PalaceRules;
-  id?: string;
-}
-
-export const cleanSetup = (raw: unknown): PalaceSetup => {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<PalaceSetup>;
-  return { rules: cleanPalace(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
-};
-
-const SPEC = { game: 'palace', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanPalace(raw) : null) };
+export type PalaceSetup = Setup<PalaceRules>;
+export const cleanSetup = setupCleaner(cleanPalace);
 /** English; render with t(). */
 export const EFFECT_NAME: Record<Effect, string> = { reset: tx('Start again'), copy: tx('Copy'), lower: tx('Lower'), burn: tx('Clear'), none: tx('Nothing') };
 
@@ -27,13 +16,12 @@ const MODE_NAME = { classic: tx('Classic'), chaos: tx('Chaos'), hardcore: tx('Ha
 /** The rules in one line, for everyone at the table: "Chaos; 2: Start again; 3: Copy; …". */
 export const rulesText = (r: PalaceRules) => [t(MODE_NAME[r.mode]), ...SPECIALS.map((v) => `${v}: ${t(EFFECT_NAME[r.effects[v]])}`)].join('; ');
 
-/** The host's Palace rules: mode, what the special cards do, presets and looks. */
+/** The host's Palace rules: mode, what the special cards do, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; onChange: (s: PalaceSetup) => void }) {
   const may = useMay();
-  const pick = (rules: typeof setup.rules, id: string) => onChange({ ...setup, rules, id });
   const [looks, setLooks] = useState(false);
   const rules = setup.rules;
-  const set = (r: Partial<PalaceRules>) => onChange({ ...setup, id: undefined, rules: { ...rules, ...r } });
+  const set = (r: Partial<PalaceRules>) => onChange({ rules: { ...rules, ...r } });
   const mode = may('palace.modes') ? rules.mode : 'classic';
   return (
     <>
@@ -75,19 +63,7 @@ export default function RulesPanel({ setup, onChange }: { setup: PalaceSetup; on
               ))}
             </div>
             <p className="nf-opt-note on">{t('Start again, Copy and Clear go on anything. Lower: the next card must be that value or lower. Nothing: a plain card.')}</p>
-            <PresetShelf
-              feature="palace.rules"
-              spec={SPEC}
-              picked={setup.id}
-              title={t('Rule sets')}
-              onPick={(p) => pick(p.data, p.id)}
-              onEdit={(p) => {
-                if (p) return pick(p.data, p.id);
-                const id = `rules-${Date.now().toString(36)}`;
-                if (savePreset({ v: 1, id, game: 'palace', kind: 'rules', name: t('Our rules'), data: rules, updatedAt: Date.now() })) onChange({ ...setup, id });
-              }}
-            />
-            <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: { ...CLASSIC_PALACE, mode: rules.mode } })}>
+            <button type="button" className="text-btn" onClick={() => onChange({ rules: { ...CLASSIC_PALACE, mode: rules.mode } })}>
               {t('Back to the classic rules')}
             </button>
           </>

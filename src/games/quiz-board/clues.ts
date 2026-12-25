@@ -1,6 +1,6 @@
 /*
  * Quiz Board clues: our own, written for this app (plain facts, no text taken from any show or
- * book). Each category has five clues, from 200 (easy) to 1000 (hard). A game puts five categories
+ * book). Each category has five clues, from 200 (easy) to 1000 (hard). A game puts a few categories
  * on the board, so 12 categories make 792 different boards. Only data here; the rules are in logic.ts.
  */
 

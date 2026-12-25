@@ -16,6 +16,7 @@ import { useApp } from '../../state/AppState';
 import { bid, chooseTrump, FACTIONS, forbiddenBid, handSize, legal, MAX_PLAYERS, maxRounds, MIN_PLAYERS, newGame, nextRound, playCard, QUICK_ROUNDS, sizeFor, takeTrick, type Card, type Faction, type Game } from './logic';
 import { allowedSpell, cleanSpell, isClassic, type SpellRules } from './premium';
 import Stepper from '../../components/Stepper';
+import Waiting from '../../components/Waiting';
 import { Locked } from '../../premium/PremiumLock';
 import { LooksButton, OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
@@ -111,10 +112,7 @@ export default function Fantasy() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <h2 className="bd-title">{t('Spellbound')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="spellbound" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
         </div>
       );
     }

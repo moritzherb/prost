@@ -37,10 +37,10 @@
   position: absolute;
   top: 0;
   opacity: 0.85;
-  translate: 0 -6px;
+  translate: 0 -3px;
 }
 .kc2-under + .pcard {
-  translate: 0 6px;
+  translate: 0 3px;
 }
 .kc2-empty {
   width: 46px;

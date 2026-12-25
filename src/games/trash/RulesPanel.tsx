@@ -6,14 +6,13 @@ import { CLASSIC_TRASH, cleanTrash, START, type TrashRules } from './premium';
 
 export type TrashSetup = Setup<TrashRules>;
 export const cleanSetup = setupCleaner(cleanTrash);
-const SPEC = { game: 'trash', kind: 'rules', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanTrash(raw) : null) };
 const JACK_NAME = { dead: tx('Dead card'), wild: tx('Wild'), keep: tx('Wild') };
 
-/** Trash's rules before a match: mode, Jack and King rules, starting slots, presets and looks. */
+/** Trash's rules before a match: mode, Jack and King rules, starting slots and looks. */
 export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onChange: (s: TrashSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
-  const set = (x: Partial<TrashRules>) => onChange({ ...setup, id: undefined, rules: { ...r, ...x } });
+  const set = (x: Partial<TrashRules>) => onChange({ rules: { ...r, ...x } });
   const mode = may('trash.modes') ? r.mode : 'classic';
   return (
     <>
@@ -34,7 +33,7 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
         </p>
       </section>
 
-      <RulesBlock title={t('Rules')} feature="trash.rules" locked={t('Jacks and Kings your way')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
+      <RulesBlock title={t('Rules')} feature="trash.rules" locked={t('Jacks and Kings your way')}>
         <div className="panel nf-opts">
           <div className="nf-opt wrap" role="radiogroup" aria-label={t('Jacks')}>
             <span className="nf-opt-label">{t('Jacks')}</span>
@@ -55,7 +54,7 @@ export default function RulesPanel({ setup, onChange }: { setup: TrashSetup; onC
           </div>
           <p className="nf-opt-note on">{r.kings === 'wild' ? t('Kings are jokers too, like the Jacks.') : t('Kings are dead cards: they can’t be placed.')}</p>
         </div>
-        <button type="button" className="text-btn" onClick={() => onChange({ ...setup, id: undefined, rules: { ...CLASSIC_TRASH, mode: r.mode, start: r.start } })}>
+        <button type="button" className="text-btn" onClick={() => onChange({ rules: { ...CLASSIC_TRASH, mode: r.mode, start: r.start } })}>
           {t('Back to the classic rules')}
         </button>
       </RulesBlock>

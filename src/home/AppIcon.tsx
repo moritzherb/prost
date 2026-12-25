@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import GameArt, { hasArt } from '../components/GameArt';
 import type { GameDefinition } from '../games/types';
@@ -128,8 +128,9 @@ export function AppButton({
   );
 }
 
-/** A game as an app: its page grows out of the icon. */
-export function GameApp({ game, returning, removable }: { game: GameDefinition; returning?: boolean; removable?: boolean }) {
+/** A game as an app: its page grows out of the icon. Drawn again only when it changes itself: home has over eighty,
+ *  and drawing them all just as a finger lets go of a page held up its settling. */
+export const GameApp = memo(function GameApp({ game, returning, removable }: { game: GameDefinition; returning?: boolean; removable?: boolean }) {
   return (
     <AppButton
       id={game.id}
@@ -142,4 +143,4 @@ export function GameApp({ game, returning, removable }: { game: GameDefinition; 
       onOpen={(icon) => launch(icon, game, () => navigate(paths.game(game.id)), glyphsOf(game))}
     />
   );
-}
+});

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import BigButton from '../../components/BigButton';
 import PlayingCard from '../../components/PlayingCard';
 import Avatar from '../../components/Avatar';
+import Waiting from '../../components/Waiting';
 import { t } from '../../i18n';
 import type { Card } from '../../lib/cards';
 import { buzz, sfx } from '../../lib/fx';
@@ -15,6 +16,7 @@ import BusRide, { RideRoad, roadName } from './BusRide';
 import Boarding from './Boarding';
 import { recordDaily } from './daily';
 import RideFinish, { type RideStats } from './RideFinish';
+import CardRow from './CardRow';
 import { HandRows, PyramidCards, PyramidResult, PyramidSetup } from './Pyramid';
 import { dropSeat, guestMove, hideBus, layCard, rebaseLay, leftRoom, resumeOf, revealNext, same, startPyrOnline, type BusShared, type PyrOnline, type RideOnline, type RideRun } from './online-logic';
 import { mostCards, rowOfFlip, rowSips } from './pyramid-logic';
@@ -22,6 +24,11 @@ import { useApp } from '../../state/AppState';
 
 type Shared = BusShared<State>;
 
+const waitOn = (text: string) => (
+  <div className="bd">
+    <Waiting game="bus-driver" text={text} />
+  </div>
+);
 const sameCard = (a: Card, b: Card) => a.value === b.value && a.suit === b.suit;
 
 /**
@@ -147,8 +154,8 @@ function PyramidRoom({ seats, deck, pyr, setPyr, host, hostName, myId, onDone }:
   }, [pyr, seat, lay]);
 
   if (!pyr) {
-    if (!host) return <Waiting text={t('Waiting for {name} to lay out the pyramid…', { name: hostName })} />;
-    return <PyramidSetup deck={deck} onStart={(rows, sipMode) => setPyr(() => startPyrOnline(seats.map((x) => x.hand), deck, rows, sipMode))} />;
+    if (!host) return waitOn(t('Waiting for {name} to lay out the pyramid…', { name: hostName }));
+    return <PyramidSetup onStart={(rows, sipMode) => setPyr(() => startPyrOnline(seats.map((x) => x.hand), deck, rows, sipMode))} />;
   }
 
   const total = pyr.cards.length;
@@ -340,7 +347,7 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
 
   if (!ride) {
     if (host) return <BusRide driver={driver} onPlayAgain={restart} onExit={exit} online={{ start: (drive, day) => setRide(() => ({ drive, day, progress: null, run: null, stats: null })) }} />;
-    return <Waiting text={driving ? t('{name} picks your road…', { name: hostName }) : t('{name} picks the road…', { name: hostName })} />;
+    return waitOn(driving ? t('{name} picks your road…', { name: hostName }) : t('{name} picks the road…', { name: hostName }));
   }
 
   if (ride.stats) {
@@ -386,19 +393,17 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
         </span>
         <span className="bd-player-text">
           <span className="bd-player-name">{driver.name}</span>
-          <span className="bd-player-sub">{p ? t('Attempt {n} · {sips} sips', { n: p.attempt, sips: p.drunk }) : roadName(ride.drive.road)}</span>
+          <span className="bd-player-sub">{p ? t('Attempt {n}', { n: p.attempt }) : roadName(ride.drive.road)}</span>
         </span>
       </div>
-      <div className="bd-watch-cards">
-        {p?.cards.map((c, i) => <PlayingCard key={i} card={c} />)}
-      </div>
+      <CardRow count={p?.cards.length || 1}>{p?.cards.map((c, i) => <PlayingCard key={i} card={c} />)}</CardRow>
       <p className="lead center">
         {!p
           ? t('{name} gets on the bus…', { name: driver.name })
           : p.outcome === 'same'
-            ? t('Same value. {name} drinks double.', { name: driver.name })
+            ? t('Same value')
             : p.outcome === 'wrong'
-              ? t('Wrong. {name} drinks and starts over.', { name: driver.name })
+              ? t('Wrong')
               : t('{name} drives on their phone.', { name: driver.name })}
       </p>
       {host && !driverOnline && (
@@ -419,17 +424,6 @@ function RideRoom({ driver, ride, setRide, host, hostName, myId, driverOnline, r
           </BigButton>
         </div>
       )}
-    </div>
-  );
-}
-
-function Waiting({ text }: { text: string }) {
-  return (
-    <div className="bd">
-      <div className="connecting">
-        <h2 className="bd-title">{t('Bus Driver')}</h2>
-        <p className="lead">{text}</p>
-      </div>
     </div>
   );
 }

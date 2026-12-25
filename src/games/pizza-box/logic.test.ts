@@ -1,107 +1,144 @@
 import { describe, expect, it } from 'vitest';
-import { along, circleAt, done, fits, full, land, MAX_SPEED, newGame, R, slide, START, write, type Game } from './logic';
+import { circled, closed, COLORS, done, edge, evenCircle, FAR, full, IN_A_ROW, land, NEAR, nearlyClosed, newGame, newLine, outline, pen, RAYS, START, within, write, type Game, type Line } from './logic';
+import { LOW, toss } from './toss';
 
-/** Land on an empty spot and write a rule there. */
-const place = (g: Game, x: number, y: number, rule = 'Drink') => write(land(g, { x, y }), rule);
+const coin = { x: 0.5, y: 0.5 };
+/** A line round the coin from `a` to `b` (whole turns), `r` away. */
+function drawn(a: number, b: number, r: (turn: number) => number, at = coin): Line {
+  const line = newLine();
+  for (let k = 0; k <= 40; k++) {
+    const t = a + ((b - a) * k) / 40;
+    pen(line, at, { x: at.x + Math.cos(t * 2 * Math.PI) * r(t), y: at.y + Math.sin(t * 2 * Math.PI) * r(t) });
+  }
+  return line;
+}
+/** Land on an empty spot, draw an even circle and write a rule in it. */
+const place = (g: Game, x: number, y: number, rule = 'Drink') => write(circled(land(g, { x, y }), evenCircle({ x, y })), rule);
 
 describe('Pizza Box', () => {
-  it('slides a flicked coin and lets it stop', () => {
-    const { to, ms } = slide(START, { x: 0, y: -2 });
-    expect(to.x).toBeCloseTo(0.5);
-    expect(to.y).toBeLessThan(START.y);
-    expect(ms).toBeGreaterThan(0);
-    expect(along(START, to, ms, ms)).toEqual(to);
-    expect(along(START, to, 0, ms)).toEqual(START);
-    // A flick faster than the limit carries no further than the limit.
-    expect(slide(START, { x: 0, y: -99 }).to).toEqual(slide(START, { x: 0, y: -MAX_SPEED }).to);
-    expect(slide(START, { x: 0, y: 0 }).to).toEqual(START);
-  });
-
-  it('an empty spot gets a new circle and its rule; then the next player', () => {
-    let g = land(newGame(3), { x: 0.5, y: 0.5 });
+  it('an empty spot: draw a circle, write its rule; then the next player', () => {
+    let g = land(newGame(3), coin);
+    expect(g.phase).toBe('draw');
+    expect(COLORS).toContain(g.color);
+    // No rule before the circle, no second circle.
+    expect(write(g, 'Drink')).toBe(g);
+    const { color } = g;
+    const reach = outline(drawn(0, 1, () => 0.12));
+    g = circled(g, reach);
     expect(g.phase).toBe('write');
-    expect(g.at).toEqual({ x: 0.5, y: 0.5 });
+    expect(circled(g, evenCircle(coin))).toBe(g);
     expect(write(g, '   ')).toBe(g);
     g = write(g, ' Everyone drinks ');
-    expect(g.spots).toEqual([{ x: 0.5, y: 0.5, rule: 'Everyone drinks' }]);
+    expect(g.spots).toEqual([{ ...coin, reach, color, rule: 'Everyone drinks' }]);
     expect(g.turn).toBe(1);
     expect(g.phase).toBe('flick');
   });
 
-  it('a circle near the edge is pushed in so all of it is on the lid', () => {
-    expect(circleAt({ x: 0.01, y: 0.99 })).toEqual({ x: R, y: 1 - R });
-  });
-
-  it('a coin whose centre is in a circle means doing that rule', () => {
+  it('a coin whose middle is in a circle means doing its rule', () => {
     let g = place(newGame(2), 0.5, 0.5, 'Sing');
-    g = land(g, { x: 0.5 + R * 0.9, y: 0.5 });
+    g = land(g, { x: 0.59, y: 0.5 });
     expect(g.phase).toBe('do');
     expect(g.hit).toBe(0);
     g = done(g);
     expect(g.turn).toBe(0);
+    expect(land(g, { x: 0.61, y: 0.5 }).phase).toBe('draw');
   });
 
-  it('a coin off the box skips that player’s next turn', () => {
-    let g = land(newGame(3), { x: 0.5, y: -0.2 });
-    expect(g.last).toBe('off');
-    expect(g.by).toBe(0);
-    expect(g.turn).toBe(1);
-    g = place(g, 0.2, 0.2);
-    expect(g.turn).toBe(2);
-    g = place(g, 0.8, 0.8);
-    // Player 0 misses this turn: on to player 1.
-    expect(g.turn).toBe(1);
-    expect(g.skipped).toEqual([0]);
-    expect(g.skip).toEqual([false, false, false]);
+  it('what counts is the line as it was drawn, not a round circle', () => {
+    // Far out to the right, close to the coin on the left.
+    const reach = outline(drawn(0, 1, (t) => (Math.cos(t * 2 * Math.PI) > 0 ? 0.18 : 0.09)));
+    expect(within({ ...coin, reach }, { x: 0.65, y: 0.5 })).toBe(true);
+    expect(within({ ...coin, reach }, { x: 0.35, y: 0.5 })).toBe(false);
   });
 
-  it('with two players a miss gives the other player two turns in a row', () => {
-    let g = land(newGame(2), { x: 1.4, y: 0.5 });
-    expect(g.turn).toBe(1);
-    g = place(g, 0.3, 0.3);
-    expect(g.turn).toBe(1);
+  it('where two circles overlap the older one keeps its place', () => {
+    let g = place(newGame(2), 0.4, 0.5, 'Old');
+    g = write(circled(land(g, { x: 0.55, y: 0.5 }), Array.from({ length: RAYS }, () => FAR)), 'New');
+    expect(g.spots.every((s) => within(s, { x: 0.45, y: 0.5 }))).toBe(true);
+    expect(land(g, { x: 0.45, y: 0.5 }).hit).toBe(0);
   });
 
-  it('a coin just next to a circle gets its circle moved a little to where it fits', () => {
+  it('the pen goes round the coin, not over it and not across the box', () => {
+    const line = newLine();
+    expect(pen(line, coin, { x: 0.53, y: 0.5 })!.x).toBeCloseTo(0.5 + NEAR);
+    expect(pen(line, coin, { x: 0.99, y: 0.5 })!.x).toBeCloseTo(0.5 + FAR);
+    expect(pen(line, coin, coin)).toBe(null);
+    // At the edge of the box it stops there.
+    for (const p of edge({ x: LOW, y: LOW, reach: outline(drawn(0, 1, () => 0.4, { x: LOW, y: LOW })) })) {
+      expect(p.x).toBeGreaterThan(0);
+      expect(p.y).toBeGreaterThan(0);
+    }
+  });
+
+  it('the even circle keeps to the floor too', () => {
+    const at = { x: LOW, y: LOW };
+    const points = edge({ ...at, reach: evenCircle(at) });
+    expect(Math.min(...points.map((p) => Math.min(p.x, p.y)))).toBeGreaterThan(0);
+    expect(Math.max(...evenCircle(coin))).toBeCloseTo(0.1);
+  });
+
+  it('a line has to go nearly all the way round; the last bit is closed for you', () => {
+    expect(nearlyClosed(drawn(0, 0.5, () => 0.12))).toBe(false);
+    const most = drawn(0.1, 0.95, () => 0.12);
+    expect(closed(most)).toBe(false);
+    expect(nearlyClosed(most)).toBe(true);
+    expect(outline(most).every((r) => Math.abs(r - 0.12) < 0.001)).toBe(true);
+    // Either way round, and over the point where the directions start again.
+    expect(closed(drawn(0.3, 1.3, () => 0.12))).toBe(true);
+    expect(closed(drawn(0.3, -0.7, () => 0.12))).toBe(true);
+    // Back and forth over the same side is no circle.
+    const line = drawn(0, 0.3, () => 0.12);
+    for (let k = 0; k < 200; k++) pen(line, coin, { x: 0.6, y: 0.5 + 0.05 * (k % 2) });
+    expect(nearlyClosed(line)).toBe(false);
+  });
+
+  it('twelve throws in a row into circles end the game: nobody finds a free spot any more', () => {
     let g = place(newGame(2), 0.5, 0.5);
-    g = land(g, { x: 0.5 + R * 1.5, y: 0.5 });
-    expect(g.phase).toBe('write');
-    expect(g.at!.x).toBeCloseTo(0.5 + 2 * R, 2);
-    expect(g.at!.y).toBeCloseTo(0.5, 2);
-    expect(fits(g.spots, g.at!)).toBe(true);
+    for (let i = 1; i < IN_A_ROW; i++) g = done(land(g, coin));
+    // A free spot in between starts the count again.
+    g = place(g, 0.8, 0.8);
+    for (let i = 1; i < IN_A_ROW; i++) {
+      g = done(land(g, coin));
+      expect(g.phase).toBe('flick');
+    }
+    expect(done(land(g, coin)).phase).toBe('over');
   });
 
-  it('a spot with no room for a circle within one radius ends the turn', () => {
-    // Four circles in a square; the gap in their middle is outside all of them but has no room.
+  it('two circles in a row never have the same colour', () => {
     let g = newGame(2);
-    for (const [x, y] of [[0.1, 0.1], [0.3, 0.1], [0.1, 0.3], [0.3, 0.3]]) g = place(g, x, y);
-    g = land(g, { x: 0.2, y: 0.2 });
-    expect(g.last).toBe('tight');
-    expect(g.turn).toBe(1);
-    expect(g.spots).toHaveLength(4);
+    for (let i = 0; i < 40; i++) {
+      const before = g.spots.at(-1)?.color;
+      const at = { x: 0.1 + 0.8 * Math.random(), y: 0.1 + 0.8 * Math.random() };
+      const next = land(g, at);
+      if (next.phase !== 'draw') continue;
+      expect(next.color).not.toBe(before);
+      g = write(circled(next, evenCircle(at)), 'Drink');
+      if (g.phase === 'over') g = newGame(2);
+    }
   });
 
-  it('takes the last gap wherever in it the coin stops, as long as the box counts as not full', () => {
-    // Four circles round a gap with room for exactly one more, at 0.5 / 0.5.
-    const spots = [[0.3, 0.5], [0.7, 0.5], [0.5, 0.3], [0.5, 0.7]].map(([x, y]) => ({ x, y, rule: 'Drink' }));
-    expect(fits(spots, { x: 0.5, y: 0.5 })).toBe(true);
-    const g = land({ ...newGame(2), spots }, { x: 0.504, y: 0.497 });
-    expect(g.phase).toBe('write');
-    expect(g.at!.x).toBeCloseTo(0.5);
-    expect(g.at!.y).toBeCloseTo(0.5);
-  });
-
-  it('ends when no new circle fits', () => {
-    expect(full([])).toBe(false);
-    const grid: { x: number; y: number }[] = [];
-    for (let y = R; y < 1; y += 2 * R) for (let x = R; x < 1; x += 2 * R) grid.push({ x, y });
-    expect(full(grid)).toBe(true);
-    let g = newGame(2);
-    for (const p of grid.slice(0, -1)) g = place(g, p.x, p.y);
-    expect(g.phase).toBe('flick');
-    const last = grid[grid.length - 1];
-    expect(fits(g.spots, last)).toBe(true);
-    g = place(g, last.x, last.y);
-    expect(g.phase).toBe('over');
+  // Someone who throws every which way, one who always throws the same, and the coin's own throw (a key).
+  it.each([
+    ['any', () => ({ x: (Math.random() - 0.5) * 1.6, y: -0.6 - Math.random() * 3.4 })],
+    ['the same', () => ({ x: (Math.random() - 0.5) * 0.4, y: -2 + (Math.random() - 0.5) * 0.6 })],
+    ['a key', () => ({ x: Math.random() - 0.5, y: -1 - 2 * Math.random() })],
+  ])('thrown and drawn like that, every game ends, after a sensible number of throws (%s)', (_, swing) => {
+    const throws: number[] = [];
+    for (let k = 0; k < 20; k++) {
+      let g = newGame(4);
+      let n = 0;
+      while (g.phase !== 'over') {
+        n++;
+        g = land(g, toss(START, swing()).to);
+        if (g.phase === 'do') g = done(g);
+        else g = write(circled(g, Array.from({ length: RAYS }, () => 0.095 + Math.random() * 0.03)), 'Drink');
+        expect(n).toBeLessThan(400);
+      }
+      throws.push(n);
+      expect(full(g.spots) || g.row === IN_A_ROW).toBe(true);
+    }
+    throws.sort((a, b) => a - b);
+    expect(throws[10]).toBeGreaterThan(20);
+    expect(throws[10]).toBeLessThan(90);
   });
 });

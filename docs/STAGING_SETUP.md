@@ -397,6 +397,16 @@ The accounts were guests whose `is_anonymous` was switched off by SQL, and purch
 
 Left behind: ten test users, their rows (transactions `lc40-...`) and the shop item `test-late-calls`, which is not for sale. The one old merge ticket on staging, long expired, is gone: making a ticket has always removed expired ones.
 
+## Sixth round: goods for the Store (2026-12-25)
+
+`20270112000000_store_goods.sql` applied unchanged in one transaction (MD5 checked by the database) as the 41st migration, with the owner's approval for this one. `20270111000000` is not on staging: it comes later out of order, which `supabase db push` only does with `--include-all`.
+
+Read before and after: 77 goods and the category `look` are new, `share_content` is the file's and kept its rights. Every other row in `public`, `private` and `auth.users` and the other 125 functions are the same. `shop_catalog()` returns the 77 goods with their prices, without `test-late-calls`.
+
+**Not tested here:** buying with a real account and on a phone (locally: `supabase/tests/storeGoods.test.ts` and `supabase/concurrency/run.sh`).
+
+Going back: the rollback file refuses here, because the fifth round left one bought test item (`test-late-calls`). To stop selling, set `private.shop_items.active` to false. That is a separate approval.
+
 ## Isolation checks (staging cannot reach production)
 
 - [x] Before and after setup and the test round, the production project is read-only checked: migration history still empty, tables still only `boards` and `backups`, no Edge Functions. (Secrets cannot be listed from here.)

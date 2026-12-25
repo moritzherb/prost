@@ -21,6 +21,7 @@ import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import Finished from '../../components/Finished';
 import Glyph from '../../components/Glyph';
+import Waiting from '../../components/Waiting';
 import { RANK_ICON, RANK_NAME } from './ranks';
 
 export interface Seat {
@@ -86,11 +87,7 @@ export default function President() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <div className="connecting-emoji">👔</div>
-            <h2 className="bd-title">{t('President')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="president" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
         </div>
       );
     }
@@ -119,7 +116,6 @@ export default function President() {
             </Tap>
           ))}
         </div>
-        {!known && <p className="fine-print">{t('Everyone else in the room watches.')}</p>}
         <RulesPanel setup={setup} onChange={setSetup} />
         <OldApps members={people} />
         <OldPhones members={room.members} custom={!isClassic(allowedPresident(setup.rules, may))} />
@@ -150,7 +146,6 @@ export default function President() {
       seats={state.seats}
       photoOf={photoOf}
       me={me}
-      known={known}
       isHost={isHost}
       connected={connected}
       move={move}
@@ -175,7 +170,6 @@ function Table({
   seats,
   photoOf,
   me,
-  known,
   isHost,
   connected,
   move,
@@ -187,7 +181,6 @@ function Table({
   seats: Seat[];
   photoOf: (id: string) => string | undefined;
   me: number;
-  known: boolean;
   isHost: boolean;
   connected: boolean;
   move: (m: Move) => void;
@@ -287,7 +280,9 @@ function Table({
       <div className={`pl-status${myTurn || owe ? ' mine' : ''}`}>
         <span className="pl-status-text">{headline}</span>
         {/* Always there, empty or not: the table below keeps its size from turn to turn. */}
-        <span className="pl-status-sub">{last && g.phase !== 'done' ? entryText(last, seats) : null}</span>
+        <span className="pl-status-sub">
+          {[g.phase === 'play' && lowWins(g) && (g.flipped ? t('Revolution: low beats high') : t('Reverse: low beats high')), last && g.phase !== 'done' && entryText(last, seats)].filter(Boolean).join('. ')}
+        </span>
       </div>
 
       <div className="as-seats">
@@ -339,7 +334,7 @@ function Table({
         <>
           <div className="as-table">
             {top ? (
-              <div className="as-trick" key={`${g.round}:${g.log.length}`}>
+              <div className="as-trick" key={top.cards.map(cardName).join()}>
                 <span className="as-trick-cards" style={{ '--n': top.cards.length } as CSSProperties}>
                   {top.cards.map((c, i) => (
                     <span key={`${c.value}${c.suit}`} className="as-trick-card" style={{ '--i': i } as CSSProperties}>
@@ -370,7 +365,7 @@ function Table({
             />
           )}
 
-          <div className={`pl-actions pl-turn-actions${known ? '' : ' teach'}`}>
+          <div className="pl-actions pl-turn-actions">
             {(myTurn || owe) && !connected ? (
               <BigButton variant="glass" disabled>
                 {t('Reconnecting…')}
@@ -391,16 +386,6 @@ function Table({
                 )}
               </div>
             ) : null}
-            {g.phase === 'play' && lowWins(g) && <p className="pl-hint">{g.flipped ? t('Revolution: low beats high') : t('Reverse: low beats high')}</p>}
-            {g.phase === 'play' && !known && myTurn && connected && (
-              <p className="pl-hint">
-                {top
-                  ? lowWins(g)
-                    ? t('Play {n}× one value lower than {rank}, or pass.', { n: top.cards.length, rank: rankLabel(top.cards[0].value) })
-                    : t('Play {n}× one value higher than {rank}, or pass.', { n: top.cards.length, rank: rankLabel(top.cards[0].value) })
-                  : t('Lead one card or several of one value.')}
-              </p>
-            )}
           </div>
         </>
       )}
