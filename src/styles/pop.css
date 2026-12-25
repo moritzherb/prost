@@ -2243,10 +2243,6 @@ html[data-look='pop'] .os-search {
 
 /* ---------- Settings: the look ---------- */
 
-.look-row {
-  flex-wrap: wrap;
-}
-
 .look-seg {
   display: flex;
   gap: 2px;

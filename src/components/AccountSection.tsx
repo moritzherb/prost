@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { RowIcon, type RowGlyph } from './Icons';
+import { RowIcon } from './Icons';
 import { getLang, t } from '../i18n';
 import {
   AccountError,
@@ -27,6 +27,7 @@ import {
 import { CloudError } from '../net/cloud';
 import BigButton from './BigButton';
 import { captchaProblem } from './CloudBits';
+import SettingRow from './SettingRow';
 import Sheet from './Sheet';
 
 /** What went wrong with an account step, in words. */
@@ -90,22 +91,22 @@ export default function AccountSection() {
         <>
           <p className="fine-print">{t('Signed in as {who}.', { who: account.username ? `@${account.username}` : (account.email ?? '') })}</p>
           <div className="settings-list">
-            <Row icon="pass" label={account.username ? `@${account.username}` : t('Pick a username')} hint={changeable ? t('Can change again on {date}', { date: changeable }) : t('How friends find you')} onClick={() => setOpen('username')} />
+            <SettingRow icon={<RowIcon name="pass" />} tone="blue" label={account.username ? `@${account.username}` : t('Pick a username')} hint={changeable ? t('Can change again on {date}', { date: changeable }) : t('How friends find you')} onClick={() => setOpen('username')} />
             {(['apple', 'google'] as const)
               .filter((p) => providersOffered()[p] && !account.providers.includes(p))
               .map((p) => (
                 <ConnectRow key={p} provider={p} />
               ))}
-            <Row icon="lock" label={t('Password')} hint={account.email ? t('For {email}. Optional: a code always works too.', { email: account.email }) : t('Optional: a code always works too')} onClick={() => setOpen('password')} />
-            <Row icon="restore" label={t('Sign out')} hint={t('On this phone only')} onClick={() => setOpen('sign-out')} />
-            <Row icon="trash" label={t('Delete account')} hint={t('Your account and everything in it on the server')} onClick={() => setOpen('delete')} />
+            <SettingRow icon={<RowIcon name="lock" />} tone="grey" label={t('Password')} hint={account.email ? t('For {email}. Optional: a code always works too.', { email: account.email }) : t('Optional: a code always works too')} onClick={() => setOpen('password')} />
+            <SettingRow icon={<RowIcon name="restore" />} tone="orange" label={t('Sign out')} hint={t('On this phone only')} onClick={() => setOpen('sign-out')} />
+            <SettingRow icon={<RowIcon name="trash" />} tone="red" label={t('Delete account')} hint={t('Your account and everything in it on the server')} onClick={() => setOpen('delete')} />
           </div>
         </>
       ) : (
         <>
           <p className="fine-print">{t('Keep your stats, friends and purchases with you on every phone. Your players and settings stay as they are.')}</p>
           <div className="settings-list">
-            <Row icon="pass" label={t('Create an account or sign in')} hint={account.pendingEmail ? t('Code sent to {email}', { email: account.pendingEmail }) : t('With your e-mail')} onClick={() => setOpen('sign-in')} />
+            <SettingRow icon={<RowIcon name="pass" />} tone="blue" label={t('Create an account or sign in')} hint={account.pendingEmail ? t('Code sent to {email}', { email: account.pendingEmail }) : t('With your e-mail')} onClick={() => setOpen('sign-in')} />
           </div>
         </>
       )}
@@ -115,20 +116,6 @@ export default function AccountSection() {
       <SignOutSheet open={open === 'sign-out'} onClose={close} />
       <DeleteSheet open={open === 'delete'} onClose={close} confirm={account.username ?? account.email ?? ''} />
     </section>
-  );
-}
-
-function Row({ icon, label, hint, onClick }: { icon: RowGlyph; label: string; hint: string; onClick: () => void }) {
-  return (
-    <button type="button" className="setting-row" onClick={onClick}>
-      <span className="setting-emoji" aria-hidden="true">
-        <RowIcon name={icon} />
-      </span>
-      <span className="setting-text">
-        <span className="setting-label">{label}</span>
-        <span className="setting-hint">{hint}</span>
-      </span>
-    </button>
   );
 }
 
@@ -150,9 +137,11 @@ const PROVIDER_LABEL: Record<Provider, string> = { apple: 'Apple', google: 'Goog
 function ConnectRow({ provider }: { provider: Provider }) {
   const [note, setNote] = useState('');
   return (
-    <button
-      type="button"
-      className="setting-row"
+    <SettingRow
+      icon={<RowIcon name="pass" />}
+      tone="blue"
+      label={t('Connect {provider}', { provider: PROVIDER_LABEL[provider] })}
+      hint={<span aria-live="polite">{note || t('Another way to sign in')}</span>}
       disabled={note === '…'}
       onClick={() => {
         setNote('…');
@@ -161,17 +150,7 @@ function ConnectRow({ provider }: { provider: Provider }) {
           (e) => setNote(accountMessage(e)),
         );
       }}
-    >
-      <span className="setting-emoji" aria-hidden="true">
-        <RowIcon name="pass" />
-      </span>
-      <span className="setting-text">
-        <span className="setting-label">{t('Connect {provider}', { provider: PROVIDER_LABEL[provider] })}</span>
-        <span className="setting-hint" aria-live="polite">
-          {note || t('Another way to sign in')}
-        </span>
-      </span>
-    </button>
+    />
   );
 }
 

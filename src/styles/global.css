@@ -2279,76 +2279,6 @@ html[data-look='pop'] .sheet-dim {
   transform: translateX(20px);
 }
 
-/* The settings page itself: smaller, quieter rows than the in-game switches. */
-.settings-page .section-title {
-  font-size: 1.15rem;
-}
-
-.settings-page .settings-list {
-  box-shadow: inset 0 0 0 1px var(--line);
-  background: transparent;
-}
-
-.settings-page .setting-row {
-  min-height: 46px;
-  padding: 6px 12px;
-  gap: 10px;
-}
-
-.settings-page .setting-row + .setting-row::before {
-  left: 0;
-}
-
-.settings-page .setting-emoji {
-  width: auto;
-  height: auto;
-  background: none;
-  font-size: 1.05rem;
-}
-
-.settings-page .setting-label {
-  font-size: 0.98rem;
-}
-
-.settings-page .setting-hint {
-  font-size: 0.75rem;
-}
-
-.settings-page .switch {
-  width: 42px;
-  height: 26px;
-  border-radius: 8px;
-}
-
-.settings-page .switch-knob {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-}
-
-.settings-page .setting-row.on .switch-knob {
-  transform: translateX(16px);
-}
-
-.settings-page .setting-row:active .switch-knob {
-  width: 22px;
-}
-
-.settings-page .setting-row.on:active .switch-knob {
-  transform: translateX(14px);
-}
-
-.settings-page .panel {
-  gap: 10px;
-  padding: 14px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  background: transparent;
-}
-
-.settings-page .plain-list {
-  font-size: 0.875rem;
-}
-
 @keyframes mesh {
   0% {
     transform: translate(0, 0) rotate(0deg) scale(1);
@@ -15198,18 +15128,13 @@ button.profile-avatar:not(:disabled):active {
   transform: scale(0.97);
 }
 
-/* Settings: the look's own rows open under one row (Hick: a short list to choose from). */
+/* The arrow of a row that leads somewhere. */
 .look-chevron {
   flex: none;
   display: grid;
   place-items: center;
   color: var(--muted);
   font-size: 16px;
-  transition: transform 0.2s var(--ease-out);
-}
-
-.look-toggle.open .look-chevron {
-  transform: rotate(90deg);
 }
 
 /* ---------- Egyptian Rat Screw (rs-): the others' piles along the top, the middle fanned in the

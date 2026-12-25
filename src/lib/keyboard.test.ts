@@ -239,6 +239,41 @@ describe('a page while someone writes', () => {
     expect(up()).toBe('');
   });
 
+  it('a search at the bottom goes up on the keyboard, and its results scroll to their end above both', () => {
+    const bar = add(page, 'label', { offsetTop: 760, offsetHeight: 48 } as never);
+    bar.setAttribute('data-lift', '');
+    const own = add(bar, 'input');
+    at(own, 772, 796);
+    page.scrollHeight = 1500;
+    focus(own);
+    keyboard(500);
+    expect(bar.style.transform).toBe(`translateY(-${760 + 48 + 16 - 500}px)`);
+    expect(room(page)).toBe('344px');
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(drags(button, 0, -80)).toBe(true);
+    // It stays on the keyboard, also when that gets lower (emoji, then letters again).
+    keyboard(540);
+    expect(bar.style.transform).toBe(`translateY(-${760 + 48 + 16 - 540}px)`);
+    blur();
+    vi.advanceTimersByTime(100);
+    expect(bar.style.transform).toBe('');
+    expect(room(page)).toBe('0px');
+  });
+
+  it('a search in the bar on top stands still, and so does the page under it', () => {
+    const bar = add(head, 'label', { offsetTop: 8, offsetHeight: 56 } as never);
+    bar.setAttribute('data-lift', '');
+    const own = add(bar, 'input');
+    at(own, 20, 44);
+    page.scrollHeight = 1500;
+    focus(own);
+    keyboard(500);
+    expect(bar.style.transform).toBe('');
+    expect(room(page)).toBe('344px');
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(drags(button, 0, -80)).toBe(true);
+  });
+
   it('a box in the middle goes no further than the bar', () => {
     const { own, up } = middle();
     focus(own);

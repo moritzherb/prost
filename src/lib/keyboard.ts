@@ -20,9 +20,11 @@ import { load, save } from './storage';
  *   as much room at its end as the keyboard takes (`--kb`), so its last lines can be reached.
  * - a sheet keeps the size it had.
  *
+ * A box of its own over the page (`[data-lift]`: a note in the middle, a search along an edge) goes up as
+ * far as the keyboard needs, and back with it; the page under it isn't moved for the field.
+ *
  * Around a field inside `[data-still]` nothing scrolls at all: it stands so high on its screen that the
- * keyboard never covers it, or in a box in the middle (`[data-lift]`), which alone goes up as far as the
- * keyboard needs, and back with it.
+ * keyboard never covers it, or in such a box.
  *
  * The app has no bar over the keyboard, so its own key is the only way to close it: every field has an
  * `enterKeyHint`, and Enter closes the keyboard unless the field does something of its own with it.
@@ -57,7 +59,7 @@ let tapped = 0;
 /** The boxes given room at their end, and the sheets held at their size, until the keyboard goes. */
 const roomy = new Set<HTMLElement>();
 const sheets = new Set<HTMLElement>();
-/** The box in the middle that is up, and by how much, px. */
+/** The box of its own that is up, and by how much, px. */
 let lifted: { box: HTMLElement; by: number } | null = null;
 
 /** Where the keyboard starts, from the top of the screen (its end when there is none). */
@@ -83,12 +85,13 @@ function boxOf(el: HTMLElement) {
   return null;
 }
 
-/** A box in the middle of its layer, up as far as the keyboard makes it, but not under the bar (the layer's padding). */
+/** A box of its own, up as far as the keyboard makes it, but not under the bar (its layer's padding). */
 function lift(box: HTMLElement, edge: number) {
   // (Its place in the layer, not where it is on its way there.)
   const by = Math.max(0, Math.min(box.offsetTop + box.offsetHeight + GAP - edge, box.offsetTop - (parseFloat(getComputedStyle(box.parentElement!).paddingTop) || 0)));
-  // The first keyboard's height was a guess, rather too high: the box stays there instead of coming down again.
-  if (by && lifted?.box === box && by < lifted.by) return;
+  // The first keyboard's height was a guess, rather too high: a box in the middle stays there instead of
+  // coming down again. A bar on the keyboard goes with it.
+  if (by && lifted?.box === box && by < lifted.by && box.closest('[data-still]')) return;
   box.style.transform = by ? `translateY(-${by}px)` : '';
   lifted = { box, by };
 }
@@ -100,15 +103,16 @@ function fit() {
   // Gone together with its screen: no focusout tells.
   if (!isField(el)) return release();
   const edge = keyboardTop();
-  if (el.closest('[data-still]')) {
-    const box = el.closest<HTMLElement>('[data-lift]');
-    return box ? lift(box, edge) : undefined;
-  }
+  const own = el.closest<HTMLElement>('[data-lift]');
+  if (own) lift(own, edge);
+  if (el.closest('[data-still]')) return;
   const giveRoom = (box: HTMLElement) => {
     box.style.setProperty('--kb', `${Math.max(0, box.getBoundingClientRect().bottom - edge)}px`);
     roomy.add(box);
   };
   document.querySelectorAll<HTMLElement>(LISTS).forEach(giveRoom);
+  // A search over the page: what it finds has to come up over the keyboard.
+  if (own) return giveRoom(page()!);
   const box = boxOf(el);
   if (!box) return;
   const at = el.getBoundingClientRect();

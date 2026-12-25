@@ -272,6 +272,7 @@ for (const [k, v] of Object.entries({
   Node: FakeNode,
   ResizeObserver: Watcher,
   MutationObserver: Watcher,
+  IntersectionObserver: Watcher,
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   getComputedStyle: () => ({ getPropertyValue: () => '', opacity: '1', transform: 'none', backgroundColor: 'rgba(0, 0, 0, 0)', paddingBottom: '0px' }),
   addEventListener: win.addEventListener.bind(win),
