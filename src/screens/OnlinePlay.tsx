@@ -15,6 +15,7 @@ import { CrewButtonContext, EndedContext, PlayingContext, TurnContext, type Crew
 import { usePageScrolls, usePlayingScreen, useStartAtTop } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
+import { diceAhead } from '../lib/fx';
 import { useWakeLock } from '../lib/wakeLock';
 import { useProfile } from '../net/profile';
 import { useRoom } from '../net/RoomProvider';
@@ -43,6 +44,7 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   useStartAtTop(!!crewButton, ended);
   useTableDark(!!game && hasTable(game.id));
   useWakeLock();
+  useEffect(diceAhead, []);
   // Quitting forgets the rules and modes picked: the next game starts classic.
   useEffect(() => forgetSetups, []);
   // Everyone in the room: a game played to its end counts for them on this phone too.

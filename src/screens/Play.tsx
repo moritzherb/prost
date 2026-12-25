@@ -16,6 +16,7 @@ import { usePageScrolls, usePlayingScreen, useStartAtTop } from '../lib/usePlayi
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useGameSession } from '../progress/useGameSession';
+import { diceAhead } from '../lib/fx';
 import { useWakeLock } from '../lib/wakeLock';
 import { useApp } from '../state/AppState';
 
@@ -49,6 +50,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   const setBar = useCallback((id: 'options' | 'undo', b: BarButton | null) => setBarState((s) => ({ ...s, [id]: b ?? undefined })), []);
   const setResetFn = useCallback((run: (() => void) | null) => setReset(run ? { run } : null), []);
   useWakeLock();
+  useEffect(diceAhead, []);
   // Quitting forgets the rules and modes picked: the next game starts classic.
   useEffect(() => forgetSetups, []);
 

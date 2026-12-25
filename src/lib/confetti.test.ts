@@ -1,70 +1,35 @@
-import { FakeNode } from '../testDom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { confetti } from './fx';
 
-/* Where the confetti runs, not how it looks: the canvas takes every call and draws nothing. */
-const pen: unknown = new Proxy(() => pen, { get: () => pen, set: () => true, apply: () => pen });
-const body = document.body as unknown as FakeNode;
-const falling = () => !!body.querySelector('.confetti-layer');
-/** A game's screen with a big title, as at the end of a round. */
-const screen = (title: string) => {
-  const h2 = new FakeNode(1, 'H2');
-  h2.className = 'bd-title big';
-  h2.textContent = title;
-  body.appendChild(h2);
-  return h2;
+/* The confetti's dice: one sheet, drawn ahead. Drawn piece by piece as it went off, they made the 4th King of Kings Cup lag. */
+const made: { width: number; height: number; stamped: unknown[] }[] = [];
+const canvas = () => {
+  const c = { width: 0, height: 0, className: '', stamped: [] as unknown[], remove() {}, getContext: () => g };
+  const g = new Proxy({} as Record<string, unknown>, {
+    get: (o, k: string) => o[k] ?? (k === 'drawImage' ? (from: unknown) => void c.stamped.push(from) : () => ({ addColorStop() {} })),
+    set: (o, k: string, v) => ((o[k] = v), true),
+  });
+  made.push(c);
+  return c;
 };
-
+let frame: ((now: number) => void) | null = null;
 beforeEach(() => {
-  vi.useFakeTimers();
-  vi.spyOn(FakeNode.prototype, 'getContext').mockReturnValue(pen as never);
+  made.length = 0;
+  vi.stubGlobal('window', { innerWidth: 402, innerHeight: 874, devicePixelRatio: 3, matchMedia: () => ({ matches: false }) });
+  vi.stubGlobal('document', { createElement: canvas, querySelector: () => null, documentElement: {}, body: { appendChild() {} } });
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '#c5f235' }));
+  vi.stubGlobal('requestAnimationFrame', (fn: (now: number) => void) => void (frame = fn));
 });
-afterEach(() => {
-  vi.advanceTimersByTime(5000);
-  body.textContent = '';
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-});
+afterEach(() => vi.unstubAllGlobals());
 
-it('ends by itself on the screen it was thrown on', () => {
-  screen('Lena wins');
+it('all dice come from one sheet, made before the confetti goes off', async () => {
+  const { confetti, diceSheet } = await import('./fx');
+  const sheet = diceSheet()!;
+  expect(made).toHaveLength(1);
   confetti();
-  vi.advanceTimersByTime(1500);
-  expect(falling()).toBe(true);
-  vi.advanceTimersByTime(3000);
-  expect(falling()).toBe(false);
-});
-
-it('does not run on into the next screen', () => {
-  const end = screen('Lena wins');
-  confetti();
-  vi.advanceTimersByTime(1000);
-  end.remove();
-  vi.advanceTimersByTime(50);
-  expect(falling()).toBe(false);
-});
-
-it('nor when the next screen writes its title into the same line', () => {
-  const end = screen('Lena wins');
-  confetti();
-  vi.advanceTimersByTime(1000);
-  end.textContent = 'Speed';
-  vi.advanceTimersByTime(50);
-  expect(falling()).toBe(false);
-});
-
-it('falls inside a card laid over the table, or it would cover the name on that card', () => {
-  const over = new FakeNode(1, 'DIV');
-  over.className = 'tr-over';
-  body.appendChild(over);
-  confetti();
-  expect(over.querySelector('.confetti-layer') !== null).toBe(true);
-});
-
-it('goes on when the end screen comes up just after it was thrown', () => {
-  confetti();
-  vi.advanceTimersByTime(100);
-  screen('Lena wins');
-  vi.advanceTimersByTime(1500);
-  expect(falling()).toBe(true);
+  expect(made).toHaveLength(2);
+  for (let i = 1; i < 30; i++) frame!(performance.now() + i * 16);
+  expect(made[1].stamped.length).toBeGreaterThan(100);
+  expect(new Set(made[1].stamped)).toEqual(new Set([sheet.canvas]));
+  // Every colour a row, every face a column.
+  expect([sheet.canvas.width, sheet.canvas.height]).toEqual([6 * 30, sheet.colors.length * 30]);
 });

@@ -148,7 +148,7 @@ export default function KingsCup({ players, exit }: GameProps) {
   const [category, setCategory] = useState<string | null>(null);
   // The last rule idea put in the field: another idea may replace it, never what was typed.
   const idea = useRef<string | null>(null);
-  // Mate or rule just set: its pill shrinks from the big ask down to the others' size.
+  // Mate, rule or Question Queen just set: all three pills come alike, shrinking from the big ask down to the others' size.
   const [justSet, setJustSet] = useState<'mate' | 'rule' | null>(null);
   // The drawn card has turned face up: what it asks for (a mate, a rule) shows only from then on.
   const [landed, setLanded] = useState(false);
@@ -267,6 +267,8 @@ export default function KingsCup({ players, exit }: GameProps) {
     setJustSet('mate');
   };
 
+  // A Queen sets it by herself, the moment she has turned face up.
+  const queened = landed && s.current?.value === 12;
   const live = { questionMasterId: s.questionMasterId, mate: s.mate, rule: s.rule };
   const wasShown = useRef(live);
   const shown = shownEffects(live, wasShown.current, !!s.current, landed);
@@ -383,7 +385,7 @@ export default function KingsCup({ players, exit }: GameProps) {
           ) : (
             <>
               {questionMaster && (
-                <button type="button" className="kc-chip" aria-label={t('{name} is Question Master', { name: questionMaster.name })} onClick={() => setSheet('effects')}>
+                <button type="button" className={`kc-chip${queened ? ' settle' : ''}`} aria-label={t('{name} is Question Master', { name: questionMaster.name })} onClick={() => setSheet('effects')}>
                   <span aria-hidden="true">
                     <Glyph name="question" />
                   </span>

@@ -4763,6 +4763,12 @@ html[data-look='pop'] .sheet-dim {
   transition: fill 0.4s var(--ease-out);
 }
 
+/* Its last tip is lit before it comes: changing colour under way, the crown was painted anew in every
+   frame of the confetti. */
+.kc-crown-wrap.crowning .kc-crown-tip {
+  transition: none;
+}
+
 .kc-crown-tip.on {
   fill: var(--accent);
   filter: drop-shadow(0 0 3px var(--accent));
@@ -5151,8 +5157,13 @@ html[data-look='pop'] .sheet-dim {
   }
 }
 
-/* Done: the pill shrinks from the ask's size down to the others'. */
-.kc-chip.settle {
+/* In play already: it stands still (losing "settle" at the next card would pop it in again). */
+.kc-chips > .kc-chip {
+  animation: none;
+}
+
+/* Just set: the pill shrinks from the ask's size down to the others'. */
+.kc-chips > .kc-chip.settle {
   animation: kc-chip-settle 0.45s var(--spring) backwards;
 }
 
