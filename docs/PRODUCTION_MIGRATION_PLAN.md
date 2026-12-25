@@ -2,7 +2,7 @@
 
 How the production Supabase project `prost` (`tjvbycnhkilhvvgmnfki`) gets from its one migration to the others in this repository, 41 in all, and what else the backend needs before the website and the store apps built from this code may use it.
 
-**Status: written and rehearsed locally on 2026-12-22. Nothing here has been run against production.** Every step marked "Approval" needs the owner's explicit go-ahead at that time. This plan replaces the apply orders in `docs/PREMIUM_MIGRATION_REVIEW.md` and the "applied" or "not applied" notes in older documents: production has the first migration only, `prost-hub-staging` has the first 37. Number 38 is applied nowhere.
+**Status: written and rehearsed locally on 2026-12-22. Nothing here has been run against production.** Every step marked "Approval" needs the owner's explicit go-ahead at that time. This plan replaces the apply orders in `docs/PREMIUM_MIGRATION_REVIEW.md` and the "applied" or "not applied" notes in older documents: production has the first migration only, `prost-hub-staging` has all 41 (`docs/STAGING_SETUP.md`).
 
 **That all files are here does not mean that all of them go to production.** Which ones run is decided together with the scope of the public launch, with the classification below, and needs its own approval. Until then this is the complete chain, kept ready and rehearsed.
 
@@ -84,7 +84,7 @@ The CLI applies them in file-name order, each in its own transaction. Never rena
 | 38 | `20270108000000_session_seat_codes.sql` | A room's winner is named by a seat code. | yes |
 | 39 | `20270109000000_room_challenge_participants.sql` | Room challenges need a second player, and a claim waits for a merge. | yes |
 | 40 | `20270110000000_late_calls.sql` | Purchases reported late for a merged guest reach the account; buying, refunds, sync and deletion wait for a merge or a game that is ending. | yes |
-| 41 | `20270112000000_store_goods.sql` | Looks and games' modes on sale for Dice. **Applied nowhere yet**, prices partly proposed (`docs/PHASE5_ECONOMY.md`). `20270111000000` comes before it: decide on that one first. | yes |
+| 41 | `20270112000000_store_goods.sql` | Looks and games' modes on sale for Dice. On staging since 2026-12-25, **not in production**, prices partly proposed (`docs/PHASE5_ECONOMY.md`). `20270111000000` comes before it: decide on that one first. | yes |
 
 None of them changes or deletes a row in `boards`, `backups` or `auth.users`. They need no extension, no scheduled job, no storage bucket and no Realtime publication.
 

@@ -6,9 +6,9 @@ The owner's decisions E1 to E15 came after batch 5.9 and are built on the follow
 
 Nothing in this phase is in production, configured in RevenueCat or AdMob, or built with EAS. The production database still has only `public.boards` and `public.backups` and an empty migration history (read-only check, 2026-12-22). The server code below runs on the staging project since 2026-12-21 (`docs/STAGING_SETUP.md`). Going to production: `docs/PRODUCTION_MIGRATION_PLAN.md`.
 
-## Everything in the Store for Dice (migration 20270112, waiting for the owner)
+## Everything in the Store for Dice (migration 20270112)
 
-The owner's wish of 25 December 2026: everything in the Store can be bought with Dice, not only with Premium; some looks are had for Dice only; a game's Premium modes can be bought with Dice too, and are expensive. `supabase/migrations/20270112000000_store_goods.sql`, rollback `supabase/rollbacks/20270112000000_store_goods_down.sql`. **Applied nowhere.** Until it is, the server sells nothing: the Store shows no price in Dice, and the looks for Dice only don't show at all.
+The owner's wish of 25 December 2026: everything in the Store can be bought with Dice, not only with Premium; some looks are had for Dice only; a game's Premium modes can be bought with Dice too, and are expensive. `supabase/migrations/20270112000000_store_goods.sql`, rollback `supabase/rollbacks/20270112000000_store_goods_down.sql`. Applied to `prost-hub-staging` on 2026-12-25 with the owner's approval, prices included (`docs/STAGING_SETUP.md`, "Sixth round"); **not applied to production**. What is marked as proposed below still needs the owner's word before that. Without it a server sells nothing: the Store shows no price in Dice, and the looks for Dice only don't show at all.
 
 | Goods | Category | Dice | Price |
 | --- | --- | --- | --- |
