@@ -4,12 +4,11 @@ const phase3: Record<string, string> = {
   'Banked points': 'Gesicherte Punkte',
   'Bank {n} points': '{n} Punkte sichern',
   '{n} points banked.': '{n} Punkte gesichert.',
-  'Then the dice go round to the left. First to {n} wins.': 'Dann gehen die Würfel nach links weiter. Wer zuerst {n} hat, gewinnt.',
+  'Then the dice go round to the left. After {n} rounds, the most points win.': 'Dann gehen die Würfel nach links weiter. Nach {n} Runden gewinnt, wer die meisten Punkte hat.',
 
   // Pigs: dice mode
   'Play with': 'Spielen mit',
   'How many?': 'Wie viele?',
-  'A 1': 'Eine 1',
   'The {n} points of this turn are gone.': 'Die {n} Punkte dieses Zugs sind weg.',
   'The turn is over.': 'Der Zug ist vorbei.',
   Banked: 'Gesichert',
@@ -19,7 +18,7 @@ const phase3: Record<string, string> = {
     'Würfelmodus: Spielt mit einem oder zwei Würfeln statt mit den Schweinchen. Würfle so oft du willst und sammle Punkte für deinen Zug, oder sichere sie.',
   'A 1 (with two dice: a 1 on either die) loses the points of this turn and ends it; banked points are never lost. Any other roll adds the dice’s sum.':
     'Eine 1 (mit zwei Würfeln: eine 1 auf einem der beiden) kostet die Punkte dieses Zugs und beendet ihn; gesicherte Punkte gehen nie verloren. Jeder andere Wurf zählt die Augensumme dazu.',
-  'In dice mode, first to 50 banked points wins.': 'Im Würfelmodus gewinnt, wer zuerst 50 gesicherte Punkte hat.',
+  'Dice mode also lasts the rounds picked at the start: after the last one, the most points win.': 'Auch der Würfelmodus dauert die zu Beginn gewählten Runden: Nach der letzten gewinnen die meisten Punkte.',
 
   // Rows (its name is in horseRace.ts: a race's rows)
   '36 squares. You write the rules.': '36 Felder. Ihr schreibt die Regeln.',

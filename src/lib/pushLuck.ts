@@ -1,7 +1,8 @@
 /*
  * What push-your-luck dice games (Pigs' dice mode) share: everyone has a banked score, the
  * player on turn adds up a turn subtotal, and the turn ends by banking it or by losing it. Banked
- * points are never lost. Reaching the target with a bank wins. The roll rules are the game's own.
+ * points are never lost. Everyone has one turn a round; after the last round the most points win.
+ * The roll rules are the game's own.
  */
 
 export interface TurnEnd<K extends string> {
@@ -11,7 +12,10 @@ export interface TurnEnd<K extends string> {
 }
 
 export interface LuckGame<K extends string = string> {
-  target: number;
+  /** The round being played (from 1), of how many; it ends when it's the starter's turn again. */
+  round: number;
+  rounds: number;
+  starter: number;
   /** Banked points, by player (in seat order). */
   scores: number[];
   current: number;
@@ -21,13 +25,16 @@ export interface LuckGame<K extends string = string> {
   last: number[] | null;
   /** How the turn ended; until then null. The next player's turn starts with `nextTurn`. */
   end: TurnEnd<K> | null;
+  /** Once the last round is over: the first of the players with the most points (null: still playing). */
   winner: number | null;
+  /** Once over: everyone with the most points (a tie wins together). */
+  winners?: number[];
 }
 
-export function startLuck<K extends string>(players: number, starter: number, target: number): LuckGame<K> {
+export function startLuck<K extends string>(players: number, starter: number, rounds: number): LuckGame<K> {
   if (!Number.isInteger(players) || players < 1) throw new Error('no players');
   const current = Number.isInteger(starter) && starter >= 0 && starter < players ? starter : 0;
-  return { target, scores: Array(players).fill(0), current, turn: 0, last: null, end: null, winner: null };
+  return { round: 1, rounds, starter: current, scores: Array(players).fill(0), current, turn: 0, last: null, end: null, winner: null };
 }
 
 /** Whether a roll can happen now: the game and the turn are still on. */
@@ -42,20 +49,28 @@ export function addToTurn<G extends LuckGame>(g: G, points: number, last: number
   return { ...g, turn: g.turn + points, last };
 }
 
-/** The turn ends: `keep` banks its subtotal (and may win), else the subtotal is gone. */
+/** The turn ends: `keep` banks its subtotal, else the subtotal is gone. */
 export function endTurn<G extends LuckGame>(g: G, kind: NonNullable<G['end']>['kind'], keep: boolean, last = g.last): G {
   const scores = keep ? g.scores.map((s, i) => (i === g.current ? s + g.turn : s)) : g.scores;
-  const winner = keep && scores[g.current] >= g.target ? g.current : null;
-  return { ...g, scores, turn: 0, last, end: { kind, points: g.turn }, winner };
+  return { ...g, scores, turn: 0, last, end: { kind, points: g.turn } };
 }
 
 /** Banking by choice: only with something to bank. */
 export const canBank = (g: LuckGame) => canRoll(g) && g.turn > 0;
 
-/** The next player's turn, once a turn has ended (not after a win). */
+/** Whether the turn just played was the game's last one. */
+export const lastTurn = (g: LuckGame) => g.round >= g.rounds && (g.current + 1) % g.scores.length === g.starter;
+
+/** Once a turn has ended: the next player's turn, or after the last one the end. */
 export function nextTurn<G extends LuckGame>(g: G): G {
   if (!g.end || g.winner != null) return g;
-  return { ...g, current: (g.current + 1) % g.scores.length, turn: 0, last: null, end: null };
+  if (lastTurn(g)) {
+    const top = Math.max(...g.scores);
+    const winners = g.scores.flatMap((s, i) => (s === top ? [i] : []));
+    return { ...g, winner: winners[0], winners };
+  }
+  const current = (g.current + 1) % g.scores.length;
+  return { ...g, current, round: current === g.starter ? g.round + 1 : g.round, turn: 0, last: null, end: null };
 }
 
 /** Throws `count` dice. */

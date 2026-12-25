@@ -44,7 +44,7 @@ it('the Question Master’s pill comes like the mates’ and the rule’s, and o
     await s.wait(3000);
   }
   expect(pill()!.className).toBe('kc-chip settle');
-  s.tap(/^Next: |^See how it ended/);
+  s.tap(/^Next: /);
   await s.wait(50);
   expect(pill()?.className ?? 'kc-chip').toBe('kc-chip');
   await s.close();

@@ -17795,7 +17795,8 @@ html[data-look] .play-screen > .top-bar .round-btn {
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color 0.18s var(--ease-out), color 0.18s var(--ease-out), transform 0.14s var(--ease-out);
+  /* The colour changes at once: a fade hung behind on the button left, while the setup below changed. */
+  transition: transform 0.14s var(--ease-out);
 }
 
 /* Bigger to hit than they look: 44 tall. */

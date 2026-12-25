@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fire, phone, show } from '../../testDom';
 import { setDevEntitlements } from '../../premium/store';
@@ -125,7 +126,7 @@ describe('Pigs with dice', () => {
     await s.close();
   });
 
-  it('the turn’s points stand big beside the name, the roll in a box, and banking puts the snout on the score', async () => {
+  it('the turn’s points stand big beside the name, the roll in a box; banked, they are added to the score, without a snout', async () => {
     const s = await startDice();
     s.tap('Let’s go');
     faces(5);
@@ -137,7 +138,50 @@ describe('Pigs with dice', () => {
     expect(s.box.querySelector('.bank-slip')!.textContent).toBe('+5');
     expect(s.text()).not.toContain('This turn:');
     s.tap(/Bank 10/);
-    expect(s.box.querySelector('.sw-sniff')?.parentNode === s.box.querySelector('.fk-chip.on')).toBe(true);
+    expect(s.box.querySelector('.sw-sniff')).toBeNull();
+    // The +10 flies to the score, and the score counts up to it.
+    const score = () => Number(s.box.querySelector('.fk-chip.on')!.querySelector('.fk-chip-score')!.textContent);
+    expect(s.box.querySelector('.mx-claim-value')!.textContent).toBe('+10');
+    expect(score()).toBe(0);
+    const seen = new Set<number>();
+    for (let i = 0; i < 60; i++) {
+      await s.wait(20);
+      seen.add(score());
+    }
+    expect(seen.size).toBeGreaterThan(4);
+    expect(score()).toBe(10);
+    await s.close();
+  });
+
+  it('rounds as with the pigs: picked in the setup, and after the last one the most points win', async () => {
+    const s = await startDice();
+    expect(s.box.querySelectorAll('.pt-setting').find((g) => g.getAttribute('aria-label') === 'Rounds')!.textContent).toBe('5101520');
+    s.tap('5');
+    s.tap('Let’s go');
+    expect(s.box.querySelector('.bd-player-sub')!.textContent).toBe('your turn: Round 1 of 5');
+    for (let turn = 0; turn < 10; turn++) {
+      faces(turn % 2 ? 6 : 5);
+      s.tap('Roll');
+      await s.wait(1200);
+      s.tap(/^Bank/);
+      await s.wait(1200);
+      if (turn === 9) expect(s.has(/^Next:/)).toBe(false);
+      s.tap(turn === 9 ? 'See the final results' : /^Next:/);
+      await s.wait(50);
+    }
+    expect(s.text()).toMatch(/5 rounds.*30 points after 5 rounds\./);
+    // (Pigs are for the pigs.)
+    expect(s.box.querySelector('.sw-win-pigs')).toBeNull();
+    await s.close();
+  });
+
+  it('a 1 says “1”', async () => {
+    const s = await startDice();
+    s.tap('Let’s go');
+    faces(1);
+    s.tap('Roll');
+    await s.wait(1200);
+    expect(s.box.querySelector('.bank-slip')!.querySelector('.sw-result-name')!.textContent).toBe('1');
     await s.close();
   });
 
@@ -153,4 +197,9 @@ describe('Pigs with dice', () => {
     expect(next === roll).toBe(false);
     await s.close();
   });
+});
+
+it('a picked button changes colour at once: no fade that hangs behind while the setup below changes', () => {
+  const css = readFileSync(new URL('../../styles/global.css', import.meta.url), 'utf8');
+  expect(/\n\.nf-pill \{[^}]*\}/.exec(css)![0]).toMatch(/transition: transform [^,;]*;/);
 });
