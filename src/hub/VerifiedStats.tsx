@@ -4,7 +4,7 @@ import { SkeletonList } from '../components/Skeleton';
 import { t } from '../i18n';
 import { refreshAccount, useAccount } from '../net/account';
 import { cloudOn, CloudError } from '../net/cloud';
-import { profileStats, type VerifiedStats } from '../net/social';
+import { lastStats, profileStats, type VerifiedStats } from '../net/social';
 
 /** Verified numbers as stat tiles: games, wins, losses, achievements. */
 export function VerifiedTiles({ stats }: { stats: VerifiedStats }) {
@@ -32,7 +32,7 @@ export function VerifiedTiles({ stats }: { stats: VerifiedStats }) {
  */
 export default function MyVerifiedStats() {
   const account = useAccount();
-  const [stats, setStats] = useState<VerifiedStats | null | undefined>(undefined);
+  const [stats, setStats] = useState<VerifiedStats | null | undefined>(lastStats.get);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   // Who this phone is, read once here too (Settings does it as well; it never makes a user).
@@ -43,7 +43,6 @@ export default function MyVerifiedStats() {
     if (!cloudOn || !account.signedIn) return;
     let live = true;
     setError(null);
-    setStats(undefined);
     profileStats().then(
       (s) => live && setStats(s),
       (e) => live && setError(e instanceof CloudError && e.kind === 'offline' ? t('You’re offline. Verified stats need a connection.') : t('That didn’t work. Try again in a moment.')),

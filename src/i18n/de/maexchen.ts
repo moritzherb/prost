@@ -1,7 +1,6 @@
 // German translations for this game. Keys are the exact English text.
 const maexchen: Record<string, string> = {
   // Game info (index.ts)
-  'Max und Moritz': 'Max und Moritz',
   Max: 'Max',
   'Two dice, one cup, a lot of lying.': 'Zwei Würfel, ein Becher und viele Lügen.',
   'Two dice under a cup on a beer mat. The phone is the cup: it goes round to the left.':
@@ -78,7 +77,6 @@ const maexchen: Record<string, string> = {
   'House rules': 'Hausregeln',
   'Lives': 'Leben',
   'Not allowed': 'Nicht erlaubt',
-  'Our house rules': 'Unsere Hausregeln',
   'Out at': 'Raus bei',
   'Penalty points over a set number of rounds: the fewest win.': 'Strafpunkte über eine feste Zahl von Runden: die wenigsten gewinnen.',
   'Playing for': 'Gespielt wird um',
@@ -89,7 +87,7 @@ const maexchen: Record<string, string> = {
   '{n} lives lost': '{n} Leben verloren',
   '{n} penalty points': '{n} Strafpunkte',
   'A set number of rounds; penalty points add up, the fewest wins overall.': 'Eine feste Zahl von Runden; Strafpunkte zählen zusammen, die wenigsten gewinnen insgesamt.',
-  'Choose your house rules: the blind shake, equal values, what a Max costs. Save, share and load them.': 'Wähl eure Hausregeln: blind schütteln, gleiche Werte, was ein Max kostet. Speichern, teilen und laden.',
+  'Choose your house rules: the blind shake, equal values, what a Max costs.': 'Wähl eure Hausregeln: blind schütteln, gleiche Werte, was ein Max kostet.',
   'Play for penalty points or lives instead: the last one standing, or the fewest points, wins.': 'Spielt stattdessen um Strafpunkte oder Leben: wer übrig bleibt oder die wenigsten Punkte hat, gewinnt.',
   'Points and lives': 'Punkte und Leben',
 };

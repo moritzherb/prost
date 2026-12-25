@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import Collection, { LooksRow } from './Collection';
-import PresetShelf from './PresetShelf';
-import { savePreset, type PresetSpec } from './presets';
 import type { CosmeticCategory } from './cosmetics';
+import FitText from '../components/FitText';
 import { t } from '../i18n';
 import { load, save } from '../lib/storage';
 import { unlocked, type FeatureId } from './catalog';
@@ -33,15 +32,16 @@ export function useMay() {
 export function ModeSeg<M extends string>({ value, modes, feature, onPick, stack }: { value: M; modes: { id: M; name: string }[]; feature: FeatureId; onPick: (m: M) => void; stack?: boolean }) {
   const may = useMay();
   return (
-    <div className={stack ? 'seg stack' : 'seg'} role="radiogroup" aria-label={t('Mode')}>
+    // Two or three in a row, never four: "Klassisch" ran over a tile a quarter of a phone wide.
+    <div className={`seg ${stack ? 'stack' : modes.length % 2 ? 'three' : 'two'}`} role="radiogroup" aria-label={t('Mode')}>
       {modes.map((m, i) =>
         i === 0 || may(feature) ? (
           <button key={m.id} type="button" role="radio" aria-checked={value === m.id} className={`seg-btn${value === m.id ? ' active' : ''}`} onClick={() => onPick(m.id)}>
-            <span className="seg-main">{m.name}</span>
+            <FitText className="seg-main">{m.name}</FitText>
           </button>
         ) : (
           <Locked key={m.id} feature={feature} locked radio className="seg-btn" label={m.name}>
-            <span className="seg-main">{m.name}</span>
+            <FitText className="seg-main">{m.name}</FitText>
           </Locked>
         ),
       )}
@@ -82,29 +82,17 @@ export function Standings({ names, score, best, played, games, unit }: { names: 
   );
 }
 
-/**
- * A Premium rules section: the game's own controls and the presets of those rules (pick, make
- * from what's set now, change, share); locked for free players with what it would offer.
- */
-export function RulesBlock<T extends object>({
+/** A Premium rules section: the game's own controls; locked for free players with what it would offer. */
+export function RulesBlock({
   title,
   feature,
   locked,
-  spec,
-  picked,
-  current,
-  onPick,
   children,
 }: {
   title: string;
   feature: FeatureId;
   /** What it offers, shown on the lock (already translated). */
   locked: string;
-  spec: PresetSpec<T> & { game: string; kind: string };
-  picked?: string;
-  /** What is set now: saved as a new preset with New. */
-  current: T;
-  onPick: (data: T, id?: string) => void;
   children: ReactNode;
 }) {
   const may = useMay();
@@ -112,21 +100,7 @@ export function RulesBlock<T extends object>({
     <section className="section">
       <h3 className="section-title">{title}</h3>
       {may(feature) ? (
-        <>
-          {children}
-          <PresetShelf
-            feature={feature}
-            spec={spec}
-            picked={picked}
-            title={t('Rule sets')}
-            onPick={(p) => onPick(p.data, p.id)}
-            onEdit={(p) => {
-              if (p) return onPick(p.data, p.id);
-              const id = `rules-${Date.now().toString(36)}`;
-              if (savePreset({ v: 1, id, game: spec.game, kind: spec.kind, name: t('Our rules'), data: current, updatedAt: Date.now() })) onPick(current, id);
-            }}
-          />
-        </>
+        children
       ) : (
         <Locked feature={feature} locked className="preset-locked">
           <span className="preset-locked-title">{locked}</span>
@@ -147,10 +121,9 @@ export function LooksButton({ categories = ['card-back', 'table'], title }: { ca
   );
 }
 
-/** What the host picked for the next game: the rules, and the preset they came from. */
+/** What the host picked for the next game. */
 export interface Setup<R> {
   rules: R;
-  id?: string;
 }
 
 /** A stored setup checked again: the game's own rule check. */
@@ -158,5 +131,5 @@ export const setupCleaner =
   <R,>(clean: (raw: unknown) => R) =>
   (raw: unknown): Setup<R> => {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Setup<unknown>>;
-    return { rules: clean(r.rules), id: typeof r.id === 'string' ? r.id : undefined };
+    return { rules: clean(r.rules) };
   };

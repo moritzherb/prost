@@ -12,16 +12,23 @@ import { sfx } from './fx';
 import { playIntro } from './intro';
 import { holdScreen } from './router';
 import { coverTop, holdIcons, mix, STRIP_LAG, topColor, topLayer, tone } from './themeColor';
+import { stand } from './tween';
 
-/** The emoji's glide to the middle (the colour is there at once), staying as the splash, fading out (ms). */
+/** The picture's glide to the middle (the colour is there at once), the moment it stands there, its flight on
+ *  to the game's page while the colour fades (ms). */
 const GROW = 420;
-const HOLD = 480;
-const FADE = 320;
+const HOLD = 120;
+const FADE = 380;
+/** The game's page comes in behind the splash: once the picture has all but arrived, early enough to be drawn by its flight (ms). */
+const SHOW = 260;
 /** The splash going at once, back on the screen it came from (ms). */
 const CUT = 140;
 
-/** How long a splash shows before it fades (the start-up screen keeps to it too). */
-export const SPLASH_MS = GROW + HOLD;
+/** How long the start-up screen shows before it fades (ms). */
+export const SPLASH_MS = 900;
+
+/** The drawing for the first stretch: this much of the full size. */
+const LITTLE = 0.5;
 
 let last: string | null = null;
 /** The splash's colour on the strip under the clock, while one shows. */
@@ -51,46 +58,51 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   veil.style.setProperty('--c', game.color);
   const fill = document.createElement('span');
   fill.className = 'launch-fill';
-  const emoji = document.createElement('span');
   // The game's own drawing on the icon tapped comes along; else its emoji.
   const art = icon.querySelector('svg.game-art');
-  emoji.className = !art && glyphs.length > 1 ? 'launch-emoji app-duo' : 'launch-emoji';
-  if (art) emoji.append(art.cloneNode(true));
-  else
-    for (const g of glyphs) {
-      const part = document.createElement(glyphs.length > 1 ? 'i' : 'span');
-      part.textContent = g;
-      emoji.append(part);
-    }
-  // The emoji starts just on the icon's and glides to the middle as the colour comes in: from the
-  // same moment, along the same curve, never a moment on its own over the home screen.
-  // (From where the picture really stands once it's on the page: the middle of the layer, not the window's.)
-  let dx = 0;
-  let dy = 0;
-  const small = (r.width * 0.5) / 110;
-  emoji.style.willChange = 'transform';
-  // Not in a straight line: on a gentle arc, bowed to one side (as a thing tossed moves), the bow
-  // largest halfway.
-  let far = 1;
-  let bow = 0;
-  // Drawn once at its full size and scaled down to the icon's: a phone draws a scaled layer at the
-  // biggest scale it will reach, so it is as sharp on the way as when it has arrived. (Grown by its
-  // font size instead, a phone kept the small drawing and swapped in the sharp one at the end: a
-  // visible jump from soft to sharp.) The shadow is in the same layer and grows with it.
-  const at = (k: number) => {
-    if (k >= 1) return 'none';
-    const lift = bow * 4 * k * (1 - k);
-    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) scale(${small + (1 - small) * k})`;
+  const picture = (part: number) => {
+    const el = document.createElement('span');
+    el.className = !art && glyphs.length > 1 ? 'launch-emoji app-duo' : 'launch-emoji';
+    el.style.setProperty('--part', String(part));
+    el.style.willChange = 'transform';
+    if (art) el.append(art.cloneNode(true));
+    else
+      for (const g of glyphs) {
+        const one = document.createElement(glyphs.length > 1 ? 'i' : 'span');
+        one.textContent = g;
+        el.append(one);
+      }
+    return el;
   };
-  veil.append(fill, emoji);
+  // As big as the one on the game's page, where it lands: from the middle on it never changes size.
+  const emoji = picture(1);
+  // An iPhone shrinks a layer's drawing without smoothing it: at less than half its size the edges
+  // turn into little stairs. So the first stretch, off the icon, has a drawing of half the size.
+  const little = picture(LITTLE);
+  // Clipped to the page's card once it flies there (flyToPage).
+  const wrap = document.createElement('div');
+  wrap.className = 'launch-clip';
+  wrap.append(little, emoji);
+  veil.append(fill, wrap);
   fill.style.opacity = '1';
   document.body.append(veil);
-  const mid = emoji.getBoundingClientRect();
-  dx = r.left + r.width / 2 - (mid.left + mid.width / 2);
-  dy = r.top + r.height / 2 - (mid.top + mid.height / 2);
-  far = Math.hypot(dx, dy) || 1;
-  bow = Math.min(60, far * 0.18);
+  // It starts just on the icon's own picture, the same size, and glides to the middle.
+  const own = (art ?? icon).getBoundingClientRect();
+  const mid = (emoji.querySelector('svg.game-art') ?? emoji).getBoundingClientRect();
+  const small = art ? own.width / mid.width || 0.25 : (r.width * 0.5) / (parseFloat(getComputedStyle(emoji).fontSize) || 110);
+  const dx = own.left + own.width / 2 - (mid.left + mid.width / 2);
+  const dy = own.top + own.height / 2 - (mid.top + mid.height / 2);
+  // Not in a straight line: on a gentle arc, bowed to one side (as a thing tossed moves), the bow
+  // largest halfway.
+  const far = Math.hypot(dx, dy) || 1;
+  const bow = Math.min(60, far * 0.18);
+  /** Where it is and how big, `k` of the way there (0 to 1), for the drawing that is `part` of the full size. */
+  const at = (k: number, part = 1) => {
+    const lift = bow * 4 * k * (1 - k);
+    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) ${stand((small + (1 - small) * k) / part)}`;
+  };
   emoji.style.transform = at(0);
+  little.style.transform = at(0, LITTLE);
 
   // The colour is there at once all over, and the strip under the clock with it: both set in the
   // same frame from the same number (a compositor animation for the colour would start a moment
@@ -106,23 +118,28 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   const icons = holdIcons();
   const layer = (strip = topLayer(from));
   const start = performance.now();
-  // The glide runs on the phone's compositor (set from a script each frame, the grown emoji and its
-  // shadow were drawn anew every frame: it stuttered). Its curve is the colour's, point by point,
-  // and it starts at the colour's zero.
+  // The glide runs on the phone's compositor (set from a script each frame, the grown picture and its
+  // shadow were drawn anew every frame: it stuttered). Quick off the icon, a long soft arrival, and
+  // there it stays, dead still, until it flies on. Its clock starts with its first frame on the
+  // screen: from a time set here the first two frames were over before the phone showed one.
   let glide: Animation | null = null;
   if (typeof emoji.animate === 'function') {
     const N = 24;
-    // Swooshes in: quick off the icon, a long soft arrival (no abrupt stop), then it keeps drifting
-    // a touch bigger while it holds, so it never stands dead still before it goes.
-    glide = emoji.animate(
-      [
-        ...Array.from({ length: N + 1 }, (_, i) => ({ transform: at(swoosh(i / N)), offset: (i / N) * (GROW / (GROW + HOLD)) })),
-        { transform: `scale(${DRIFT})`, offset: 1 },
-      ],
-      { duration: GROW + HOLD, easing: 'linear', fill: 'forwards' },
-    );
-    glide.startTime = start;
-  }
+    const path = (part: number) => Array.from({ length: N + 1 }, (_, i) => ({ transform: at(swoosh(i / N), part) }));
+    glide = emoji.animate(path(1), { duration: GROW, easing: 'linear', fill: 'forwards' });
+    little.animate(path(LITTLE), { duration: GROW, easing: 'linear', fill: 'forwards' });
+    // The big drawing comes on as the picture passes half its size, the little one goes two frames
+    // later, under it: never neither of them.
+    const half = Math.max(0, 1 - (1 - Math.max(0, (LITTLE - small) / (1 - small))) ** 0.25);
+    const blink = (from: number, to: number, x: number) => [
+      { opacity: from },
+      { opacity: from, offset: x },
+      { opacity: to, offset: x },
+      { opacity: to },
+    ];
+    emoji.animate(blink(0, 1, half), { duration: GROW, easing: 'linear' });
+    little.animate(blink(1, 0, Math.min(1, half + 34 / GROW)), { duration: GROW, easing: 'linear', fill: 'forwards' });
+  } else little.remove();
   const fadeAt = GROW + HOLD;
   /** The time between frames (ms), as it goes: 60 a second, 120, 30 when saving power. */
   let step = 1000 / 60;
@@ -136,11 +153,14 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   // entry from when it's left and shows it on a swipe back (home, not the splash). The page itself
   // shows once the splash covers the screen.
   const show = holdScreen();
+  /** Puts the page's own picture on (see flyToPage). */
+  let land = () => {};
   const done = () => {
     show();
     if (gone) return;
     gone = true;
     veil.remove();
+    land();
     layer.release();
     icons();
     if (strip === layer) strip = null;
@@ -165,9 +185,9 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     const there = target?.querySelector('svg.game-art');
     const here = emoji.querySelector('svg.game-art');
     if (!target || !there || !here || typeof emoji.animate !== 'function') return false;
-    // It sets off from where the hold's drift has it (a touch grown), so nothing jumps; measured
-    // without the drift (both in this one frame, nothing is drawn in between).
-    const now = getComputedStyle(emoji).transform;
+    // Its own entrance is over behind the splash, so this measures where it stays.
+    const card = target.closest<HTMLElement>('.detail-hero');
+    for (const a of card?.getAnimations?.() ?? []) a.finish();
     glide?.cancel();
     emoji.style.transform = 'none';
     // The page's picture bobs: held still where it is, so this one lands on exactly it, then let go.
@@ -180,36 +200,23 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     if (!a.width || !size) return false;
     const dx = t.left + t.width / 2 - (a.left + a.width / 2);
     const dy = t.top + t.height / 2 - (a.top + a.height / 2);
-    const to = `translate(${dx}px, ${dy}px) rotate(${turn}rad) scale(${size / a.width})`;
-    const opts = { duration: FADE, fill: 'forwards' as const };
     // The page's picture is cut off by its card (it sticks out past the card's top right). This one
     // is cut by the same edges the whole way, rounded corners and all, from a layer that stays put
     // (open downward: it starts below the card). Else the bits outside the card show, then pop away.
-    const card = target.closest('.detail-hero');
     if (card) {
       const c = card.getBoundingClientRect();
-      const wrap = document.createElement('div');
-      wrap.className = 'launch-clip';
       wrap.style.clipPath = `inset(${c.top}px ${window.innerWidth - c.right}px -4000px ${c.left}px round ${getComputedStyle(card).borderTopRightRadius} ${getComputedStyle(card).borderTopRightRadius} 0 0)`;
-      veil.append(wrap);
-      wrap.append(emoji);
     }
-    emoji.animate([{ transform: now === 'none' ? 'none' : now }, { transform: to }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
-    // The shadows grow into the page picture's (its two filters, in pixels, divided by the scale this one lands at, since the scale grows them too), so nothing changes when the pictures trade places.
-    const k = size / a.width;
-    const landed = (f: string) => f.replace(/(-?[\d.]+)px/g, (_, n) => `${parseFloat(n) / k}px`);
-    for (const [from, to2] of [[emoji, target], [here, there]] as const) {
-      const end = getComputedStyle(to2).filter;
-      if (end && end !== 'none') from.animate([{ filter: getComputedStyle(from).filter }, { filter: landed(end) }], { ...opts, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
-    }
-    // The two pictures trade places in one and the same frame: both animations start together and
-    // share a clock, so the page's turns on exactly as this one goes. (Overlapping, even for a frame,
-    // both shadows showed at once: the shadow darkened as it landed and then lightened again. A
-    // crossfade left both half see-through.)
-    emoji.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: SWAP }, { opacity: 0, offset: SWAP + 0.0001 }, { opacity: 0, offset: 1 }], { ...opts, easing: 'linear' });
-    const own = target.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: SWAP }, { opacity: 1, offset: SWAP + 0.0001 }, { opacity: 1, offset: 1 }], { ...opts, easing: 'linear' });
-    own.onfinish = () => {
-      own.cancel();
+    // Only the transform moves. With its shadow animated along (a filter), an iPhone took the whole
+    // flight off the compositor and drew the picture anew each time: it moved every second frame.
+    // Its shadow is the page picture's from the start (pop.css), so nothing changes when they trade places.
+    emoji.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) rotate(${turn}rad) scale(${size / a.width})` }], { duration: FADE, fill: 'forwards', easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    // The two pictures trade places by one script in one frame, once this one has landed: the splash
+    // goes and the page's comes on (done). As two opacity animations, one on each picture, an iPhone
+    // showed both for two frames, and the two shadows together were darker for that moment.
+    target.style.opacity = '0';
+    land = () => {
+      target.style.opacity = '';
       target.style.animationPlayState = '';
     };
     return true;
@@ -224,7 +231,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     else if (away && !cut) {
       cut = true;
       veil.style.pointerEvents = 'none';
-      glide?.cancel();
+      glide?.pause();
       fade?.cancel();
       if (typeof veil.animate !== 'function') return done();
       veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CUT, easing: 'ease-out', fill: 'forwards' }).onfinish = done;
@@ -239,15 +246,11 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     if (!fade && shown >= fadeAt) {
       veil.style.pointerEvents = 'none';
       if (typeof fill.animate === 'function') {
-        const N = 16;
         // The colour fades; the picture stays on top and goes on its own (below).
-        fade = fill.animate(
-          Array.from({ length: N + 1 }, (_, i) => ({ opacity: 1 - inOut(i / N) })),
-          { duration: FADE, easing: 'linear', fill: 'forwards' },
-        );
+        fade = fill.animate(fadeAway(), { duration: FADE, easing: 'linear', fill: 'forwards' });
         fade.onfinish = done;
         // No page picture to land on: it swooshes out the way it came in, growing on as it fades.
-        if (!flyToPage()) emoji.animate([{ opacity: 1, transform: `scale(${DRIFT})` }, { opacity: 0, transform: `scale(${DRIFT * 1.08})` }], { duration: FADE * 0.6, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+        if (!flyToPage()) emoji.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.08)' }], { duration: FADE * 0.6, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
       } else return done();
     }
     // The phone shows the strip a little late (themeColor.ts STRIP_LAG): it is set that much ahead,
@@ -260,7 +263,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   requestAnimationFrame(frame);
 
   go();
-  window.setTimeout(show, GROW);
+  window.setTimeout(show, SHOW);
   // In case the frames stop (a tab in the background): gone in any case.
   window.setTimeout(done, GROW + HOLD + FADE + 1500);
 }
@@ -271,16 +274,17 @@ const BOOT_FADE = 300;
 
 /**
  * The start-up screen fading into the app: its dark leaves the strip under the clock frame by frame
- * along with it (set as far ahead as the phone blends, as for a splash), to whatever the app shows
- * at the top by then. Until this runs the strip stays the start-up screen's (main.tsx covers it).
+ * along with it (from the fade's own clock, set as far ahead as the phone blends, as for a splash),
+ * to whatever the app shows at the top by then. Until this runs the strip stays the start-up screen's (main.tsx covers it).
  */
 export function fadeBoot(boot: HTMLElement) {
   // Under it, home's apps settle in as it fades.
   playIntro();
   boot.classList.add('done');
   boot.style.transition = 'none';
-  boot.style.opacity = '1';
-  const start = performance.now();
+  boot.style.opacity = '0';
+  // On the phone's own animator: just now the app is at its busiest, and a script's frames come late.
+  const fade = boot.animate(fadeAway(), { duration: BOOT_FADE, easing: 'linear' });
   let gone = false;
   const done = () => {
     if (gone) return;
@@ -288,11 +292,10 @@ export function fadeBoot(boot: HTMLElement) {
     coverTop(null);
     boot.remove();
   };
-  const frame = (now: number) => {
+  const frame = () => {
     if (gone) return;
-    const t = now - start;
+    const t = Number(fade.currentTime ?? BOOT_FADE);
     if (t >= BOOT_FADE) return done();
-    boot.style.opacity = String(1 - inOut(t / BOOT_FADE));
     const ahead = inOut((t + STRIP_LAG) / BOOT_FADE);
     coverTop(ahead >= 1 ? null : mix(BOOT_GROUND, topColor(), ahead));
     requestAnimationFrame(frame);
@@ -308,12 +311,6 @@ export const swoosh = (x: number) => {
   return 1 - (1 - t) ** 4;
 };
 
-/** How much bigger the splash drifts while it holds (it never stands dead still). */
-const DRIFT = 1.035;
-
-/** When the splash's picture hands over to the page's on landing (a share of the flight). */
-const SWAP = 0.985;
-
 /** Slow in, slow out (0 to 1), and never steep: a strip a moment off would show a shade off. */
 const inOut = (x: number) => {
   const t = Math.max(0, Math.min(1, x));
@@ -326,3 +323,6 @@ export function lastLaunched(): string | null {
   last = null;
   return id;
 }
+
+/** Fading out along it, as an animation's frames. */
+const fadeAway = (): Keyframe[] => Array.from({ length: 17 }, (_, i) => ({ opacity: 1 - inOut(i / 16) }));

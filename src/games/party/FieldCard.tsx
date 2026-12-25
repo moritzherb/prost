@@ -215,7 +215,9 @@ function RuleCard({ f, pos, lander, chosen, onDone }: Sub) {
   const [rule, setRule] = useState('');
   return (
     <Card f={f} pos={pos} lander={lander} chosen={chosen} text={textOf(f)}>
+      {/* This card stands at the top of the board (global.css), so the keyboard never reaches its field. */}
       <input
+        data-still
         type="search"
         className="add-player-input pt-input"
         value={rule}

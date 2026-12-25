@@ -1,6 +1,7 @@
 import { forgetShop } from '../economy/shop';
 import { load, save } from '../lib/storage';
 import { cloudFail, cloudOn, keptUser, signedIn } from '../net/cloud';
+import { forgetAnswers, lastAnswer } from '../net/last';
 import { setRewards } from '../premium/store';
 import { flushFinishes, forgetSessions } from './sessions';
 
@@ -66,6 +67,14 @@ export function cleanSeason(raw: unknown): Season | null {
 /** How many levels the player has reached. */
 export const reached = (s: Season) => s.levels.filter((l) => s.xp >= l.xp).length;
 
+/** The XP since the last level reached, and how much of it the next level takes; null once every level is reached. */
+export function toNext(s: Season): { have: number; need: number } | null {
+  const at = reached(s);
+  if (at === s.levels.length) return null;
+  const from = at ? s.levels[at - 1].xp : 0;
+  return { have: s.xp - from, need: s.levels[at].xp - from };
+}
+
 /**
  * How high the liquid stands in the pass's pipes, in rows from the bottom: level k's node sits at
  * k - 0.5, and between two nodes it rises with the XP. Full once the last level is reached.
@@ -106,6 +115,7 @@ export const weekOf = (s: Season, now: number) => ({
 /** Set once anything was claimed: a guest's app fetches the rewards on every start from then on. */
 const CLAIMED = 'season-claimed';
 
+export const lastSeason = lastAnswer<Season | null>();
 /** Open the pass: the running season (null: none). */
 export async function fetchSeason(): Promise<Season | null> {
   const sb = await signedIn();
@@ -113,7 +123,7 @@ export async function fetchSeason(): Promise<Season | null> {
   const { data, error } = await sb.rpc('season_current');
   if (error) cloudFail(error);
   void fetchRewards().catch(() => undefined);
-  return cleanSeason(data);
+  return lastSeason.set(cleanSeason(data));
 }
 
 /** The rewards claimed in every season, added to what's owned (in memory, like purchases). */
@@ -143,4 +153,5 @@ export function forgetProgress() {
   forgetShop();
   save(CLAIMED, false);
   forgetSessions();
+  forgetAnswers();
 }
