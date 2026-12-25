@@ -10,28 +10,28 @@ import { t } from '../i18n';
 import { useShareNote } from '../lib/share';
 import { loadStats } from '../lib/stats';
 import { captchaProblem } from '../components/CloudBits';
-import { CloudError } from '../net/cloud';
+import { MakeAccount } from '../components/AccountSection';
+import { CloudError, keptUser } from '../net/cloud';
 import { refreshAccount, useAccount } from '../net/account';
-import { navigate, paths } from '../lib/router';
 import { useProfile } from '../net/profile';
 import {
   addFriendTyped,
   addTarget,
   answerFriend,
   blockFriend,
+  fetchFriends,
   friendsBoard,
   handleText,
   headToHead,
   joinedHandle,
   joinSocial,
-  listFriends,
+  lastFriends,
   profileStats,
   publishStats,
   ranked,
   removeFriend,
   setOnline,
   setShowStats,
-  socialMe,
   unblockFriend,
   type BoardRow,
   type Friend,
@@ -87,33 +87,40 @@ function Face({ name, color }: { name: string; color: string }) {
  */
 export default function Social() {
   const { profile } = useProfile();
-  const [me, setMe] = useState<SocialMe | null | undefined>(undefined);
-  const [friends, setFriends] = useState<Friend[]>([]);
+  // Friends are for accounts; a guest keeps the crew on this phone. Known before the server is asked, and
+  // left alone while the guest makes an account below (MakeAccount says when that is done).
+  const [guest, setGuest] = useState(() => keptUser()?.is_anonymous !== false);
+  const [me, setMe] = useState<SocialMe | null | undefined>(() => lastFriends.get()?.me ?? (guest && !joinedHandle() ? null : undefined));
+  const [friends, setFriends] = useState<Friend[]>(() => lastFriends.get()?.friends ?? []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [privacy, setPrivacy] = useState(false);
   const published = useRef(false);
-  const account = useAccount();
-  // Friends are for accounts; a guest keeps the crew on this phone.
-  const guest = !account.permanent;
+  // Someone who just made an account may have no name in My Profile yet.
+  const { username } = useAccount();
+  const name = profile.name.trim() || username || '';
 
   const refresh = useCallback(async () => {
     setError(null);
     try {
-      // Who this phone is, before the lists (it never makes a user).
-      const who = await refreshAccount().catch(() => undefined);
+      // Who this phone is (it never makes a user).
+      const asked = refreshAccount().then(
+        (who) => (setGuest(!who.permanent), who.permanent),
+        () => undefined,
+      );
       // A guest who never had a code has nothing there to ask for (asking would make a user).
-      if (who && !who.permanent && !joinedHandle()) return setMe(null);
-      let mine = await socialMe();
+      if (keptUser()?.is_anonymous !== false && !joinedHandle() && !(await asked)) return setMe(null);
+      let { me: mine, friends: list } = await fetchFriends();
       // The profile's name or colour changed on this phone since: the friends see the new one.
       if (mine && (mine.name !== profile.name.trim() || mine.color !== profile.color.toLowerCase()) && profile.name.trim()) {
         await joinSocial(profile.name, profile.color);
         mine = { ...mine, name: profile.name.trim(), color: profile.color.toLowerCase() };
+        lastFriends.set({ me: mine, friends: list });
       }
       setMe(mine);
+      setFriends(list);
       if (!mine) return;
-      setFriends(await listFriends());
       // Once per visit to the screen: the counts only change by playing.
       if (!published.current) {
         published.current = true;
@@ -146,6 +153,16 @@ export default function Social() {
     }
   };
 
+  const needsAccount = (
+    <MakeAccount
+      why={t('Friends need an account. It’s free, and what this phone earned stays with you.')}
+      onDone={() => {
+        setGuest(false);
+        void refresh();
+      }}
+    />
+  );
+
   if (me === undefined) {
     if (!error)
       return (
@@ -168,15 +185,15 @@ export default function Social() {
   }
 
   if (!me) {
-    if (guest) return <AccountNeeded />;
+    if (guest) return needsAccount;
     return (
       <div className="hub-card">
         <p className="setting-hint">{t('Friends see your name and colour, when you’re active and how often you played each game. You can turn the last two off.')}</p>
         {error && <p className="notice bad">{error}</p>}
-        <BigButton busy={busy} disabled={!profile.name.trim()} onClick={() => void act(() => joinSocial(profile.name, profile.color))}>
+        <BigButton busy={busy} disabled={!name} onClick={() => void act(() => joinSocial(name, profile.color))}>
           {t('Get my friend code')}
         </BigButton>
-        {!profile.name.trim() && <p className="fine-print">{t('Put your name in My Profile first.')}</p>}
+        {!name && <p className="fine-print">{t('Put your name in My Profile first.')}</p>}
       </div>
     );
   }
@@ -192,7 +209,7 @@ export default function Social() {
     <>
       {error && <p className="notice bad">{error}</p>}
       {guest ? (
-        <AccountNeeded />
+        needsAccount
       ) : (
         <>
           <div className="friends-code">
@@ -295,18 +312,6 @@ function PersonRow({ f, hint, children, onClick }: { f: Friend; hint?: string; c
         inner
       )}
       {children && <span className="hub-person-actions">{children}</span>}
-    </div>
-  );
-}
-
-/** For a guest, in the code's place: friends need an account. */
-function AccountNeeded() {
-  return (
-    <div className="hub-card">
-      <p className="setting-hint">{t('Friends need an account. It’s free, and what this phone earned stays with you.')}</p>
-      <BigButton onClick={() => navigate(paths.settings, paths.hub('friends'))}>
-        {t('Make an account')}
-      </BigButton>
     </div>
   );
 }

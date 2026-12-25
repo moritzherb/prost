@@ -85,6 +85,18 @@ export async function socialMe(): Promise<SocialMe | null> {
   return { ...person(r), showStats: r.show_stats !== false, showOnline: r.show_online !== false, username: name(r.username) };
 }
 
+export const lastFriends = lastAnswer<{ me: SocialMe | null; friends: Friend[] }>();
+/** My profile there and my friends, asked for at the same time. */
+export async function fetchFriends() {
+  // Without a profile the server refuses the list.
+  const none = (e: unknown): Friend[] => {
+    if (e instanceof CloudError && e.kind === 'not-found') return [];
+    throw e;
+  };
+  const [me, friends] = await Promise.all([socialMe(), listFriends().catch(none)]);
+  return lastFriends.set({ me, friends });
+}
+
 /** Join (or update the name and colour): returns the friend code. */
 export async function joinSocial(name: string, color: string): Promise<string> {
   const handle = await call<string>('social_join', { p_name: name, p_color: color });

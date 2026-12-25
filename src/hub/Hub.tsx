@@ -6,6 +6,7 @@ import { findGame } from '../games/registry';
 import { t } from '../i18n';
 import { backTo, navigate, paths } from '../lib/router';
 import { cloudOn, keptUser } from '../net/cloud';
+import { fetchFriends, lastFriends } from '../net/social';
 import { fetchSeason } from '../progress/season';
 import Profile from '../screens/Profile';
 import AchievementsPage from './Achievements';
@@ -25,11 +26,12 @@ const SeasonPass = lazyGame(loadPass);
 const CoinsPage = lazyGame(loadCoins);
 const ShopPage = lazyGame(loadShop);
 
-/** What the Store and its pages need, fetched while the Hub is looked at. Never makes a user for it. */
-function useStoreAhead() {
+/** What the Store, its pages and Friends need, fetched while the Hub is looked at. Never makes a user for it. */
+function useAhead() {
   useEffect(() => {
     void loadAhead(ShopPage, CoinsPage, SeasonPass);
     if (cloudOn && keptUser() && !lastCoins.get()) for (const ask of [fetchCoins, fetchCatalog, fetchSeason]) ask().catch(() => undefined);
+    if (cloudOn && keptUser()?.is_anonymous === false && !lastFriends.get()) fetchFriends().catch(() => undefined);
   }, []);
 }
 
@@ -39,7 +41,7 @@ function useStoreAhead() {
  * `area`: the one open (#/hub/<area>); an unknown one shows the Hub itself. `still`: no fly-out (coming back from an area).
  */
 export default function Hub({ area, still }: { area?: string; still?: boolean }) {
-  useStoreAhead();
+  useAhead();
   if (isHubPath(area)) {
     switch (area) {
       case 'profile':

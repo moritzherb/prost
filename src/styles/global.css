@@ -21476,6 +21476,57 @@ html.table-phone .game-bar .top-bar-side.right {
   -webkit-user-select: none;
 }
 
+/* Making an account on a page (Friends): the providers, "or", the e-mail, all of one width. */
+.hub-card.make-account {
+  gap: 14px;
+  padding: 24px 18px 14px;
+}
+
+.make-account :is(.provider-btn, .friends-input) {
+  height: 54px;
+  border-radius: 999px;
+}
+
+.make-account .friends-input {
+  padding: 0 22px;
+}
+
+.make-account .friends-add {
+  gap: 10px;
+}
+
+.make-account > h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  text-align: center;
+}
+
+.make-account > :is(.setting-hint, .lead, .fine-print) {
+  margin: 0;
+  text-align: center;
+}
+
+.make-account > h2 + .setting-hint {
+  margin-top: -8px;
+}
+
+.or-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.or-line::before,
+.or-line::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
 .provider-btn:disabled {
   opacity: 0.6;
 }

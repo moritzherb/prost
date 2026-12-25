@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { phone, show } from '../testDom';
 
-/* The Store and what it leads to: there in the first frame, with what the server said last. */
+/* The Store and what it leads to, and Friends: there in the first frame, with what the server said last. */
 vi.stubGlobal('HashChangeEvent', class { constructor(public type: string) {} });
 const to = (state: string | null, _: string, hash: string) => void ((location.hash = hash), Object.assign(history, { state }));
 vi.stubGlobal('history', { state: null, pushState: to, replaceState: to, back() {} });
@@ -13,6 +13,8 @@ const rpc = vi.hoisted(() => async (fn: string) => {
   if (fn === 'shop_catalog') return { data: { items: [{ id: 'card-back.gold', category: 'card_back', price: 300 }], prices: {} }, error: null };
   if (fn === 'coins_mine') return { data: { balance: server.balance, history: [{ id: 1, kind: 'day', amount: 5, at: '2026-12-20T00:00:00Z', game: null }], rules: {} }, error: null };
   if (fn === 'season_current') return { data: season, error: null };
+  if (fn === 'social_me') return { data: [{ handle: 'ABCDEFGH', name: 'Ann', color: '#ffffff' }], error: null };
+  if (fn === 'social_friends') return { data: [{ handle: 'BBBBBBBB', name: 'Ben', color: '#ffffff', state: 'friend' }], error: null };
   return { data: null, error: null };
 });
 vi.mock('../net/cloud', async (original) => ({ ...(await original<object>()), cloudOn: true, keptUser: () => server.user, alreadySignedIn: async () => null, signedIn: async () => ({ rpc }) }));
@@ -90,4 +92,21 @@ it('the arrow on the profile leads back to the Store it was opened from, else to
     expect(location.hash).toBe(`#${back}`);
     await ui.close();
   }
+});
+
+it('Friends: whole in the first frame when an account comes from the Hub, and asked for all at once when not', async () => {
+  server.user = { id: 'u1', is_anonymous: false };
+  await lookAtHub();
+  server.ms = 5000;
+  const after = await show(<Hub area="friends" />);
+  for (const word of ['ABCD-EFGH', 'Ben']) expect(after.text()).toContain(word);
+  await after.close();
+  forgetAnswers();
+  Object.assign(server, { ms: 300, calls: [] });
+  const direct = await show(<Hub area="friends" />);
+  await direct.wait(250);
+  expect(server.calls).toEqual(expect.arrayContaining(['social_me', 'social_friends']));
+  await direct.wait(100);
+  expect(direct.text()).toContain('Ben');
+  await direct.close();
 });

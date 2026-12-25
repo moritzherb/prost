@@ -30,7 +30,7 @@ const accounts: Record<string, string> = {
   'With your e-mail': 'Mit deiner E-Mail',
   'E-mail': 'E-Mail',
   'New password': 'Neues Passwort',
-  'We send a 6-digit code to your e-mail. New here? That makes your account. Have one already? That signs you in, and what this phone earned joins it.': 'Wir schicken dir einen 6-stelligen Code per E-Mail. Neu hier? Dann entsteht dein Konto. Du hast schon eins? Dann meldest du dich an, und was dieses Handy erspielt hat, kommt dazu.',
+  'New here or back again: we send you a 6-digit code.': 'Neu hier oder wieder da: Wir schicken dir einen 6-stelligen Code.',
   'Send code': 'Code schicken',
   'Sign in with password': 'Mit Passwort anmelden',
   'Sign in to your account. What this phone earned joins it.': 'Melde dich bei deinem Konto an. Was dieses Handy erspielt hat, kommt dazu.',
