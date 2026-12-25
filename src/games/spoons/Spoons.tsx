@@ -21,11 +21,10 @@ export default function Spoons() {
   const known = useApp().knows('spoons');
   const [mode, setMode] = useState<Mode>('letters');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="🥄" title={t('Spoons')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="spoons" />;
     return (
       <Lobby
-        emoji="🥄"
-        title={t('Spoons')}
+        game="spoons"
         kicker={t('Pass fast, grab faster')}
         lead={!known && t('Each player on their own phone. Pass cards on until you hold four of a kind, then grab a spoon. Whoever ends up without one gets a letter.')}
         min={MIN_PLAYERS}
@@ -107,15 +106,14 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
         <div className="spn-result" aria-live="polite">
           <h2 className="bd-title">{v.loser === v.me ? t('No spoon for you') : t('No spoon for {name}', { name: name(v.loser!) })}</h2>
           <p className="lead">{v.mode === 'out' ? (v.loser === v.me ? t('You’re out.') : t('{name} is out.', { name: name(v.loser!) })) : t('{name}: {letters}', { name: name(v.loser!), letters: spelled(v.letters[v.loser!]) })}</p>
-          {isHost ? (
-            <div className="sticky-action">
-              <BigButton size="xl" onClick={() => act({ k: 'next' })}>
-                {t('Next round')}
-              </BigButton>
-            </div>
-          ) : (
-            <p className="hh-note">{t('Waiting for the host…')}</p>
-          )}
+          {!isHost && <p className="hh-note">{t('Waiting for the host…')}</p>}
+        </div>
+      )}
+      {v.phase === 'round' && isHost && (
+        <div className="sticky-action">
+          <BigButton size="xl" onClick={() => act({ k: 'next' })}>
+            {t('Next round')}
+          </BigButton>
         </div>
       )}
 

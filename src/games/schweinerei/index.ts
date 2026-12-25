@@ -4,6 +4,7 @@ import type { GameDefinition } from '../types';
 
 const schweinerei: GameDefinition = {
   id: 'schweinerei',
+  table: 'full',
   name: tx('Pigs'),
   emoji: '🐷',
   tagline: tx('Two little pigs. Know when to stop.'),
@@ -23,7 +24,7 @@ const schweinerei: GameDefinition = {
     tx('Pick 5, 10, 15 or 20 rounds at the start; everyone throws once a round. After the last round, the most points win (level: you win together).'),
     tx('Dice mode: play with one or two dice instead of the pigs. Roll as often as you like to add up your turn, or bank it.'),
     tx('A 1 (with two dice: a 1 on either die) loses the points of this turn and ends it; banked points are never lost. Any other roll adds the dice’s sum.'),
-    tx('In dice mode, first to 50 banked points wins.'),
+    tx('Dice mode also lasts the rounds picked at the start: after the last one, the most points win.'),
   ],
   component: lazyGame(() => import('./Schweinerei')),
 };

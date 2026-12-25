@@ -20,7 +20,7 @@ No existing gate contradicts an approved requirement, so no gate was changed or 
 | `game-nights.planner` | `useFeature` in `hub/GameNightsView.tsx` |
 | `profile.long-term-stats` | `useFeature` in `hub/LongStatsView.tsx` |
 | `season.premium-track` | `hub/SeasonPass.tsx`, locked cells open the paywall |
-| `friends.boards` | `useFeature` in `hub/Social.tsx` (twice) |
+| `friends.boards` | `useFeature` in `hub/Social.tsx` |
 
 3. The approved per-game items (spec list P3-U, `docs/PREMIUM_FEATURE_MATRIX.md`) were checked against the code:
 

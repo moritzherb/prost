@@ -15,6 +15,8 @@ import * as spn from './spoons/logic';
 import * as bj from './twenty-one/logic';
 import * as vr from './vierer/logic';
 import * as xo from './cross-out/logic';
+import * as lt from './low-tide/logic';
+import type { State as Who } from './who-am-i/logic';
 
 /* As roomScreens.test.tsx, for the other room games: the host's phone and the guests' phones at one
  * table, each running the game's real screen; messages go over a pretend room (in order, 5 ms late). */
@@ -43,6 +45,8 @@ const screens = {
   six: (await import('./six-stack/SixStack')).default,
   spn: (await import('./spoons/Spoons')).default,
   kemps: (await import('./kemps/Kemps')).default,
+  lt: (await import('./low-tide/LowTideOnline')).default,
+  who: (await import('./who-am-i/WhoAmI')).default,
 } satisfies Record<string, ComponentType>;
 
 type Ear = (data: unknown, from: string) => void;
@@ -204,6 +208,19 @@ it('Kemp’s: whoever watches has no partner', async () => {
   expect(text(await on(4))).not.toContain('Partner');
 });
 
+it('Spoons: Next round is the last thing on the screen, where the start button was, not in the message', async () => {
+  put('spn', { ...spn.newGame(people.slice(0, 4), 'letters'), phase: 'round', loser: 1, letters: [0, 1, 0, 0] });
+  const { on } = table('spn', 4);
+  const host = await on(0);
+  // Only the last thing on a game's screen stands on the start button's line (.sticky-action, styles/global.css).
+  expect((host.box.querySelector('.spn')!.childNodes.at(-1) as FakeNode).getAttribute('class')).toBe('sticky-action');
+  expect(host.box.querySelector('.spn-result')!.querySelector('button')).toBeNull();
+  press(host, 'Next round');
+  await settle(host);
+  expect(state<spn.Game>('spn').phase).toBe('play');
+  expect(text(await on(2))).not.toContain('Next round');
+});
+
 it('Cross Out: a damaged move from a guest does not take the host’s table down', async () => {
   save('xo:shared', { code: 'TEST', state: xo.newGame({ numbers: 36, tiles: 9 }, people.slice(0, 2), () => 0) });
   const { on, move } = table('xo', 2);
@@ -220,6 +237,7 @@ it('Cross Out: a damaged move from a guest does not take the host’s table down
 
 describe('the end: every phone reports the same winner, and nobody after a tie or a team’s win', () => {
   const seats = (n: number) => people.slice(0, n);
+  const tide = (totals: number[]): lt.Game => ({ ...lt.newGame(3), phase: 'game-over', closer: 0, totals, scored: { points: [1, 2, 3], doubled: false } });
   const four = (v: number) => (['spades', 'hearts', 'clubs', 'diamonds'] as const).map((s) => c(v, s));
   const cases: [string, keyof typeof screens, number, () => unknown, string | null, RegExp, RegExp][] = [
     ['King’s Corner', 'kc', 3, () => ({ ...kc.newGame(seats(3)), winner: 1 }), 'm1', /Tom wins/, /You win/],
@@ -234,6 +252,8 @@ describe('the end: every phone reports the same winner, and nobody after a tie o
     ['Kemp’s', 'kemps', 4, () => ({ ...kemps.newGame(seats(4)), phase: 'over', score: [1, 4], last: { by: 1, kind: 'kemps', on: 3, right: true, cards: four(3) } }), null, /Tom & Ben win/, /Your team wins/],
     ['4er', 'vr', 4, () => ({ g: { ...vr.newGame(0), phase: 'over', scores: [9, 1, 5, 7] }, seats: seats(4) }), 'm1', /Tom wins/, /You win/],
     ['4er, a tie', 'vr', 4, () => ({ g: { ...vr.newGame(0), phase: 'over', scores: [9, 1, 1, 7] }, seats: seats(4) }), null, /Tom & Mia win(?!s)/, /You win/],
+    ['Low Tide', 'lt', 3, () => ({ g: tide([90, 12, 103]), seats: seats(3) }), 'm1', /Tom wins/, /You win/],
+    ['Low Tide, a tie', 'lt', 3, () => ({ g: tide([103, 12, 12]), seats: seats(3) }), null, /Tom & Mia win(?!s)/, /You & Mia win(?!s)/],
     ['Cross Out', 'xo', 3, () => ({ ...xo.newGame({ numbers: 36, tiles: 9 }, seats(3), () => 0), winners: ['m1'] }), 'm1', /Tom wins/, /Tom wins/],
     ['Cross Out, a tie', 'xo', 3, () => ({ ...xo.newGame({ numbers: 36, tiles: 9 }, seats(3), () => 0), winners: ['m1', 'm2'] }), null, /Tom & Mia win(?!s)/, /Tom & Mia win(?!s)/],
   ];
@@ -255,7 +275,7 @@ describe('the end: every phone reports the same winner, and nobody after a tie o
 });
 
 describe('every one of these games, dealt from its own menu', () => {
-  const sizes = { kc: 3, el: 3, bj: 3, gin: 3, six: 2, spn: 5, kemps: 4, vr: 4, xo: 3 } as const;
+  const sizes = { kc: 3, el: 3, bj: 3, gin: 3, six: 2, spn: 5, kemps: 4, vr: 4, xo: 3, lt: 3 } as const;
   const bad = [undefined, null, 5, 'x', [], {}, { k: 'zzz' }, { k: 'play' }, { k: 'play', card: null, take: null }, { k: 'play', card: c(9), pile: 'length' }, { k: 'move' }, { k: 'move', m: null }, { k: 'move', m: { k: 'play' } }, { k: 'swap' }, { k: 'swap', mine: null, theirs: null }, { k: 'hold', pile: 'length' }, { k: 'pass', card: {} }, { k: 'steal' }, { k: 'draw', from: 'hands' }, { k: 'cross' }, { k: 'circle' }, { k: 'call' }, { k: 'start' }, { k: 'again' }, { k: 'next' }];
   for (const game of Object.keys(sizes) as (keyof typeof sizes)[])
     it(`${game}: shown on the guests, still there after a reload, unmoved by damaged messages`, async () => {
@@ -282,4 +302,82 @@ describe('every one of these games, dealt from its own menu', () => {
       expect(text(again)).toBe(before[0]);
       expect(text(back)).toBe(before[1]);
     });
+});
+
+it('Low Tide: the host counts a round and deals the next one; the others wait, and nobody sees a hidden card', async () => {
+  const g = lt.newGame(3);
+  // Tom ended the round; Mia has the last turn and one card left to turn.
+  const open = (n: number, last = true) => Array.from({ length: 12 }, (_, i) => ({ n, up: i < 11 || last }));
+  put('lt', { seats: people.slice(0, 3), g: { ...g, phase: 'turn', turn: 2, closer: 0, beaches: [open(1), open(2), open(3, false)].map((b) => b.map((s, i) => ({ ...s, n: s.n + (i % 2) }))) } });
+  const { on } = table('lt', 3);
+  const [host, , mia] = [await on(0), await on(1), await on(2)];
+  expect(button(mia, 'Card 12, face down').textContent).toBe('');
+  press(mia, 'Card 12, face down');
+  await settle(host);
+  expect(state<{ g: lt.Game }>('lt').g.phase).toBe('round-over');
+  await host.wait(2500);
+  await settle(mia);
+  for (const p of [host, mia]) expect(text(p)).toContain('Round 1');
+  expect(button(mia, 'Next round')).toBeUndefined();
+  press(host, 'Next round');
+  await settle(host);
+  expect(state<{ g: lt.Game }>('lt').g).toMatchObject({ phase: 'peek', round: 2, starter: 0 });
+  await settle(mia);
+  expect(text(mia)).toContain('Turn over two cards');
+});
+
+it('Who am I?: a name from everyone, then all of them but the own one on each phone, until it is guessed', async () => {
+  const { on } = table('who', 3);
+  const phones = [await on(0), await on(1), await on(2)];
+  const [host, tom, mia] = phones;
+  const all = async () => {
+    for (const p of phones) await settle(p);
+  };
+  press(host, 'Start the game');
+  await all();
+  // Ring: who writes for whom is drawn, so each phone writes its target's number.
+  const { writesFor } = state<Who>('who');
+  const figure = (i: number) => `Figure ${i}`;
+  const note = (p: Phone, name: string) => {
+    const field = p.box.querySelector('input') as FakeNode;
+    const key = Object.keys(field).find((k) => k.startsWith('__reactProps$'))!;
+    act(() => (field as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value: name } }));
+  };
+  for (const i of [1, 2]) {
+    expect(text(phones[i])).toContain(`Who is ${names[writesFor[i]]}?`);
+    expect(button(phones[i], 'Done').hasAttribute('disabled')).toBe(true);
+    note(phones[i], figure(writesFor[i]));
+    press(phones[i], 'Done');
+    await all();
+    expect(button(phones[i], 'Waiting for the others…').hasAttribute('disabled')).toBe(true);
+  }
+  // Not yet: one is still writing.
+  for (const p of phones) expect(text(p)).not.toContain('Figure');
+  note(host, figure(writesFor[0]));
+  press(host, 'Done');
+  await all();
+  phones.forEach((p, i) => [0, 1, 2].forEach((k) => (k === i ? expect(text(p)).not.toContain(figure(k)) : expect(text(p)).toContain(figure(k)))));
+
+  // Only the host can end it for all. Asked first, and "Cancel" keeps the name hidden.
+  expect(button(tom, 'Show all names')).toBeUndefined();
+  press(tom, 'I guessed it');
+  /** The question's own buttons, first the red one: one says the same as the button that asks. */
+  const answer = (yes: boolean) => fire((document.body as unknown as FakeNode).querySelectorAll('.os-alert-btn')[yes ? 0 : 1], 'click');
+  answer(false);
+  await all();
+  expect(text(tom)).not.toContain(figure(1));
+  press(tom, 'I guessed it');
+  answer(true);
+  await all();
+  expect(text(tom)).toContain(figure(1));
+  expect(text(mia)).not.toContain(figure(2));
+  press(host, 'Show all names');
+  answer(true);
+  await all();
+  for (const p of phones) [0, 1, 2].forEach((k) => expect(text(p)).toContain(figure(k)));
+  expect(ended.filter((e) => e.game === 'who-am-i' && e.end && !e.winner).length).toBeGreaterThanOrEqual(3);
+  expect(button(mia, 'Play again')).toBeUndefined();
+  press(host, 'Play again');
+  await all();
+  for (const p of phones) expect(text(p)).not.toContain('Figure');
 });

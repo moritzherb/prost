@@ -28,6 +28,13 @@ describe('Dice Roulette table', () => {
     }
   });
 
+  it('shows the floor inside every empty glass but the wine’s, above the foot it stands on', () => {
+    for (const kind of GLASS_KINDS) {
+      const out = renderToStaticMarkup(<Glass full={false} kind={kind} />);
+      expect(out.match(/class="dr-floor"/g) ?? [], kind).toHaveLength(kind === 'wine' ? 0 : 1);
+    }
+  });
+
   it('keeps the beer handle outside the wall the beer is clipped to', () => {
     const out = renderToStaticMarkup(<Glass full kind="beer" />);
     // The mug's right wall is at x 62 at the top and slants in to 60 at the bottom (y 80).

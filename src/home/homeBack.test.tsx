@@ -28,6 +28,7 @@ describe('the back button on the home screen', () => {
   it('closes an open category of the App Library, then leaves the app', async () => {
     m.phone = 'ios';
     const ui = await show(<PopHome />);
+    await ui.wait(800);
     ui.tap(/All games/);
     expect(on(ui, '.sb-folder')).toBe(true);
     back();

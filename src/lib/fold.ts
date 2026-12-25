@@ -52,13 +52,20 @@ function summary(section: HTMLElement): string {
   return out.join(', ');
 }
 
+/** What moves as a group opens: everything beside it. A wrapper without a box of its own (display:
+ *  contents, Trash's dealer pick) can't glide, so its parts do. */
+export const movers = (parent: Element) =>
+  [...parent.children]
+    .flatMap((c) => (getComputedStyle(c).display === 'contents' ? [...c.children] : [c]))
+    .filter((c): c is HTMLElement => c instanceof HTMLElement);
+
 function toggle(title: HTMLElement) {
   const section = title.closest<HTMLElement>('.section.fold');
   if (!section) return;
   // A setup stands in the middle of the screen (global.css .bd), so a group opening or closing moves
   // everything by half its height: in one frame that was a jump. They glide there instead, and what
   // opens fades in; where everything ends up is the same.
-  const moved = section.parentElement ? [...section.parentElement.children].filter((c): c is HTMLElement => c instanceof HTMLElement) : [];
+  const moved = section.parentElement ? movers(section.parentElement) : [];
   const was = moved.map((c) => c.getBoundingClientRect().top);
   const folded = section.classList.toggle('folded');
   title.setAttribute('aria-expanded', String(!folded));

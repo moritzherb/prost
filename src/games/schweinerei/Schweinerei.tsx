@@ -30,16 +30,16 @@ import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import WhoStarts from '../../components/WhoStarts';
 import Glyph from '../../components/Glyph';
-import { BankFinish, BankTable } from '../../components/BankDice';
+import { BankTable, Slip } from '../../components/BankDice';
 import { nextTurn } from '../../lib/pushLuck';
-import { bankDice, cleanDiceCount, DICE_TARGET, newDiceGame, rollDice, type DiceCount, type DiceGame } from './dice';
+import { bankDice, cleanDiceCount, newDiceGame, rollDice, type DiceCount, type DiceGame } from './dice';
 
 /** Pigs is played with the pigs, or with one or two dice (forgotten when the game is quit, like every setup). */
 type Mode = 'pigs' | 'dice';
 interface Setup {
   mode: Mode;
   dice: DiceCount;
-  /** Pigs: how many rounds the game lasts (the most points after them win). */
+  /** How many rounds the game lasts (the most points after them win). */
   rounds: number;
 }
 const cleanSetup = (raw: unknown): Setup => {
@@ -49,10 +49,10 @@ const cleanSetup = (raw: unknown): Setup => {
 
 /** What the last roll, or the end of the turn, did in dice mode. */
 function diceSaid(g: DiceGame) {
-  if (g.end?.kind === 'one') return g.end.points ? t('A 1! The {n} points of this turn are gone.', { n: g.end.points }) : t('A 1! The turn is over.');
-  if (g.end) return t('{n} points banked.', { n: g.end.points });
+  if (g.end?.kind === 'one') return <Slip bad name="1" sub={g.end.points ? t('The {n} points of this turn are gone.', { n: g.end.points }) : t('The turn is over.')} />;
+  if (g.end) return <Slip name={t('+{n}', { n: g.end.points })} sub={t('Banked')} />;
   if (!g.last) return g.dice === 2 ? t('Roll as long as you like. A 1 on either die loses this turn’s points.') : t('Roll as long as you like. A 1 loses this turn’s points.');
-  return t('+{n}', { n: g.last.reduce((s, v) => s + v, 0) });
+  return <Slip name={t('+{n}', { n: g.last.reduce((s, v) => s + v, 0) })} />;
 }
 
 const POSE_NAME: Record<Pose, string> = {
@@ -120,14 +120,14 @@ export default function Schweinerei({ players, exit }: GameProps) {
   };
   const starterIndex = Math.max(0, players.findIndex((p) => p.id === starterId));
   const begin = () => {
-    if (setup.mode === 'dice') return setDg(newDiceGame(players.length, starterIndex, setup.dice));
+    if (setup.mode === 'dice') return setDg(newDiceGame(players.length, starterIndex, setup.dice, setup.rounds));
     // Premium rules only with Premium (checked again here, not only in the buttons).
     const r = allowedRules(active, may);
     setG(newGame(players.length, starterIndex, Math.random, Object.keys(r).length ? r : undefined, setup.rounds));
   };
 
   if (dg) {
-    if (dg.winner != null) return <BankFinish g={dg} players={players} game="schweinerei" onAgain={() => setDg(null)} exit={exit} />;
+    if (dg.winner != null) return <Finish g={dg} players={players} onAgain={() => setDg(null)} exit={exit} />;
     return <BankTable g={dg} players={players} dice={dg.dice} said={diceSaid(dg)} onRolled={(v) => setDg(rollDice(dg, v))} onBank={() => setDg(bankDice(dg))} onNext={() => setDg(nextTurn(dg))} />;
   }
 
@@ -142,7 +142,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
           lead={
             !known &&
             (dice
-              ? t('Then the dice go round to the left. First to {n} wins.', { n: DICE_TARGET })
+              ? t('Then the dice go round to the left. After {n} rounds, the most points win.', { n: setup.rounds })
               : t('Then the pigs go round to the left. After {n} rounds, the most points win.', { n: setup.rounds }))
           }
         />
@@ -157,7 +157,8 @@ export default function Schweinerei({ players, exit }: GameProps) {
             ))}
           </div>
           {dice && (
-            <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Dice')}>
+            <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('How many?')}>
+              <span className="nf-opt-label">{t('How many?')}</span>
               {([1, 2] as const).map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={setup.dice === n} className={`nf-pill${setup.dice === n ? ' on' : ''}`} onClick={() => setSetup({ ...setup, dice: n })}>
                   {n === 1 ? t('One die') : t('Two dice')}
@@ -165,11 +166,8 @@ export default function Schweinerei({ players, exit }: GameProps) {
               ))}
             </div>
           )}
-          {dice && <p className="nf-opt-note">{t('Roll on or bank your turn’s points. A 1 loses the points of this turn, never the banked ones. First to {n} banked points wins.', { n: DICE_TARGET })}</p>}
         </section>
 
-        {!dice && (
-          <>
         <section className="section">
           <h3 className="section-title">{t('Rounds')}</h3>
           <div className="nf-opt pt-setting" role="radiogroup" aria-label={t('Rounds')}>
@@ -179,9 +177,10 @@ export default function Schweinerei({ players, exit }: GameProps) {
               </button>
             ))}
           </div>
-          <p className="nf-opt-note">{t('Everyone throws once a round. After the last round, the most points win.')}</p>
         </section>
 
+        {!dice && (
+          <>
         <section className="section no-fold">
           <button type="button" className="text-btn sw-odds-btn" onClick={() => setOdds(true)}>
             {t('How the pigs land')}
@@ -256,6 +255,7 @@ export default function Schweinerei({ players, exit }: GameProps) {
         players={players}
         onAgain={() => setG(null)}
         exit={exit}
+        pigs
       />
     );
   }
@@ -687,7 +687,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
           </span>
           <span className="bd-player-text">
             <span className="bd-player-name">{who.name}</span>
-            <span className="bd-player-sub">{`${t('your turn')} · ${t('Round {n} of {total}', { n: g.round, total: g.rounds })}`}</span>
+            <span className="bd-player-sub">{`${t('your turn')}: ${t('Round {n} of {total}', { n: g.round, total: g.rounds })}`}</span>
           </span>
         </div>
         <div className="mx-claim" aria-live="polite">
@@ -703,13 +703,9 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
             <span key={p.id} className={`sw-score${i === g.turn ? ' on' : ''}`} style={{ '--who': p.color } as CSSProperties}>
               <span className="sw-score-avatar">
                 <Avatar name={p.name} color={p.color} photo={p.photo} />
-                {sniff?.who === i && (
-                  <span key={sniff.at} className="sw-sniff" aria-hidden onAnimationEnd={() => setSniff(null)}>
-                    <Glyph name="snout" />
-                  </span>
-                )}
               </span>
               <span className="sw-score-num">{g.scores[i]}</span>
+              {sniff?.who === i && <span key={sniff.at} className="sw-sniff" aria-hidden onAnimationEnd={() => setSniff(null)} />}
             </span>
           ))}
         </div>
@@ -851,11 +847,14 @@ function Finish({
   players,
   onAgain,
   exit,
+  pigs = false,
 }: {
-  g: Game;
+  g: Pick<Game, 'scores' | 'rounds' | 'winner' | 'winners'>;
   players: GameProps['players'];
   onAgain: () => void;
   exit: () => void;
+  /** Played with the pigs (not with dice): they stand over the winner. */
+  pigs?: boolean;
 }) {
   const winners = (g.winners ?? [g.winner!]).map((i) => players[i]);
   useEffect(() => {
@@ -865,11 +864,13 @@ function Finish({
     <div className="bd">
       <div className="bd-head center">
         <span className="kicker">{t('{n} rounds', { n: g.rounds })}</span>
-        <span className="sw-win-pigs" aria-hidden>
-          {/* Two pigs on their feet, face to face (the poses of a throw lie about or tip over). */}
-          <Pig pose="side-dot" />
-          <Pig pose="side" />
-        </span>
+        {pigs && (
+          <span className="sw-win-pigs" aria-hidden>
+            {/* Two pigs on their feet, face to face (the poses of a throw lie about or tip over). */}
+            <Pig pose="side-dot" />
+            <Pig pose="side" />
+          </span>
+        )}
         <h2 className="bd-title big">{winners.length > 1 ? t('{names} win', { names: `${winners.slice(0, -1).map((w) => w.name).join(', ')} & ${winners[winners.length - 1].name}` }) : t('{name} wins', { name: winners[0].name })}</h2>
         <p className="lead">{winners.length > 1 ? t('Level on {n} points.', { n: g.scores[g.winner!] }) : t('{n} points after {r} rounds.', { n: g.scores[g.winner!], r: g.rounds })}</p>
       </div>

@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-it('a double tap on Done does not roll for the next player', async () => {
+it('takes every tap, however fast: Done and the next roll right after it', async () => {
   const board = { ...BOARDS[0], fields: [field('start'), ...Array.from({ length: 30 }, () => field('cheers')), field('goal')] };
   const s = await show(
     <AppProvider>
@@ -43,12 +43,12 @@ it('a double tap on Done does not roll for the next player', async () => {
   s.tap('Roll the die');
   await s.wait(3000);
   s.tap('Done');
-  await s.wait(150);
-  s.tap('Roll the die');
-  await s.wait(3000);
+  await s.wait(20);
   expect(s.text()).toContain('Ben');
-  expect(s.find('Roll the die')!.hasAttribute('disabled')).toBe(false);
   s.tap('Roll the die');
+  await s.wait(20);
+  // Rolling: a second tap on the same button is not a second roll.
+  expect(s.find('Roll the die')!.hasAttribute('disabled')).toBe(true);
   await s.wait(3000);
   expect(s.has('Done')).toBe(true);
   await s.close();

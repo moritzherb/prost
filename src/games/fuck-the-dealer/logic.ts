@@ -25,12 +25,9 @@ export interface FtdRules {
   mode: 'classic' | 'reverse' | 'survival';
   /** Sips, or points (no drinking: the dealer takes penalty points). */
   scoring: 'sips' | 'points';
-  /** House rules shown with each result (typed by the group; may be empty). */
-  onRight: string;
-  onWrong: string;
 }
 
-export const CLASSIC_FTD: FtdRules = { order: VALUES, misses: MISSES_TO_PASS, first: FIRST_TRY_SIPS, second: SECOND_TRY_SIPS, mode: 'classic', scoring: 'sips', onRight: '', onWrong: '' };
+export const CLASSIC_FTD: FtdRules = { order: VALUES, misses: MISSES_TO_PASS, first: FIRST_TRY_SIPS, second: SECOND_TRY_SIPS, mode: 'classic', scoring: 'sips' };
 export const SURVIVAL_LIVES = 3;
 /** With custom rules, the most the dealer's pot holds (a long run could fill it without end, 2.12). */
 export const POT_MAX = 10;

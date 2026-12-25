@@ -18,7 +18,7 @@ export const lookPreview = (c: Cosmetic) => SECTIONS[c.category].preview(c);
 export const galleryLooks = (cat: CosmeticCategory, owned: ReadonlySet<Entitlement>) =>
   COSMETICS.filter((c) => c.category === cat && !(c.requires?.startsWith('shop_item:') && !owns(c, owned)));
 
-const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; preview: (c: Cosmetic) => ReactNode }> = {
+export const SECTIONS: Record<CosmeticCategory, { title: string; feature: FeatureId; preview: (c: Cosmetic) => ReactNode }> = {
   'card-back': {
     title: tx('Card backs'),
     feature: 'cosmetics.card-backs',

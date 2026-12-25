@@ -194,9 +194,9 @@ Name: "Summit" in English, "Gipfelsturm" in German.
 
 The decisions approved on 2026-12-15, in short (the approval text is the reference):
 
-- Q1 Pigs dice mode: one or two dice; roll on or bank; with two dice, a 1 on either die loses only the unbanked turn points; otherwise add the dice; first to 50 banked wins.
+- Q1 Pigs dice mode: one or two dice; roll on or bank; with two dice, a 1 on either die loses only the unbanked turn points; otherwise add the dice; first to 50 banked wins. Changed by the owner on 2026-12-25 to rounds: see `docs/PHASE3_BATCH_3_2.md`.
 - Q2 Ready Steady Go: three or more players; a player may hold several roles; roles reset after the third 6; no overall winner.
-- Q3 Pizza Box: fixed-size circles and a virtual coin flick; a hit means the coin's centre ends inside a circle; a miss or bounce off skips the next turn; full when no new circle fits.
+- Q3 Pizza Box: fixed-size circles and a virtual coin flick; a hit means the coin's centre ends inside a circle; a miss or bounce off skips the next turn; full when no new circle fits. Changed by the owner on 2026-12-23: see `docs/PHASE3_BATCH_3_4.md`.
 - Q4 20 Words or Less: players enter their own seven answers; 20 hints still wins; two rounds per match with roles swapped; fewer hints wins, equal is a draw.
 - Q5 Memory is renamed Pairs / Paare; four-card variant: four of the same rank, suits don't matter; Solo tracks turns and time on the phone; two decks scroll.
 - Q6 Gin: one 52-card deck, no jokers; reshuffle the discard pile except its top card when the stock runs out.

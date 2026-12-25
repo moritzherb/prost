@@ -14,6 +14,7 @@ import { getEntitlements } from '../../premium/store';
 
 const CAP = ROOM_CAPS['five-thousand'];
 import WhoStarts from '../../components/WhoStarts';
+import Waiting from '../../components/Waiting';
 import { usePhotoOf } from '../../net/photos';
 import { useCrewButton } from '../../lib/turn';
 
@@ -48,11 +49,7 @@ export default function FiveThousandOnline() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <div className="connecting-emoji">🎲</div>
-            <h2 className="bd-title">{t('5000')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to start the game…', { name: host.name }) : t('Waiting for the host to start a game…')}</p>
-          </div>
+          <Waiting game="five-thousand" text={host ? t('Waiting for {name} to start the game…', { name: host.name }) : t('Waiting for the host to start a game…')} />
         </div>
       );
     }

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { buzz } from './fx';
-import { ground, mix, STRIP_LAG, topColor, topLayer } from './themeColor';
+import { endTyping } from './keyboard';
+import { followFade, ground, topColor, topLayer } from './themeColor';
+import { EVEN, glide, OUT } from './tween';
 
 // Hash routing: works on any static host.
 //
@@ -67,6 +69,8 @@ export function holdScreen(): () => void {
 
 /** Where each screen was scrolled to when it was left, for swiping back to it. */
 const scrolls = new Map<string, number>();
+/** The address the last of them was remembered for: useRoute has more than one user, and the first may have drawn the next screen already. */
+let leftFor: string | null = null;
 /** Home has more than one address ('', '#', '#/'). */
 const screenKey = (hash: string) => (hash === '' || hash === '#' ? '#/' : hash);
 
@@ -84,8 +88,9 @@ export function useRoute(): Route {
       // The app's own steps through the history can land on the screen already shown: stay put.
       if (window.location.hash === shown) return;
       // Still the old screen on display: remember how far down it was.
-      scrolls.set(screenKey(shown), window.scrollY);
-      shown = window.location.hash;
+      endTyping();
+      if (leftFor !== window.location.hash) scrolls.set(screenKey(shown), window.scrollY);
+      shown = leftFor = window.location.hash;
       // Inside a slide (see slide()): the new screen has to be on the page before this returns.
       if (sliding) flushSync(() => setHash(shown));
       else setHash(shown);
@@ -99,13 +104,17 @@ export function useRoute(): Route {
   // Once the new screen is in place (before it's painted): from the top, or, swiped back to a screen,
   // where it was, just like the picture the phone showed while swiping.
   const first = useRef(true);
+  const last = useRef(hash);
   useLayoutEffect(() => {
+    // Back up from a page inside the settings: the list where it was left, as on the phone.
+    const up = hash === `#${paths.settings}` && last.current.startsWith(`${hash}/`);
+    last.current = hash;
     if (first.current) {
       first.current = false;
       return;
     }
     const back = document.documentElement.classList.contains('nav-back');
-    window.scrollTo(0, back ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
+    window.scrollTo(0, back || up ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
     // iPhones show their picture of the screen while swiping back and drop it once the page paints
     // something new: make sure that happens.
     if (back) {
@@ -193,22 +202,20 @@ function go(hash: string, how: 'push' | 'replace', state: string | null) {
 /*
  * Going from screen to screen with the app's own buttons (into the crew, the settings, back with
  * the arrow): a veil in the ground's colour fades over the screen quickly, the next screen goes in
- * under it, and the veil fades away while the screen slides in a little, from the right going in,
- * from the left coming back. Games have their own way in (lib/launch.ts) and out; a swipe back is
+ * under it, and the veil fades away. Games have their own way in (lib/launch.ts) and out; a swipe back is
  * animated by the phone itself.
  *
  * Not a view transition: iPhones skipped its first frames, so the slide was over almost before it
  * showed, and never changed the strip under the clock while one ran. Not the page's own opacity
  * either: a whole screen fading made the phone put it together anew every frame, and it lagged.
- * A plain veil fades as the game's splash does, the slide is only a move: the phone runs both on
- * its own (animations, not a script's frames). The strip takes, each frame, what the top shows
- * then: the screen's colour under the veil, as much as the veil lets through.
+ * A plain veil fades as the game's splash does: the phone runs it on its own (an animation, not a
+ * script's frames). The strip takes, each frame, what the top shows then: the screen's colour under
+ * the veil, as much as the veil lets through.
  */
 
 /** How long the veil takes to cover the screen, and to go off the next one (ms). */
 const SLIDE_OUT = 110;
 const SLIDE_IN = 280;
-const easeOut = (k: number) => 1 - (1 - k) ** 3;
 
 
 /** The screen change is being drawn inside a slide right now. */
@@ -256,40 +263,26 @@ function slide(from: string, to: string, show: () => void): boolean {
     // Home zooms in on its own, as an iPhone's does (lib/intro.ts): no veil over it.
     pathOf(to) === '#/' ||
     pathOf(from) === pathOf(to) ||
-    // Back from one of the Hub's areas onto the Hub: it just shows (HubOverlay fades in), no veil.
-    (pathOf(to) === '#/hub' && pathOf(from).startsWith('#/hub/')) ||
+    // The Hub's start page is a layer over home, and blurs it itself: a veil first darkened home for a
+    // moment. Back from one of the Hub's areas onto it: it just shows (HubOverlay fades in), no veil.
+    (pathOf(to) === '#/hub' && (isHome(pathOf(from)) || pathOf(from).startsWith('#/hub/'))) ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return false;
   const v = veil();
   const bare = ground();
   let strip = topLayer(topColor());
-  let phase: 'out' | 'drawn' | 'in' = 'out';
   let shown = false;
-  let frame = 0;
   let resolve = () => {};
   const done = new Promise<void>((r) => (resolve = r));
   slideDone = done;
-  const outFor = Math.max(1, SLIDE_OUT * (1 - covered));
   v.style.display = 'block';
   v.style.pointerEvents = 'auto';
-  v.style.opacity = String(covered);
-  /** How long this part has run (ms): a frame never counts for more than two, so the moment the
-   *  phone spends drawing the next screen holds the slide a little instead of making it skip. */
-  let at = 0;
-  let prev = performance.now();
-  /** How much the veil covers `t` ms into the current part. */
-  const coverAt = (t: number) => (phase === 'out' ? Math.min(1, covered + ((1 - covered) * t) / outFor) : phase === 'in' ? 1 - easeOut(Math.min(1, t / SLIDE_IN)) : 1);
-  /** The veil, the screen sliding and the strip under the clock all from the same number, set in
-   *  the same frame (as the splash does: a compositor animation starts a moment later on an
-   *  iPhone than the strip, and the two part). The strip is set ahead by what the phone shows it late. */
-  const draw = () => {
-    const k = coverAt(at);
-    v.style.opacity = String(k);
-    // Under it, what the top of the screen shows now (its own colour, or the ground): asked each frame,
-    // as a screen can fade its own colour in under the veil (the Hub's dim, coming as the veil goes).
-    strip.set(mix(strip.under(), bare, coverAt(at + STRIP_LAG)));
-  };
+  // Under the veil, what the top of the screen shows now (its own colour, or the ground): asked each
+  // frame, as a screen can fade its own colour in under the veil (the Hub's dim, coming as the veil goes).
+  const unfollow = followFade(v, () => strip.under(), bare, (c) => strip.set(c));
+  /** Stops the part running now and says how much the veil covers there. */
+  let halt: () => number;
   const showNext = () => {
     if (shown) return;
     shown = true;
@@ -305,10 +298,10 @@ function slide(from: string, to: string, show: () => void): boolean {
     strip = topLayer(topColor());
   };
   const stop = (andShow: boolean) => {
-    cancelAnimationFrame(frame);
     window.clearTimeout(guard);
-    const left = coverAt(at);
+    const left = halt();
     if (andShow) showNext();
+    unfollow();
     // The screen under the veil is drawn anew (an iPhone can leave it unpainted after a veil).
     repaint();
     // Off the page between slides: a hidden layer kept on it could stay on an iPhone's screen in its
@@ -321,32 +314,27 @@ function slide(from: string, to: string, show: () => void): boolean {
     resolve();
     return andShow ? 0 : left;
   };
-  const tick = (now: number) => {
-    frame = 0;
-    at += Math.min(Math.max(0, now - prev), 34);
-    prev = now;
-    if (phase === 'out' && at >= outFor) {
-      // Covered: the next screen goes on the page (unseen yet) and is drawn once…
-      phase = 'drawn';
-      at = 0;
-      showNext();
-    } else if (phase === 'drawn') {
-      // …then the veil goes off it.
-      phase = 'in';
-      at = 0;
-      v.style.pointerEvents = 'none';
-    } else if (phase === 'in' && at >= SLIDE_IN) {
-      stop(false);
-      return;
-    }
-    draw();
-    frame = requestAnimationFrame(tick);
-  };
   stopSlide = stop;
-  draw();
-  frame = requestAnimationFrame(tick);
   // In case the frames stop (the app in the background): there in any case.
   const guard = window.setTimeout(() => stop(true), 1500);
+  v.style.opacity = '1';
+  const cover = glide([[v, { opacity: covered }, { opacity: 1 }]], Math.max(1, SLIDE_OUT * (1 - covered)), EVEN, () => {
+    // Covered: the next screen goes on the page (unseen yet) and is drawn, then the veil goes off it.
+    let frame = 0;
+    halt = () => (cancelAnimationFrame(frame), 1);
+    showNext();
+    // Drawing it can have led on to yet another screen, with a slide of its own.
+    if (stopSlide !== stop) return;
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        v.style.pointerEvents = 'none';
+        v.style.opacity = '0';
+        const lift = glide([[v, { opacity: 1 }, { opacity: 0 }]], SLIDE_IN, OUT, () => void stop(false));
+        halt = () => 1 - lift();
+      });
+    });
+  });
+  halt = () => covered + (1 - covered) * cover();
   return true;
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, VALUES } from './clues';
-import { addPlayers, buzz, canBuzz, cleanBoard, close, end, FULL, judge, newBoard, pick, ranking, rebaseBuzz, reveal, revealAll, showAnswer, validGuestBuzz, type Board } from './logic';
+import { addPlayers, buzz, canBuzz, cleanBoard, cleanSetup, close, end, FULL, judge, newBoard, pick, ranking, rebaseBuzz, reveal, revealAll, showAnswer, toggleCat, validGuestBuzz, type Board, type Setup } from './logic';
 
 const players = [
   { id: 'a', name: 'Ann', color: '#f00' },
@@ -134,5 +134,25 @@ describe('two buzzes at once (rooms)', () => {
     const base = ready(newBoard(players));
     const moved = { ...base, scores: { ...base.scores, a: 0 } };
     expect(rebaseBuzz(moved, base, buzz(base, 'b'), 'b')?.open?.buzz).toBe('b');
+  });
+});
+
+describe('which categories the board has', () => {
+  const names = (n: number, cats: string[]) => newBoard(players, () => 0, { n, cats }).cats.map((c) => c.en);
+  it('takes the chosen ones and draws the rest, none twice', () => {
+    const got = names(4, ['animals', 'space']);
+    expect(got.slice(0, 2)).toEqual(['Animals', 'Space']);
+    expect(new Set(got).size).toBe(4);
+    expect(newBoard(players, undefined, { n: 3, cats: [] }).clues).toHaveLength(15);
+  });
+  it('one more than there is room for makes the board bigger, up to five', () => {
+    let s: Setup = { n: 2, cats: [] };
+    for (const c of ['animals', 'geography', 'science', 'history', 'sports', 'music', 'space']) s = toggleCat(s, c);
+    expect(s).toEqual({ n: 5, cats: ['animals', 'geography', 'science', 'history', 'sports'] });
+    expect(toggleCat(s, 'animals').cats).not.toContain('animals');
+  });
+  it('a damaged setup is put right', () => {
+    expect(cleanSetup(null)).toEqual({ n: 5, cats: [] });
+    expect(cleanSetup({ n: 40, cats: ['nope', 'space', 7] })).toEqual({ n: 5, cats: ['space'] });
   });
 });

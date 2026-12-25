@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CELLS, cellIndex, cleanGame, cleanRule, done, filled, MAX_RULE, newGame, rolled, write } from './logic';
 
-describe('Double Trouble', () => {
+describe('Rows', () => {
   it('the first roll picks the row, the second the column', () => {
     let g = newGame(3, 1);
     expect(g).toMatchObject({ phase: 'row', current: 1, row: null, col: null });
