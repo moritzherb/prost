@@ -246,12 +246,8 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     if (!fade && shown >= fadeAt) {
       veil.style.pointerEvents = 'none';
       if (typeof fill.animate === 'function') {
-        const N = 16;
         // The colour fades; the picture stays on top and goes on its own (below).
-        fade = fill.animate(
-          Array.from({ length: N + 1 }, (_, i) => ({ opacity: 1 - inOut(i / N) })),
-          { duration: FADE, easing: 'linear', fill: 'forwards' },
-        );
+        fade = fill.animate(fadeAway(), { duration: FADE, easing: 'linear', fill: 'forwards' });
         fade.onfinish = done;
         // No page picture to land on: it swooshes out the way it came in, growing on as it fades.
         if (!flyToPage()) emoji.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.08)' }], { duration: FADE * 0.6, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
@@ -278,16 +274,17 @@ const BOOT_FADE = 300;
 
 /**
  * The start-up screen fading into the app: its dark leaves the strip under the clock frame by frame
- * along with it (set as far ahead as the phone blends, as for a splash), to whatever the app shows
- * at the top by then. Until this runs the strip stays the start-up screen's (main.tsx covers it).
+ * along with it (from the fade's own clock, set as far ahead as the phone blends, as for a splash),
+ * to whatever the app shows at the top by then. Until this runs the strip stays the start-up screen's (main.tsx covers it).
  */
 export function fadeBoot(boot: HTMLElement) {
   // Under it, home's apps settle in as it fades.
   playIntro();
   boot.classList.add('done');
   boot.style.transition = 'none';
-  boot.style.opacity = '1';
-  const start = performance.now();
+  boot.style.opacity = '0';
+  // On the phone's own animator: just now the app is at its busiest, and a script's frames come late.
+  const fade = boot.animate(fadeAway(), { duration: BOOT_FADE, easing: 'linear' });
   let gone = false;
   const done = () => {
     if (gone) return;
@@ -295,11 +292,10 @@ export function fadeBoot(boot: HTMLElement) {
     coverTop(null);
     boot.remove();
   };
-  const frame = (now: number) => {
+  const frame = () => {
     if (gone) return;
-    const t = now - start;
+    const t = Number(fade.currentTime ?? BOOT_FADE);
     if (t >= BOOT_FADE) return done();
-    boot.style.opacity = String(1 - inOut(t / BOOT_FADE));
     const ahead = inOut((t + STRIP_LAG) / BOOT_FADE);
     coverTop(ahead >= 1 ? null : mix(BOOT_GROUND, topColor(), ahead));
     requestAnimationFrame(frame);
@@ -327,3 +323,6 @@ export function lastLaunched(): string | null {
   last = null;
   return id;
 }
+
+/** Fading out along it, as an animation's frames. */
+const fadeAway = (): Keyframe[] => Array.from({ length: 17 }, (_, i) => ({ opacity: 1 - inOut(i / 16) }));

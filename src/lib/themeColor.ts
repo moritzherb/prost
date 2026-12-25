@@ -24,12 +24,15 @@ function paint() {
   if (typeof document === 'undefined') return;
   const laid = cover ?? layers[layers.length - 1]?.color;
   const top = laid;
+  tellApp(top);
+  // The store app has no strip and no browser bar: the page itself reaches the edge. Writing them
+  // there with every frame of a fade laid the whole page out again each time, for nothing to see.
+  if (native) return;
   const edge = document.querySelector<HTMLElement>('.top-edge');
   if (edge) {
     edge.style.backgroundColor = top ?? '';
     nudge();
   }
-  tellApp(top);
   const phoneDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const dark = forced ? forced === 'dark' : m.media ? m.media.includes('dark') : phoneDark;

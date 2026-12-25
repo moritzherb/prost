@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, Fragment } from 'react';
-import { fire, show, type FakeNode } from '../testDom';
+import { fire, FakeNode, show } from '../testDom';
 
 /** The veil that fades over a screen when the next one is another page. */
 const veiled = () => !!document.querySelector('.slide-veil');
@@ -31,6 +31,28 @@ describe('the veil between two screens', () => {
     const { navigate, paths } = await import('./router');
     navigate(paths.settings);
     expect(veiled()).toBe(true);
+  });
+
+  it('fades on the phone’s animator, never by a script’s frames (30 a second in Low Power Mode, none while a screen is built)', async () => {
+    vi.useFakeTimers();
+    const runs: [string, unknown, unknown][] = [];
+    const real = FakeNode.prototype.animate;
+    vi.spyOn(FakeNode.prototype, 'animate').mockImplementation(function (this: FakeNode, ...a: unknown[]) {
+      const [from, to] = (a[0] as { opacity: number }[]).map((k) => k.opacity);
+      runs.push([this.className, from, to]);
+      return real.call(this);
+    });
+    const { navigate, paths } = await import('./router');
+    navigate(paths.settings);
+    const veil = document.querySelector('.slide-veil') as unknown as FakeNode;
+    const seen = new Set<unknown>();
+    for (let t = 0; t < 1000; t += 8) (vi.advanceTimersByTime(8), seen.add(veil.style.opacity));
+    // Over the old screen, then off the new one; between them the veil's own style only says where it ends.
+    expect(runs).toEqual([['slide-veil', 0, 1], ['slide-veil', 1, 0]]);
+    expect([...seen]).toEqual(['1', '0']);
+    expect(veiled()).toBe(false);
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 });
 

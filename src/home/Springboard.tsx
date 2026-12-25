@@ -1,4 +1,5 @@
 import {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -16,7 +17,7 @@ import { CATEGORIES, type Category, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import type { Player } from '../state/AppState';
 import { useLayer } from '../lib/layers';
-import { EASE, SETTLE as GLIDE, tween } from '../lib/tween';
+import { EASE, glide } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp, GameGlyph, IconArt } from './AppIcon';
 import { useHomeEdit, type Pager } from './useHomeEdit';
@@ -116,8 +117,18 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     [],
   );
 
+  // The first page and the one that shows are drawn at once, the others when home has come in (lib/intro.ts)
+  // or a finger comes down: all in one go took twice as long, and home came back that much later.
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => startTransition(() => setAll(true)), 700);
+    return () => window.clearTimeout(id);
+  }, []);
+  const drawn = (i: number) => all || i === 0 || i === (want.current === -1 ? count - 1 : want.current);
+
   /** To page `n` (one of them), sliding there or at once. */
   const go = useCallback((n: number, slide = true) => {
+    if (slide) setAll(true);
     const el = strip.current;
     const to = Math.max(0, Math.min(countRef.current - 1, n));
     pageRef.current = to;
@@ -138,6 +149,8 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   // Held in the App Library, an app is lifted out and dragged back onto a home page.
   const libDrag = useLibraryDrag(main, pager, onAdd);
   const [folder, setFolder] = useState<{ category: Category; from: DOMRect } | null>(null);
+  // Always the same: not drawn again with every page turned (as the apps, AppIcon.tsx).
+  const folders = useMemo(() => CATEGORIES.map((c) => <LibraryGroup key={c.id} category={c} onOpen={(from) => setFolder({ category: c, from })} />), []);
   // Left of the first page: the Season Pass, pulled in by a swipe to the right there.
   const pass = usePassPanel();
 
@@ -160,31 +173,27 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   };
   /** Past its place the field gives only a little more. */
   const below = (dy: number) => (dy < PULL ? dy - PULL : (dy - PULL) * 0.25);
-  /** How far down the pull is now (what's shown), and the glide that is moving it (if one is). */
+  /** Field and veil as they look pulled `dy` down. */
+  const pulledLook = (dy: number) => ({ transform: `translateY(${below(dy)}px)`, opacity: Math.min(1, dy / PULL) });
   const pulled = useRef(0);
-  const glide = useRef<(() => void) | null>(null);
-  const showPull = (dy: number, ms = 0, ease = GLIDE) => {
-    const el = peek.current;
-    const veil = dim.current;
-    if (!el || !veil) return;
-    glide.current?.();
-    glide.current = null;
-    const put = (d: number) => {
-      pulled.current = d;
-      const k = Math.min(1, d / PULL);
-      el.style.transform = d ? `translateY(${below(d)}px)` : '';
-      el.style.opacity = d ? String(k) : '';
-      veil.style.opacity = d ? String(k) : '';
-    };
-    if (!ms) return put(dy);
-    // Gliding there from a script (not a CSS transition): the strip under the clock is set from the
-    // same number in the same frame (components' useTopTint follows the veil's opacity).
-    const from = pulled.current;
-    glide.current = tween(ms, ease, (e) => put(from + (dy - from) * e));
+  const gliding = useRef<(() => number) | null>(null);
+  const showPull = (dy: number) => {
+    gliding.current?.();
+    gliding.current = null;
+    pulled.current = dy;
+    const { transform, opacity } = pulledLook(dy);
+    if (peek.current) Object.assign(peek.current.style, dy ? { transform, opacity: String(opacity) } : { transform: '', opacity: '' });
+    if (dim.current) dim.current.style.opacity = dy ? String(opacity) : '';
+  };
+  /** Let go too early: back up from where the finger left it. */
+  const dropPull = () => {
+    const from = pulledLook(pulled.current);
+    showPull(0);
+    if (peek.current && dim.current) gliding.current = glide([[peek.current, from, pulledLook(0)], [dim.current, { opacity: from.opacity }, { opacity: 0 }]], 250, EASE);
   };
   const endPull = (dy: number) => {
     if (dy < PULL) {
-      showPull(0, 250, EASE);
+      dropPull();
       return pullEnds(300);
     }
     // The search opens with its field just where this one is (the same field) over the same veil
@@ -215,6 +224,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     el.style.transform = `translate3d(${-at * w + (edge ? dx * 0.3 : dx)}px, 0, 0)`;
   };
   const onTouchStart = (e: ReactTouchEvent) => {
+    setAll(true);
     const t0 = e.touches[0];
     swipe.current =
       e.touches.length > 1
@@ -376,9 +386,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
                 </div>
               )}
               <div className="os-grid movable" ref={i === 0 ? grid : undefined}>
-                {list.map((g) => (
-                  <GameApp key={g.id} game={g} returning={g.id === returning} removable />
-                ))}
+                {drawn(i) && list.map((g) => <GameApp key={g.id} game={g} returning={g.id === returning} removable />)}
               </div>
             </section>
           ))}
@@ -390,9 +398,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
             </Tap>
             <div className="sb-lib-scroll">
               <div className="sb-folders">
-                {CATEGORIES.map((c) => (
-                  <LibraryGroup key={c.id} category={c} onOpen={(from) => setFolder({ category: c, from })} />
-                ))}
+                {drawn(count - 1) && folders}
               </div>
             </div>
           </section>

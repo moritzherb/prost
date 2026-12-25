@@ -5505,9 +5505,24 @@ html[data-look='pop'] .sheet-dim {
 
 /* After the cup is lifted: the verdict lands like a rubber stamp once the cup is off, the table
    glows red (a lie) or green (the truth). */
-.mx-table.wrong,
-.mx-table.right {
-  animation: mx-glow 1.2s var(--ease-out) 0.45s both;
+.mx-table:is(.wrong, .right)::before,
+.mx-table:is(.wrong, .right)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  /* (Darkened as the table's own shade at its edge does with what lies in it.) */
+  --ring: color-mix(in srgb, var(--glow) 74%, #1e0e04);
+  box-shadow: inset 0 0 0 4px var(--ring);
+  animation: mx-glow-left 1.2s var(--ease-out) 0.45s both;
+}
+
+/* The wide ring it lands with fades and leaves the thin one. (Two layers that only fade: one shadow
+   growing had the phone paint the whole table anew every frame.) */
+.mx-table:is(.wrong, .right)::after {
+  box-shadow: inset 0 0 0 10px var(--ring);
+  animation-name: mx-glow;
 }
 
 .mx-table.wrong {
@@ -5519,20 +5534,22 @@ html[data-look='pop'] .sheet-dim {
 }
 
 @keyframes mx-glow {
-  0% {
-    box-shadow:
-      inset 0 0 50px rgba(30, 14, 4, 0.55),
-      inset 0 0 0 0 var(--glow);
+  0%,
+  100% {
+    opacity: 0;
   }
   25% {
-    box-shadow:
-      inset 0 0 50px rgba(30, 14, 4, 0.55),
-      inset 0 0 0 10px var(--glow);
+    opacity: 1;
   }
+}
+
+@keyframes mx-glow-left {
+  0% {
+    opacity: 0;
+  }
+  25%,
   100% {
-    box-shadow:
-      inset 0 0 50px rgba(30, 14, 4, 0.55),
-      inset 0 0 0 4px var(--glow);
+    opacity: 1;
   }
 }
 
@@ -21001,6 +21018,7 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .pq-buzz-room {
+  isolation: isolate; /* (the ring goes behind the buzzer, not behind the page) */
   flex: 1 1 0;
   min-height: 0;
   display: grid;
@@ -21078,14 +21096,16 @@ html.table-phone .game-bar .top-bar-side.right {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--chip) 70%, transparent);
+  z-index: -1;
+  background: color-mix(in srgb, var(--chip) 70%, transparent);
   animation: pq-ring 1.2s var(--ease-out) infinite;
   pointer-events: none;
 }
 
 @keyframes pq-ring {
   to {
-    box-shadow: 0 0 0 calc(var(--size) * 0.16) transparent;
+    transform: scale(1.32);
+    opacity: 0;
   }
 }
 
@@ -21603,7 +21623,9 @@ html.kb-open #root:has(.sticky-action) {
   padding-bottom: 0;
 }
 
-html.kb-open #root :has(> .sticky-action)::after {
+/* (The boxes named: with any element as good as another here, the whole page was styled anew each time a
+   field got the focus.) */
+html.kb-open #root :is(div, main, section, form):has(> .sticky-action)::after {
   content: '';
   flex: none;
   order: 1;

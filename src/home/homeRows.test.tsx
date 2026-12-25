@@ -46,7 +46,9 @@ const onPage = (box: FakeNode, n: number) => box.querySelectorAll('.sb-page')[n]
 
 it('iPhone: a bigger phone has more rows on every page, a smaller one fewer; the widgets take two of them', async () => {
   m.phone = 'ios';
-  const { box, close } = await show(<PopHome />);
+  const { box, close, wait } = await show(<PopHome />);
+  // (The other pages come once home has settled.)
+  await wait(800);
   for (const [page, first, next] of [
     [770, 20, Math.min(28, all - 20)], // a Pro Max: seven rows, room for all games on two pages
     [689, 16, 24], // a Pro: six
