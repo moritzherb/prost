@@ -746,7 +746,7 @@ html[data-os='android'] .app-icon.sm {
 
 /* ---------- iPhone ---------- */
 
-/* The pages side by side, scrolled by the phone itself: one per swipe (home/Springboard.tsx, `near`). */
+/* The pages side by side, scrolled by the phone itself: one per swipe (home/Springboard.tsx). */
 .os-home.ios .sb-pages {
   flex: 1;
   min-height: 0;

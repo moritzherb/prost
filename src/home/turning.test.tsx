@@ -1,12 +1,15 @@
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fire, show } from '../testDom';
+import { iphone } from './iphone';
 
 vi.mock('../state/AppState', async (real) => ({ ...(await real<object>()), useApp: () => ({ players: [], settings: { phone: 'ios' } }) }));
 vi.mock('../net/RoomProvider', () => ({ useRoom: () => ({ status: 'idle', code: null, members: [] }) }));
 const drawn = vi.fn();
 vi.mock('../components/GameArt', () => ({ hasArt: () => true, default: () => (drawn(), null) }));
 Object.assign(document, { getElementById: () => ({}) });
+// (The pages take an iPhone's browser by this.)
+vi.stubGlobal('CSS', { supports: () => true });
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 const { default: PopHome } = await import('./PopHome');
 
@@ -38,11 +41,13 @@ it('a finger on home before that brings the other pages at once', async () => {
 const rest = () => act(() => void vi.advanceTimersByTime(200));
 
 /** Home on its first page, and the phone scrolling the pages. */
-async function home() {
-  const { box, close } = await show(<PopHome />);
+async function home(Home = PopHome) {
+  const { box, close } = await show(<Home />);
   const pages = box.querySelector('.sb-pages')!;
   Object.assign(pages, { clientWidth: 390 });
   const at = (type: string, x: number) => act(() => void fire(pages, type, { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: 400 }] }));
+  /** The phone takes the finger: it scrolls now. */
+  const taken = () => act(() => void fire(pages, 'pointercancel'));
   /** The phone has scrolled this far (in pages). */
   const scrolled = (n: number) => act(() => void fire(Object.assign(pages, { scrollLeft: n * 390 }), 'scroll'));
   const tapDot = (i: number) => act(() => void fire(box.querySelector('.sb-dots')!.querySelectorAll('button')[i], 'click'));
@@ -54,6 +59,7 @@ async function home() {
     box,
     close,
     at,
+    taken,
     scrolled,
     /** Where the app itself sends the pages. */
     sent: vi.spyOn(pages, 'scrollTo'),
@@ -79,39 +85,59 @@ it('turning a page draws no app again', async () => {
   await close();
 });
 
-it('letting go decides the page at once, one further at most, and only there can the phone stop', async () => {
-  const { close, at, scrolled, stops, dot } = await home();
-  expect(stops()).toEqual([0, 1]);
+it('letting go decides the page at once; until it stands, the phone may stop only at the ones beside it', async () => {
+  const { close, at, taken, scrolled, stops, dot } = await home();
+  const all = stops();
+  expect(all.length).toBeGreaterThan(3);
   at('touchstart', 330);
   at('touchmove', 290);
+  taken();
   scrolled(0.3);
+  expect(stops()).toEqual(all);
   at('touchend', 0);
-  expect([dot(), stops()]).toEqual([1, [1]]);
+  // (The next swipe, on or back, is right wherever it is let go; one from page 0.9 to 1 was lost.)
+  expect([dot(), stops()]).toEqual([1, [0, 2]]);
   scrolled(1);
   await rest();
-  expect([dot(), stops()]).toEqual([1, [0, 1, 2]]);
+  expect([dot(), stops()]).toEqual([1, all]);
   await close();
 });
 
-it('where the phone may stop only changes once the pages move with the finger: standing still, they would jump there', async () => {
-  const { close, at, scrolled, stops } = await home();
+it('where the phone may stop never changes while the pages stand: an iPhone would jump', async () => {
+  const { close, at, taken, scrolled, stops, dot } = await home();
+  const all = stops();
   at('touchstart', 330);
   at('touchmove', 200);
-  expect(stops()).toEqual([0, 1]);
-  scrolled(0.2);
+  expect(stops()).toEqual(all);
+  taken();
   at('touchmove', 180);
+  expect(stops()).toEqual(all);
+  // Let go before the first picture of the scrolling: with it, not sooner.
+  at('touchend', 0);
+  expect([dot(), stops()]).toEqual([1, all]);
+  scrolled(0.1);
+  expect(stops()).toEqual([0, 2]);
+  await close();
+});
+
+it('in other browsers than the iPhone\'s, which look at the list again on arriving, it is the page itself', async () => {
+  vi.resetModules();
+  vi.stubGlobal('CSS', { supports: () => false });
+  const { close, at, taken, scrolled, stops, dot } = await home((await import('./PopHome')).default);
+  vi.stubGlobal('CSS', { supports: () => true });
+  const all = stops();
+  at('touchstart', 330);
+  at('touchmove', 200);
+  taken();
+  at('touchmove', 190);
+  expect(stops()).toEqual(all);
+  scrolled(0.2);
   expect(stops()).toEqual([1]);
   at('touchend', 0);
+  scrolled(1);
+  await rest();
+  expect([dot(), stops()]).toEqual([1, all]);
   await close();
-  // Let go before that: as soon as they do.
-  const again = await home();
-  again.at('touchstart', 330);
-  again.at('touchmove', 200);
-  again.at('touchend', 0);
-  expect([again.dot(), again.stops()]).toEqual([1, [0, 1]]);
-  again.scrolled(0.1);
-  expect(again.stops()).toEqual([1]);
-  await again.close();
 });
 
 it('very quick swipes: each one counts from the page the last one was still going to', async () => {
@@ -154,9 +180,6 @@ it('a swipe too quick for the phone to scroll at all still turns the page', asyn
   at('touchmove', 270);
   sent.mockClear();
   at('touchend', 0);
-  // (Not at once: the phone may only just have started, and the two would pull at the pages.)
-  expect(sent).not.toHaveBeenCalled();
-  act(() => void vi.advanceTimersByTime(80));
   expect(sent.mock.calls).toEqual([[{ left: 390, behavior: 'smooth' }]]);
   await close();
 });
@@ -212,13 +235,63 @@ it('when the app takes the pages over, their own momentum stops: else they went 
 
 it('a dot turns to any page, past the ones between', async () => {
   const { box, close, scrolled, stops, dot, tapDot } = await home();
+  const pages = box.querySelector('.sb-pages')!;
+  const all = stops();
   tapDot(2);
-  // On the way every page may be stopped at: the phone would stop at the nearest one otherwise.
-  expect([dot(), stops().length]).toEqual([2, box.querySelectorAll('.sb-page').length]);
+  // Snapping is off on the way: the phone would go to one of its stops instead.
+  expect([dot(), pages.style.scrollSnapType]).toEqual([2, 'none']);
   scrolled(1);
   expect(dot()).toBe(2);
   scrolled(2);
   await rest();
-  expect([dot(), stops()]).toEqual([2, [1, 2, 3]]);
+  expect([dot(), stops(), pages.style.scrollSnapType]).toEqual([2, all, '']);
   await close();
+});
+
+/** Swipes on an iPhone (home/iphone.ts), one after another: [from, to, ms, pause after]. */
+async function onIphone(swipes: [number, number, number, number][]) {
+  const { box, close, dot } = await home();
+  const phone = iphone(box.querySelector('.sb-pages')!);
+  for (const [a, b, ms, pause] of swipes) {
+    phone.swipe(a, b, ms);
+    phone.pass(pause);
+  }
+  phone.pass(1500);
+  const is = { dot: dot(), at: phone.at(), sent: phone.sent.length, jumped: phone.jump() > 0.5 };
+  phone.off();
+  await close();
+  return is;
+}
+const ON = [300, 170] as const;
+const BACK = [190, 325] as const;
+
+it('on an iPhone: a page that has arrived stays', async () => {
+  expect(await onIphone([[...ON, 80, 0]])).toEqual({ dot: 1, at: 1, sent: 0, jumped: false });
+  expect(await onIphone([[...ON, 80, 900], [...ON, 80, 900], [...BACK, 80, 900]])).toEqual({ dot: 1, at: 1, sent: 0, jumped: false });
+});
+
+it('on an iPhone: a page that has just arrived stays, whatever is drawn anew then', async () => {
+  const { box, close } = await home();
+  const phone = iphone(box.querySelector('.sb-pages')!);
+  phone.swipe(...ON, 80);
+  while (phone.at() !== 1) phone.pass(8);
+  phone.pass(16);
+  phone.redraw();
+  expect(phone.at()).toBe(1);
+  phone.off();
+  await close();
+});
+
+it('on an iPhone: through the pages as fast as a thumb can, and back again', async () => {
+  for (const pause of [60, 100, 130, 180, 250, 400])
+    expect([pause, await onIphone([[...ON, 72, pause], [...ON, 80, pause], [...ON, 72, pause], [...BACK, 72, pause], [...BACK, 80, pause]])]).toEqual([pause, { dot: 1, at: 1, sent: 0, jumped: false }]);
+});
+
+it('on an iPhone: a slow swipe turns from a quarter of the way, and goes back before', async () => {
+  expect(await onIphone([[320, 180, 500, 0]])).toMatchObject({ dot: 1, at: 1, jumped: false });
+  expect(await onIphone([[320, 250, 500, 0]])).toMatchObject({ dot: 0, at: 0, jumped: false });
+});
+
+it('on an iPhone: a finger gone before the phone takes it turns the page too', async () => {
+  expect(await onIphone([[...ON, 48, 100], [...ON, 48, 0]])).toEqual({ dot: 2, at: 2, sent: 2, jumped: false });
 });

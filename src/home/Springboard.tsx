@@ -63,10 +63,12 @@ const LIB_MAX = 90;
 const LIB_PULL = 30;
 /** A finger this far sideways (more than up or down) is turning the page. */
 const TURN = 10;
-/** The pages count as standing still after this long without moving (ms), and a swipe as one the phone
- *  doesn't scroll for after this long. */
+/** The pages count as standing still after this long without moving (ms). */
 const STILL = 120;
-const NONE = 60;
+/** An iPhone's browser, by something only it has. */
+const IPHONE = typeof CSS !== 'undefined' && CSS.supports('-webkit-touch-callout', 'none');
+/** A finger down for longer than this isn't flicking (ms). */
+const FLICK = 150;
 /** Let go past this share of the width, or this fast (px/ms), and the next page comes. */
 const PAST = 0.25;
 const FAST = 0.3;
@@ -87,13 +89,14 @@ let lastPage = 0;
  * from the top with the finger.
  *
  * The pages are the phone's own scrolling: a script that moves them gets 30 pictures a second in
- * Low Power Mode, the phone itself doesn't. Which page a swipe ends on is decided here, though, the
- * moment the finger lifts: the next one after a short flick or past a quarter of the width, never
- * further. The phone alone got it wrong in very quick swipes: one let go before the last had settled
- * was lost, and `scroll-snap-stop: always` didn't hold every hard one. So it may stop only there
- * (`stops`), and if it goes elsewhere or stands still, it is sent there (`slide`). Where the phone
- * doesn't scroll (from the very side of the screen, or while the apps wiggle, as a finger there may
- * be moving an app), a script moves the pages with the finger.
+ * Low Power Mode, the phone itself doesn't. A swipe turns one page, counted from the one the last
+ * swipe was going to. The phone counts from where the finger lets go, which is the same for a swipe
+ * from a standing page, but not for one before the last had settled. So on the way to a page the
+ * iPhone may stop only at the two beside it (`ahead`): whichever way the next swipe goes, it is right.
+ * An iPhone remembers the page it stands on by its number in the list of stops, and after a change
+ * of that list jumps to whatever has the number now. So the list changes only while the pages move,
+ * or with snapping off (`there`). Where the phone doesn't scroll (a finger gone before it could, one
+ * from the very side of the screen, or while the apps wiggle), the app moves the pages (`slide`).
  */
 export default function Springboard({ players, recent, returning, dock, wall, onSearch, onShuffle, games, onOrder, onRemove, onAdd }: HomeProps) {
   const grid = useRef<HTMLDivElement>(null);
@@ -135,7 +138,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const drawn = (i: number) => all || i === 0 || i === (want.current === -1 ? count - 1 : want.current);
 
   /** The finger on the pages, what it is doing there. */
-  const swipe = useRef<{ x: number; y: number; mode?: 'page' | 'own' | 'pull' | 'lib' | 'none'; dx: number; dy: number; /** Where the pages were when a script took over. */ from?: number; /** The phone moves the pages with the finger. */ rides?: boolean; lib: boolean; libTop: boolean; trail: [number, number][] } | null>(null);
+  const swipe = useRef<{ x: number; y: number; mode?: 'page' | 'own' | 'pull' | 'lib' | 'none'; dx: number; dy: number; /** Where the pages were when a script took over. */ from?: number; /** The phone has taken the finger. */ taken?: boolean; /** And moves the pages with it. */ rides?: boolean; /** When it came down. */ t0: number; lib: boolean; libTop: boolean; trail: [number, number][] } | null>(null);
   /** A finger is down: the page it started from stays the one its swipe counts from. */
   const touching = useRef(false);
   /** The page the pages are on their way to; null once there. */
@@ -144,82 +147,87 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const left = useRef<number | null>(null);
   const still = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(still.current), []);
-  /** The phone may stop only at the pages `from` to `to`. */
-  const stops = (from: number, to: number) => ([...(viewport.current?.children ?? [])] as HTMLElement[]).forEach((p, i) => (p.style.scrollSnapAlign = i < from || i > to ? 'none' : ''));
-  /** Only at page `n` and the ones beside it. Left of the first is the Season Pass, so nothing gives there. */
-  const near = (n: number) => {
-    stops(n - 1, n + 1);
-    if (viewport.current) viewport.current.style.overscrollBehaviorX = n ? '' : 'none';
-  };
+  /** The phone may stop only at these pages; without any, at every one. */
+  const stops = (...at: number[]) => ([...(viewport.current?.children ?? [])] as HTMLElement[]).forEach((p, i) => (p.style.scrollSnapAlign = !at.length || at.includes(i) ? '' : 'none'));
+  /** On the way to page `n`, for a swipe that comes before it stands: the pages beside it (at either
+   *  end also itself). Other browsers than the iPhone's look at the list once more on arriving, so
+   *  there it is the page itself, and a next swipe is put right under way (`steer`). */
+  const ahead = (n: number) => (IPHONE ? stops(Math.max(0, n - 1), Math.min(countRef.current - 1, n + 1)) : stops(n));
+  const where = (el: HTMLElement) => el.scrollLeft / Math.max(1, el.clientWidth);
   const arrive = useCallback((n: number) => {
     pageRef.current = n;
     want.current = n === countRef.current - 1 ? -1 : n;
     setPage(n);
+    // Left of the first is the Season Pass, so nothing gives there.
+    if (viewport.current) viewport.current.style.overscrollBehaviorX = n ? '' : 'none';
   }, []);
-  // After every change of page, and with pages come or gone.
-  useLayoutEffect(() => {
-    if (aim.current === null && !touching.current) near(page);
-  }, [page, count]);
-  /** The app moves the pages now. The phone's own way to its page goes on underneath, if it hasn't
-   *  ended, and took them back there once they had arrived: so no scrolling by it until then. */
+  /** The page stands: the phone may stop at every one again. */
+  const there = () => {
+    const el = viewport.current;
+    aim.current = left.current = null;
+    if (!el) return;
+    if (IPHONE) {
+      el.style.scrollSnapType = 'none';
+      void el.offsetWidth; // (Seen by the phone as off, not as a changed list.)
+    }
+    stops();
+    Object.assign(el.style, { scrollSnapType: '', overflowX: '' });
+  };
+  /** The app moves the pages now. The browser's own way to its page may go on underneath (not on an
+   *  iPhone when the app sends them), and took them back there afterwards: so no scrolling by it until then. */
   const seize = () => {
     if (left.current !== null && viewport.current) viewport.current.style.overflowX = 'hidden';
     left.current = null;
   };
-  /** The app sends the pages where they are to go. */
+  /** The app sends the pages where they are to go. (On an iPhone, with snapping on, they would only go to a stop.) */
   const slide = useCallback((smooth = true) => {
     const el = viewport.current;
     if (!el || aim.current === null) return;
-    seize();
+    if (IPHONE) el.style.scrollSnapType = 'none';
+    else seize();
+    left.current = null;
     el.scrollTo({ left: aim.current * el.clientWidth, behavior: smooth && !reducedMotion() ? 'smooth' : 'instant' });
   }, []);
-  const there = () => {
-    near(pageRef.current);
-    aim.current = left.current = null;
-    if (viewport.current) Object.assign(viewport.current.style, { scrollSnapType: '', overflowX: '' });
-  };
-  /** The phone is moving the pages, on to page `n`. (Only while it does: standing still, they would
-   *  jump to the page they may stop at.) */
-  const ride = (n: number) => {
-    stops(n, n);
-    if (viewport.current) viewport.current.style.scrollSnapType = '';
-  };
   const onScroll = useCallback(() => {
     const el = viewport.current;
-    if (swipe.current?.mode === 'page') swipe.current.rides = true;
-    if (!el || touching.current) return;
-    const at = el.scrollLeft / Math.max(1, el.clientWidth);
+    if (!el) return;
+    if (touching.current) {
+      if (swipe.current?.mode === 'page') {
+        swipe.current.taken = swipe.current.rides = true;
+        steer(swipe.current);
+      }
+      return;
+    }
+    const at = where(el);
+    window.clearTimeout(still.current);
     if (aim.current === null) {
       const n = Math.max(0, Math.min(countRef.current - 1, Math.round(at)));
       if (n !== pageRef.current) arrive(n);
+      still.current = window.setTimeout(there, STILL);
       return;
     }
     const off = Math.abs(at - aim.current);
-    window.clearTimeout(still.current);
-    // (There only counts standing still, not passing by.)
+    // Come to rest there (not flying past): at once, as anything drawn anew would make an iPhone jump.
+    if (off < 0.001 && left.current !== null && left.current < 0.02) return there();
     still.current = window.setTimeout(() => (off > 0.01 ? slide() : there()), STILL);
-    if (left.current !== null) ride(aim.current);
     // Going away from it: past it, or back to where it came from.
     if (left.current !== null && off > left.current + 0.02) slide();
     else if (left.current !== null) left.current = off;
-  }, [arrive, slide]);
-  /** On the way to page `n` (one of them), whoever moves the pages. */
-  const head = useCallback((n: number) => {
-    const el = viewport.current;
-    arrive(n);
-    aim.current = n;
-    left.current = el ? Math.abs(el.scrollLeft / Math.max(1, el.clientWidth) - n) : null;
-  }, [arrive]);
+  }, [arrive, slide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** To page `n` (one of them), sliding there or at once. */
   const go = useCallback((n: number, smooth = true) => {
     if (smooth) setAll(true);
-    head(Math.max(0, Math.min(countRef.current - 1, n)));
-    left.current = null;
-    stops(0, Infinity);
+    arrive(Math.max(0, Math.min(countRef.current - 1, n)));
+    aim.current = pageRef.current;
+    if (IPHONE) ahead(pageRef.current);
+    else {
+      stops();
+      left.current = null;
+    }
     slide(smooth);
     onScroll();
-  }, [head, slide, onScroll]);
+  }, [arrive, slide, onScroll]);
   // Once the rows are measured (and with fewer pages, games taken off): the page wanted, if there.
   useLayoutEffect(() => {
     const w = want.current;
@@ -293,17 +301,15 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const onTouchStart = (e: ReactTouchEvent) => {
     setAll(true);
     // On a page still settling: this swipe counts from the one it was going to (`pageRef`).
+    // (The list of stops stays as it is: the pages stand still under the finger now.)
     window.clearTimeout(still.current);
-    const el = viewport.current;
-    if (el && Math.abs(el.scrollLeft / Math.max(1, el.clientWidth) - pageRef.current) < 0.01) there();
-    else if (aim.current === null) near(pageRef.current);
     aim.current = null;
     touching.current = true;
     const t0 = e.touches[0];
     // A finger stops the phone's own way (but not where it is kept from the phone).
-    if (el && !atEdge(t0.clientX)) {
+    if (viewport.current && !atEdge(t0.clientX)) {
       left.current = null;
-      el.style.overflowX = '';
+      viewport.current.style.overflowX = '';
     }
     swipe.current =
       e.touches.length > 1
@@ -311,7 +317,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         : (() => {
             const el = (e.target as Element).closest('.sb-library');
             const top = !!el && (el.querySelector('.sb-lib-scroll')?.scrollTop ?? 0) <= 0;
-            return { x: t0.clientX, y: t0.clientY, dx: 0, dy: 0, lib: !!el, libTop: top, trail: [[Date.now(), t0.clientX]] };
+            return { x: t0.clientX, y: t0.clientY, dx: 0, dy: 0, lib: !!el, libTop: top, t0: Date.now(), trail: [[Date.now(), t0.clientX]] };
           })();
   };
   /** The page letting go now brings: the one beside when fast or far enough, else the one it came from. */
@@ -324,6 +330,21 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     // (Fast back the way it came: it stays.)
     const way = Math.abs(v) > FAST ? (v * s.dx < 0 ? 0 : Math.sign(v)) : past ? Math.sign(s.dx) : 0;
     return { v, to: Math.max(0, Math.min(countRef.current - 1, pageRef.current - way)) };
+  };
+  /** The phone moves the pages with the finger: if it would stop at another page than `turnTo`'s, only there. */
+  const steer = (s: NonNullable<typeof swipe.current>) => {
+    const el = viewport.current;
+    if (!el) return;
+    const { v, to } = turnTo(s);
+    if (!IPHONE) stops(to);
+    else if (Math.abs(v) > FAST) {
+      const at = where(el);
+      const list = ([...el.children] as HTMLElement[]).flatMap((p, i) => (p.style.scrollSnapAlign === 'none' ? [] : [i]));
+      const next = v < 0 ? list.find((i) => i > at) : list.filter((i) => i < at).at(-1);
+      if (next !== undefined && next !== to) stops(to);
+    } else if (Date.now() - s.t0 > FLICK) stops(to);
+    // (The app was sliding them.)
+    el.style.scrollSnapType = '';
   };
   const onTouchMove = (e: ReactTouchEvent) => moved(e.touches[0]);
   const moved = ({ clientX: x, clientY: y }: { clientX: number; clientY: number }) => {
@@ -366,11 +387,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       if (s.mode === 'own') viewport.current!.scrollLeft = s.from! - s.dx;
       // Right from the first page: the Season Pass comes in with the finger; the pages stay.
       if (pageRef.current === 0 && !edit.editing) pass.api.follow(s.dx);
-      if (s.rides) {
-        const { to } = turnTo(s);
-        ride(to);
-        if (to === pageRef.current) near(to);
-      }
+      if (s.rides) steer(s);
     } else if (s.mode === 'pull') {
       if (edit.editing) {
         // Held until the apps wiggle: this finger moves an app now.
@@ -406,18 +423,17 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     if (s?.mode === 'page' || s?.mode === 'own') {
       const { v, to } = turnTo(s);
       if (pageRef.current === 0 && !edit.editing) pass.api.settle(s.dx > 0 && pass.api.decide(s.dx, v));
-      if (s.mode === 'own') return go(to);
-      head(to);
-      if (s.rides) return onScroll();
-      still.current = window.setTimeout(() => {
-        left.current = null;
-        slide();
-      }, NONE);
-      return;
+      if (s.mode === 'own' || !s.taken) return go(to);
+      arrive(to);
+      aim.current = to;
+      left.current = Math.abs(where(viewport.current!) - to);
+      if (s.rides) ahead(to);
+      return onScroll();
     }
     if (s?.mode === 'pull') endPull(Math.max(0, s.dy - 12) * GIVE);
     else if (s?.mode === 'lib') endLib(true);
-    head(pageRef.current);
+    // Under a finger that only touched them, the pages stopped where they were.
+    aim.current = pageRef.current;
     onScroll();
   };
   const onTouchCancel = () => {
@@ -429,7 +445,6 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     else if (s?.mode === 'pull') endPull(0);
     else if (s?.mode === 'lib') endLib(false);
     // The phone has taken the finger: wherever it goes with it.
-    near(pageRef.current);
     onScroll();
   };
   // A finger pulling something down doesn't turn the pages too (only a listener that isn't passive can say so).
@@ -478,7 +493,18 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchCancel}
-        onScroll={onScroll}
+        // (Sent when the phone takes the finger, before it scrolls.)
+        onPointerCancel={() => {
+          if (swipe.current) swipe.current.taken = true;
+        }}
+        onScroll={() => {
+          // (Let go before the pages moved, they do now.)
+          if (left.current !== null && !touching.current) {
+            ahead(pageRef.current);
+            viewport.current!.style.scrollSnapType = '';
+          }
+          onScroll();
+        }}
         onWheel={onWheel}
         // Tabbing into another page: that page shows.
         onFocus={(e) => {
