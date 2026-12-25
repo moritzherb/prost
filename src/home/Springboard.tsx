@@ -244,8 +244,8 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         s.mode = 'pull';
         pullStarts();
       } else if (s.dy > 12 && s.libTop && !edit.editing) {
-        // Down from the top of the App Library: its bar comes down with the finger, and let go it
-        // turns into the search (LibrarySearch.tsx), as on the phone.
+        // Down from the top of the App Library: its bar comes down with the finger as home's does
+        // (the page stays), and let go it turns into the search (LibrarySearch.tsx).
         s.mode = 'lib';
       }
       else if (Math.abs(s.dy) > 12) s.mode = 'none';
@@ -269,12 +269,16 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       showPull(Math.max(0, s.dy - 12) * GIVE);
     } else if (s.mode === 'lib') pullLib(Math.max(0, Math.min(LIB_MAX, (s.dy - 12) * LIB_GIVE)));
   };
+  /** The App Library's bar `d` px down; the folders fade until letting go opens the search. */
   const pullLib = (d: number, glide = false) => {
-    const el = lib.current;
-    if (!el) return;
+    const bar = lib.current?.querySelector<HTMLElement>('.sb-lib-search');
+    const folders = lib.current?.querySelector<HTMLElement>('.sb-lib-scroll');
+    if (!bar || !folders) return;
     libPulled.current = d;
-    el.style.transition = glide ? 'transform 0.25s cubic-bezier(0.2, 0.8, 0.25, 1)' : 'none';
-    el.style.transform = d ? `translateY(${d}px)` : '';
+    bar.style.transition = glide ? 'transform 0.25s cubic-bezier(0.2, 0.8, 0.25, 1)' : 'none';
+    bar.style.transform = d ? `translateY(${d}px)` : '';
+    folders.style.transition = glide ? '' : 'none';
+    folders.style.opacity = d ? String(Math.max(0, 1 - d / LIB_PULL)) : '';
   };
   const endLib = (open: boolean) => {
     const d = libPulled.current;
@@ -357,8 +361,18 @@ export default function Springboard({ players, recent, returning, dock, wall, on
             <section key={i} className={`sb-page${i ? ' sb-more' : ''}`} aria-label={t('Page {n}', { n: i + 1 })}>
               {i === 0 && (
                 <div className="sb-widgets">
-                  <CrewWidget players={players} />
-                  <LastWidget game={recent[0] ?? null} onShuffle={onShuffle} />
+                  <div className="sb-widget">
+                    <CrewWidget players={players} />
+                    <span className="app-label" aria-hidden>
+                      {t('Crew')}
+                    </span>
+                  </div>
+                  <div className="sb-widget">
+                    <LastWidget game={recent[0] ?? null} onShuffle={onShuffle} />
+                    <span className="app-label" aria-hidden>
+                      {recent[0] ? t('Last played') : t('Shuffle')}
+                    </span>
+                  </div>
                 </div>
               )}
               <div className="os-grid movable" ref={i === 0 ? grid : undefined}>

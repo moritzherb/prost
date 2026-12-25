@@ -22,6 +22,7 @@ const app: Record<string, string> = {
 
   // Home
   'The crew': 'Die Crew',
+  Crew: 'Crew',
   'Tap to edit': 'Zum Bearbeiten tippen',
   'Who’s playing tonight?': 'Wer spielt heute mit?',
   Shuffle: 'Zufall',

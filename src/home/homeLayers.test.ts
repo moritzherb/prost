@@ -67,6 +67,20 @@ describe('the grid of a home page', () => {
   });
 });
 
+describe('the widgets', () => {
+  it('end with their names where the second row of apps ends: the gap below is the one between two rows', () => {
+    const at = pop.indexOf('\n.os-home.ios .sb-widgets {');
+    expect(pop.slice(at, pop.indexOf('}', at))).toContain('height: calc(2 * var(--sb-cell) + var(--sb-row-gap));');
+    const cell = rule(pop, '.sb-widget');
+    expect(cell).toMatch(/display: flex;\s*flex-direction: column;/);
+    // The same gap to the name as an app has, and the widget has all the room above it.
+    expect(cell).toContain(/gap: \d+px;/.exec(rule(pop, '.app'))![0]);
+    const widget = rule(pop, '.sb-widget .widget');
+    expect(widget).toContain('flex: 1;');
+    expect(widget).not.toContain('aspect-ratio');
+  });
+});
+
 describe('an icon’s tile', () => {
   it('paints its colours past its lower edge: they started again there on some rows, a light line under a round icon', () => {
     expect(rule(pop, '.app-icon::before')).toMatch(/background: var\(--tile\);[^}]*background-size: 100% calc\(100% \+ 1px\);/s);

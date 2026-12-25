@@ -83,6 +83,14 @@ it('iPhone: back on the home screen the rows are right from the first frame on',
   expect(firstPage.match(/data-id=/g)).toHaveLength(20);
 });
 
+it('iPhone: the widgets have names below them, as the apps do', async () => {
+  m.phone = 'ios';
+  const { box, close } = await show(<PopHome />);
+  // Nothing was played yet: the second one is the shuffle.
+  expect(box.querySelectorAll('.sb-widget').map((w) => w.querySelector('.app-label')!.textContent)).toEqual(['Crew', 'Shuffle']);
+  await close();
+});
+
 it('Android: as many rows as the phone has room for, also when its grid changes without the window', async () => {
   m.phone = 'android';
   const { box, close } = await show(<PopHome />);

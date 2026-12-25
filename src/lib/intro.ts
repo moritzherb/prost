@@ -65,7 +65,7 @@ export function playIntro() {
   // own: it starts a bit further out and bigger and follows a beat after the ones nearer the middle.
   // They all end with the zoom, in one frame: each end has the phone draw the page again.
   const far = Math.hypot(screen.width / 2, screen.height / 2) || 1;
-  for (const el of home.querySelectorAll<HTMLElement>(':scope .sb-pages :is(.app, .widget), :scope .la-grid .app, :scope .la-widgets .widget')) {
+  for (const el of home.querySelectorAll<HTMLElement>(':scope .sb-pages :is(.app, .sb-widget), :scope .la-grid .app, :scope .la-widgets .widget')) {
     const r = el.getBoundingClientRect();
     if (r.right <= screen.left || r.left >= screen.right) continue;
     const dx = r.left + r.width / 2 - cx;

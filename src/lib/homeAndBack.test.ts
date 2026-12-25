@@ -108,7 +108,7 @@ describe('back on the home screen', () => {
     const next = add(pages, 'app', 'button', [422, 100, 70, 90]);
     // The two selectors the zoom asks for (the fake page knows only simple ones).
     root.querySelectorAll = (sel: string) => (sel.includes('.app') ? [here, next] : [pages]);
-    root.querySelector = () => null;
+    root.querySelector = (() => null) as never;
     return { pages, here, next };
   };
 
