@@ -10,7 +10,7 @@ import { flyIn, reducedMotion } from '../../lib/cardFly';
 import { buzz, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
 import { useCrewButton, usePlaying } from '../../lib/turn';
-import { useApp, type Player } from '../../state/AppState';
+import { type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import { allOrNothing, cleanPenalty, difficulty, flip, flipCoin, MAX_PENALTY, newGame, nextRound, onTurn, stay, type Game, type Side, type Status } from './logic';
 import './LuckOfTheIrish.css';
@@ -26,7 +26,6 @@ const HOLD_MS = 1500;
 const SPIN_MS = 360;
 
 export default function LuckOfTheIrish({ players, exit }: GameProps) {
-  const known = useApp().knows('luck-of-the-irish');
   const [starterId, setStarterId] = useState(() => pick(players).id);
   const [penalty, setPenalty] = useState('');
   const [g, setG] = useState<Game | null>(null);
@@ -44,9 +43,9 @@ export default function LuckOfTheIrish({ players, exit }: GameProps) {
 
   if (!g) {
     return (
-      <div className="bd">
-        {/* Never folded: the group agrees on the penalty before the start. First, so that no keyboard ever
-            reaches the field and nothing has to move for it. */}
+      <div className="bd loi-set">
+        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} />
+        {/* Never folded: the group agrees on the penalty before the start. */}
         <section className="section no-fold loi-setup">
           <h2 className="bd-title">{t('The penalty')}</h2>
           <input
@@ -60,7 +59,6 @@ export default function LuckOfTheIrish({ players, exit }: GameProps) {
           />
           <p className="nf-opt-note">{t('Agree on it before you start: something everyone is fine with, like a sip of water or singing a line.')}</p>
         </section>
-        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} lead={!known && t('Everyone has a coin. The starter flips for the round: heads, one flip each; tails, two.')} />
         <div className="sticky-action">
           <BigButton
             size="xl"

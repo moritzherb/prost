@@ -90,7 +90,6 @@ const phase3: Record<string, string> = {
   'Anyone who loses all or nothing takes the penalty. Otherwise a single coin in the middle loses; several play on among themselves until one is left. No coin in the middle: nobody loses this round.':
     'Wer bei Alles oder nichts verliert, bekommt die Strafe. Sonst verliert eine einzelne Münze in der Mitte; liegen mehrere dort, spielen diese unter sich weiter, bis eine übrig ist. Keine Münze in der Mitte: Diese Runde verliert niemand.',
   'The unlucky player starts the next round. Play as many rounds as you like.': 'Wer Pech hatte, beginnt die nächste Runde. Spielt so viele Runden, wie ihr wollt.',
-  'Everyone has a coin. The starter flips for the round: heads, one flip each; tails, two.': 'Alle haben eine Münze. Wer beginnt, wirft für die Runde: Kopf, ein Wurf für alle; Zahl, zwei.',
   'The penalty': 'Die Strafe',
   'A sip': 'Ein Schluck',
   'Agree on it before you start: something everyone is fine with, like a sip of water or singing a line.': 'Einigt euch vor dem Start: etwas, womit alle einverstanden sind, etwa ein Schluck Wasser oder eine Zeile singen.',

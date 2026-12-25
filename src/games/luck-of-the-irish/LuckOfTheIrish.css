@@ -378,6 +378,19 @@
   opacity: 0.35;
 }
 
+/* The setup starts right under the bar, four chips to a row: so the penalty's field under them is still
+   over the keyboard, and nothing has to move as it comes. */
+.play-screen > .bd.loi-set:not(:has(> .bd-progress)) > :first-child {
+  margin-top: 0;
+}
+.loi-set .pick-grid {
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+}
+.loi-set .pick-chip {
+  min-height: 84px;
+  padding: 11px 5px 9px;
+}
+
 /* The penalty on the setup screen: what it is about under its field, the field right under its title. */
 .loi-setup .nf-opt-note {
   order: 0;

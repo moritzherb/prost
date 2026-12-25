@@ -339,13 +339,29 @@ describe('a page while someone writes', () => {
     expect(page.scrollBy).toHaveBeenCalled();
   });
 
-  it('leaves a tap on a field in sight, and a drag that starts on one, to the phone', () => {
+  it('so does one in plain sight: an iPhone would slide the whole picture to put it in the middle', () => {
+    const own = vi.spyOn(field, 'focus');
+    touch(field, 'touchstart', 50, 220);
+    expect(touch(field, 'touchend').defaultPrevented).toBe(true);
+    expect(own).toHaveBeenCalledWith({ preventScroll: true });
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    // Chosen already, a tap places the cursor: the phone's.
     touch(field, 'touchstart', 50, 220);
     expect(touch(field, 'touchend').defaultPrevented).toBe(false);
-    at(field, 600, 650);
+  });
+
+  it('leaves a drag that starts on a field to the phone', () => {
     touch(field, 'touchstart', 50, 620);
     touch(field, 'touchmove', 50, 500);
     expect(touch(field, 'touchend').defaultPrevented).toBe(false);
+  });
+
+  it('the first keyboard is not guessed too high: a field well over it does not move', () => {
+    at(field, 430, 480);
+    touch(field, 'touchstart', 50, 450);
+    touch(field, 'touchend');
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(room(page)).toBe('0px');
   });
 
   it('a sheet keeps its size and place, its text scrolls', () => {

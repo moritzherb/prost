@@ -101,13 +101,15 @@ describe('Luck: the table', () => {
     await s.close();
   });
 
-  it('the penalty is written at the top, where no keyboard reaches it, so nothing has to move', async () => {
+  it('the penalty comes under who starts, all of it at the top, where no keyboard reaches the field', async () => {
     const s = await show(
       <AppProvider>
         <LuckOfTheIrish players={crew} exit={() => {}} />
       </AppProvider>,
     );
-    expect(s.box.querySelector('.bd')!.children[0].className).toContain('loi-setup');
+    const parts = [...s.box.querySelector('.bd')!.children].map((c) => c.className);
+    expect(parts.findIndex((c) => c.includes('loi-setup'))).toBeGreaterThan(parts.findIndex((c) => c.includes('pick-grid')));
+    expect(readFileSync('src/games/luck-of-the-irish/LuckOfTheIrish.css', 'utf8')).toMatch(/\.bd\.loi-set[^{]*:first-child \{\s*margin-top: 0;/);
     await s.close();
   });
 

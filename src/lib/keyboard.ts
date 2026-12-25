@@ -72,7 +72,8 @@ function keyboardTop() {
     return left;
   }
   if (Date.now() - tapped > 1000) return full;
-  return full - (height || full * (window.innerWidth > full ? 0.6 : 0.45));
+  // Of iPhones: 45 % of a short one, never more than about 340 px.
+  return full - (height || (window.innerWidth > full ? full * 0.6 : Math.min(340, full * 0.45)));
 }
 
 /** The box a field is scrolled in; none when it is on a layer that stands still. */
@@ -210,8 +211,9 @@ export function watchKeyboard() {
     { passive: true },
   );
   document.addEventListener('touchmove', () => (touch.moved = true), { passive: true });
-  // An iPhone moves the page to a tapped field its keyboard will cover, before any script is asked.
-  // That field is given the focus here instead: `preventScroll` leaves the lifting to fit().
+  // An iPhone slides the whole picture to put a tapped field in the middle over its keyboard, also one
+  // in plain sight, and put back (`putBack`) the page jumped. So a field is given the focus here instead:
+  // `preventScroll` leaves the lifting, where the keyboard covers it, to fit().
   document.addEventListener(
     'touchend',
     (e) => {
@@ -220,7 +222,6 @@ export function watchKeyboard() {
       // A tap beside the line, on the label around it, chooses the field too (a button in it is a button).
       const el = (isField(on) ? on : (on.closest('label, button') as HTMLLabelElement | null)?.control) as HTMLInputElement;
       if (!isField(el) || el === document.activeElement || el.disabled || touch.moved || tapped - touch.t > 500 || detectPlatform() !== 'ios') return;
-      if (el.getBoundingClientRect().bottom + GAP <= keyboardTop()) return;
       e.preventDefault();
       el.focus({ preventScroll: true });
       // Behind what is there already, as a tap on it would (an e-mail field has no say in it).

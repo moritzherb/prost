@@ -1,15 +1,10 @@
-/* The note for a rule of one's own (RuleNote.tsx): over the game, in the middle of the screen. */
+/* The note for a rule of one's own (RuleNote.tsx): over the game, under its bar, clear of the keyboard. */
 .rule-note-over {
   position: fixed;
-  /* The screen without the keyboard, also where that makes the window smaller. */
-  inset: 0 0 auto;
-  height: var(--app-h, 100dvh);
-  display: grid;
-  align-content: center;
+  inset: 0;
   /* Under the bar (8): quitting, starting over and the rules stay in reach. */
   z-index: 7;
-  /* The same below as the bar takes above: the middle is the screen's. */
-  padding: calc(max(8px, env(safe-area-inset-top)) + 62px) var(--gutter);
+  padding: calc(max(8px, env(safe-area-inset-top)) + 62px) var(--gutter) 0;
   background: color-mix(in srgb, var(--bg) 62%, transparent);
   animation: fade-in 0.16s linear;
   touch-action: none;
@@ -26,13 +21,11 @@
   box-shadow: inset 0 0 0 3px var(--note), 0 18px 50px rgb(0 0 0 / 0.4);
   text-align: center;
   animation: rule-note-in 0.24s var(--ease-out);
-  /* Up with the keyboard and back (lib/keyboard.ts). */
-  transition: transform 0.3s var(--ease-out);
 }
 @keyframes rule-note-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(-14px) scale(0.97);
   }
 }
 .rule-note-title {
