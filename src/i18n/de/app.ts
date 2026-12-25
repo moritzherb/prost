@@ -804,7 +804,7 @@ const app: Record<string, string> = {
   'Saved': 'Gespeichert',
   'Reporting…': 'Wird gemeldet …',
   'Test: Premium for me': 'Test: Premium für mich',
-  'Only in this browser, for trying Premium. Will be removed.': 'Nur in diesem Browser, zum Ausprobieren von Premium. Wird wieder entfernt.',
+  'All of Premium, for testing': 'Alles aus Premium, zum Testen',
   'Change: {title}': 'Ändern: {title}',
 };
 

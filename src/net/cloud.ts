@@ -27,12 +27,15 @@ export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | u
 
 export const cloudOn = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
+/** Built for the test server: never the store app, whose server is another one. */
+export const onStaging = SUPABASE_URL === 'https://ogbcrkazhvsjiiuxuiay.supabase.co';
+
 /**
  * Where the sign-in is kept (not part of a backup: the new phone signs in on its own). Staging has its
  * own place: its app replaces the store app on a phone, or the other way round, and finds its data.
  */
 const AUTH_KEYS = { store: 'prost:cloud-auth', staging: 'prost:cloud-auth-staging' };
-const AUTH_KEY = SUPABASE_URL === 'https://ogbcrkazhvsjiiuxuiay.supabase.co' ? AUTH_KEYS.staging : AUTH_KEYS.store;
+const AUTH_KEY = onStaging ? AUTH_KEYS.staging : AUTH_KEYS.store;
 
 let client: SupabaseClient | null = null;
 function db() {

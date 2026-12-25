@@ -503,8 +503,8 @@ export default function Settings({ page }: { page?: string }) {
     ],
     [
       { label: t('prost Premium'), icon: <Glyph name="crown" />, tone: 'orange', hint: t('No ads, Premium modes, restore purchases'), act: () => openPaywall() },
-      // TEMPORARY (premium/tester.ts): the owner's switch to try Premium in the website.
-      testerAvailable && { label: t('Test: Premium for me'), icon: <Glyph name="crown" />, hint: t('Only in this browser, for trying Premium. Will be removed.'), on: premium, act: () => setTesterPremium(!premium) },
+      // TEMPORARY (premium/tester.ts): Premium without buying it, in the website and in the staging app.
+      testerAvailable && { label: t('Test: Premium for me'), icon: <Glyph name="crown" />, hint: t('All of Premium, for testing'), on: premium, act: () => setTesterPremium(!premium) },
       { label: t('Friends'), icon: <PeopleIcon />, tone: 'blue', hint: t('Your code, and the friends you’ve added'), act: () => navigate(paths.hub('friends'), paths.settings) },
       { label: t('Invite friends'), icon: <RowIcon name="invite" />, tone: 'green', hint: t('Send them prost'), value: inviteNote === 'copied' ? t('Link copied ✓') : inviteNote === 'failed' ? t('Couldn’t copy') : undefined, act: () => void invite(inviteMessage()) },
       isNative && { label: t('Rate prost'), icon: <RowIcon name="star" />, tone: 'purple', hint: t('A few stars help a lot'), act: () => toNative({ type: 'review' }) },

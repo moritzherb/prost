@@ -9,12 +9,14 @@ import { grants, isEntitlement, type Entitlement } from './entitlements';
 
 let owned: ReadonlySet<Entitlement> = new Set();
 let bought: Entitlement[] = [];
+/** Premium for testing (tester.ts): beside what the store app reports, which it does on every start. */
+let testing: Entitlement[] = [];
 let rewards: Entitlement[] = [];
 let shopItems: Entitlement[] = [];
 const listeners = new Set<() => void>();
 
 function publish() {
-  owned = new Set([...bought, ...rewards, ...shopItems]);
+  owned = new Set([...testing, ...bought, ...rewards, ...shopItems]);
   listeners.forEach((fn) => fn());
 }
 
@@ -56,6 +58,12 @@ export function applyNative(msg: unknown) {
   const active = (msg as { active?: unknown } | null)?.active;
   // Season and shop items come only from the server, never from the store app.
   set(Array.isArray(active) ? active.filter(isEntitlement).filter((e) => !serverOnly(e)) : []);
+}
+
+/** TEMPORARY: see tester.ts, the only one to call this. */
+export function setTesting(on: boolean) {
+  testing = on ? ['premium'] : [];
+  publish();
 }
 
 /** Pretend to own things while developing. Production builds can't: Vite sets DEV false there. */
