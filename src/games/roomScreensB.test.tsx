@@ -315,11 +315,11 @@ it('Low Tide: the host counts a round and deals the next one; the others wait, a
   expect(state<{ g: lt.Game }>('lt').g.phase).toBe('round-over');
   await host.wait(2500);
   await settle(mia);
-  for (const p of [host, mia]) expect(text(p)).toContain('The count');
+  for (const p of [host, mia]) expect(text(p)).toContain('Round 1');
   expect(button(mia, 'Next round')).toBeUndefined();
   press(host, 'Next round');
   await settle(host);
   expect(state<{ g: lt.Game }>('lt').g).toMatchObject({ phase: 'peek', round: 2, starter: 0 });
   await settle(mia);
-  expect(text(mia)).toContain('Turn over two of your cards');
+  expect(text(mia)).toContain('Turn over two cards');
 });
