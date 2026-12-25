@@ -380,7 +380,6 @@ html[data-look='pop'][data-os='android'] .os-alert p {
   font-size: 0.875rem;
   line-height: 1.25rem;
   letter-spacing: 0.015625rem;
-  color: var(--ink-2);
 }
 
 html[data-look='pop'][data-os='android'] .os-alert-btn,
@@ -398,7 +397,7 @@ html[data-look='pop'][data-os='android'] .os-alert-btn:not(.danger) {
 }
 
 html[data-look='pop'][data-os='android'] .os-alert-btn.danger {
-  color: var(--bad-ink);
+  color: var(--alert-red);
 }
 
 /* ---------- Snackbar (4dp corners, body-medium, inverse surface) ---------- */

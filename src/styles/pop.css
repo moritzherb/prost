@@ -648,7 +648,6 @@ html[data-os='android'] .app-icon.sm {
   object-fit: cover;
 }
 
-/* "none", not "empty": .empty is the app's empty-state block (with padding). */
 .w-face.none {
   background: var(--pop-tile-2);
   color: var(--muted);
@@ -1901,9 +1900,9 @@ html[data-os='android'] :is(.os-alert-btn, .la-menu-item, .seg-btn) {
 
 .os-alert p {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.35;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .os-alert-btn {
@@ -1914,7 +1913,7 @@ html[data-os='android'] :is(.os-alert-btn, .la-menu-item, .seg-btn) {
 }
 
 .os-alert-btn.danger {
-  color: var(--bad-ink);
+  color: var(--alert-red);
 }
 
 .os-alert-btn + .os-alert-btn {
