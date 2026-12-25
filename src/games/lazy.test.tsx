@@ -76,6 +76,7 @@ describe('the registry', () => {
       'reverse-charades', 'pizza-box',
       'kings-corner', 'elevens', 'twenty-one', 'gin',
       'six-stack', 'spoons', 'kemps',
+      'low-tide',
     ]);
   });
 

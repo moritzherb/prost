@@ -1,6 +1,6 @@
 # New games and Shot-o-Clock
 
-Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette and the app-wide Shot-o-Clock. (Titanic came with them and was taken out again in December 2026, like Sevens Out.) The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
+Spin the Bottle, Quiz Board, Geography Bee, Dice Roulette, Low Tide and the app-wide Shot-o-Clock. (Titanic came with them and was taken out again in December 2026, like Sevens Out.) The plan written before the work is in `NEW_GAMES_PLAN.md`; this file describes what was built.
 
 ## Spin the Bottle (`src/games/spin-bottle/`)
 
@@ -9,6 +9,17 @@ A board with a bottle on it and a Spin button, nothing else. One phone only; the
 - Where it stops is drawn first with `fairIndex()` (`src/lib/random.ts`, `crypto.getRandomValues` with rejection sampling): a whole degree from 0 to 359, so every direction is equally likely. The bottle then turns 4 to 6 whole turns plus whatever is needed to reach that degree.
 - It eases out over 4.2 s (`cubic-bezier(0.15, 0.55, 0.12, 1)`); with reduced motion it takes 0.7 s. The button is off while it turns.
 - The angle is stored, so a reload shows the bottle where it stopped.
+
+## Low Tide (`src/games/low-tide/`)
+
+A card game for 2 to 8 players, on one phone or in a room (Ebbe in German). Everyone has twelve cards in three rows of four, two of them open, and swaps high numbers for low ones. It belongs to the same family as the public card game Golf. Game rules are free to use; names, drawings and rule texts are not, so name, deck, drawings and words are our own. No other game's name belongs in it.
+
+- The deck has 140 cards: eight pearls (-2), ten shells (-1), fourteen dry cards (0) and nine each of 1 to 12. The water on a card stands as high as its number.
+- A turn: take from the pile and put it in place of one of your cards, or draw from the stock and either swap it in or toss it and turn one of your cards over. The stock is shuffled from the pile when it runs out.
+- Three equal open cards in a column are washed away and count nothing.
+- Who has everything open ends the round after one more turn for each of the others. Who ended it without having the fewest points alone counts double, if the points are above zero.
+- The highest total of open cards starts the first round, later rounds are started by who ended the one before. At 100 points in all the game ends, and the fewest points win. Equal points share the win; a shared win is reported to the server without a winner.
+- Rooms: the host's phone deals and checks every move. Other phones get a face-down card without its number and the stock without its cards (`private.test.ts`).
 
 ## Dice Roulette (`src/games/dice-roulette/`)
 
@@ -100,7 +111,8 @@ A Game Night plan has a Shot-o-Clock switch. Starting the night starts its own s
 - New migration `supabase/migrations/20261215000000_phase3_word_party_games.sql` adds 20 Words or Less (taken out of the app in December 2026), Reverse Charades and Pizza Box the same way. It is also **not applied to production** (staging has it).
 - New migration `supabase/migrations/20261216000000_phase3_hand_games.sql` adds King's Corner, Elevens, 21 and Gin the same way, with `win = 'room'`. It is also **not applied to production** (staging has it).
 - New migration `supabase/migrations/20261217000000_phase3_live_games.sql` adds Six Stack, Spoons and Kemp's the same way, with `win = 'room'`. Spit is a mode of Speed and needs no entry. It is also **not applied to production** (staging has it).
-- `src/progress/proposal/economy.ts` lists the five games (and Cross Out) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
+- New migration `supabase/migrations/20270113000000_low_tide.sql` adds Low Tide the same way, with `win = 'room'`. It is **not applied anywhere**, neither on staging nor in production.
+- `src/progress/proposal/economy.ts` lists the five games (and Cross Out and Low Tide) with numbers copied from comparable games, so the season economy model does not change; `docs/SEASON_ECONOMY_PROPOSAL.md` only gained their table rows.
 - No new dependency, service or API key.
 
 ## Still to test on real phones

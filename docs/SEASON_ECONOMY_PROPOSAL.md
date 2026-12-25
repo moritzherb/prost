@@ -713,6 +713,7 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | cross-out | medium (est.) | 3 min | 8 min | room win | someone crossed out their whole grid, or the board ran out |
 | five-thousand | long | 8 min | 20 min | room win | a player reached the target |
 | president | long | 8 min | 20 min | room win | the last round ranked everyone |
+| low-tide | long (est.) | 8 min | 20 min | room win | someone reached 100 points and the fewest points won |
 | vierer | long | 10 min | 25 min | room win | every round of the sequence was played |
 | spellbound | long | 10 min | 25 min | room win | the last hand was scored |
 | party | long (est.) | 10 min | 25 min | – | a pawn reached the finish |

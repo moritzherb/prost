@@ -83,6 +83,7 @@ export const GAME_PROFILES: GameProfile[] = [
   { id: 'cross-out', length: 'medium', floor: 3, full: 8, win: 'room', end: 'someone crossed out their whole grid, or the board ran out', estimated: true },
   { id: 'five-thousand', length: 'long', floor: 8, full: 20, win: 'room', end: 'a player reached the target' },
   { id: 'president', length: 'long', floor: 8, full: 20, win: 'room', end: 'the last round ranked everyone' },
+  { id: 'low-tide', length: 'long', floor: 8, full: 20, win: 'room', end: 'someone reached 100 points and the fewest points won', estimated: true },
   { id: 'vierer', length: 'long', floor: 10, full: 25, win: 'room', end: 'every round of the sequence was played' },
   { id: 'spellbound', length: 'long', floor: 10, full: 25, win: 'room', end: 'the last hand was scored' },
   { id: 'party', length: 'long', floor: 10, full: 25, win: 'none', end: 'a pawn reached the finish', estimated: true },

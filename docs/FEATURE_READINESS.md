@@ -27,7 +27,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 
 | Area | Built | Before it can be finished |
 | --- | --- | --- |
-| 46 games | all 46 | Phones. The 24 room games also need rooms over the real Supabase Realtime |
+| 47 games | all 47 | Phones. The 25 room games also need rooms over the real Supabase Realtime |
 | Planned games | 0 of 2 | Crepet and Summit wait for decisions |
 | App shell, home screen, settings | yes | Phones |
 | Accounts | yes | E-mail sender, Apple, Google, phones |
@@ -40,7 +40,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 
 ## Games
 
-All 46 are visible in the app and need no switch. "Unit tests; browser click-through" means an automated run that starts the game and taps through it. It does not judge how the game feels.
+All 47 are visible in the app and need no switch. "Unit tests; browser click-through" means an automated run that starts the game and taps through it. It does not judge how the game feels.
 
 | # | Game | Played on, players | Built | Local | Staging | Real service | iPhone | Android | Evidence | Missing besides phones |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -90,6 +90,7 @@ All 46 are visible in the app and need no switch. "Unit tests; browser click-thr
 | 44 | Six Stack (`six-stack`) | room, 2 | yes | part | no | no | no | no | Browser: two phones, never reached the end screen | Play one to the end in a browser or on phones |
 | 45 | Spoons (`spoons`) | room, 5 to 10 | yes | yes | no | no | no | no | Browser: five phones, EN and DE |  |
 | 46 | Kemp’s (`kemps`) | room, 4 | yes | yes | no | no | no | no | Browser: four phones, EN and DE | Names no winner to the server (teams) |
+| 47 | Low Tide (`low-tide`) | one phone and room, 2 to 8 | yes | yes | no | no | no | no | Browser: whole games on one phone with 2 to 8 players, three phones in a room, EN and DE | Earns nothing until `20270113000000_low_tide.sql` is applied |
 
 "Real service" for room games is a room whose messages go over the real Supabase Realtime. So far they went over a local test relay or a public test server.
 

@@ -838,6 +838,18 @@ const ART: Record<string, Art> = {
       }
     />
   ),
+  'low-tide': () => (
+    // A shell with its ribs, and the water going out below it.
+    <Flat id="lt" box={[8, 8, 56, 56]}
+      shape={
+        <>
+          <path d="M32 44 11 28a21 20 0 0 1 42 0z" strokeLinejoin="round" stroke="#fff" strokeWidth="3" />
+          <path d="M8 51q6-5 12 0t12 0 12 0 12 0" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" />
+        </>
+      }
+      cut={<path d="M32 41V13M32 41 21 15.5M32 41 43 15.5M32 41 14 22M32 41 50 22" fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" />}
+    />
+  ),
 };
 
 /** The pictures in the flat style (Flat above): they carry their own shadow and sit dead centre on the tile. */

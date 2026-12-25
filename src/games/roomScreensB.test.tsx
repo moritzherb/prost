@@ -15,6 +15,7 @@ import * as spn from './spoons/logic';
 import * as bj from './twenty-one/logic';
 import * as vr from './vierer/logic';
 import * as xo from './cross-out/logic';
+import * as lt from './low-tide/logic';
 
 /* As roomScreens.test.tsx, for the other room games: the host's phone and the guests' phones at one
  * table, each running the game's real screen; messages go over a pretend room (in order, 5 ms late). */
@@ -43,6 +44,7 @@ const screens = {
   six: (await import('./six-stack/SixStack')).default,
   spn: (await import('./spoons/Spoons')).default,
   kemps: (await import('./kemps/Kemps')).default,
+  lt: (await import('./low-tide/LowTideOnline')).default,
 } satisfies Record<string, ComponentType>;
 
 type Ear = (data: unknown, from: string) => void;
@@ -233,6 +235,7 @@ it('Cross Out: a damaged move from a guest does not take the host’s table down
 
 describe('the end: every phone reports the same winner, and nobody after a tie or a team’s win', () => {
   const seats = (n: number) => people.slice(0, n);
+  const tide = (totals: number[]): lt.Game => ({ ...lt.newGame(3), phase: 'game-over', closer: 0, totals, scored: { points: [1, 2, 3], doubled: false } });
   const four = (v: number) => (['spades', 'hearts', 'clubs', 'diamonds'] as const).map((s) => c(v, s));
   const cases: [string, keyof typeof screens, number, () => unknown, string | null, RegExp, RegExp][] = [
     ['King’s Corner', 'kc', 3, () => ({ ...kc.newGame(seats(3)), winner: 1 }), 'm1', /Tom wins/, /You win/],
@@ -247,6 +250,8 @@ describe('the end: every phone reports the same winner, and nobody after a tie o
     ['Kemp’s', 'kemps', 4, () => ({ ...kemps.newGame(seats(4)), phase: 'over', score: [1, 4], last: { by: 1, kind: 'kemps', on: 3, right: true, cards: four(3) } }), null, /Tom & Ben win/, /Your team wins/],
     ['4er', 'vr', 4, () => ({ g: { ...vr.newGame(0), phase: 'over', scores: [9, 1, 5, 7] }, seats: seats(4) }), 'm1', /Tom wins/, /You win/],
     ['4er, a tie', 'vr', 4, () => ({ g: { ...vr.newGame(0), phase: 'over', scores: [9, 1, 1, 7] }, seats: seats(4) }), null, /Tom & Mia win(?!s)/, /You win/],
+    ['Low Tide', 'lt', 3, () => ({ g: tide([90, 12, 103]), seats: seats(3) }), 'm1', /Tom wins/, /You win/],
+    ['Low Tide, a tie', 'lt', 3, () => ({ g: tide([103, 12, 12]), seats: seats(3) }), null, /Tom & Mia win(?!s)/, /You & Mia win(?!s)/],
     ['Cross Out', 'xo', 3, () => ({ ...xo.newGame({ numbers: 36, tiles: 9 }, seats(3), () => 0), winners: ['m1'] }), 'm1', /Tom wins/, /Tom wins/],
     ['Cross Out, a tie', 'xo', 3, () => ({ ...xo.newGame({ numbers: 36, tiles: 9 }, seats(3), () => 0), winners: ['m1', 'm2'] }), null, /Tom & Mia win(?!s)/, /Tom & Mia win(?!s)/],
   ];
@@ -268,7 +273,7 @@ describe('the end: every phone reports the same winner, and nobody after a tie o
 });
 
 describe('every one of these games, dealt from its own menu', () => {
-  const sizes = { kc: 3, el: 3, bj: 3, gin: 3, six: 2, spn: 5, kemps: 4, vr: 4, xo: 3 } as const;
+  const sizes = { kc: 3, el: 3, bj: 3, gin: 3, six: 2, spn: 5, kemps: 4, vr: 4, xo: 3, lt: 3 } as const;
   const bad = [undefined, null, 5, 'x', [], {}, { k: 'zzz' }, { k: 'play' }, { k: 'play', card: null, take: null }, { k: 'play', card: c(9), pile: 'length' }, { k: 'move' }, { k: 'move', m: null }, { k: 'move', m: { k: 'play' } }, { k: 'swap' }, { k: 'swap', mine: null, theirs: null }, { k: 'hold', pile: 'length' }, { k: 'pass', card: {} }, { k: 'steal' }, { k: 'draw', from: 'hands' }, { k: 'cross' }, { k: 'circle' }, { k: 'call' }, { k: 'start' }, { k: 'again' }, { k: 'next' }];
   for (const game of Object.keys(sizes) as (keyof typeof sizes)[])
     it(`${game}: shown on the guests, still there after a reload, unmoved by damaged messages`, async () => {
@@ -295,4 +300,26 @@ describe('every one of these games, dealt from its own menu', () => {
       expect(text(again)).toBe(before[0]);
       expect(text(back)).toBe(before[1]);
     });
+});
+
+it('Low Tide: the host counts a round and deals the next one; the others wait, and nobody sees a hidden card', async () => {
+  const g = lt.newGame(3);
+  // Tom ended the round; Mia has the last turn and one card left to turn.
+  const open = (n: number, last = true) => Array.from({ length: 12 }, (_, i) => ({ n, up: i < 11 || last }));
+  put('lt', { seats: people.slice(0, 3), g: { ...g, phase: 'turn', turn: 2, closer: 0, beaches: [open(1), open(2), open(3, false)].map((b) => b.map((s, i) => ({ ...s, n: s.n + (i % 2) }))) } });
+  const { on } = table('lt', 3);
+  const [host, , mia] = [await on(0), await on(1), await on(2)];
+  expect(button(mia, 'Card 12, face down').textContent).toBe('');
+  press(mia, 'Card 12, face down');
+  await settle(host);
+  expect(state<{ g: lt.Game }>('lt').g.phase).toBe('round-over');
+  await host.wait(2500);
+  await settle(mia);
+  for (const p of [host, mia]) expect(text(p)).toContain('The count');
+  expect(button(mia, 'Next round')).toBeUndefined();
+  press(host, 'Next round');
+  await settle(host);
+  expect(state<{ g: lt.Game }>('lt').g).toMatchObject({ phase: 'peek', round: 2, starter: 0 });
+  await settle(mia);
+  expect(text(mia)).toContain('Turn over two of your cards');
 });
