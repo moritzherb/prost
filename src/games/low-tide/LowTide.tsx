@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import Alert from '../../components/Alert';
 import Avatar from '../../components/Avatar';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
@@ -6,21 +7,48 @@ import BigButton from '../../components/BigButton';
 import { t } from '../../i18n';
 import { flyIn, reducedMotion } from '../../lib/cardFly';
 import { buzz, celebrate, sfx } from '../../lib/fx';
-import { useYourTurn } from '../../lib/turn';
+import { useResetButton, useYourTurn } from '../../lib/turn';
 import { fitCards, useBox } from '../../lib/useBox';
+import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import { applyMove, COLS, newGame, nextRound, points, ROWS, winners, type Beach, type Game, type Move } from './logic';
 import TideCard, { num, wave } from './TideCard';
 import './LowTide.css';
 
 /** One phone: the player who just moved sees what came of it before the next one's cards come up. */
-const PASS_MS = 1100;
+const PASS_MS = 900;
+/** The same after a wave: it runs out first (LowTide.css). */
+const WAVE_MS = 1350;
 /** The last cards have turned: a moment to look at them before the count. */
 const COUNT_MS = 1900;
 
 export default function LowTide({ players, exit }: GameProps) {
   const [g, setG] = useState(() => newGame(players.length));
-  return <TideTable g={g} seats={players} move={(m, who) => setG((cur) => applyMove(cur, m, who))} onNext={() => setG(nextRound)} onAgain={() => setG(newGame(players.length))} exit={exit} />;
+  // Counts the games: a new one shows its first player at once.
+  const [game, setGame] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const anew = () => {
+    setG(newGame(players.length));
+    setGame((n) => n + 1);
+  };
+  useResetButton(g.n > 0 && g.phase !== 'game-over' ? () => setAsking(true) : null);
+  return (
+    <>
+      <TideTable key={game} g={g} seats={players} move={(m, who) => setG((cur) => applyMove(cur, m, who))} onNext={() => setG(nextRound)} onAgain={anew} exit={exit} />
+      {asking && (
+        <Alert
+          title={t('Start over?')}
+          text={t('The cards are dealt again.')}
+          action={t('Start over')}
+          onConfirm={() => {
+            setAsking(false);
+            anew();
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </>
+  );
 }
 
 interface Seat {
@@ -55,10 +83,11 @@ export function TideTable({ g, seats, me, move, onNext, onAgain, exit }: {
   }
   useEffect(() => {
     if (over ? counted : shown === g.turn) return;
-    const id = window.setTimeout(() => (over ? setCounted(true) : setShown(g.turn)), over ? COUNT_MS : PASS_MS);
+    const id = window.setTimeout(() => (over ? setCounted(true) : setShown(g.turn)), over ? COUNT_MS : g.did?.gone ? WAVE_MS : PASS_MS);
     return () => window.clearTimeout(id);
-  }, [over, counted, shown, g.turn]);
+  }, [over, counted, shown, g.turn, g.did]);
 
+  const known = useApp().knows('low-tide');
   const big = me ?? shown;
   const local = me === undefined;
   // In a room everyone turns their two at the same time; after that, and on one phone, it goes round.
@@ -84,31 +113,37 @@ export function TideTable({ g, seats, me, move, onNext, onAgain, exit }: {
     buzz(10);
     move(m, big);
   };
-  const others = seats.map((_, i) => (big + 1 + i) % seats.length).filter((i) => i !== big);
+  // Always in the same places: on one phone only the player on and the one before change theirs.
+  const others = seats.map((_, i) => ((me ?? 0) + i) % seats.length).filter((i) => i !== big);
   const can = mine ? g.phase : null;
-  const status = !mine
-    ? over
-      ? ''
-      : peeking && !local
-        ? t('Waiting for the others…')
-        : t('{name}’s turn', { name: seats[g.turn].name })
-    : can === 'peek'
-      ? t('Turn over two of your cards')
+  // Stock and pile are everyone's: the next player's tap counts while the last one's cards still show.
+  const next = local && !over && !mine;
+  const from = next ? g.phase : can;
+  const take = (m: Move) => {
+    if (!next) return play(m);
+    setShown(g.turn);
+    buzz(10);
+    move(m, g.turn);
+  };
+  // What to do now, in few words. Whose turn it is shows in the light round their cards.
+  const hint =
+    can === 'peek'
+      ? t('Turn over two cards')
       : can === 'draw'
-        ? t('Take a card from the stock or the pile')
+        ? t('Take a card')
         : can === 'turn'
-          ? t('Now turn over one of your cards')
-          : g.taken
-            ? t('Swap it for one of your cards')
-            : t('Swap it for one of your cards or put it on the pile');
+          ? t('Turn over a card')
+          : can === 'place' && (g.taken ? t('Swap a card') : t('Swap or discard'));
+  const say = can === 'draw' && g.closer != null ? t('Last turn') : can === 'draw' && !local ? t('Your turn') : !known && hint;
   const top = g.pile.at(-1);
 
   return (
     <div className={`lt fill${can === 'turn' ? ' turning' : ''}`} ref={table}>
-      <Others key={local ? `small${big}` : 'small'} g={g} seats={seats} who={others} />
+      {/* On one phone the last move is seen on the big cards, not again on the small ones. */}
+      <Others g={local && !over ? { ...g, did: null } : g} seats={seats} who={others} />
 
       <div className="lt-middle">
-        <button type="button" data-lt="stock" className={`lt-card lt-back lt-stock${can === 'draw' ? ' can' : ''}`} disabled={can !== 'draw'} onClick={() => play({ k: 'draw' })} aria-label={t('Draw a card')}>
+        <button type="button" data-lt="stock" className={`lt-card lt-back lt-stock${can === 'draw' ? ' can' : ''}`} disabled={from !== 'draw'} onClick={() => take({ k: 'draw' })} aria-label={t('Draw a card')}>
           <span className="lt-left">{g.stock.length}</span>
         </button>
         <span data-lt="hand" className="lt-hand">
@@ -122,8 +157,8 @@ export function TideTable({ g, seats, me, move, onNext, onAgain, exit }: {
           type="button"
           data-lt="pile"
           className={`lt-card lt-pile${can === 'draw' || (can === 'place' && !g.taken) ? ' can' : ''}`}
-          disabled={!(can === 'draw' || (can === 'place' && !g.taken))}
-          onClick={() => play(can === 'draw' ? { k: 'take' } : { k: 'toss' })}
+          disabled={!(from === 'draw' || (from === 'place' && !g.taken))}
+          onClick={() => take(from === 'draw' ? { k: 'take' } : { k: 'toss' })}
           aria-label={can === 'place' ? t('Put it on the pile') : top == null ? t('The pile is empty') : t('Take the {n} from the pile', { n: top })}
         >
           {top != null && (
@@ -134,8 +169,15 @@ export function TideTable({ g, seats, me, move, onNext, onAgain, exit }: {
         </button>
       </div>
       <p className="lt-status" aria-live="polite">
-        {g.closer != null && !over && <b>{t('Last turn')}</b>}
-        {status}
+        {say ? (
+          <span key="say" className="cc-status mine">
+            {say}
+          </span>
+        ) : peeking && !local ? (
+          t('Waiting for the others…')
+        ) : (
+          !over && !mine && <span className="sr-only">{t('{name}’s turn', { name: seats[g.turn].name })}</span>
+        )}
       </p>
 
       <Board
@@ -196,7 +238,7 @@ function Others({ g, seats, who }: { g: Game; seats: Seat[]; who: number[] }) {
   const [ref, box] = useBox<HTMLDivElement>();
   const per = who.length <= 4 ? who.length : Math.ceil(who.length / 2);
   const rows = Math.ceil(who.length / per);
-  const cw = fitCards({ w: Math.floor((box.w - (per - 1) * 8) / per) - 12, h: Math.floor((box.h - (rows - 1) * 8) / rows) - 34 }, COLS, ROWS, 3, 3, 46, 11);
+  const cw = fitCards({ w: Math.floor((box.w - (per - 1) * 8) / per) - 12, h: Math.floor((box.h - (rows - 1) * 8) / rows) - 34 }, COLS, ROWS, 3, 3, 46, 9);
   return (
     <div className="lt-others" ref={ref} style={{ '--per': per, '--rows': rows, '--cw': `${cw}px` } as CSSProperties}>
       {who.map((i) => (
@@ -292,7 +334,7 @@ function Count({ g, seats, me, won, onNext, onAgain, exit }: { g: Game; seats: S
   const [ref, box] = useBox<HTMLDivElement>();
   const per = seats.length <= 2 ? 1 : 2;
   const rows = Math.ceil(seats.length / per);
-  const cw = fitCards({ w: Math.floor((box.w - (per - 1) * 8) / per) - 16, h: won ? 170 : Math.floor((box.h - (rows - 1) * 8) / rows) - 48 }, COLS, ROWS, 3, 3, 62, 12);
+  const cw = fitCards({ w: Math.floor((box.w - (per - 1) * 8) / per) - 16, h: won ? 170 : Math.floor((box.h - (rows - 1) * 8) / rows) - 48 }, COLS, ROWS, 3, 3, 62, 9);
   const order = seats.map((_, i) => i);
   if (won) order.sort((a, b) => g.totals[a] - g.totals[b]);
   const doubled = g.scored!.doubled;
@@ -300,10 +342,9 @@ function Count({ g, seats, me, won, onNext, onAgain, exit }: { g: Game; seats: S
   return (
     <div className={`lt lt-over${won ? '' : ' fill'}`}>
       <div className="bd-head center">
-        <span className="kicker">{won ? t('Low Tide') : t('Round {n}', { n: g.round })}</span>
         <h2 className="bd-title big">
           {!won
-            ? t('The count')
+            ? t('Round {n}', { n: g.round })
             : won.length > 1
               ? t('{names} win', { names: names.join(' & ') })
               : won[0] === me

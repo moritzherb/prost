@@ -175,21 +175,17 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  /* Two lines, always: a longer sentence never moves the cards. */
-  height: 2.5em;
+  /* Kept while there is nothing to say: words coming and going never move the cards. */
+  height: 34px;
   margin: 0;
-  line-height: 1.25;
   font-weight: 600;
-  text-align: center;
 }
 
-.lt-status b {
-  flex: none;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.8rem;
+.lt-status .cc-status {
+  margin: 0;
+  padding: 4px 16px;
+  line-height: 26px;
+  white-space: nowrap;
 }
 
 /* ---------- The big cards ---------- */
@@ -199,6 +195,10 @@
   min-height: 236px;
   gap: 8px;
   padding: 10px 12px 12px;
+}
+
+/* The next player's cards fade in; the board under them stands still. */
+.lt-big > * {
   animation: lt-in 0.24s var(--ease-out);
 }
 
@@ -249,7 +249,6 @@
 @keyframes lt-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
 }
 
@@ -319,12 +318,17 @@
 
 .lt-count .lt-head {
   width: 100%;
-  font-size: 0.95rem;
+  /* Room for the names of eight on the narrowest phones. */
+  font-size: clamp(0.8rem, 4vw, 0.95rem);
   line-height: 24px;
 }
 
+.lt-count .lt-sum {
+  gap: 6px;
+}
+
 .lt-count .lt-sum b {
-  font-size: 1.25rem;
+  font-size: 1.3em;
 }
 
 .lt-double {
@@ -336,8 +340,44 @@
   line-height: 1.4;
 }
 
+/* Whole pixels, so a card doesn't jump as it lands. An older phone that can't round keeps the size above. */
+@supports (width: round(down, 1.5px, 1px)) {
+  .lt-middle {
+    --cw: round(down, clamp(46px, calc(var(--app-h, 100dvh) * 0.082), 72px), 1px);
+  }
+}
+
+/* A short phone: eight players still fit without scrolling, during a round and at its count. */
+@media (max-height: 660px) {
+  .lt {
+    gap: 6px;
+  }
+
+  .lt-others {
+    min-height: calc(var(--rows) * 78px - 8px);
+  }
+
+  .lt-middle {
+    --cw: 40px;
+  }
+
+  .lt-big {
+    min-height: 208px;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .lt-over .lt-count {
+    min-height: calc(var(--rows) * 90px - 8px);
+  }
+
+  .lt-count .lt-mini {
+    padding: 5px 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lt-big,
+  .lt-big > *,
   .lt-sunk,
   .lt-wave > span {
     animation: none;
