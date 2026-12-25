@@ -6,6 +6,26 @@ The owner's decisions E1 to E15 came after batch 5.9 and are built on the follow
 
 Nothing in this phase is in production, configured in RevenueCat or AdMob, or built with EAS. The production database still has only `public.boards` and `public.backups` and an empty migration history (read-only check, 2026-12-22). The server code below runs on the staging project since 2026-12-21 (`docs/STAGING_SETUP.md`). Going to production: `docs/PRODUCTION_MIGRATION_PLAN.md`.
 
+## Everything in the Store for Dice (migration 20270112, waiting for the owner)
+
+The owner's wish of 25 December 2026: everything in the Store can be bought with Dice, not only with Premium; some looks are had for Dice only; a game's Premium modes can be bought with Dice too, and are expensive. `supabase/migrations/20270112000000_store_goods.sql`, rollback `supabase/rollbacks/20270112000000_store_goods_down.sql`. **Applied nowhere.** Until it is, the server sells nothing: the Store shows no price in Dice, and the looks for Dice only don't show at all.
+
+| Goods | Category | Dice | Price |
+| --- | --- | --- | --- |
+| Card backs | `card_back` | 300 | approved (E8) |
+| Dice, throw characters, wheels, quiz designs, card reveals, race figures, commentators | `look` | 500 | **proposed**: no approved category fits |
+| Tables | `table_theme` | 700 | approved (E8) |
+| Card designs, fantasy cards | `card_collection` | 800 | approved (E8) |
+| Boxes, Tic Tac Toe boards, Party worlds, race tracks | `board_theme` | 1,000 | approved (E8) |
+| A game with one Premium mode or setting (3 games) | `pack_small` | 1,000 | approved for packs (E8), the use for modes is proposed |
+| With two (13 games) | `pack_standard` | 2,000 | the same |
+| With three or more (12 games) | `pack_large` | 3,000 | the same |
+
+- For Dice only, one of every kind (proposed): Night sky, Paper, Elemental, Drop, Midnight dice, Cherry, Frogs, Midnight table, Dark board, Sunset, Retro, Candy, Cats, Dog park, Arcade. Premium has the other 34. The split is the app's (`dice()` in `src/premium/cosmetics.ts`).
+- Modes are sold per game, all at once (`modes.<game>`), and kept without Premium (`unlocked` in `src/premium/catalog.ts`). Sharing a challenge or a deck of that game by code comes with them (`share_content`). Sharing Party boards, the leaderboard, the Season Pass and the features outside a game stay Premium.
+- Bought in the Store, or for the modes also right in the Premium sheet a game opens.
+- What was bought is asked for at every start. Started without a connection, it is locked until there is one: the list is not kept on the phone, so that nobody can write it there themselves. Open question for the owner.
+
 ## Collecting a game's reward (migration 20270107)
 
 Branch `claude/dice-rewards`. `supabase/migrations/20270107000000_reward_claims.sql`, rollback `supabase/rollbacks/20270107000000_reward_claims_down.sql`. Applied to `prost-hub-staging` on 2026-12-22 and verified there (`docs/STAGING_SETUP.md`); not applied to production. Where a text below says that a game's coins are paid when it finishes, or that the ad is offered on the end screen, this section replaces it. Amounts, odds and limits are unchanged.
@@ -18,7 +38,7 @@ Until now `coins_for_play` paid the ledger the moment the server took a finish. 
 
 1. A finished game puts its reward aside in `private.game_rewards` (owner and session are the key: one reward per player and game). The amount and the first-game-of-the-day bonus are fixed then. Nothing is in the wallet yet, and phones cannot read or write the table.
 2. The home screen asks `public.rewards_waiting()` and opens the panel (`src/economy/Rewards.tsx`, `RewardPanel.tsx`) when something waits: after leaving a game, after a finish that got through late, once the connection is back, and at every start.
-3. **Collect** calls `public.rewards_collect(p_sessions)`. It pays the waiting ones among them (`play:` and `day:` ledger rows as before), deletes them and answers with what it paid and the balance. A reward already gone adds nothing, so repeating the call is safe.
+3. **Collect** calls `public.rewards_collect(p_sessions)`. It pays the waiting ones among them (`play:` and `day:` ledger rows as before), deletes them and answers with what it paid and the balance. A reward already gone adds nothing, so repeating the call is safe. One tap collects and closes the panel; nothing else closes it (no swipe, no tap outside, no back button), except **Not now** once collecting failed or got no answer for 10 seconds.
 4. **Watch ad** calls `public.ad_ticket(p_session)`: the server spins (x2 50 %, x3 30 %, x5 20 %, no x1) and stores the result before any ad. The wheel turns to it, then the store app plays the ad with that ticket. Asking again gives the same ticket and result, also after a restart. The reward keeps waiting all that time.
 5. AdMob's signed callback reaches `public.ad_reward` through `admob-ssv` as before. It pays the reward and `wheel:<ticket>` = base x (multiplier - 1) in one transaction, so 10 with x3 is 30 in total. The day bonus is paid with it and never multiplied.
 
@@ -136,7 +156,7 @@ Unchanged and unpublished: `public.seasons.published` stays false and no season 
 
 ### Shop
 
-Prices and categories as approved (E8). `private.shop_items` stays empty and the app shows only server items it has a look for, each with its preview before purchase. The inventory and artwork are provisional and decided after testing; no unfinished asset is published.
+Prices and categories as approved (E8). `private.shop_items` stays empty (until 20270112, above) and the app shows only server items it has a look for, each with its preview before purchase. The inventory and artwork are provisional and decided after testing; no unfinished asset is published.
 
 ### Tests (local only)
 
@@ -292,7 +312,7 @@ Multiplier rules (replaced by E3 and E4: the multiplier now applies to the game 
 
 Rewarded ads: optional; reward shown before watching; paid only after the ad network confirms completion; nothing on skip, failure or early close; duplicate protection; server validation (no daily limit, E2); Premium users may watch. Premium never grants coins. XP and coins never convert into each other. No banner ads. No new interstitial placements.
 
-Season model A (unchanged): 56 days, 40 levels, 9,480 XP, daily cap 1,000, weekly limit 1,800, weekly achievement release 600, player-anchored weeks, 10:00 UTC game day, minimum completion 36 days. Premium €5.99 a month, €39.99 a year, separate No Ads purchase.
+Season model A (unchanged): 56 days, 40 levels, 9,480 XP, daily cap 1,000, weekly limit 1,800, weekly achievement release 600, player-anchored weeks, 10:00 UTC game day, minimum completion 36 days. Premium €5.99 a month, €39.99 a year; No Ads €4.99, bought once (No Ads price decided by the owner on 23 December 2026).
 
 ### Decisions that could not be recovered
 
@@ -402,7 +422,7 @@ Migration `supabase/migrations/20261224000000_dice_coins.sql` (rollback in `supa
 - Coins come from a trigger on `private.plays`: a row there is a verified game (completed, at least the game's minimum length, once per seat, written by `session_finish`). Sources are `play:<session>` and `day:<game day>`. The phone never sends an amount. Merges move plays with an update and pay nothing again.
 - `public.coins_mine(p_before)`: balance, 30 changes a page (newest first, the game named for game coins) and the amounts a game pays. Signed-in callers only; no client can write.
 - Merge (`private.merge_economy`, called from `account_merge`): the guest's rows move to the account; a row whose source the account already has (the same room game, the same game day) is kept as `merged:<guest>:<source>`, so coins the guest earned and maybe spent stay covered and the balance stays the sum of its rows. Deletion (`private.delete_economy`, from `delete_data`) removes wallet and ledger. Later batches extend these two functions instead of redefining `account_merge` again.
-- App: `src/economy/coins.ts` (reads and checks the answer) and `#/hub/coins` (`src/hub/Coins.tsx`, opened from Store): balance, how to earn (only amounts that are set), history with "Show older". English and German. The page loads on demand; it gets game names from Hub, because importing the game registry from the page's own chunk pulled 8 kB of game-end code into the start-up script. Premium grants no coins and the page says so.
+- App: `src/economy/coins.ts` (reads and checks the answer) and `#/hub/coins` (`src/hub/Coins.tsx`, opened from the wallet): balance, how to earn (only amounts that are set), history with "Show older". English and German. The page loads on demand; it gets game names from Hub, because importing the game registry from the page's own chunk pulled 8 kB of game-end code into the start-up script. Premium grants no coins and the page says so.
 - `--good-ink` is now defined (green text that reads on the light background). `.ar-reveal.true` in Arschloch already used it while it was undefined, so its stamp now shows green as intended.
 
 Tests:
@@ -426,13 +446,15 @@ Migration `supabase/migrations/20261225000000_shop.sql` (rollback in `supabase/r
 - `public.shop_catalog()` lists the active items with their prices and the category prices. `public.shop_mine()` lists the caller's items. `public.shop_buy(p_item)` takes only the item id: the server looks up the price, refuses an unknown or inactive item (P0002), returns "not new" without charging when the item is owned already, and otherwise spends through `private.coin_post` with the source `shop:<item>` (P0004 when the coins are not enough). The wallet lock makes two buys of the same item at once charge once, and two buys of different items never spend the same coins twice.
 - Merge: the guest's items move to the account. An item both own is refunded to the account from the guest's purchase (`refund:<guest>:<item>`), so nobody pays twice for one look. Deletion removes owned items with the wallet and ledger.
 - Premium does not include shop items: `src/premium/entitlements.ts` has a separate `shop_item:<id>` entitlement that only the server's `shop_mine` list grants. The store app's entitlement message cannot add one (`applyNative` drops `season_item:` and `shop_item:`), and Premium's `grants` rule does not cover it.
-- App: `src/economy/shop.ts` (catalogue, buy, owned items; asks for owned items at start only once something was bought on this phone, and forgets them on "Delete my data"). `#/hub/shop` (`src/hub/Shop.tsx`, loaded on demand, opened from Store): wallet (links to the coin history), sections by category, a preview of each look, a price button that opens a confirmation sheet with the balance after or the coins still missing, a disabled buy button when short, success and failure notices (not enough coins, no longer for sale, offline, failed; each says nothing was charged), and Use / In use for owned looks. A shop look shows only if this app version has it in `COSMETICS` with `requires: 'shop_item:<id>'`; items from a newer version are left out. The Collection gallery hides a shop look until it is bought, Premium or not. With no items on sale the page says so.
+- App: `src/economy/shop.ts` (catalogue, buy, owned items; asks for owned items at start only once something was bought on this phone, and forgets them on "Delete my data"). `#/hub/store` (`src/hub/Shop.tsx`, loaded on demand; `#/hub/shop` and `#/hub/discover` open it too): on top the profile picture, the season level with its XP, the balance with a "+" to the wallet; below Premium and No Ads, then a shelf per kind of look and one with the Premium modes. A look on sale shows the server's price and opens a buy window with the balance after or the Dice still missing (then a button to the wallet); a look not on sale shows Premium and opens the paywall; an owned one says Use or In use. Failure notices (not enough Dice, no longer for sale, offline, failed) say that nothing was charged. Items this app version doesn't know are left out. The Collection gallery hides a look made for the shop until it is bought, Premium or not.
+- Which item is which look: a look made for the shop has `requires: 'shop_item:<id>'` in `COSMETICS`; any other look can be put on sale under the id `<category>.<id>`, for example `card-back.gold` (`shopId` in `src/premium/cosmetics.ts`). Bought like that it is owned without Premium.
+- Wallet: `src/hub/Wallet.tsx`, a sheet over the Store: balance, the standalone ad (5 Dice, three a day, the server's numbers), the Dice packages of 5.8 and a link to the history (`#/hub/coins`). While the server has ads switched off, the ad says "Not available yet.".
 
 Tests:
 
 - `supabase/tests/shop.test.ts` (11, PGlite): catalogue and category prices, a buy charges the server price and records ownership, a retry charges nothing, not enough coins changes nothing, unknown and inactive items are refused, a modified phone cannot pass a price (no such parameter) or touch the tables, Premium owns nothing in the shop and gets no coins, merge refunds a double purchase and moves the rest, "Delete my data" removes items, rollback and reapply.
 - `supabase/concurrency/run.sh` on a real PostgreSQL 16 server (a throwaway local cluster with a socket only, every migration applied): 37 of 37. New: the same item bought 20 times at once is owned once with one charge and 20 answers, and 5 different 300-coin items bought at once from 750 coins buy 2, leave 150 and refuse 3.
-- `src/economy/shop.test.ts` (2, catalogue checks), `src/hub/Shop.test.tsx` (3: categories, only known looks with the server price, gallery hides unbought shop looks), `src/premium/entitlements.test.ts` (+2) and `src/premium/store.test.ts` (+1): Premium never covers `shop_item:`, and the store app cannot grant one.
+- `src/economy/shop.test.ts` (2, catalogue checks), `src/hub/Shop.test.tsx` (the shelves, prices only from the server, the buy window, too few Dice, an item gone, a server that is down) and `src/hub/Wallet.test.tsx` (ad, packages, browser), `src/premium/entitlements.test.ts` (+2) and `src/premium/store.test.ts` (+1): Premium never covers `shop_item:`, and the store app cannot grant one.
 - Browser, fake backend, 390 x 844 phone, English and German, web build and store build. The build used for this run had two test looks added to `COSMETICS` for the run only (no real look is for sale). Checks: opened from Store, wallet with the server balance, only the looks this app knows in one section, short of coins shows the missing amount with the buy button off, the confirmation names the balance after, one buy call carrying only the item id, success notice, wallet 700, Use then In use, owned again after a reload from the server list, a server refusal (another phone spent the coins) shows in the sheet and reloads the balance with nothing owned, no console errors. 22 of 22 on each build.
 
 Sizes: main web script 710.39 kB (708.63 after 5.5; the shop client starts with the app so bought looks are owned at start), shop chunk 4.54 kB; store build 4,070.65 kB.

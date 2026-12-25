@@ -21,11 +21,10 @@ export default function SixStack() {
   const { view, act, isHost, room, waiting } = useHosted('six', GAME);
   const known = useApp().knows('six-stack');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="🗂️" title={t('Six Stack')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="six-stack" />;
     return (
       <Lobby
-        emoji="🗂️"
-        title={t('Six Stack')}
+        game="six-stack"
         kicker={t('A race for two, one deck')}
         lead={!known && t('Each player on their own phone. Swap cards with the middle until all six of your piles are four of a kind.')}
         min={PLAYERS}
@@ -149,7 +148,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
           </p>
           <HandRow cards={v.hand} picked={mine} onPick={waiting ? undefined : (c) => setMine(mine && sameCard(mine, c) ? null : c)} />
           <div className="six-side mine">
-            <span className="six-side-name">{t('Your piles: {n} of 6 done', { n: finished(v.me) })}</span>
+            <span className="six-side-name">{t('{n} of 6 done', { n: finished(v.me) })}</span>
             <Piles done={v.done[v.me]} held={v.held} onPick={waiting ? undefined : (pile) => act({ k: 'hold', pile })} label={t('Your piles')} />
           </div>
         </>

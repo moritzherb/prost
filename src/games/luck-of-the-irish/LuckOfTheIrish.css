@@ -1,114 +1,506 @@
-/* Luck of the Irish: everyone's coin, the coin in the air, the calls. */
+/* Luck: one table whose parts keep their places from the first flip to the last. Every row
+   has its height from the start; only the felt takes what is left. Things that move only use transforms. */
 .loi {
+  --coin: clamp(104px, 20vh, 168px);
+  --coin: clamp(104px, calc(var(--app-h, 100vh) * 0.2), 168px);
   display: flex;
   flex-direction: column;
   flex: 1;
+  gap: 0;
+  min-height: 0;
 }
-.loi-top {
+
+/* The round, who is up, and the round's coin. */
+.play-screen > .bd.loi > .loi-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, auto) minmax(0, 1fr);
+  flex: none;
+  height: 126px;
+  margin-top: 0;
+}
+.loi-round {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 6px;
+}
+.loi-round-n {
+  font-weight: 800;
+}
+.loi-penalty {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.loi-up {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  margin: 2px 16px 6px;
+  max-width: 190px;
   text-align: center;
 }
-.loi-penalty {
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-.loi-seats {
+.loi-up-faces {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
-  margin: 8px 0 0;
+  align-items: center;
+  height: 78px;
+}
+.loi-up .bd-avatar {
+  width: 70px;
+  height: 70px;
+  font-size: 1.7rem;
+}
+.loi-up-faces > span {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
+}
+.loi-up.many .bd-avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 1.15rem;
+}
+.loi-up.many .loi-up-faces > span {
+  margin-inline: -3px;
+}
+.loi-up-name {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.loi-up-sub {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.loi-chosen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: center;
+}
+.loi-chosen > div {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  margin: 2px 8px 5px 0;
+}
+.loi-chosen > .empty {
+  border: 2px dashed var(--line);
+  border-radius: 50%;
+}
+.loi-chosen > span {
+  min-width: 68px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.loi-chosen > div + span {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* How many flips the round allows: the number everyone looks for. */
+.loi-flips {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.3em;
+  border-radius: 0.75em;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.0625rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The felt, the coin that is flipped over it, and the coins given up lying on it. */
+.loi-table {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--coin) + 62px);
+}
+.loi-felt {
+  position: absolute;
+  inset: auto -6% 0;
+  height: calc(var(--coin) * 0.5 + 74px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 38%, #3f5a85, #273e63 62%, #1a2a47);
+  box-shadow: inset 0 0 0 5px #1c1f26, inset 0 0 0 7px #4b5262, inset 0 10px 22px 6px rgba(0, 0, 0, 0.35), 0 10px 18px -6px rgba(0, 0, 0, 0.4);
+}
+.loi-spot {
+  position: relative;
+  z-index: 3;
+  width: var(--coin);
+  height: var(--coin);
+  margin-top: auto;
+}
+.loi-lift {
+  position: absolute;
+  inset: 0;
+  perspective: 760px;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.2));
+}
+.loi-shadow {
+  position: absolute;
+  right: 6%;
+  bottom: -9px;
+  left: 6%;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%);
+}
+.loi-heap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  flex: none;
+  width: 88%;
+  height: 48px;
+  margin: 10px 0 12px;
+}
+/* Lying flat, seen from the player's side: squashed, its edge below it. */
+.loi-lying {
+  position: relative;
+  flex: 0 1 calc(100% / var(--n));
+  max-width: 54px;
+  height: 34px;
+  transform: translateY(var(--drop));
+}
+.loi-lying > .gc-face {
+  position: absolute;
+  left: 50%;
+  width: 50px;
+  height: 50px;
+  margin: -8px 0 0 -25px;
+  border-radius: 50%;
+  transform: scaleY(0.6) rotate(var(--turn));
+}
+.loi-lying::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 50px;
+  height: 31px;
+  margin-left: -25px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #7a4a0a, #e0a83a 30%, #a86f16 70%, #6d4107);
+  box-shadow: 0 5px 8px rgba(0, 0, 0, 0.45);
+}
+.loi-lying .bd-avatar {
+  position: absolute;
+  right: calc(50% - 27px);
+  bottom: -8px;
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 0 0 2px #273e63;
+  font-size: 0.625rem;
+}
+
+/* Right or wrong: two rings run out from the coin, and a mark lands on its edge. */
+.loi-verdict {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.loi-verdict.good {
+  color: var(--good);
+}
+.loi-verdict.bad {
+  color: var(--bad);
+}
+.loi-verdict > i {
+  position: absolute;
+  inset: 0;
+  border: 5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  animation: loi-ring 0.75s var(--ease-out);
+}
+.loi-verdict > i + i {
+  animation-delay: 0.12s;
+}
+.loi-verdict > span {
+  position: absolute;
+  right: -8px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  animation: loi-mark 0.36s var(--spring) 0.05s backwards;
+}
+.loi-verdict svg {
+  width: 28px;
+  height: 28px;
+  color: #fff;
+}
+.loi-verdict path {
+  stroke-dasharray: 1;
+  animation: loi-draw 0.3s var(--ease-out) 0.16s backwards;
+}
+@keyframes loi-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+@keyframes loi-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-20deg);
+  }
+}
+@keyframes loi-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A small phone: every row a little lower, so the page still ends with the button. */
+@media (max-height: 700px) {
+  .play-screen > .bd.loi > .loi-top {
+    height: 116px;
+  }
+  .loi-up-faces {
+    height: 68px;
+  }
+  .loi-up .bd-avatar {
+    width: 60px;
+    height: 60px;
+  }
+  .loi .loi-says {
+    height: 86px;
+  }
+  .loi.crowd {
+    --coin: 104px;
+  }
+}
+
+/* What happened, or what the round's flip decides. Its room is the same with one line or four. */
+.loi-says {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 92px;
+  text-align: center;
+}
+.loi-word {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.loi-word.good {
+  color: var(--good-ink);
+}
+.loi-word.bad {
+  color: var(--bad);
+}
+.loi-line {
+  min-height: 1.3em;
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.loi-stakes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.loi-stakes > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  transition: opacity 0.2s linear, transform 0.25s var(--ease-out), box-shadow 0.2s linear;
+}
+.loi-stakes .gc-face {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.loi-stakes b {
+  display: block;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.loi-stakes .on {
+  box-shadow: inset 0 0 0 3px var(--accent);
+  transform: scale(1.04);
+}
+.loi-stakes .off {
+  opacity: 0.35;
+}
+
+/* The penalty on the setup screen: what it is about under its field, the field right under its title. */
+.loi-setup .nf-opt-note {
+  order: 0;
+}
+
+/* Everyone's seat: green and ticked once safe, their coin gone to the middle, or out. */
+.loi-seats {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  justify-content: center;
+  gap: 4px 2px;
+  flex: none;
+  max-width: 460px;
+  width: 100%;
+  margin-inline: auto;
 }
 .loi-seat {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 4px 10px 4px 4px;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 0.85rem;
+  min-width: 0;
+  text-align: center;
 }
-.loi-seat-name {
-  font-weight: 800;
+.loi-seat-place {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--line);
+}
+.loi-seat-face {
+  display: block;
+}
+.loi-seat .bd-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 1.05rem;
+}
+.loi-seat.safe .loi-seat-place {
+  box-shadow: 0 0 0 4px var(--good);
+}
+.loi-seat.middle .loi-seat-place {
+  box-shadow: 0 0 0 4px var(--sun);
+}
+.loi-seat.lost .loi-seat-place {
+  box-shadow: 0 0 0 4px var(--bad);
+}
+.loi-seat.away .loi-seat-face {
+  visibility: hidden;
+}
+.loi-badge {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 2px var(--bg);
+  color: #fff;
+  animation: loi-mark 0.36s var(--spring) backwards;
+}
+.loi-badge svg {
+  width: 16px;
+  height: 16px;
+}
+.loi-seat.lost .loi-badge {
+  background: var(--bad);
+}
+.loi-seat-name,
+.loi-seat-status {
+  max-width: 100%;
   overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .loi-seat-status {
+  height: 1.3em;
   color: var(--muted);
-  white-space: nowrap;
+  font-size: 0.6875rem;
 }
-.loi-seat.safe {
-  background: var(--accent-soft);
+.loi-seat.safe .loi-seat-status {
+  color: var(--good-ink);
 }
-.loi-seat.middle,
-.loi-seat.lost,
-.loi-seat.unlucky {
-  box-shadow: 0 0 0 2px var(--bad);
+.loi-seat.lost .loi-seat-status {
+  color: var(--bad);
 }
-.loi-table {
-  flex: 1;
-  min-height: 150px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+/* A big crew: smaller, and the marks alone say it (a screen reader still gets the words). */
+.loi.crowd .loi-seat-place,
+.loi.crowd .loi-seat .bd-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 0.8125rem;
 }
-.loi-coin {
+.loi.crowd .loi-badge {
+  width: 18px;
+  height: 18px;
+}
+.loi.crowd .loi-seat-status {
+  display: none;
+}
+
+/* One button or two side by side, in the same place. */
+.loi .sticky-action.loi-act {
   display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--sun) 55%, #c99a12);
-  box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.12), 0 6px 14px rgba(0, 0, 0, 0.25);
-  color: #3a2c00;
-  font-weight: 900;
-  font-size: 0.95rem;
-}
-.loi-coin.air {
-  animation: loi-spin 0.45s linear infinite;
-  translate: 0 -28px;
-  transition: translate 0.3s var(--ease-out);
-}
-.loi-coin.landing {
-  animation: loi-spin 0.35s linear 2;
-}
-@keyframes loi-spin {
-  to {
-    transform: rotateX(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .loi-coin.air,
-  .loi-coin.landing {
-    animation: none;
-  }
-}
-.loi-middle {
-  margin: 0;
-  color: var(--muted);
-  font-weight: 700;
-}
-.loi-says {
-  min-height: 3em;
-  margin: 6px 16px 4px;
-  font-weight: 800;
-  font-size: 1.05rem;
-}
-.loi-calls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
+  margin-top: 8px;
 }
-.loi-choice {
-  margin: 0 8px 4px;
-  font-size: 0.95rem;
+.loi-act .big-btn {
+  height: 60px;
+  padding: 0 10px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.loi-act .big-btn:not(:only-child) {
+  font-size: 1.0625rem;
 }

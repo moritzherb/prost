@@ -1,5 +1,5 @@
 /*
- * Luck of the Irish (approved rules, Phase 3 Q9). Everyone has a coin; the group agrees on a penalty
+ * Luck (id luck-of-the-irish; approved rules, Phase 3 Q9). Everyone has a coin; the group agrees on a penalty
  * before starting.
  * - The round's starter flips a coin for the round: heads, everyone gets one flip; tails, two.
  * - In turn from the starter, each player flips and calls heads or tails while the coin is in the

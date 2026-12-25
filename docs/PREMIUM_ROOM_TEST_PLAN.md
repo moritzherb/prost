@@ -112,7 +112,7 @@ Needs the staging build. Migrations `20270108000000_session_seat_codes.sql` (R4)
 | Arschloch | 2–8 | `rules-1` | events, losing condition, Double Trouble/No Mercy, tournament | The cap of 10 sips with custom rules. |
 | Trash | 2 | `rules-trash-1` | Jack rules and values, Speed/Chaos, starting slots, tournament | The tournament lives in the shared state. |
 | Egyptian Rat Screw | 2–8 | `rules-ers-1` | slap rules, Chaos/Survival, tournament | Simultaneous slaps. Survival lives. The last player in wins. |
-| Color Clash | 2–10 | `rules-clash-1` | Chaos/Reverse, deck builder, Dazwischen werfen, tournament | Two phones throw in at the same moment (#74). A deck too small for the table plays the classic deck. |
+| Color Clash | 2–10 | `rules-clash-1` | Chaos/Reverse, deck builder, Jump in, tournament | Two phones throw in at the same moment (#74). A deck too small for the table plays the classic deck. |
 | Spellbound | 3–6 | `rules-spell-1` | Team Mode, rounds, tournament | Both partners show the team points. |
 | 4er | 4 | `rules-vierer-1` | Hardcore/Strategic, round order, Team 2v2, tournament | The Hardcore last trick shows +20 on every phone. A Strategic pass scores +5. |
 | Pub Quiz | quizmaster + buzzer phones | `rules-quiz-1` | Premium categories, types and levels, questions of your own, Sudden Death/Speed/Wager/Survival | Questions of your own appear on the buzzer phones. With D in the room, the quiz is the classic one, built from the free picks. Free categories only on a free host. |

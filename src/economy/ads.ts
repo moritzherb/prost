@@ -1,5 +1,7 @@
 import { native, onNative, toNative } from '../lib/native';
 import { alreadySignedIn, CloudError, cloudFail, cloudUserId, signedIn } from '../net/cloud';
+import { lastAnswer } from '../net/last';
+import { balanceIs } from './coins';
 
 /*
  * Collecting a finished game's reward, its optional ad and the Wheel of Luck
@@ -127,6 +129,7 @@ export async function collectRewards(sessions: string[]): Promise<{ paid: number
   const paid = int(data?.paid);
   const balance = int(data?.balance);
   if (paid === null || balance === null) throw new CloudError('failed');
+  balanceIs(balance);
   return { paid, balance };
 }
 
@@ -213,10 +216,11 @@ export function cleanCoinTicket(raw: unknown): CoinTicket | null {
   return { ticket: r.ticket, coins, confirmed: r.confirmed === true, refused: typeof r.refused === 'string' ? r.refused : null, balance: int(r.balance) ?? 0 };
 }
 
+export const lastOffer = lastAnswer<CoinOffer | null>();
 export async function fetchCoinOffer(): Promise<CoinOffer | null> {
   const { data, error } = await (await signedIn()).rpc('ad_coins_offer');
   if (error) cloudFail(error);
-  return cleanCoinOffer(data);
+  return lastOffer.set(cleanCoinOffer(data));
 }
 
 /** Opens a standalone ad. 'limit': no paid ads left today; 'off': the offer is switched off; 'account': not a verified account. */

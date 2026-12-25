@@ -4,31 +4,32 @@ import { Locked } from '../../premium/PremiumLock';
 import { LooksButton, ModeSeg, RulesBlock, useMay } from '../../premium/RulesBits';
 import { CLASSIC_SPEED, cleanSpeed, HAND, PILE, SUDDEN_PILE, type SpeedRules } from './premium';
 
-/** What the host picked for the next match: the rules and the preset they came from. */
+/** What the host picked for the next match. */
 export interface SpeedSetup {
   rules: SpeedRules;
-  id?: string;
   /** Spit rules instead of Speed's (free; the Premium options don't apply to it). */
   spit?: boolean;
 }
 export const cleanSetup = (raw: unknown): SpeedSetup => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SpeedSetup>;
-  return { rules: cleanSpeed(r.rules), id: typeof r.id === 'string' ? r.id : undefined, ...(r.spit === true ? { spit: true } : {}) };
+  return { rules: cleanSpeed(r.rules), ...(r.spit === true ? { spit: true } : {}) };
 };
-const SPEC = { game: 'speed', kind: 'match', data: (raw: unknown) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? cleanSpeed(raw) : null) };
 
-/** How the picked match is played, in a line (before the start and in play). */
-export function modeText(r: SpeedRules) {
+/** The picked match's name, over the table before each of its games. */
+export const modeName = (r: SpeedRules) => (r.mode === 'sudden' ? t('Sudden Death') : r.mode === 'relay' ? t('Team Relay') : r.best > 1 ? t('Best of {n}', { n: r.best }) : t('Duel'));
+
+/** How the picked match is played, in a line (before the start). */
+function modeText(r: SpeedRules) {
   if (r.mode === 'sudden') return t('Sudden Death: one short game with {n} cards each.', { n: SUDDEN_PILE });
   if (r.mode === 'relay') return t('Team Relay: two teams take turns, a duel each; the first team to win {n} duels wins.', { n: Math.floor(Math.max(3, r.best) / 2) + 1 });
   return r.best > 1 ? t('Best of {n}: the first to win {k} games wins.', { n: r.best, k: Math.floor(r.best / 2) + 1 }) : t('One duel, the classic rules.');
 }
 
-/** Speed's match before the deal: mode, best of, hand limit and starting cards, presets of all of it, looks. */
+/** Speed's match before the deal: mode, best of, hand limit and starting cards, looks. */
 export default function RulesPanel({ setup, onChange }: { setup: SpeedSetup; onChange: (s: SpeedSetup) => void }) {
   const may = useMay();
   const r = setup.rules;
-  const set = (x: Partial<SpeedRules>) => onChange({ ...setup, id: undefined, rules: { ...r, ...x } });
+  const set = (x: Partial<SpeedRules>) => onChange({ ...setup, rules: { ...r, ...x } });
   const modes = may('speed.modes');
   const shown = { ...r, mode: modes ? r.mode : 'classic', best: modes ? r.best : 1 } as SpeedRules;
   return (
@@ -65,7 +66,7 @@ export default function RulesPanel({ setup, onChange }: { setup: SpeedSetup; onC
         <p className="nf-opt-note on">{modeText(shown)}</p>
       </section>
 
-      <RulesBlock title={t('Rules')} feature="speed.rules" locked={t('Hand limit and starting cards, saved as matches')} spec={SPEC} picked={setup.id} current={r} onPick={(rules, id) => onChange({ ...setup, rules, id })}>
+      <RulesBlock title={t('Rules')} feature="speed.rules" locked={t('Hand limit and starting cards')}>
         <div className="panel nf-opts">
           <Stepper label={t('Hand limit')} value={r.hand} min={HAND.min} max={HAND.max} name={String} onChange={(hand) => set({ hand })} />
           {shown.mode !== 'sudden' && <Stepper label={t('Cards each')} value={r.pile} min={PILE.min} max={PILE.max} name={String} onChange={(pile) => set({ pile })} />}

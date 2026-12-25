@@ -16,7 +16,7 @@ const HubWidget = (props: HubWidgetProps, environment: WidgetEnvironment) => {
   const de = props.lang === 'de';
   // The Hub's areas, colours and icons (src/hub/areas.ts; the glyphs as SF Symbols).
   const areas = [
-    { id: 'discover', name: de ? 'Entdecken' : 'Discover', symbol: 'star.fill', color: '#ffc83d' },
+    { id: 'store', name: de ? 'Shop' : 'Store', symbol: 'cart.fill', color: '#ffc83d' },
     { id: 'profile', name: de ? 'Profil' : 'Profile', symbol: 'person.fill', color: '#6b95ff' },
     { id: 'friends', name: de ? 'Freunde' : 'Friends', symbol: 'person.2.fill', color: '#3ddc97' },
     { id: 'game-nights', name: de ? 'Spieleabende' : 'Game Nights', symbol: 'calendar', color: '#ff8a3d' },

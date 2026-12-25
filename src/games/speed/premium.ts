@@ -3,7 +3,7 @@ import { CLASSIC_SPEED, type SpeedRules } from './logic';
 
 /*
  * Speed's Premium options (master spec 6.9): hand limit and starting cards (speed.rules), Best of
- * 3/5, Sudden Death and Team Relay (speed.modes), the whole match saved as presets. The classic
+ * 3/5, Sudden Death and Team Relay (speed.modes). The classic
  * duel stays free. Checked again whenever a game is dealt.
  */
 

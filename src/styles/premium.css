@@ -986,10 +986,6 @@ html[data-table] .fk-cup-hint {
   margin-bottom: 4px;
 }
 
-.ftd-house {
-  font-style: italic;
-}
-
 .ftd-tally-row.out {
   opacity: 0.5;
 }

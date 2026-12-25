@@ -1,9 +1,10 @@
 import { load, save } from '../lib/storage';
 import { CloudError, cloudFail, cloudOn, keptUser, signedIn } from '../net/cloud';
-import { setShopItems } from '../premium/store';
+import { lastAnswer } from '../net/last';
+import { addShopItem, setShopItems } from '../premium/store';
 
 /*
- * The Prost Shop (docs/PHASE5_ECONOMY.md, supabase/migrations/20261225000000_shop.sql): looks
+ * The Store's looks (docs/PHASE5_ECONOMY.md, supabase/migrations/20261225000000_shop.sql): looks
  * bought with Dice Coins. The server keeps the prices and what each user owns; the app names the
  * item to buy and shows what the server answers.
  */
@@ -48,12 +49,13 @@ export function cleanCatalog(raw: unknown): Catalog | null {
   return { items, prices };
 }
 
+export const lastCatalog = lastAnswer<Catalog>();
 export async function fetchCatalog(): Promise<Catalog> {
   const { data, error } = await (await signedIn()).rpc('shop_catalog');
   if (error) cloudFail(error);
   const c = cleanCatalog(data);
   if (!c) throw new CloudError('failed');
-  return c;
+  return lastCatalog.set(c);
 }
 
 /** What this user bought, as the server lists it, added to what's owned. */
@@ -72,14 +74,17 @@ export async function buyItem(id: string): Promise<Bought> {
     cloudFail(error);
   }
   save(BOUGHT, true);
-  await fetchShopItems();
+  // It's paid: a list that doesn't load now must not read as a purchase that failed.
+  await fetchShopItems().catch(() => addShopItem(id));
   const r = (data ?? {}) as Record<string, unknown>;
   return { item: id, fresh: r.new === true, balance: typeof r.balance === 'number' ? r.balance : 0 };
 }
 
 /** Started with the app: items bought earlier are owned again. An account may have bought them on another phone. */
 export function loadShopItems() {
-  if (cloudOn && (load<unknown>(BOUGHT, false) === true || keptUser()?.is_anonymous === false)) void fetchShopItems().catch(() => undefined);
+  if (!cloudOn || !(load<unknown>(BOUGHT, false) === true || keptUser()?.is_anonymous === false)) return;
+  // shortcut: started without a connection, what was bought is locked until there is one; keep the list on the phone once the owner agrees to that (premium/store.ts says why it isn't)
+  void fetchShopItems().catch(() => window.addEventListener('online', loadShopItems, { once: true }));
 }
 
 /** The server forgot this user's data (Delete my data): so does this phone. */

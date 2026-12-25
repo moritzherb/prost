@@ -4,8 +4,10 @@ import Dice, { fill } from '../components/Dice';
 import Sheet from '../components/Sheet';
 import { t } from '../i18n';
 import { reducedMotion } from '../lib/cardFly';
+import { buzz, sfx } from '../lib/fx';
 import { CloudError } from '../net/cloud';
 import { adsHere, collectRewards, confirmation, fetchWaiting, oddsText, openTicket, playAd, type AdTicket, type Waiting, type WaitingReward } from './ads';
+import { balanceIs } from './coins';
 import Wheel from './Wheel';
 
 /** choose: both ways open. spinning, watching, confirming: the ad's steps. won, collected: paid. */
@@ -14,6 +16,8 @@ type Phase = 'choose' | 'collecting' | 'opening' | 'spinning' | 'watching' | 'co
 const COUNT_MS = 900;
 /** The wheel stops after 4.2 s (.wheel-disc); this is for a phone that never says so. */
 const SPIN_MS = 5000;
+/** No answer to Collect by then: the box can be closed again (the server pays once, however often it is asked). */
+const ANSWER_MS = 10_000;
 /** How long the new balance shows before the panel goes. */
 const THANKS_MS = 1800;
 
@@ -45,7 +49,9 @@ export const sum = (rewards: WaitingReward[]) => rewards.reduce((n, r) => n + r.
 /**
  * What the finished games earned, on the home screen: collected as it is, or multiplied by the Wheel
  * of Luck for one ad. The server pays once, whichever comes first; until then the reward waits there,
- * so closing this, a failed ad or a lost connection costs nothing.
+ * so a failed ad or a lost connection costs nothing. Only collecting closes it (swiped away by
+ * mistake, it came back after the next game and looked like a second payment), or Not now once
+ * collecting failed.
  */
 export default function RewardPanel({ waiting, onGone }: { waiting: Waiting; onGone: () => void }) {
   const [open, setOpen] = useState(true);
@@ -91,8 +97,13 @@ export default function RewardPanel({ waiting, onGone }: { waiting: Waiting; onG
     setProblem(null);
     setPhase('collecting');
     try {
-      const r = await collectRewards(rewards.map((x) => x.session));
-      collected(r.paid, r.balance);
+      const late = new Promise<never>((_, no) => window.setTimeout(() => no(new CloudError('offline')), ANSWER_MS));
+      const r = await Promise.race([collectRewards(rewards.map((x) => x.session)), late]);
+      // Paid: the amount has been on screen all along, so the box just goes.
+      if (!r.paid) return collected(0, r.balance);
+      sfx.tada();
+      buzz([30, 30, 60]);
+      close();
     } catch (e) {
       failed(e);
     }
@@ -104,6 +115,7 @@ export default function RewardPanel({ waiting, onGone }: { waiting: Waiting; onG
   const settle = async (r: WaitingReward, tk: AdTicket) => {
     keepTicket(r.session, tk);
     if (!tk.refused) {
+      balanceIs(tk.balance);
       setWaiting((w) => ({ balance: tk.balance, rewards: w.rewards.filter((x) => x.session !== r.session) }));
       setPaid({ n: tk.base * tk.multiplier + (r.day ?? 0), ticket: tk });
       setPhase('won');
@@ -195,6 +207,7 @@ export default function RewardPanel({ waiting, onGone }: { waiting: Waiting; onG
       onClose={close}
       title={done ? t('Collected') : t('Your reward')}
       closeLabel={problem ? t('Not now') : null}
+      locked={!problem && !done}
       action={
         <>
           <BigButton variant={adRuns ? 'light' : 'primary'} busy={phase === 'collecting'} onClick={done ? goOn : () => void collect()}>

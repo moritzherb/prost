@@ -204,6 +204,19 @@ it('Kemp’s: whoever watches has no partner', async () => {
   expect(text(await on(4))).not.toContain('Partner');
 });
 
+it('Spoons: Next round is the last thing on the screen, where the start button was, not in the message', async () => {
+  put('spn', { ...spn.newGame(people.slice(0, 4), 'letters'), phase: 'round', loser: 1, letters: [0, 1, 0, 0] });
+  const { on } = table('spn', 4);
+  const host = await on(0);
+  // Only the last thing on a game's screen stands on the start button's line (.sticky-action, styles/global.css).
+  expect((host.box.querySelector('.spn')!.childNodes.at(-1) as FakeNode).getAttribute('class')).toBe('sticky-action');
+  expect(host.box.querySelector('.spn-result')!.querySelector('button')).toBeNull();
+  press(host, 'Next round');
+  await settle(host);
+  expect(state<spn.Game>('spn').phase).toBe('play');
+  expect(text(await on(2))).not.toContain('Next round');
+});
+
 it('Cross Out: a damaged move from a guest does not take the host’s table down', async () => {
   save('xo:shared', { code: 'TEST', state: xo.newGame({ numbers: 36, tiles: 9 }, people.slice(0, 2), () => 0) });
   const { on, move } = table('xo', 2);

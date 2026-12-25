@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { buzz } from './fx';
+import { endTyping } from './keyboard';
 import { ground, mix, STRIP_LAG, topColor, topLayer } from './themeColor';
 
 // Hash routing: works on any static host.
@@ -67,6 +68,8 @@ export function holdScreen(): () => void {
 
 /** Where each screen was scrolled to when it was left, for swiping back to it. */
 const scrolls = new Map<string, number>();
+/** The address the last of them was remembered for: useRoute has more than one user, and the first may have drawn the next screen already. */
+let leftFor: string | null = null;
 /** Home has more than one address ('', '#', '#/'). */
 const screenKey = (hash: string) => (hash === '' || hash === '#' ? '#/' : hash);
 
@@ -84,8 +87,9 @@ export function useRoute(): Route {
       // The app's own steps through the history can land on the screen already shown: stay put.
       if (window.location.hash === shown) return;
       // Still the old screen on display: remember how far down it was.
-      scrolls.set(screenKey(shown), window.scrollY);
-      shown = window.location.hash;
+      endTyping();
+      if (leftFor !== window.location.hash) scrolls.set(screenKey(shown), window.scrollY);
+      shown = leftFor = window.location.hash;
       // Inside a slide (see slide()): the new screen has to be on the page before this returns.
       if (sliding) flushSync(() => setHash(shown));
       else setHash(shown);
@@ -99,13 +103,17 @@ export function useRoute(): Route {
   // Once the new screen is in place (before it's painted): from the top, or, swiped back to a screen,
   // where it was, just like the picture the phone showed while swiping.
   const first = useRef(true);
+  const last = useRef(hash);
   useLayoutEffect(() => {
+    // Back up from a page inside the settings: the list where it was left, as on the phone.
+    const up = hash === `#${paths.settings}` && last.current.startsWith(`${hash}/`);
+    last.current = hash;
     if (first.current) {
       first.current = false;
       return;
     }
     const back = document.documentElement.classList.contains('nav-back');
-    window.scrollTo(0, back ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
+    window.scrollTo(0, back || up ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
     // iPhones show their picture of the screen while swiping back and drop it once the page paints
     // something new: make sure that happens.
     if (back) {
@@ -256,8 +264,9 @@ function slide(from: string, to: string, show: () => void): boolean {
     // Home zooms in on its own, as an iPhone's does (lib/intro.ts): no veil over it.
     pathOf(to) === '#/' ||
     pathOf(from) === pathOf(to) ||
-    // Back from one of the Hub's areas onto the Hub: it just shows (HubOverlay fades in), no veil.
-    (pathOf(to) === '#/hub' && pathOf(from).startsWith('#/hub/')) ||
+    // The Hub's start page is a layer over home, and blurs it itself: a veil first darkened home for a
+    // moment. Back from one of the Hub's areas onto it: it just shows (HubOverlay fades in), no veil.
+    (pathOf(to) === '#/hub' && (isHome(pathOf(from)) || pathOf(from).startsWith('#/hub/'))) ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return false;

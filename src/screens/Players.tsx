@@ -64,7 +64,7 @@ export default function Players({ next }: { next: string | null }) {
     buzz();
     addPlayer(name);
     setName('');
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
   };
 
   const done = () => navigate(next ?? backTo(paths.home));
@@ -131,7 +131,7 @@ export default function Players({ next }: { next: string | null }) {
       )}
 
       {players.length === 0 ? (
-        <div className="empty">
+        <div className="empty-state">
           <p className="lead">{t('It’s quiet in here. Add the squad.')}</p>
         </div>
       ) : (

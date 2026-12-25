@@ -683,7 +683,7 @@ Best case for a farmer: plays every day of the season, reaches the daily cap eve
 | pairs | medium | 3 min | 8 min | – | the board is cleared |
 | twenty-words | medium | 3 min | 8 min | – | both rounds were played |
 | reverse-charades | medium | 5 min | 12 min | – | a team reached 11 points, or the words ran out |
-| pizza-box | medium | 5 min | 12 min | – | no new circle fits on the box |
+| pizza-box | medium | 5 min | 12 min | – | the box is full of circles |
 | kings-corner | medium | 5 min | 12 min | room win | one player emptied their hand |
 | elevens | medium | 4 min | 10 min | room win | the deck ran out and the last hands were played |
 | twenty-one | medium | 5 min | 12 min | room win | a player reached five round wins |
