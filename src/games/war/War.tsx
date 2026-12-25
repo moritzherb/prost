@@ -16,8 +16,9 @@ import type { Card } from '../../lib/cards';
 import { canFlip, flip, flipBoth, held, newWar, type Side, type War as Game } from './logic';
 import './War.css';
 
-/** From the second card leaving its pile until the higher one is told: the card's way, and a split second to look. */
-const REVEAL_MS = 1000;
+/** From the second card leaving its pile until the higher one is told: as soon as it lies there, face up. In a war its way starts after the three cards laid face down (War.css). */
+const REVEAL_MS = 600;
+const WAR_MS = 330;
 
 export default function War({ players, exit }: GameProps) {
   const known = useApp().knows('war');
@@ -43,7 +44,7 @@ export default function War({ players, exit }: GameProps) {
         else if (g.taker == null) sfx.boo();
         else sfx.pop();
       },
-      reducedMotion() ? 400 : REVEAL_MS,
+      reducedMotion() ? 400 : REVEAL_MS + (g.wars > 0 ? WAR_MS : 0),
     );
     return () => window.clearTimeout(id);
   }, [g]);

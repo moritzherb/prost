@@ -3,9 +3,11 @@ import { useHeld } from '../../lib/hold';
 import Alert from '../../components/Alert';
 import Avatar from '../../components/Avatar';
 import BigButton from '../../components/BigButton';
+import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
+import { nightRunning } from '../../lib/storage';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
 import { canPlay, fromPosition, newGame, play, playable, randomMove, type Game, type Mark } from './logic';
@@ -39,12 +41,12 @@ const PLACE_NAME: Record<(typeof PLACES)[number], string> = {
   'bottom right': tx('the bottom right board'),
 };
 
-export default function MegaTicTacToe({ players }: GameProps) {
+export default function MegaTicTacToe({ players, exit }: GameProps) {
   // Who plays, and who is X (X starts): picked before every match, with two players too.
   const [pair, setPair] = useState<[Player, Player] | null>(null);
   useCrewButton(pair ? null : 'crew');
   if (!pair) return <PickTwo players={players} onPick={setPair} />;
-  return <Match pair={pair} onSwap={() => setPair([pair[1], pair[0]])} />;
+  return <Match pair={pair} onSwap={() => setPair([pair[1], pair[0]])} exit={exit} />;
 }
 
 function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, Player]) => void }) {
@@ -100,7 +102,7 @@ function PickTwo({ players, onPick }: { players: Player[]; onPick: (p: [Player, 
   );
 }
 
-function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void }) {
+function Match({ pair, onSwap, exit }: { pair: [Player, Player]; onSwap: () => void; exit: () => void }) {
   const may = useMay();
   const [setup, setSetup] = useStored<TttSetup>('mega-ttt:setup', cleanSetup);
   const [sheet, setSheet] = useState(false);
@@ -195,16 +197,16 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
       ? `${t('Best of {n}', { n: games })} · ${pair.map((p) => `${p.name} ${score.wins[p.id] ?? 0}`).join(' – ')}`
       : null;
 
-  /** A match is over: who has it. */
-  const matchText = () => {
-    const top = Math.max(...pair.map((p) => score.wins[p.id] ?? 0));
-    const best = pair.filter((p) => (score.wins[p.id] ?? 0) === top);
-    return best.length === 1 ? t('{name} wins the match', { name: best[0].name }) : t('The match is a draw');
-  };
-  // Who won a game shows at the top, on the winner; no words under the board for it.
+  /** Who has won: the game or, once it is over, the match. */
+  const [x, o] = pair.map((p) => score.wins[p.id] ?? 0);
+  const champion = g.winner && matchOver && score.match !== 'single' ? (x === o ? 'draw' : x > o ? 'X' : 'O') : g.winner;
+  // Who won shows at the top, on the winner (a match's, once that is over), and a draw on both; the words
+  // under the board are only read out then: that room is the buttons'.
   const info = g.winner
     ? matchOver && score.match !== 'single'
-      ? matchText()
+      ? champion === 'draw'
+        ? t('The match is a draw')
+        : t('{name} wins the match', { name: who(champion!).name })
       : g.winner === 'draw'
         ? t('A draw: every board is decided, no three in a row')
         : ''
@@ -224,7 +226,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
         {(['X', 'O'] as Mark[]).map((m) => {
           const p = who(m);
           const on = !g.winner && g.turn === m;
-          const won = g.winner === m;
+          const won = champion === m;
           return (
             <div key={m} className={`mt-player ${m === 'X' ? 'x' : 'o'}${on ? ' on' : ''}${won ? ' won' : ''}`} aria-current={on ? 'true' : undefined}>
               <span className="mt-player-face">
@@ -237,7 +239,7 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
               </span>
               <span className="mt-player-text">
                 <span className="mt-player-name">{p.name}</span>
-                <span className="mt-player-sub">{won ? t('Winner') : on ? t('Your turn') : boardsText(g.boards.filter((o) => o === m).length)}</span>
+                <span className="mt-player-sub">{champion === 'draw' ? t('A draw') : won ? t('Winner') : on ? t('Your turn') : boardsText(g.boards.filter((o) => o === m).length)}</span>
               </span>
             </div>
           );
@@ -284,14 +286,13 @@ function Match({ pair, onSwap }: { pair: [Player, Player]; onSwap: () => void })
       </div>
 
       <div className={`mt-foot${scoreText ? ' match' : ''}${blitz ? ' blitz' : ''}`}>
-        <p key={info} className={`mt-info${note && !g.winner ? ' note' : ''}`} aria-live="polite">
+        <p key={info} className={`mt-info${g.winner ? ' sr-only' : note ? ' note' : ''}`} aria-live="polite">
           {info}
         </p>
         {scoreText && <p className="mt-score">{scoreText}</p>}
         {g.winner && (
-          <BigButton size="xl" onClick={() => restart(g.winner === 'X', matchOver)}>
-            {matchOver ? t('Play again') : t('Next game')}
-          </BigButton>
+          // Two buttons, no more fit: in a Game Night the second one leads back to that.
+          <EndActions again={() => restart(g.winner === 'X', matchOver)} againLabel={matchOver ? undefined : t('Next game')} exit={nightRunning() ? undefined : exit} />
         )}
         {/* The clock's place: kept while there is no clock, so the board never moves. */}
         {!g.winner && (

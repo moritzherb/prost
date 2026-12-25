@@ -65,7 +65,10 @@ describe('War', () => {
     expect(s.box.querySelector('.took')).toBe(null);
     expect(s.text()).not.toContain('takes the cards');
     expect(counts(s)).toEqual(['Cards: 25', 'Cards: 25']);
-    await s.wait(1100);
+    // As soon as the cards have landed (their way takes half a second).
+    await s.wait(500);
+    expect(s.box.querySelector('.took')).toBe(null);
+    await s.wait(150);
     expect(s.box.querySelector('.took')).not.toBe(null);
     expect(s.text()).toContain('Lena takes the cards');
     expect(counts(s)).toEqual(['Cards: 25', 'Cards: 27']);

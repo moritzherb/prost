@@ -36,6 +36,7 @@ describe('the buttons at the bottom of a game', () => {
     // President's round end: one box deeper than the rule for the last thing on its screen looks.
     expect(rules.find((r) => r.to.split(/,\s*(?![^(]*\))/).includes('.screen.play-screen:not(.game-detail, .ended) .as-over > .sticky-action'))?.what).toContain('margin-bottom: calc(-20px - env(safe-area-inset-bottom))');
     // Mega Tic Tac Toe: out of the board's foot, which keeps its height, so the board doesn't move either.
-    expect(of('.mt-foot > .big-btn')[0]).toMatch(/position: absolute;[^]*bottom: calc\(2px \+ env\(safe-area-inset-bottom\)\)/);
+    expect(of('.mt-foot > .end-actions')[0]).toMatch(/position: absolute;[^]*bottom: 0;/);
+    expect(of('.sticky-action')[0]).toMatch(/padding: [^;]* calc\(2px \+ env\(safe-area-inset-bottom\)\);/);
   });
 });

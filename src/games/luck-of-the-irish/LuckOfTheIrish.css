@@ -113,6 +113,22 @@
   font-weight: 800;
 }
 
+/* How many flips the round allows: the number everyone looks for. */
+.loi-flips {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.3em;
+  border-radius: 0.75em;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.0625rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The felt, the coin that is flipped over it, and the coins given up lying on it. */
 .loi-table {
   position: relative;

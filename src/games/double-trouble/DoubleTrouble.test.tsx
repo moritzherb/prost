@@ -57,9 +57,10 @@ describe('Rows', () => {
     expect(s.box.querySelectorAll('.here')).toHaveLength(1);
     expect(s.box.querySelector('.rule-note')).toBe(null);
     expect(s.text()).not.toContain('Do what it says');
-    await s.wait(800);
+    // Only for a moment: the note (or the rule) comes half a second later.
+    await s.wait(300);
     expect(lit()).toBe(11);
-    await s.wait(1200);
+    await s.wait(300);
     expect(lit()).toBe(0);
     expect(s.box.querySelectorAll('.here')).toHaveLength(1);
     expect(!!s.box.querySelector('.rule-note')).toBe(!rule);

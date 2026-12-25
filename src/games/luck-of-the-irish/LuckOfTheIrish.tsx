@@ -45,10 +45,10 @@ export default function LuckOfTheIrish({ players, exit }: GameProps) {
   if (!g) {
     return (
       <div className="bd">
-        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} lead={!known && t('Everyone has a coin. The starter flips for the round: heads, one flip each; tails, two.')} />
-        {/* Never folded: the group agrees on the penalty before the start. */}
+        {/* Never folded: the group agrees on the penalty before the start. First, so that no keyboard ever
+            reaches the field and nothing has to move for it. */}
         <section className="section no-fold loi-setup">
-          <h3 className="section-title">{t('The penalty')}</h3>
+          <h2 className="bd-title">{t('The penalty')}</h2>
           <input
             className="friends-input preset-input"
             value={penalty}
@@ -60,6 +60,7 @@ export default function LuckOfTheIrish({ players, exit }: GameProps) {
           />
           <p className="nf-opt-note">{t('Agree on it before you start: something everyone is fine with, like a sip of water or singing a line.')}</p>
         </section>
+        <WhoStarts players={players} starterId={starterId} onPick={setStarterId} lead={!known && t('Everyone has a coin. The starter flips for the round: heads, one flip each; tails, two.')} />
         <div className="sticky-action">
           <BigButton
             size="xl"
@@ -281,7 +282,17 @@ function Table({ g, seen, players, coin, side, called, onSkip, onRound, onToss, 
   } else word = t('Flip the coin, then call it.');
 
   const sub = roundFlip ? t('decides the round') : g.phase === 'over' ? t('Round {n} is over', { n: g.round }) : g.allIn ? t('All or nothing') : g.phase === 'choice' ? t('Coin in the middle') : t('Flip {u} of {n}', { u: g.used + 1, n: g.flips ?? 1 });
-  const flipsText = (n: 1 | 2) => (n === 1 ? t('1 flip each') : t('2 flips each'));
+  /** "2 flips each", its number standing out. */
+  const flipsText = (n: 1 | 2) => {
+    const [before, after] = (n === 1 ? t('1 flip each') : t('2 flips each')).split(String(n));
+    return (
+      <>
+        {before}
+        <em className="loi-flips">{n}</em>
+        {after}
+      </>
+    );
+  };
 
   return (
     <div className={`bd loi${players.length > 8 ? ' crowd' : ''}`} onClick={onSkip}>

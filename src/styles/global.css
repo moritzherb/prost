@@ -2154,7 +2154,7 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 600;
 }
 
-.empty {
+.empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -14718,7 +14718,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   color: #1d1b16;
 }
 
-/* "blank", not "empty": .empty is the app's empty-state block (with padding). */
 .pt-cell-field.blank {
   background: rgba(255, 255, 255, 0.75);
   box-shadow: inset 0 0 0 2px rgba(29, 27, 22, 0.55);
@@ -19075,12 +19074,29 @@ html[data-look] .play-screen > .top-bar .round-btn {
   height: 156px;
 }
 
-/* On the start button's line at the bottom of the screen, out of the foot: that keeps its height, so the board stays. */
-.mt-foot > .big-btn {
+/* At the bottom of the screen like every end screen's, out of the foot: that keeps its height, so the board stays. */
+.mt-foot > .end-actions {
   position: absolute;
   inset-inline: var(--gutter);
-  bottom: calc(2px + env(safe-area-inset-bottom));
+  bottom: 0;
   width: auto;
+}
+
+/* A short phone (an SE): room for what the game earned between board and buttons, and for a match's score. */
+@media (max-height: 760px) {
+  .mt-foot .game-reward > .fine-print {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) {
+  .mt-foot.match {
+    height: 169px;
+  }
+
+  .mt-play:has(> .mt-foot.match) > .mt-big {
+    width: calc(var(--app-h, 100dvh) - 349px);
+  }
 }
 
 /* An end screen has no room of its own at the bottom, a running game has: without it the board, in the
@@ -19099,10 +19115,6 @@ html[data-look] .play-screen > .top-bar .round-btn {
 /* Room for the clock from the start, so it arriving moves nothing. */
 .mt-slot.blitz {
   min-height: 76px;
-}
-
-.mt-foot .big-btn {
-  align-self: stretch;
 }
 
 .mt-info {
@@ -21830,8 +21842,9 @@ html.sheet-open body {
   }
 }
 
-/* Setup screens stay compact so they fit a phone without scrolling: tighter gaps, thinner rows. */
-.play-screen:has(.sticky-action) {
+/* Setup screens stay compact so they fit a phone without scrolling: tighter gaps, thinner rows. (Mega Tic
+   Tac Toe has it from its first move on: its end's buttons moved the board by it.) */
+.play-screen:has(.sticky-action, .mt-play) {
   gap: 8px;
 }
 .play-screen .section.fold {

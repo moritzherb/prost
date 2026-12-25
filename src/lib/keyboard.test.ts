@@ -183,6 +183,20 @@ describe('a page while someone writes', () => {
     expect(drags(button, 0, -80)).toBe(true);
   });
 
+  it('of a game stands still, also one longer than the screen; a list in it scrolls', () => {
+    page.scrollHeight = 1500;
+    const game = add(page, 'div', { className: 'screen play-screen' });
+    const own = add(game, 'input');
+    at(own, 200, 250);
+    const list = add(game, 'div', { css: { overflowY: 'auto' }, scrollHeight: 900, clientHeight: 300 } as never);
+    focus(own);
+    keyboard(500);
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(drags(add(game, 'button'), 0, -80)).toBe(false);
+    expect(drags(own, 0, -80)).toBe(false);
+    expect(drags(add(list, 'button'), 0, -80)).toBe(true);
+  });
+
   it('with a field that must stand still moves for nothing', () => {
     const note = add(page, 'div');
     note.setAttribute('data-still', '');

@@ -12,8 +12,9 @@ import { detectPlatform } from './platform';
  *
  * - the page scrolls inside itself (#root, as tall as the window was, see lib/appHeight.ts) instead of
  *   the window: bars stuck to its edges have nothing to leave with. It starts where the window was.
- * - a drag only scrolls what scrolls anyway; anywhere else it does nothing. A picture panned all the
- *   same is put back.
+ * - a drag only scrolls what scrolls anyway; anywhere else it does nothing. In a game the page itself
+ *   stands still for it too, also a long one: only a list in it scrolls. A picture panned all the same
+ *   is put back.
  * - a field the keyboard covers is lifted by scrolling the box it is in, just far enough. That box gets
  *   as much room at its end as the keyboard takes (`--kb`), so its last lines can be reached.
  * - a sheet keeps the size it had.
@@ -154,6 +155,7 @@ function scrollsWith(e: TouchEvent) {
   if (document.activeElement?.closest('[data-still]')) return false;
   const sideways = Math.abs(e.touches[0].clientX - touch.x) > Math.abs(e.touches[0].clientY - touch.y);
   for (let n: HTMLElement | null = from; n && n !== document.body; n = n.parentElement) {
+    if (n === page() && document.activeElement?.closest('.play-screen')) return false;
     const css = getComputedStyle(n);
     const goes = sideways ? css.overflowX : css.overflowY;
     const more = sideways ? n.scrollWidth - n.clientWidth : n.scrollHeight - n.clientHeight;

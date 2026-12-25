@@ -22,7 +22,7 @@ import { cellIndex, CELLS, cleanGame, done, filled, MAX_RULE, newGame, rolled, S
 import './DoubleTrouble.css';
 
 /** How long row and column both stay lit before the square says what to do. */
-const CROSS_MS = 1500;
+const CROSS_MS = 500;
 const SIDE = Array.from({ length: SIZE }, (_, i) => i + 1);
 
 export default function DoubleTrouble({ players, exit }: GameProps) {

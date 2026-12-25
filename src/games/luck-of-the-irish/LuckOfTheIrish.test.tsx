@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, type Player } from '../../state/AppState';
 import { fire, phone, show } from '../../testDom';
@@ -85,6 +86,28 @@ describe('Luck: the table', () => {
     expect(seat(s, 0).getAttribute('aria-label')).toBe('Lena: In the middle');
     s.tap('Leave it in the middle');
     expect(up(s)).toBe('Tom');
+    await s.close();
+  });
+
+  it('the place for the round’s coin is round: no style of the whole app is called just "empty", whose padding stretched it', () => {
+    for (const file of ['global', 'pop', 'premium', 'newgames', 'material']) expect(readFileSync(`src/styles/${file}.css`, 'utf8')).not.toMatch(/(^|[\n,]\s*)\.empty\s*[{,]/);
+  });
+
+  it('how many flips the round allows stands out, in the choice and in the corner', async () => {
+    const s = await round('tails');
+    expect(s.box.querySelectorAll('.loi-flips').map((n) => n.textContent)).toEqual(['1', '2']);
+    await s.wait(1600);
+    expect(s.box.querySelector('.loi-chosen')!.querySelector('.loi-flips')!.textContent).toBe('2');
+    await s.close();
+  });
+
+  it('the penalty is written at the top, where no keyboard reaches it, so nothing has to move', async () => {
+    const s = await show(
+      <AppProvider>
+        <LuckOfTheIrish players={crew} exit={() => {}} />
+      </AppProvider>,
+    );
+    expect(s.box.querySelector('.bd')!.children[0].className).toContain('loi-setup');
     await s.close();
   });
 
