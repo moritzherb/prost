@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { COSMETICS, selectCosmetic, selectedCosmetic } from './cosmetics';
+import { COSMETICS, owns, selectCosmetic, selectedCosmetic } from './cosmetics';
 import type { Entitlement } from './entitlements';
 
 const premium = new Set<Entitlement>(['premium']);
@@ -16,6 +16,16 @@ describe('cosmetics', () => {
     const backs = COSMETICS.filter((c) => c.category === 'card-back');
     expect(backs.filter((c) => c.requires == null).map((c) => c.id)).toEqual(['classic']);
     expect(backs.filter((c) => c.requires === 'premium').length).toBeGreaterThan(0);
+  });
+
+  it('has one look of every kind that only Dice buy, and Premium most of the others', () => {
+    for (const cat of new Set(COSMETICS.map((c) => c.category))) {
+      const paid = COSMETICS.filter((c) => c.category === cat && c.requires != null);
+      const dice = paid.filter((c) => !owns(c, premium));
+      expect([cat, dice.length]).toEqual([cat, 1]);
+      expect(paid.length - dice.length).toBeGreaterThan(1);
+      expect(owns(dice[0], new Set<Entitlement>([`shop_item:${cat}.${dice[0].id}`]))).toBe(true);
+    }
   });
 
   it('shows a picked Premium back only while it is owned', () => {

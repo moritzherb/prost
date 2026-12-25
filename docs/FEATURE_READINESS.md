@@ -168,7 +168,7 @@ All 46 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Collecting a game's reward | yes | yes | yes | n/a | no | no | visible | `docs/STAGING_SETUP.md`, third round |
 | Daily and weekly challenges | yes | yes | part | n/a | no | no | off: `private.challenge_rules.enabled` | Daily claim real, weekly with invented rows. A real change of day and week is untested. Room challenges need migration `20270109000000_room_challenge_participants.sql`, see Known gaps |
 | Seasons and Season Pass | part | yes | no | no | no | no | off: no published season | Season 1's artwork and rewards are missing |
-| Store and wallet | part | yes | part | n/a | no | no | visible | Looks and modes show as Premium. Nothing is for sale for Dice yet: `private.shop_items` is empty |
+| Store and wallet | part | yes | part | n/a | no | no | visible | Looks and modes show as Premium. For Dice once `20270112000000` is applied (nowhere yet): `private.shop_items` is empty until then |
 
 ## Premium and purchases
 

@@ -6,6 +6,26 @@ The owner's decisions E1 to E15 came after batch 5.9 and are built on the follow
 
 Nothing in this phase is in production, configured in RevenueCat or AdMob, or built with EAS. The production database still has only `public.boards` and `public.backups` and an empty migration history (read-only check, 2026-12-22). The server code below runs on the staging project since 2026-12-21 (`docs/STAGING_SETUP.md`). Going to production: `docs/PRODUCTION_MIGRATION_PLAN.md`.
 
+## Everything in the Store for Dice (migration 20270112, waiting for the owner)
+
+The owner's wish of 25 December 2026: everything in the Store can be bought with Dice, not only with Premium; some looks are had for Dice only; a game's Premium modes can be bought with Dice too, and are expensive. `supabase/migrations/20270112000000_store_goods.sql`, rollback `supabase/rollbacks/20270112000000_store_goods_down.sql`. **Applied nowhere.** Until it is, the server sells nothing: the Store shows no price in Dice, and the looks for Dice only don't show at all.
+
+| Goods | Category | Dice | Price |
+| --- | --- | --- | --- |
+| Card backs | `card_back` | 300 | approved (E8) |
+| Dice, throw characters, wheels, quiz designs, card reveals, race figures, commentators | `look` | 500 | **proposed**: no approved category fits |
+| Tables | `table_theme` | 700 | approved (E8) |
+| Card designs, fantasy cards | `card_collection` | 800 | approved (E8) |
+| Boxes, Tic Tac Toe boards, Party worlds, race tracks | `board_theme` | 1,000 | approved (E8) |
+| A game with one Premium mode or setting (3 games) | `pack_small` | 1,000 | approved for packs (E8), the use for modes is proposed |
+| With two (13 games) | `pack_standard` | 2,000 | the same |
+| With three or more (12 games) | `pack_large` | 3,000 | the same |
+
+- For Dice only, one of every kind (proposed): Night sky, Paper, Elemental, Drop, Midnight dice, Cherry, Frogs, Midnight table, Dark board, Sunset, Retro, Candy, Cats, Dog park, Arcade. Premium has the other 34. The split is the app's (`dice()` in `src/premium/cosmetics.ts`).
+- Modes are sold per game, all at once (`modes.<game>`), and kept without Premium (`unlocked` in `src/premium/catalog.ts`). Sharing a challenge or a deck of that game by code comes with them (`share_content`). Sharing Party boards, the leaderboard, the Season Pass and the features outside a game stay Premium.
+- Bought in the Store, or for the modes also right in the Premium sheet a game opens.
+- What was bought is asked for at every start. Started without a connection, it is locked until there is one: the list is not kept on the phone, so that nobody can write it there themselves. Open question for the owner.
+
 ## Collecting a game's reward (migration 20270107)
 
 Branch `claude/dice-rewards`. `supabase/migrations/20270107000000_reward_claims.sql`, rollback `supabase/rollbacks/20270107000000_reward_claims_down.sql`. Applied to `prost-hub-staging` on 2026-12-22 and verified there (`docs/STAGING_SETUP.md`); not applied to production. Where a text below says that a game's coins are paid when it finishes, or that the ad is offered on the end screen, this section replaces it. Amounts, odds and limits are unchanged.
@@ -136,7 +156,7 @@ Unchanged and unpublished: `public.seasons.published` stays false and no season 
 
 ### Shop
 
-Prices and categories as approved (E8). `private.shop_items` stays empty and the app shows only server items it has a look for, each with its preview before purchase. The inventory and artwork are provisional and decided after testing; no unfinished asset is published.
+Prices and categories as approved (E8). `private.shop_items` stays empty (until 20270112, above) and the app shows only server items it has a look for, each with its preview before purchase. The inventory and artwork are provisional and decided after testing; no unfinished asset is published.
 
 ### Tests (local only)
 

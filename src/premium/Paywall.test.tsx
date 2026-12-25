@@ -51,6 +51,15 @@ describe('paywall', () => {
     expect(html({ feature: 'no_ads', products: [sub] })).toContain('Not available yet.');
   });
 
+  it('offers the same modes for Dice, in the store app and in a browser, with what went wrong', () => {
+    const dice = { price: 3000, busy: false, note: null, onBuy: noop };
+    for (const native of [true, false]) {
+      expect(html({ native, feature: 'number-flip.survival', dice })).toMatch(/All modes of Number Flip, to keep.*3,000/s);
+      expect(html({ native, feature: 'number-flip.survival', dice: { ...dice, note: 'Not enough Dice.' } })).toContain('Not enough Dice.');
+      expect(html({ native, feature: 'number-flip.survival' })).not.toContain('to keep');
+    }
+  });
+
   it('offers no purchase in a browser', () => {
     const out = html({ native: false, products: [sub] });
     expect(out).toContain('Premium is bought in the prost app');

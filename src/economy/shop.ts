@@ -82,7 +82,9 @@ export async function buyItem(id: string): Promise<Bought> {
 
 /** Started with the app: items bought earlier are owned again. An account may have bought them on another phone. */
 export function loadShopItems() {
-  if (cloudOn && (load<unknown>(BOUGHT, false) === true || keptUser()?.is_anonymous === false)) void fetchShopItems().catch(() => undefined);
+  if (!cloudOn || !(load<unknown>(BOUGHT, false) === true || keptUser()?.is_anonymous === false)) return;
+  // shortcut: started without a connection, what was bought is locked until there is one; keep the list on the phone once the owner agrees to that (premium/store.ts says why it isn't)
+  void fetchShopItems().catch(() => window.addEventListener('online', loadShopItems, { once: true }));
 }
 
 /** The server forgot this user's data (Delete my data): so does this phone. */

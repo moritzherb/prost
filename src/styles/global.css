@@ -23259,6 +23259,22 @@ button.shop-card:active {
   font-size: 1.0625rem;
 }
 
+/* Beside a price: Premium has it too. */
+.dice + .shop-crown {
+  margin-left: 4px;
+  font-size: 0.875rem;
+}
+
+/* The buy window of a game's modes: what is in them. */
+.shop-modes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
+
 /* A shelf stands still, so each card reveal is a pose of its move: turned, in the air, still small.
    It moves in Collection & Studio. */
 .shop-shelf .cos-reveal > i {

@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { phone, show } from '../testDom';
 import type { Entitlement } from '../premium/entitlements';
 
+vi.stubGlobal('HashChangeEvent', class { constructor(public type: string) {} });
+vi.stubGlobal('history', { ...history, pushState: (_s: unknown, _t: string, hash: string) => void (location.hash = hash) });
+
 // No real look is for sale yet (docs/PHASE5_ECONOMY.md E8), so the tests add one made for the shop.
 vi.mock('../premium/cosmetics', async (original) => {
   const m = await original<typeof import('../premium/cosmetics')>();
@@ -43,6 +46,7 @@ const { goods, premiumPrice, SECTIONS, default: ShopPage } = await import('./Sho
 const { default: Hub } = await import('./Hub');
 const { galleryLooks } = await import('../premium/Collection');
 const { COSMETICS, selectedCosmetic } = await import('../premium/cosmetics');
+const { unlocked } = await import('../premium/catalog');
 const { closePaywall, getPaywall } = await import('../premium/paywallStore');
 const { setDevEntitlements, setShopItems } = await import('../premium/store');
 const { forgetAnswers } = await import('../net/last');
@@ -88,14 +92,13 @@ describe('what the Store sells', () => {
       ['neon', 310],
       ['velvet', undefined],
       ['gold', undefined],
-      ['night', undefined],
       ['test-gold', 300],
     ]);
   });
 
   it('leaves out free looks, and a look of the shop’s own that is neither for sale nor owned', () => {
     const ids = (owned: Set<Entitlement>) => goods(['card-back'], null, owned).map((g) => g.look.id);
-    expect(ids(set())).toEqual(['neon', 'velvet', 'gold', 'night']);
+    expect(ids(set())).toEqual(['neon', 'velvet', 'gold']);
     expect(ids(set('shop_item:test-gold'))).toContain('test-gold');
   });
 
@@ -224,8 +227,38 @@ describe('the Store', () => {
     server.items = [];
     s.tap(/^Buy for 300/);
     await s.wait(50);
-    expect(s.text()).toContain('This look isn’t for sale any more.');
+    expect(s.text()).toContain('This isn’t for sale any more.');
     expect(server.balance).toBe(1000);
+    await s.close();
+  });
+
+  it('sells a game’s modes for Dice, says what is in them, and has them open without Premium', async () => {
+    server.items = [{ id: 'modes.schweinerei', category: 'pack_standard', price: 2000 }];
+    server.balance = 2500;
+    const s = await open();
+    const sheet = () => document.querySelector('.shop-confirm')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(unlocked('schweinerei.risk')).toBe(false);
+    s.tap(/^PigsRisk mode, Custom challenges2,000/);
+    await s.wait(50);
+    expect(sheet()).toBe('Risk modeCustom challengesBuy for 2,000 Dice');
+    s.tap(/^Buy for 2,000/);
+    await s.wait(50);
+    expect(server.calls.filter(([fn]) => fn === 'shop_buy')).toEqual([['shop_buy', { p_item: 'modes.schweinerei' }]]);
+    expect([unlocked('schweinerei.risk'), unlocked('schweinerei.challenges'), unlocked('kings-cup.rules')]).toEqual([true, true, false]);
+    expect(sheet()).toContain('These modes are yours.');
+    s.tap('Play');
+    await s.wait(500);
+    expect(location.hash).toBe('#/games/schweinerei');
+    await s.close();
+  });
+
+  it('marks a price with the crown where Premium has the look too, and not where only Dice buy it', async () => {
+    server.items = [{ id: 'card-back.gold', category: 'card_back', price: 300 }, { id: 'card-back.night', category: 'card_back', price: 300 }];
+    const s = await open();
+    const foot = (name: string) => [...s.box.querySelectorAll('.shop-card')].find((c) => c.querySelector('.shop-card-name')!.textContent === name)!.querySelector('.shop-card-foot')!;
+    expect(!!foot('Gold').querySelector('.shop-crown')).toBe(true);
+    expect(!!foot('Night sky').querySelector('.shop-crown')).toBe(false);
+    expect(foot('Night sky').textContent).toContain('300');
     await s.close();
   });
 

@@ -18,7 +18,7 @@ import { backTo, navigate, paths } from '../lib/router';
 import { tintTop } from '../lib/themeColor';
 import { CloudError, cloudOn } from '../net/cloud';
 import { useProfile } from '../net/profile';
-import { FEATURES, unlocked, type FeatureId } from '../premium/catalog';
+import { FEATURES, modesId, unlocked, type FeatureId } from '../premium/catalog';
 import { lookPreview, SECTIONS as LOOKS } from '../premium/Collection';
 import { COSMETICS, owns, selectCosmetic, selectedCosmetic, shopId, type Cosmetic, type CosmeticCategory } from '../premium/cosmetics';
 import type { Entitlement } from '../premium/entitlements';
@@ -43,8 +43,21 @@ export const SECTIONS: { title: string; looks: CosmeticCategory[] }[] = [
 
 export interface Good {
   look: Cosmetic;
-  /** In Dice, the server's; undefined: not for sale for Dice (Premium has it). */
+  /** In Dice, the server's; undefined: not for sale for Dice. */
   price?: number;
+}
+
+/** What the buy window is open for: a look, or all the modes of a game. */
+interface Pick {
+  /** The Store's id for it (shop_buy). */
+  id: string;
+  name: string;
+  art: ReactNode;
+  price: number;
+  /** A game's modes: their names. */
+  modes?: string[];
+  owned: (o: ReadonlySet<Entitlement>) => boolean;
+  use: () => void;
 }
 
 /** What a shelf holds: the looks that aren't free. One made for the shop or a season only while it's sold or owned. */
@@ -65,6 +78,7 @@ export function premiumByGame() {
   return [...by].map(([game, features]) => ({ game: findGame(game)!, features }));
 }
 
+/** Premium has it: alone where it costs no Dice, beside the price where it does. */
 const PremiumFoot = () => (
   <span className="shop-crown">
     <Glyph name="crown" />
@@ -86,7 +100,7 @@ const noAdsPrice = (products: StoreProduct[] | null) => {
 };
 
 /**
- * #/hub/store: looks for Dice, Premium, No Ads and, behind the "+", the wallet. Prices in Dice and
+ * #/hub/store: looks and games' modes for Dice, Premium, No Ads and, behind the "+", the wallet. Prices in Dice and
  * ownership are the server's, prices in money the App Store's or Google Play's; nothing here is priced by the app.
  */
 export default function ShopPage() {
@@ -99,12 +113,12 @@ export default function ShopPage() {
   const [season, setSeason] = useState<Season | null | undefined>(cloudOn ? lastSeason.get : null);
   const [products, setProducts] = useState(premiumOnly(storeProducts ?? null));
   const [error, setError] = useState<string | null>(null);
-  const [pick, setPick] = useState<Good | null>(null);
+  const [pick, setPick] = useState<Pick | null>(null);
   const [wallet, setWallet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  // The look just asked for with too few Dice: for a moment it is grey, shakes and says so.
-  const [short, setShort] = useState<Good | null>(null);
+  // What was just asked for with too few Dice: for a moment it is grey, shakes and says so.
+  const [short, setShort] = useState<Pick | null>(null);
   const [, setPicks] = useState(0);
   // The shelves below the first screen are drawn right after it: all at once held the page's first frame.
   const below = useDeferredValue(true, false);
@@ -136,27 +150,28 @@ export default function ShopPage() {
     return stop;
   }, []);
 
-  const use = (look: Cosmetic) => selectCosmetic(look.category, look.id, owned) && setPicks((n) => n + 1);
+  // (Asks what is owned at the tap: the buy window was opened before the look was bought.)
+  const use = (look: Cosmetic) => selectCosmetic(look.category, look.id) && setPicks((n) => n + 1);
 
-  const refuse = (g: Good) => {
+  const refuse = (p: Pick) => {
     buzz([30, 60, 30]);
-    setShort(g);
+    setShort(p);
   };
 
-  const buy = async (g: Good) => {
-    if (short === g) return;
+  const buy = async (p: Pick) => {
+    if (short === p) return;
     setProblem(null);
-    if (g.price! > balance!) return refuse(g);
+    if (p.price > balance!) return refuse(p);
     setBusy(true);
     try {
-      setBalance((await buyItem(shopId(g.look))).balance);
+      setBalance((await buyItem(p.id)).balance);
     } catch (e) {
       const kind = e instanceof CloudError ? e.kind : 'failed';
-      if (kind === 'coins') refuse(g);
+      if (kind === 'coins') refuse(p);
       else
         setProblem(
           kind === 'not-found'
-            ? t('This look isn’t for sale any more.')
+            ? t('This isn’t for sale any more.')
             : kind === 'offline'
               ? t('You’re offline. Nothing was charged.')
               : t('That didn’t work. Nothing was charged. Try again.'),
@@ -166,18 +181,36 @@ export default function ShopPage() {
     setBusy(false);
   };
 
+  const ask = (p: Pick) => {
+    setProblem(null);
+    setPick(p);
+  };
+
   const lookCard = ({ look, price }: Good, shelf: string) => {
     const mine = owns(look, owned);
     const inUse = mine && selectedCosmetic(look.category, owned) === look.id;
     const kind = LOOKS[look.category];
-    const foot: ReactNode = inUse ? t('In use') : mine ? t('Use') : price === undefined ? <PremiumFoot /> : <Dice n={price} />;
-    const tap = mine ? () => use(look) : price === undefined ? () => openPaywall(kind.feature) : () => (setProblem(null), setPick({ look, price }));
+    const foot: ReactNode = inUse ? (
+      t('In use')
+    ) : mine ? (
+      t('Use')
+    ) : (
+      <>
+        {price !== undefined && <Dice n={price} />}
+        {look.requires === 'premium' && <PremiumFoot />}
+      </>
+    );
+    const tap = mine
+      ? () => use(look)
+      : price === undefined
+        ? () => openPaywall(kind.feature)
+        : () => ask({ id: shopId(look), name: t(look.name), art: lookPreview(look), price, owned: (o) => owns(look, o), use: () => use(look) });
     return <ShopCard key={`${look.category}.${look.id}`} name={t(look.name)} kind={kind.title === shelf ? undefined : t(kind.title)} art={lookPreview(look)} foot={foot} owned={inUse} onClick={inUse ? undefined : tap} />;
   };
 
   const premium = owned.has('premium');
   const next = season ? toNext(season) : null;
-  const got = !!pick && owns(pick.look, owned);
+  const got = !!pick && pick.owned(owned);
   return (
     // (Tall meanwhile, so coming back lands where the page was left.)
     <main className="screen hub-page shop" style={below ? undefined : { minHeight: 9000 }}>
@@ -258,41 +291,70 @@ export default function ShopPage() {
         <div className="settings-list">
           {premiumByGame().map(({ game, features }) => {
             const mine = unlocked(features[0], owned);
+            const price = catalog?.items.find((i) => i.id === modesId(game.id))?.price;
+            const play = () => navigate(paths.game(game.id), paths.hub('store'));
+            const art = (
+              <IconArt color={game.color}>
+                <GameGlyph game={game} />
+              </IconArt>
+            );
+            // Sharing Party boards is the server's to allow, with Premium only: it is not in the pack for Dice.
+            const modes = features.filter((f) => !FEATURES[f].cloud).map((f) => t(FEATURES[f].name));
             return (
               <HubRow
                 key={game.id}
-                icon={
-                  <IconArt color={game.color}>
-                    <GameGlyph game={game} />
-                  </IconArt>
-                }
+                icon={art}
                 label={t(game.name)}
                 hint={features.map((f) => t(FEATURES[f].name)).join(', ')}
-                trailing={<span className="shop-price">{mine ? t('Play') : <PremiumFoot />}</span>}
-                onClick={() => (mine ? navigate(paths.game(game.id), paths.hub('store')) : openPaywall(features[0]))}
+                trailing={
+                  <span className="shop-price">
+                    {mine ? (
+                      t('Play')
+                    ) : (
+                      <>
+                        {price !== undefined && <Dice n={price} />}
+                        <PremiumFoot />
+                      </>
+                    )}
+                  </span>
+                }
+                onClick={
+                  mine
+                    ? play
+                    : price === undefined
+                      ? () => openPaywall(features[0])
+                      : () => ask({ id: modesId(game.id), name: t(game.name), art, price, modes, owned: (o) => unlocked(features[0], o), use: play })
+                }
               />
             );
           })}
         </div>
       </section>}
 
-      <Sheet open={!!pick} onClose={() => !busy && setPick(null)} title={pick ? t(pick.look.name) : ''} closeLabel={got ? t('Done') : t('Cancel')}>
+      <Sheet open={!!pick} onClose={() => !busy && setPick(null)} title={pick?.name ?? ''} closeLabel={got ? t('Done') : t('Cancel')}>
         {pick && balance !== null && (
           <div className="shop-confirm">
             <span className={`shop-card-art${short === pick ? ' short' : ''}`}>
-              {lookPreview(pick.look)}
+              {pick.art}
               {short === pick && (
                 <b className="shop-short" role="alert">
                   {fill(t('Not enough {dice}'), { dice: <Die /> })}
                 </b>
               )}
             </span>
+            {pick.modes && (
+              <ul className="shop-modes">
+                {pick.modes.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            )}
             {got ? (
               <>
                 <p className="lead" role="status">
-                  {t('{name} is yours. Use it here or in Collection & Studio.', { name: t(pick.look.name) })}
+                  {pick.modes ? t('These modes are yours. You find them where you set up the game.') : t('{name} is yours. Use it here or in Collection & Studio.', { name: pick.name })}
                 </p>
-                <BigButton onClick={() => (use(pick.look), setPick(null))}>{t('Use it now')}</BigButton>
+                <BigButton onClick={() => (pick.use(), setPick(null))}>{pick.modes ? t('Play') : t('Use it now')}</BigButton>
               </>
             ) : (
               <>
@@ -302,7 +364,7 @@ export default function ShopPage() {
                   </p>
                 )}
                 <BigButton busy={busy} onClick={() => void buy(pick)}>
-                  {fill(t('Buy for {price}'), { price: <Dice n={pick.price!} /> })}
+                  {fill(t('Buy for {price}'), { price: <Dice n={pick.price} /> })}
                 </BigButton>
               </>
             )}

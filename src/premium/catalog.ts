@@ -61,8 +61,8 @@ export const FEATURES = {
   'color-clash.modes': local('color-clash', tx('Chaos and Reverse'), tx('Chaos: +2 and +4 answer each other. Reverse: play starts the other way round, and the next number down goes on in any colour.')),
   'color-clash.deck': local('color-clash', tx('Your own deck'), tx('Which colours, and how many of each card there is. Only the cards the game already has.')),
   'color-clash.jump-in': local('color-clash', tx('Jump in'), tx('Hold the very same card as the one just played? Throw it in out of turn, and play goes on from you.')),
-  'cosmetics.wheel': { ...local('collection', tx('Wheels'), tx('Neon, gold or candy: how the Who Drinks? wheel looks, moves and sounds. Only the look changes, never the game.')), preview: true },
-  'cosmetics.talk-card': { ...local('collection', tx('Card designs'), tx('Neon, paper or gold cards for Princess/King Treatment and He’s a 10, but… Only the look changes, never the game.')), preview: true },
+  'cosmetics.wheel': { ...local('collection', tx('Wheels'), tx('Neon or gold: how the Who Drinks? wheel looks, moves and sounds. Only the look changes, never the game.')), preview: true },
+  'cosmetics.talk-card': { ...local('collection', tx('Card designs'), tx('Neon or gold cards for Princess/King Treatment and He’s a 10, but… Only the look changes, never the game.')), preview: true },
   'who-drinks.packs': local('who-drinks', tx('Card packs'), tx('More cards to play, pack by pack. Turn each one on or off.')),
   'who-drinks.filters': local('who-drinks', tx('Category filters'), tx('Turn categories on and off: only the cards you want.')),
   'who-drinks.presets': local('who-drinks', tx('Saved decks'), tx('Save your packs and filters as a deck, share it with a code, load your friends’ decks.')),
@@ -85,10 +85,10 @@ export const FEATURES = {
   'mega-ttt.modes': local('mega-ttt', tx('Blitz, Best of, Ultimate'), tx('A clock on every move, best of 3 or 5, and the Ultimate Challenge: drawn boards count for both.')),
   'mega-ttt.board': local('mega-ttt', tx('Board settings'), tx('How a game is won: three boards in a row, the most boards, or a line and else the most boards.')),
   'mega-ttt.challenges': local('mega-ttt', tx('Start positions'), tx('Set marks on the board before the game: save the position, share it, play it.')),
-  'cosmetics.ttt': { ...local('collection', tx('Board designs'), tx('Neon, wood, minimal or dark boards with their own marks. Only the look changes, never the game.')), preview: true },
+  'cosmetics.ttt': { ...local('collection', tx('Board designs'), tx('Neon, wood or minimal boards with their own marks. Only the look changes, never the game.')), preview: true },
   'spellbound.teams': local('spellbound', tx('Team mode'), tx('Two teams, partners sitting across: a team scores its bids and tricks together.')),
   'spellbound.match': local('spellbound', tx('Match settings'), tx('How many rounds, and how many cards each round: one more each round, one fewer, or always the same.')),
-  'cosmetics.fantasy': { ...local('collection', tx('Fantasy cards'), tx('Dark Magic, Elemental or Medieval cards and tables for Spellbound. Only the look changes, never the game.')), preview: true },
+  'cosmetics.fantasy': { ...local('collection', tx('Fantasy cards'), tx('Dark Magic or Medieval cards and tables for Spellbound. Only the look changes, never the game.')), preview: true },
   'vierer.scoring': local('vierer', tx('Points of your own'), tx('What Queens, the King of clubs, tricks and the Jacks round are worth.')),
   'vierer.sets': local('vierer', tx('Hardcore and Strategic'), tx('Hardcore: every trick is played and the last one costs 20. Strategic: sitting out in the Jacks round costs 5.')),
   'vierer.flow': local('vierer', tx('Your own round sequence'), tx('Which rounds, in which order, how often: each one dealt fresh, every point adding up.')),
@@ -97,9 +97,9 @@ export const FEATURES = {
   'pub-quiz.packs': local('pub-quiz', tx('Quiz packs'), tx('More questions to play, pack by pack: Couples, Party & Pop Culture.')),
   'pub-quiz.settings': local('pub-quiz', tx('Advanced settings'), tx('Points for a right answer, a penalty for a wrong one, the time per question.')),
   'pub-quiz.modes': local('pub-quiz', tx('Sudden Death, Speed, Wager, Survival'), tx('Out at the first wrong answer; a clock on every question; stake 1 to 3 points on your buzz; 3 lives.')),
-  'cosmetics.race': { ...local('collection', tx('Race looks'), tx('Horses, race cars, dogs or cats in the lanes; turf, circuit or dog-park tracks; commentators with their own moves and finish. Only the look changes, never the game.')), preview: true },
-  'cosmetics.quiz': { ...local('collection', tx('Quiz designs'), tx('Neon, retro or gold for the quizmaster and the buzzers. Only the look changes, never the game.')), preview: true },
-  'cosmetics.reveal': { ...local('collection', tx('Card reveals'), tx('Spin, drop or pop: how a drawn card shows itself. Only the look changes, never the game.')), preview: true },
+  'cosmetics.race': { ...local('collection', tx('Race looks'), tx('Horses, race cars or dogs in the lanes; turf or circuit tracks; commentators with their own moves and finish. Only the look changes, never the game.')), preview: true },
+  'cosmetics.quiz': { ...local('collection', tx('Quiz designs'), tx('Neon or gold for the quizmaster and the buzzers. Only the look changes, never the game.')), preview: true },
+  'cosmetics.reveal': { ...local('collection', tx('Card reveals'), tx('Spin or pop: how a drawn card shows itself. Only the look changes, never the game.')), preview: true },
   'party.boards': local('party', tx('Your own boards'), tx('Make boards of your own in the editor, change and save them, and play them. Boards you saved before stay free to play.')),
   'party.board-packs': local('party', tx('Board packs'), tx('More boards to play: the Beach bar and the Ski hut, each with its own world.')),
   'party.pawns': local('party', tx('Pawn collection'), tx('Gold, Disco and all the figures, from the Unicorn to the Alien, as pawns.')),
@@ -117,7 +117,7 @@ export const FEATURES = {
   'cosmetics.box': {
     area: 'collection',
     name: tx('Premium box designs'),
-    description: tx('Ebony, Cherry and Oak boxes for Number Flip. Only the look changes, never the game.'),
+    description: tx('Ebony and Oak boxes for Number Flip. Only the look changes, never the game.'),
     requires: 'premium',
     preview: true,
     offline: true,
@@ -126,7 +126,7 @@ export const FEATURES = {
   'cosmetics.dice': {
     area: 'collection',
     name: tx('Premium dice'),
-    description: tx('Ruby, Jade and Midnight dice for the dice games, every number as easy to read as ever.'),
+    description: tx('Ruby and Jade dice for the dice games, every number as easy to read as ever.'),
     requires: 'premium',
     preview: true,
     offline: true,
@@ -135,7 +135,7 @@ export const FEATURES = {
   'cosmetics.party-world': {
     area: 'collection',
     name: tx('Party worlds'),
-    description: tx('Neon night, Sunset and Forest worlds for every Party board. Only the look changes, never the game.'),
+    description: tx('Neon night and Forest worlds for every Party board. Only the look changes, never the game.'),
     requires: 'premium',
     preview: true,
     offline: true,
@@ -144,7 +144,7 @@ export const FEATURES = {
   'cosmetics.table': {
     area: 'collection',
     name: tx('Premium tables'),
-    description: tx('Green felt, red velvet, a wooden bar top or midnight blue under the dice, pigs and cards. Only the look changes, never the game.'),
+    description: tx('Green felt, red velvet or a wooden bar top under the dice, pigs and cards. Only the look changes, never the game.'),
     requires: 'premium',
     preview: true,
     offline: true,
@@ -153,7 +153,7 @@ export const FEATURES = {
   'cosmetics.throw': {
     area: 'collection',
     name: tx('Throw characters'),
-    description: tx('Throw cows, ducks or frogs instead of pigs: same shape, same odds, only the look changes.'),
+    description: tx('Throw cows or ducks instead of pigs: same shape, same odds, only the look changes.'),
     requires: 'premium',
     preview: true,
     offline: true,
@@ -162,7 +162,7 @@ export const FEATURES = {
   'cosmetics.card-backs': {
     area: 'collection',
     name: tx('Premium card backs'),
-    description: tx('Neon, Velvet, Gold and Night sky backs for every card game. Only the look changes, never the game.'),
+    description: tx('Neon, Velvet and Gold backs for every card game. Only the look changes, never the game.'),
     requires: 'premium',
     preview: true,
     offline: true,
@@ -200,7 +200,12 @@ export const FEATURES = {
 
 export type FeatureId = keyof typeof FEATURES;
 
-export const unlocked = (id: FeatureId, owned = getEntitlements()) => grants(owned, FEATURES[id].requires);
+/** A game's Premium modes as one thing the Store sells for Dice, to keep. */
+export const modesId = (game: string) => `modes.${game}`;
+
+/** Premium's, or bought with the game's modes for Dice. What needs the server (`cloud`) stays with Premium: the server checks that itself. */
+export const unlocked = (id: FeatureId, owned = getEntitlements()) =>
+  grants(owned, FEATURES[id].requires) || (!FEATURES[id].cloud && owned.has(`shop_item:${modesId(FEATURES[id].area)}`));
 
 /** `fn` when the feature is unlocked; else a function that opens the paywall for it. */
 export function gated<A extends unknown[]>(id: FeatureId, fn: (...a: A) => void, owned = getEntitlements()): (...a: A) => void {
