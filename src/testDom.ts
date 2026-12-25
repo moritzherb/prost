@@ -219,7 +219,12 @@ export class FakeNode extends Target {
   }
   focus(_?: FocusOptions) {}
   blur() {}
-  scrollTo() {}
+  /** (Smoothly takes time: a test says itself how far it has got.) */
+  scrollTo(to?: ScrollToOptions) {
+    if (to?.behavior === 'smooth') return;
+    this.scrollLeft = to?.left ?? this.scrollLeft;
+    this.scrollTop = to?.top ?? this.scrollTop;
+  }
   scrollBy(_: ScrollToOptions) {}
   scrollIntoView() {}
   setPointerCapture() {}

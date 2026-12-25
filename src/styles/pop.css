@@ -746,23 +746,25 @@ html[data-os='android'] .app-icon.sm {
 
 /* ---------- iPhone ---------- */
 
-/* The pages side by side on a strip that the finger moves (home/Springboard.tsx): one per swipe. */
+/* The pages side by side, scrolled by the phone itself: one per swipe (home/Springboard.tsx, `near`). */
 .os-home.ios .sb-pages {
   flex: 1;
   min-height: 0;
   margin: 0 -20px;
   display: flex;
-  overflow: hidden;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
 
-.sb-strip {
-  flex: none;
-  width: 100%;
-  display: flex;
-  will-change: transform;
+.os-home.ios .sb-pages::-webkit-scrollbar {
+  display: none;
 }
 
 .sb-page {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   flex: none;
   width: 100%;
   min-height: 0;
@@ -1521,16 +1523,22 @@ html[data-look='pop'] .os-home.has-wall {
 
 /* ---------- iPhone: pulling home down brings the search; above the dock just the page dots ---------- */
 
-/* On the pages the finger is ours (turning them, the search); the App Library scrolls up and down. */
+/* Sideways the phone scrolls the pages, down is ours (the search); the App Library scrolls up and
+   down. While the apps wiggle a script turns the pages (a finger may be moving an app). */
 .os-home.ios .sb-pages {
+  touch-action: pan-x;
+}
+
+.os-home.ios.editing .sb-pages {
   touch-action: none;
+  scroll-snap-type: none;
 }
 
 .os-home.ios .sb-lib-scroll {
-  touch-action: pan-y;
-  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
   /* Pulled down at its top, the bar above comes down with the finger (Springboard.tsx): the list
-     doesn't bounce on its own on top of that. */
+     doesn't bounce on its own on top of that. (Only up and down: kept to itself, a sideways swipe on
+     it wouldn't turn the pages.) */
   overscroll-behavior-y: none;
 }
 

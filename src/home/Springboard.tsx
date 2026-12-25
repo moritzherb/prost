@@ -16,6 +16,7 @@ import Tap from '../components/Tap';
 import { CATEGORIES, type Category, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import type { Player } from '../state/AppState';
+import { reducedMotion } from '../lib/cardFly';
 import { useLayer } from '../lib/layers';
 import { EASE, glide } from '../lib/tween';
 import { useTopTint } from '../lib/useTopTint';
@@ -59,14 +60,11 @@ const GIVE = 0.8;
 const LIB_GIVE = 0.55;
 const LIB_MAX = 90;
 const LIB_PULL = 30;
-/** The pulled field gliding into its place as the search opens (Search.tsx does the same). */
 /** A finger this far sideways (more than up or down) is turning the page. */
 const TURN = 10;
 /** Let go past this share of the width, or this fast (px/ms), and the next page comes. */
 const PAST = 0.25;
 const FAST = 0.3;
-/** The pages settling, as an iPhone's do. */
-const SETTLE = 'transform 0.38s cubic-bezier(0.2, 0.8, 0.25, 1)';
 
 /** A page's height for its rows: less the room for the dots under them and the grid's top (10 px, in pop.css). */
 const pageRoom = (grid: HTMLElement) => {
@@ -83,8 +81,12 @@ let lastPage = 0;
  * dock, the page dots. Pulling home down brings the search, as on an iPhone: its field comes down
  * from the top with the finger.
  *
- * The pages turn the phone's way, one per swipe: they follow the finger, and a short flick (or
- * past a quarter of the width) brings the next one, never further, never past the last.
+ * The pages are the phone's own scrolling: a script that moves them gets 30 pictures a second in
+ * Low Power Mode, the phone itself doesn't. One per swipe all the same: only the page a finger
+ * starts from and the ones beside it can be stopped at (`near`). `scroll-snap-stop: always` alone
+ * wasn't enough: it counts from where the finger lets go, and a second quick swipe let go past the
+ * page the first was still settling on. While the apps wiggle a script turns the pages, as a
+ * finger there may be moving an app.
  */
 export default function Springboard({ players, recent, returning, dock, wall, onSearch, onShuffle, games, onOrder, onRemove, onAdd }: HomeProps) {
   const grid = useRef<HTMLDivElement>(null);
@@ -97,7 +99,6 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const count = pages.length + 1;
 
   const viewport = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   // Back from a game or a screen (settings, the crew, the back swipe): the page it was left from
   // (the second, the App Library) again, not the first.
@@ -126,18 +127,51 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   }, []);
   const drawn = (i: number) => all || i === 0 || i === (want.current === -1 ? count - 1 : want.current);
 
+  /** A finger is down: the page it started from stays the one its swipe counts from. */
+  const touching = useRef(false);
+  /** The page `go` is sliding to: the ones passed on the way don't count. */
+  const aim = useRef<number | null>(null);
+  /** The phone may stop only at the pages `from` to `to`. */
+  const stops = (from: number, to: number) => ([...(viewport.current?.children ?? [])] as HTMLElement[]).forEach((p, i) => (p.style.scrollSnapAlign = i < from || i > to ? 'none' : ''));
+  /** Only at page `n` and the ones beside it. Left of the first is the Season Pass, so nothing gives there. */
+  const near = (n: number) => {
+    stops(n - 1, n + 1);
+    if (viewport.current) viewport.current.style.overscrollBehaviorX = n ? '' : 'none';
+  };
+  const arrive = useCallback((n: number) => {
+    pageRef.current = n;
+    want.current = n === countRef.current - 1 ? -1 : n;
+    setPage(n);
+  }, []);
+  // After every change of page, and with pages come or gone.
+  useLayoutEffect(() => {
+    if (aim.current === null) near(page);
+  }, [page, count]);
+  const onScroll = useCallback(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const at = el.scrollLeft / Math.max(1, el.clientWidth);
+    if (aim.current !== null) {
+      if (Math.abs(at - aim.current) > 0.01) return;
+      near(aim.current);
+      aim.current = null;
+    }
+    const n = Math.max(0, Math.min(countRef.current - 1, Math.round(at)));
+    if (!touching.current && n !== pageRef.current) arrive(n);
+  }, [arrive]);
+
   /** To page `n` (one of them), sliding there or at once. */
   const go = useCallback((n: number, slide = true) => {
     if (slide) setAll(true);
-    const el = strip.current;
+    const el = viewport.current;
     const to = Math.max(0, Math.min(countRef.current - 1, n));
-    pageRef.current = to;
-    want.current = to === countRef.current - 1 ? -1 : to;
-    setPage(to);
+    arrive(to);
     if (!el) return;
-    el.style.transition = slide ? SETTLE : 'none';
-    el.style.transform = `translate3d(${-to * 100}%, 0, 0)`;
-  }, []);
+    stops(0, Infinity);
+    aim.current = to;
+    el.scrollTo({ left: to * el.clientWidth, behavior: slide && !reducedMotion() ? 'smooth' : 'instant' });
+    onScroll();
+  }, [arrive, onScroll]);
   // Once the rows are measured (and with fewer pages, games taken off): the page wanted, if there.
   useLayoutEffect(() => {
     const w = want.current;
@@ -208,23 +242,15 @@ export default function Springboard({ players, recent, returning, dock, wall, on
    * One finger on the pages: sideways turns them, down brings the search (not in the App Library,
    * which scrolls, nor while moving apps). A finger holding or moving an app is the app's.
    */
-  const swipe = useRef<{ x: number; y: number; mode?: 'page' | 'pull' | 'lib' | 'none'; dx: number; dy: number; lib: boolean; libTop: boolean; trail: [number, number][] } | null>(null);
-  const turnTo = (dx: number) => {
-    const el = strip.current;
-    const w = viewport.current?.clientWidth ?? 1;
-    if (!el) return;
-    const at = pageRef.current;
-    // Right from the first page: the Season Pass comes in with the finger; the pages stay.
-    if (at === 0 && !edit.editing) {
-      pass.api.follow(dx);
-      if (dx > 0) return void (el.style.transform = 'translate3d(0, 0, 0)');
-    }
-    // Past the last page it gives only a little, as on the phone.
-    const edge = (at === 0 && dx > 0) || (at === countRef.current - 1 && dx < 0);
-    el.style.transform = `translate3d(${-at * w + (edge ? dx * 0.3 : dx)}px, 0, 0)`;
-  };
+  const swipe = useRef<{ x: number; y: number; mode?: 'page' | 'own' | 'pull' | 'lib' | 'none'; dx: number; dy: number; lib: boolean; libTop: boolean; trail: [number, number][] } | null>(null);
   const onTouchStart = (e: ReactTouchEvent) => {
     setAll(true);
+    // On a page still settling: this swipe counts from the one it was coming to.
+    aim.current = null;
+    touching.current = false;
+    onScroll();
+    near(pageRef.current);
+    touching.current = true;
     const t0 = e.touches[0];
     swipe.current =
       e.touches.length > 1
@@ -245,8 +271,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
     if (!s.mode) {
       if (edit.holds() || libDrag.holds()) return;
       if (Math.abs(s.dx) > TURN && Math.abs(s.dx) > Math.abs(s.dy)) {
-        s.mode = 'page';
-        if (strip.current) strip.current.style.transition = 'none';
+        s.mode = edit.editing ? 'own' : 'page';
         // From here the page follows the finger exactly.
         s.x = x;
         s.dx = 0;
@@ -261,7 +286,7 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       else if (Math.abs(s.dy) > 12) s.mode = 'none';
       else return;
     }
-    if (s.mode === 'page') {
+    if (s.mode === 'page' || s.mode === 'own') {
       if (edit.holds()) {
         // The finger took an app after all: the pages back where they were.
         s.mode = 'none';
@@ -269,7 +294,17 @@ export default function Springboard({ players, recent, returning, dock, wall, on
       }
       s.trail.push([Date.now(), x]);
       if (s.trail.length > 6) s.trail.shift();
-      turnTo(s.dx);
+      if (s.mode === 'own') viewport.current!.scrollLeft = pageRef.current * viewport.current!.clientWidth - s.dx;
+      else {
+        // Right from the first page: the Season Pass comes in with the finger; the pages stay.
+        if (pageRef.current === 0) pass.api.follow(s.dx);
+        // Let go at rest, the phone turns only past the middle. From a quarter of the way on it can't
+        // stop at this page any more, unless the finger is on its way back.
+        const next = pageRef.current - Math.sign(s.dx);
+        const on = Math.abs(s.dx) > (viewport.current?.clientWidth ?? 1) * PAST && next >= 0 && next < countRef.current && (x - s.trail[Math.max(0, s.trail.length - 2)][1]) * s.dx >= 0;
+        if (on) stops(next, next);
+        else near(pageRef.current);
+      }
     } else if (s.mode === 'pull') {
       if (edit.editing) {
         // Held until the apps wiggle: this finger moves an app now.
@@ -299,38 +334,48 @@ export default function Springboard({ players, recent, returning, dock, wall, on
   const onTouchEnd = () => {
     const s = swipe.current;
     swipe.current = null;
-    if (s?.mode === 'page') {
+    touching.current = false;
+    if (s?.mode === 'page' || s?.mode === 'own') {
       const w = viewport.current?.clientWidth ?? 1;
       // How fast it went at the end (the last few moves).
       const [t1, x1] = s.trail[0];
       const [t2, x2] = s.trail[s.trail.length - 1];
       const v = (x2 - x1) / Math.max(1, t2 - t1);
-      if (pageRef.current === 0 && !edit.editing && s.dx > 0) return pass.api.settle(pass.api.decide(s.dx, v));
-      pass.api.settle(false);
-      const dir = Math.abs(v) > FAST ? -Math.sign(v) : Math.abs(s.dx) > w * PAST ? -Math.sign(s.dx) : 0;
-      go(pageRef.current + dir);
+      if (s.mode === 'own') return go(pageRef.current + (Math.abs(v) > FAST ? -Math.sign(v) : Math.abs(s.dx) > w * PAST ? -Math.sign(s.dx) : 0));
+      if (pageRef.current === 0) pass.api.settle(s.dx > 0 && pass.api.decide(s.dx, v));
     } else if (s?.mode === 'pull') endPull(Math.max(0, s.dy - 12) * GIVE);
     else if (s?.mode === 'lib') endLib(true);
+    onScroll();
   };
   const onTouchCancel = () => {
     const s = swipe.current;
     swipe.current = null;
-    if (s?.mode === 'page') {
-      pass.api.settle(false);
-      go(pageRef.current);
-    } else if (s?.mode === 'pull') endPull(0);
+    touching.current = false;
+    if (s?.mode === 'own') return go(pageRef.current);
+    if (s?.mode === 'page') pass.api.settle(false);
+    else if (s?.mode === 'pull') endPull(0);
     else if (s?.mode === 'lib') endLib(false);
+    onScroll();
   };
+  // A finger pulling something down doesn't turn the pages too (only a listener that isn't passive can say so).
+  useEffect(() => {
+    const el = viewport.current;
+    const stop = (e: TouchEvent) => {
+      if (swipe.current?.mode === 'pull' || swipe.current?.mode === 'lib') e.preventDefault();
+    };
+    el?.addEventListener('touchmove', stop, { passive: false });
+    return () => el?.removeEventListener('touchmove', stop);
+  }, []);
 
-  // Without a finger: a sideways wheel or trackpad swipe turns a page, one at a time.
+  // Without a finger the pages scroll by themselves; back from the first one, the Season Pass comes.
   const wheel = useRef(0);
   const onWheel = (e: ReactWheelEvent) => {
-    if (Math.abs(e.deltaX) < 20 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+    aim.current = null;
+    if (e.deltaX > -20 || Math.abs(e.deltaX) < Math.abs(e.deltaY) || pageRef.current > 0 || edit.editing) return;
     const now = Date.now();
     if (now - wheel.current < 500) return;
     wheel.current = now;
-    if (pageRef.current === 0 && e.deltaX < 0 && !edit.editing) return pass.api.settle(true);
-    go(pageRef.current + Math.sign(e.deltaX));
+    pass.api.settle(true);
   };
 
   return (
@@ -358,51 +403,49 @@ export default function Springboard({ players, recent, returning, dock, wall, on
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchCancel}
+        onScroll={onScroll}
         onWheel={onWheel}
-        // Tabbing into another page: that page shows (and nothing scrolls the pages by itself).
+        // Tabbing into another page: that page shows.
         onFocus={(e) => {
-          const at = [...(strip.current?.children ?? [])].findIndex((c) => c.contains(e.target));
-          if (viewport.current) viewport.current.scrollLeft = 0;
+          const at = [...e.currentTarget.children].findIndex((c) => c.contains(e.target));
           if (at >= 0 && at !== pageRef.current) go(at);
         }}
       >
-        <div className="sb-strip" ref={strip}>
-          {pages.map((list, i) => (
-            <section key={i} className={`sb-page${i ? ' sb-more' : ''}`} aria-label={t('Page {n}', { n: i + 1 })}>
-              {i === 0 && (
-                <div className="sb-widgets">
-                  <div className="sb-widget">
-                    <CrewWidget players={players} />
-                    <span className="app-label" aria-hidden>
-                      {t('Crew')}
-                    </span>
-                  </div>
-                  <div className="sb-widget">
-                    <LastWidget game={recent[0] ?? null} onShuffle={onShuffle} />
-                    <span className="app-label" aria-hidden>
-                      {recent[0] ? t('Last played') : t('Shuffle')}
-                    </span>
-                  </div>
+        {pages.map((list, i) => (
+          <section key={i} className={`sb-page${i ? ' sb-more' : ''}`} aria-label={t('Page {n}', { n: i + 1 })}>
+            {i === 0 && (
+              <div className="sb-widgets">
+                <div className="sb-widget">
+                  <CrewWidget players={players} />
+                  <span className="app-label" aria-hidden>
+                    {t('Crew')}
+                  </span>
                 </div>
-              )}
-              <div className="os-grid movable" ref={i === 0 ? grid : undefined}>
-                {drawn(i) && list.map((g) => <GameApp key={g.id} game={g} returning={g.id === returning} removable />)}
+                <div className="sb-widget">
+                  <LastWidget game={recent[0] ?? null} onShuffle={onShuffle} />
+                  <span className="app-label" aria-hidden>
+                    {recent[0] ? t('Last played') : t('Shuffle')}
+                  </span>
+                </div>
               </div>
-            </section>
-          ))}
-          <section ref={lib} className={`sb-page sb-library${libSearch !== null ? ' searching' : ''}`} aria-label={t('App Library')} {...libDrag.handlers}>
-            {/* The library's own search (a list from A to Z), not Spotlight. The bar stays, the folders scroll under it. */}
-            <Tap className="sb-lib-search search-pill" onClick={() => setLibSearch(0)}>
-              <SearchIcon />
-              {t('App Library')}
-            </Tap>
-            <div className="sb-lib-scroll">
-              <div className="sb-folders">
-                {drawn(count - 1) && folders}
-              </div>
+            )}
+            <div className="os-grid movable" ref={i === 0 ? grid : undefined}>
+              {drawn(i) && list.map((g) => <GameApp key={g.id} game={g} returning={g.id === returning} removable />)}
             </div>
           </section>
-        </div>
+        ))}
+        <section ref={lib} className={`sb-page sb-library${libSearch !== null ? ' searching' : ''}`} aria-label={t('App Library')} {...libDrag.handlers}>
+          {/* The library's own search (a list from A to Z), not Spotlight. The bar stays, the folders scroll under it. */}
+          <Tap className="sb-lib-search search-pill" onClick={() => setLibSearch(0)}>
+            <SearchIcon />
+            {t('App Library')}
+          </Tap>
+          <div className="sb-lib-scroll">
+            <div className="sb-folders">
+              {drawn(count - 1) && folders}
+            </div>
+          </div>
+        </section>
       </div>
       {/* Above the dock just the page dots (a tap on one turns to it); while moving apps, Done there. */}
       {edit.editing ? (
