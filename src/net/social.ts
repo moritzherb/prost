@@ -1,5 +1,6 @@
 import { load, save } from '../lib/storage';
-import { alreadySignedIn, cleanCode, cloudFail, cloudOn, CloudError, signedIn } from './cloud';
+import type { StoryFile } from '../lib/storyFile';
+import { alreadySignedIn, cleanCode, cloudFail, cloudOn, CloudError, keptUser, signedIn } from './cloud';
 import { lastAnswer } from './last';
 
 /*
@@ -244,15 +245,26 @@ export function watchPresence(win: Pick<Window, 'setInterval' | 'clearInterval'>
   };
 }
 
-/* ---------- Stories (supabase/migrations/20261220000000_stories.sql) ---------- */
+/* ---------- Stories (supabase/migrations/20270115000000_story_media.sql) ---------- */
 
-/** The longest story, in characters (the server's check too). */
-export const STORY_MAX = 120;
+/** The longest text on a picture (the server takes up to 200), and how many there can be. */
+export const STORY_TEXT_MAX = 80;
+export const STORY_TEXTS = 10;
 
+/** A text on a picture or video: its middle (0 to 1 of the width and height), its size and colour. */
+export interface StoryText {
+  t: string;
+  x: number;
+  y: number;
+  s: number;
+  c: string;
+}
 export interface Story {
   id: string;
-  body: string;
-  game: string | null;
+  /** The file's name in the private bucket (storyUrl). */
+  media: string;
+  video: boolean;
+  texts: StoryText[];
   at: number;
   seen: boolean;
 }
@@ -266,13 +278,20 @@ export interface StoryRing {
   unseen: boolean;
 }
 
+const within = (v: unknown, from: number, to: number) => typeof v === 'number' && v >= from && v <= to;
+const storyTexts = (data: unknown): StoryText[] =>
+  rows(data)
+    .filter((e) => e && str(e.t) && within(e.x, 0, 1) && within(e.y, 0, 1) && within(e.s, 0.3, 5) && /^#[0-9a-f]{6}$/.test(str(e.c)))
+    .map(({ t, x, y, s, c }) => ({ t, x, y, s, c }) as StoryText);
+
 /** The feed's rows (by person, oldest first) as one ring per person: yours, those with something new, the others. */
 export function storyRings(data: unknown): StoryRing[] {
   const out: StoryRing[] = [];
   for (const r of rows(data)) {
-    const body = str(r.body);
-    if (!str(r.id) || !body) continue;
-    const story: Story = { id: str(r.id), body: body.slice(0, STORY_MAX), game: typeof r.game === 'string' ? r.game : null, at: Date.parse(str(r.created_at)) || 0, seen: r.seen === true };
+    const media = str(r.media);
+    // (Without a file it is a text story of an earlier version.)
+    if (!str(r.id) || !media) continue;
+    const story: Story = { id: str(r.id), media, video: !media.endsWith('.jpg'), texts: storyTexts(r.texts), at: Date.parse(str(r.created_at)) || 0, seen: r.seen === true };
     const p = person(r);
     const ring = out.find((x) => x.handle === p.handle);
     if (ring) {
@@ -286,8 +305,56 @@ export function storyRings(data: unknown): StoryRing[] {
 
 export const lastStories = lastAnswer<StoryRing[]>();
 export const storyFeed = async () => lastStories.set(storyRings(await call('stories_feed')));
-export const postStory = (body: string, game: string | null) => call<string>('story_post', { p_body: body.trim().slice(0, STORY_MAX), p_game: game });
-export const deleteStory = (id: string) => call<void>('story_delete', { p_id: id });
+
+const files = async () => (await signedIn()).storage.from('stories');
+
+/** The file goes into your own folder of the bucket, then the story names it. */
+export async function postStory(file: StoryFile, texts: StoryText[]) {
+  const bucket = await files();
+  const path = `${keptUser()?.id}/${crypto.randomUUID()}.${file.ext}`;
+  const { error } = await bucket.upload(path, file.blob, { contentType: file.blob.type });
+  if (error) cloudFail(error);
+  try {
+    await call('story_share', { p_media: path, p_texts: texts });
+  } catch (e) {
+    void bucket.remove([path]).catch(() => undefined);
+    throw e;
+  }
+}
+
+/** Its file goes with it (dropOldStories tries again, should this fail). */
+export async function deleteStory(story: { id: string; media: string }) {
+  await call('story_delete', { p_id: story.id });
+  await (await files()).remove([story.media]).catch(() => undefined);
+}
+
+/** Takes your files off whose story is over: `live` are the ones still shown. One just sent, by another phone too, stays. */
+export async function dropOldStories(live: string[]) {
+  const me = keptUser()?.id;
+  const bucket = await files();
+  const { data } = await bucket.list(me);
+  const over = (data ?? []).filter((f) => !live.includes(`${me}/${f.name}`) && Date.parse(f.created_at ?? '') < Date.now() - 3600_000);
+  if (over.length) await bucket.remove(over.map((f) => `${me}/${f.name}`));
+}
+
+/** How long an address of a file works, s. */
+const URL_S = 3600;
+const urls = new Map<string, { url: Promise<string>; until: number }>();
+/** The address of a story's file: the server gives it to friends only, for an hour. */
+export function storyUrl(media: string): Promise<string> {
+  const kept = urls.get(media);
+  if (kept && kept.until > Date.now()) return kept.url;
+  const url = files().then(async (bucket) => {
+    const { data, error } = await bucket.createSignedUrl(media, URL_S);
+    if (error) cloudFail(error);
+    return data.signedUrl;
+  });
+  // (Five minutes less, so a video doesn't stop in the middle. Not kept when it failed.)
+  urls.set(media, { url, until: Date.now() + (URL_S - 300) * 1000 });
+  url.catch(() => urls.delete(media));
+  return url;
+}
+
 /** Fire and forget: a story that failed to be marked seen just stays green. */
 export const markStorySeen = (id: string) => void call('story_seen', { p_id: id }).catch(() => undefined);
 export const reportStory = (id: string, reason: string) => call<void>('story_report', { p_id: id, p_reason: reason });

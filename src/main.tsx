@@ -3,6 +3,7 @@ import '@fontsource-variable/big-shoulders-display';
 import '@fontsource-variable/roboto';
 import './styles/global.css';
 import './styles/pop.css';
+import './styles/story.css';
 import './styles/apple.css';
 import './styles/material.css';
 import './styles/premium.css';

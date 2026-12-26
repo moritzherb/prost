@@ -922,7 +922,8 @@ html[data-os='android'] :is(.w-album, .w-story) {
   height: 13px;
 }
 
-/* With a story of yours up, the plus is a button of its own, bigger to hit than to see. */
+/* With a story of yours up, the plus is a button of its own, bigger to hit than to see: outwards only, the
+   ring under it is one too. */
 button.story-plus {
   pointer-events: auto;
 }
@@ -930,7 +931,7 @@ button.story-plus {
 button.story-plus::after {
   content: '';
   position: absolute;
-  inset: -9px;
+  inset: 0 -10px -10px 0;
 }
 
 /* Android: in rows of two under the date, in line with the icons. */
@@ -2784,83 +2785,8 @@ html[data-look='pop'] .look-seg button.active {
   line-height: 1.15;
 }
 
-/* ---------- The windows over the home screen: a story, writing one, an album, the widgets to add ---------- */
+/* ---------- The windows over the home screen: an album, the widgets to add ---------- */
 
-.story-read {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* A part for each of their stories; there, empty, for a single one: the next one's text stays in its place. */
-.story-steps {
-  display: flex;
-  gap: 4px;
-  height: 3px;
-}
-
-.story-steps span {
-  flex: 1;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.story-steps span.on {
-  background: var(--good);
-}
-
-/* As high as the longest one (120 characters) on every phone. */
-.story-words {
-  display: grid;
-  align-content: center;
-  height: 11.4rem;
-  margin: 0;
-  overflow: hidden;
-  font: 600 1.4rem/1.35 var(--font-body);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.story-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-}
-
-.story-game {
-  flex: none;
-  font-size: 1.2rem;
-}
-
-.story-when {
-  flex: 1;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.story-compose,
-.album-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.story-input {
-  flex: none;
-  width: 100%;
-  height: 124px;
-  padding: 14px 16px;
-  resize: none;
-}
-
-/* Its ring inside: the window's edge cut it off at the top. */
-.story-input:focus-visible {
-  outline-offset: -3px;
-}
-
-.story-line,
 .album-count {
   flex: none;
   color: var(--muted);
