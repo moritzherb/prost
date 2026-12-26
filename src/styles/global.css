@@ -817,60 +817,49 @@ li {
   position: relative;
   flex: 1;
   min-height: 0;
-  margin: 0 calc(50% - 50vw) 24px;
+  margin: 0 calc(50% - 50vw);
+  padding-bottom: 24px; /* room for the lowest shadows */
   overflow: clip;
   container-type: size;
   animation: fade-in 0.3s ease-out;
 }
 
-/* A table of 402 x 590, as wide as the phone and as high as its room, whichever takes more: too high, its top
-   runs off the screen. --u is one of its steps. */
+/* A table of 402 x 590 steps, stretched to its room: --h and --v are a step across and down, --u is one of the
+   things on it. On a short phone they move together and get a little smaller, and all of them stay in sight. */
 .gate-table {
-  --u: max(min(100cqw, 460px) / 402, 100cqh / 590);
+  --h: min(100cqw, 460px) / 402;
+  --v: 100cqh / 590;
+  --u: (var(--h) + 2 * var(--v)) / 3;
   position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: calc(402 * var(--u));
-  height: calc(590 * var(--u));
+  inset: 0 auto 0 50%;
+  width: calc(402 * var(--h));
   transform: translateX(-50%);
 }
 
-.gate-card {
+/* Each lies with its middle at --x, --y. */
+.gate-table > * {
   position: absolute;
-  left: calc(var(--x) * var(--u));
-  top: calc(var(--y) * var(--u));
-  transform: rotate(var(--turn));
-  perspective: 800px;
+  left: calc(var(--x) * var(--h));
+  top: calc(var(--y) * var(--v));
+  width: calc(var(--size) * var(--u));
+  aspect-ratio: 1;
+  margin: calc(var(--size) * var(--u) / -2);
 }
 
-.gate-flip {
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 0.45s var(--ease-out) calc(var(--i) * 25ms);
-}
-
-.gate-pile.down .gate-flip {
-  transform: rotateY(180deg);
-}
-
-/* The shadow is the side's, not the card's: Safari cuts the one of an SVG off at its box. */
-.gate-side {
-  --w: calc(150 * var(--u));
+/* The shadow is this box's, not the card's: Safari cuts the one of an SVG off at its box. */
+.gate-table > .gate-card {
+  --w: calc(166 * var(--u));
   --cw: var(--w);
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  margin: calc(var(--w) * -0.7) calc(var(--w) * -0.5);
+  transform: rotate(var(--turn));
   border-radius: calc(var(--w) * 0.11);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.gate-side.reverse {
-  position: absolute;
-  inset: 0;
-  transform: rotateY(180deg);
 }
 
 /* Every card as wide as the others here, whatever its size in its game. */
-.gate-pile .gate-side > * {
+.gate-pile .gate-card > * {
   --w: inherit;
   --cw: inherit;
   display: block;
@@ -878,11 +867,46 @@ li {
   box-shadow: none;
 }
 
-.gate-pile .gate-side .gate-back {
-  height: calc(var(--w) * 1.4);
-  border-radius: calc(var(--w) * 0.12);
-  background: var(--back-art, var(--back-classic));
-  box-shadow: inset 0 0 0 calc(var(--w) * 0.05) #fff;
+/* The picture reaches further to the right and down, where the shadow of the glass falls. */
+.gate-glass {
+  --x: 259;
+  --y: 224;
+  --size: 412;
+}
+
+/* "Not yet": the water turns into orange juice. */
+.gate-glass.juice {
+  opacity: 0;
+  transition: opacity 0.6s ease-in-out;
+}
+
+.gate-pile.young .juice {
+  opacity: 1;
+}
+
+.gate-die {
+  --x: 217;
+  --y: 478;
+  --size: 107.2;
+  overflow: hidden;
+}
+
+.gate-die > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.gate-die > .gate-roll {
+  width: 800%;
+  max-width: none;
+  opacity: 0;
+}
+
+.gate-shadow {
+  --x: 233;
+  --y: 489;
+  --size: 211.4;
 }
 
 .gate-foot {
@@ -2723,8 +2747,7 @@ html[data-look='pop'] .sheet-dim {
 }
 
 :root,
-.play-screen,
-.gate-back {
+.play-screen {
   --back-classic: var(--back-die) center / 34% auto no-repeat, var(--card-back);
 }
 

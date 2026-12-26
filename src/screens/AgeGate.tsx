@@ -14,7 +14,7 @@ export default function AgeGate({ onConfirm }: { onConfirm: () => void }) {
   return (
     <main className="screen gate">
       <Suspense fallback={<div className="gate-pile" />}>
-        <AgeCards down={tooYoung} />
+        <AgeCards young={tooYoung} />
       </Suspense>
       <div className="gate-foot">
         <div className="gate-ask" inert={tooYoung}>

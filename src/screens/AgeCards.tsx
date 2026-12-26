@@ -1,19 +1,16 @@
-import { useLayoutEffect, type CSSProperties, type ReactNode } from 'react';
-import { cardBack } from '../components/GameBar';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CardFace } from '../components/PlayingCard';
-import pantsDown from '../games/hose-runter';
-import gin from '../games/gin';
-import horses from '../games/horse-race';
-import party from '../games/party';
-import pigs from '../games/schweinerei';
-import tenBut from '../games/ten-but';
-import whoAmI from '../games/who-am-i';
+import { reducedMotion } from '../lib/cardFly';
 import { native } from '../lib/native';
 import { tintTop } from '../lib/themeColor';
+import dieArt from './age/die.webp';
+import glassArt from './age/glass.webp';
+import juiceArt from './age/juice.webp';
+import rollArt from './age/roll.webp';
+import shadowArt from './age/shadow.webp';
+import { THROW } from './age/throw';
 
-/** The app's own back, in a game's colour. */
-const back = (game: Parameters<typeof cardBack>[0]) => <span className="gate-back" style={cardBack(game)} />;
-const classic = (value: number, suit: 'hearts' | 'diamonds' | 'clubs') => (
+const classic = (value: number, suit: 'hearts' | 'clubs') => (
   <span className="pcard up">
     <CardFace card={{ value, suit }} />
   </span>
@@ -78,36 +75,92 @@ const WHO_AM_I = picture('#3d8fd1', (
 ));
 
 /**
- * Cards of the games, bottom one first: where each lies on a table 402 wide and 590 high (global.css, .gate-pile),
- * how far it is turned, its front and its back. None has a word on it, so there is nothing to translate. One of the
- * Horses lies face down already.
+ * Cards of the games, bottom one first: where the middle of each lies on a table 402 wide and 590 high (global.css,
+ * .gate-pile) and how far it is turned. The top left one leaves its blank edge to the phone's clock. None has a word
+ * on it, so there is nothing to translate.
  */
-const CARDS: [x: number, y: number, turn: number, front: ReactNode, back: ReactNode][] = [
-  [-34, -46, -13, TEN_OUT_OF_TEN, back(tenBut)],
-  [286, -30, 12, classic(5, 'clubs'), back(gin)],
-  [122, -28, 4, PARTY_BOARD, back(party)],
-  [-46, 150, 8, classic(10, 'diamonds'), back(pantsDown)],
-  [292, 166, -9, SNOUT, back(pigs)],
-  [22, 326, -10, back(horses), back(horses)],
-  [230, 330, 11, WHO_AM_I, back(whoAmI)],
-  [124, 164, -4, classic(14, 'hearts'), back(horses)],
+const CARDS: [x: number, y: number, turn: number, front: ReactNode][] = [
+  [58, 276, 7, PARTY_BOARD],
+  [349, 292, -9, SNOUT],
+  [74, 128, -13, TEN_OUT_OF_TEN],
+  [330, 70, 10, classic(5, 'clubs')],
+  [138, 412, -8, classic(14, 'hearts')],
+  [291, 426, 12, WHO_AM_I],
 ];
 
-export default function AgeCards({ down }: { down: boolean }) {
+/** Pictures of the die in one row of roll.webp. */
+const ACROSS = 8;
+
+/** The die is thrown in from the right and comes to rest where it lies. Moved in shares of its own size, so it fits every phone. */
+function throwDie(die: HTMLElement, shadow: HTMLElement): Animation[] {
+  const [endX, endY, endZ] = THROW[THROW.length - 1];
+  const nearer = (z: number) => 80 / (80 - z); // seen from 80 steps above the table
+  const step = 25 / nearer(endZ); // its picture is 4 steps wide, the shadow's 8
+  const time = { duration: ((THROW.length - 1) * 1000) / 60, delay: 400, fill: 'backwards' as const };
+  const [still, roll] = die.children;
+  return [
+    die.animate(
+      THROW.map(([x, y, z], i) => {
+        const right = x * nearer(z) - endX * nearer(endZ);
+        const down = (endY + 1.1) * nearer(endZ) - (y + 1.1) * nearer(z);
+        // A wide window shows where it comes from: it fades in there.
+        return { transform: `translate(${right * step}%, ${down * step}%) scale(${nearer(z) / nearer(endZ)})`, opacity: Math.min(1, i / 4) };
+      }),
+      time,
+    ),
+    // Its shadow falls away from the light, further and fainter the higher it is.
+    shadow.animate(
+      THROW.map(([x, y, z], i) => {
+        const high = z - endZ;
+        return { transform: `translate(${(x - endX + 0.54 * high) * 12.5}%, ${(endY - y + 0.46 * high) * 12.5}%) scale(${1 + high * 0.04})`, opacity: Math.min(1, i / 4) / (1 + Math.max(0, high) * 0.2) };
+      }),
+      time,
+    ),
+    roll.animate(
+      THROW.map((_, i) => ({ transform: `translate(${(i % ACROSS) * (-100 / ACROSS)}%, ${Math.floor(i / ACROSS) * (-100 / ACROSS)}%)`, opacity: 1, easing: 'step-end' })),
+      time,
+    ),
+    still.animate([{ opacity: 0 }, { opacity: 0 }], time),
+  ];
+}
+
+export default function AgeCards({ young }: { young: boolean }) {
+  const table = useRef<HTMLDivElement>(null);
   // The store app reaches under the phone's clock and battery: over the two light cards in the top corners they
-  // read best dark, over their backs light. (A browser would colour its own bar with it.)
-  useLayoutEffect(() => (native ? tintTop(down ? '#4b3a66' : '#f7f4ec') : undefined), [down]);
+  // read best dark. (A browser would colour its own bar with it.)
+  useLayoutEffect(() => (native ? tintTop('#f7f4ec') : undefined), []);
+  useLayoutEffect(() => {
+    const [shadow, , , die] = [...table.current!.children].slice(CARDS.length) as HTMLElement[];
+    if (reducedMotion() || typeof die.animate !== 'function') return;
+    const all = throwDie(die, shadow);
+    for (const a of all) a.pause();
+    let timer = 0;
+    // Thrown once its pictures are there and the start-up screen no longer lies over it.
+    const go = () => {
+      if (document.getElementById('boot')) timer = window.setTimeout(go, 100);
+      else for (const a of all) a.play();
+    };
+    Promise.all(Array.from(table.current!.querySelectorAll('img'), (i) => i.decode())).then(go, () => all.forEach((a) => a.finish()));
+    return () => {
+      window.clearTimeout(timer);
+      for (const a of all) a.cancel();
+    };
+  }, []);
   return (
-    <div className={`gate-pile${down ? ' down' : ''}`} aria-hidden>
-      <div className="gate-table">
-        {CARDS.map(([x, y, turn, front, reverse], i) => (
-          <div key={i} className="gate-card" style={{ '--x': x, '--y': y, '--turn': `${turn}deg`, '--i': i } as CSSProperties}>
-            <div className="gate-flip">
-              <div className="gate-side">{front}</div>
-              <div className="gate-side reverse">{reverse}</div>
-            </div>
+    <div className={`gate-pile${young ? ' young' : ''}`} aria-hidden>
+      <div className="gate-table" ref={table}>
+        {CARDS.map(([x, y, turn, front], i) => (
+          <div key={i} className="gate-card" style={{ '--x': x, '--y': y, '--turn': `${turn}deg` } as CSSProperties}>
+            {front}
           </div>
         ))}
+        <img className="gate-shadow" src={shadowArt} alt="" />
+        <img className="gate-glass" src={glassArt} alt="" />
+        <img className="gate-glass juice" src={juiceArt} alt="" />
+        <span className="gate-die">
+          <img src={dieArt} alt="" />
+          <img className="gate-roll" src={rollArt} alt="" />
+        </span>
       </div>
     </div>
   );

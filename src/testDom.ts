@@ -214,8 +214,11 @@ export class FakeNode extends Target {
   getContext() {
     return null;
   }
-  animate() {
-    return { cancel() {}, finished: Promise.resolve() };
+  animate(): { cancel(): void; finished: Promise<void>; play?(): void; pause?(): void; finish?(): void } {
+    return { play() {}, pause() {}, finish() {}, cancel() {}, finished: Promise.resolve() };
+  }
+  decode() {
+    return Promise.resolve();
   }
   focus(_?: FocusOptions) {}
   blur() {}
