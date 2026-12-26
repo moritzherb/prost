@@ -22,11 +22,10 @@ export default function TwentyOne() {
   const { view, act, isHost, room, waiting } = useHosted('bj', GAME);
   const known = useApp().knows('twenty-one');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="🎰" title={t('21')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="twenty-one" />;
     return (
       <Lobby
-        emoji="🎰"
-        title={t('21')}
+        game="twenty-one"
         kicker={t('3 to 7 players, one deck')}
         lead={!known && t('Each player on their own phone. Closest to 21 wins the round; five round wins win the game.')}
         min={MIN_PLAYERS}
@@ -75,7 +74,7 @@ function Table({ v, isHost, waiting, known, act }: { v: View; isHost: boolean; w
             <h2 className="bd-title">
               {myTurn ? t('Your move') : iDeal ? t('You deal this round') : t('{name}’s turn', { name: name(v.turn) })}
             </h2>
-            {iDeal && !known && <p className="lead">{t('The dealer’s cards play by the rule: another card at 16 or less, none from 17.')}</p>}
+            {iDeal && !known && <p className="lead">{t('You draw automatically until 17.')}</p>}
           </div>
           {v.me >= 0 && (
             <>
@@ -95,7 +94,7 @@ function Table({ v, isHost, waiting, known, act }: { v: View; isHost: boolean; w
         v.me >= 0 && (
           <div className="sticky-action">
             <BigButton size="xl" onClick={() => act({ k: 'next' })} disabled={waiting}>
-              {t('Next round →')}
+              {t('Next round')}
             </BigButton>
           </div>
         )

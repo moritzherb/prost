@@ -24,12 +24,6 @@ export function userText(text: string, neutral: string, store: boolean): string 
 }
 
 export const STORE: Record<string, { en: string; de: string }> = {
-  /* ---------- First screen: the age check says right away that any drink works ---------- */
-  'Party games for pregames, house parties and everything after.': {
-    en: 'Party games for adults. Every sip can be water or a soft drink.',
-    de: 'Partyspiele für Erwachsene. Jeder Schluck darf auch Wasser oder Softdrink sein.',
-  },
-
   /* ---------- Intensity ---------- */
   Tipsy: { en: 'Lively', de: 'Munter' },
 
@@ -40,13 +34,11 @@ export const STORE: Record<string, { en: string; de: string }> = {
     en: 'Sips are counted in the games that know who drinks (President and Fool, so far).',
     de: 'Schlucke zählen in den Spielen, die wissen, wer trinkt (bisher Präsident und Bettler).',
   },
-  'How many cards the Fool hands over, or no exchange at all. Save, share and load your rules.': { en: 'How many cards the Fool hands over, or no exchange at all. Save, share and load your rules.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch. Speichere, teile und lade deine Regeln.' },
-  'Which four (or three) cards make the Fool, and what four of a kind hand out. Save, share and load your rules.': { en: 'Which four (or three) cards make the Fool, and what four of a kind hand out. Save, share and load your rules.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen. Speichere, teile und lade deine Regeln.' },
+  'How many cards the Fool hands over, or no exchange at all.': { en: 'How many cards the Fool hands over, or no exchange at all.', de: 'Wie viele Karten der Bettler abgibt, oder gar kein Tausch.' },
+  'Which four (or three) cards make the Fool, and what four of a kind hand out.': { en: 'Which four (or three) cards make the Fool, and what four of a kind hand out.', de: 'Welche vier (oder drei) Karten den Bettler machen und was vier Gleiche verteilen.' },
   'Double Trouble: two values make the Fool. No Mercy: every card has to be said higher than the one before.': { en: 'Double Trouble: two values make the Fool. No Mercy: every card has to be said higher than the one before.', de: 'Double Trouble: Zwei Werte machen den Bettler. No Mercy: Jede Karte muss höher angesagt werden als die davor.' },
   '3, 5 or 7 games: who is the Fool the fewest times wins.': { en: '3, 5 or 7 games: who is the Fool the fewest times wins.', de: '3, 5 oder 7 Spiele: Wer am seltensten der Bettler ist, gewinnt.' },
-  'Two values make the Fool: the one set below and the one above it (the King, with the Ace).': { en: 'Two values make the Fool: the one set below and the one above it (the King, with the Ace).', de: 'Zwei Werte machen den Bettler: der unten eingestellte und der darüber (beim Ass der König).' },
   'Makes the Fool': { en: 'Makes the Fool', de: 'Macht den Bettler' },
-  'Now: {cards} make the Fool. With your own rules, a pile taken up costs at most 10 sips.': { en: 'Now: {cards} make the Fool. With your own rules, a pile taken up costs at most 10 sips.', de: 'Jetzt: {cards} machen den Bettler. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.' },
   'What makes the Fool, what four of a kind hand out': { en: 'What makes the Fool, what four of a kind hand out', de: 'Was den Bettler macht, was vier Gleiche verteilen' },
   '{cards} make the Fool': { en: '{cards} make the Fool', de: '{cards} machen den Bettler' },
   'All four Jacks. Empty your glass': { en: 'All four Jacks. Drink 3!', de: 'Alle vier Buben. Trink 3!' },
@@ -219,20 +211,9 @@ export const STORE: Record<string, { en: string; de: string }> = {
   'Another Shot-o-Clock?': { en: 'Another Color Alarm?', de: 'Noch ein Farbalarm?' },
   'Turn Shot-o-Clock off': { en: 'Turn Color Alarm off', de: 'Farbalarm ausschalten' },
 
-  /* ---------- Dice Roulette, Titanic: a small glass, and a drink instead of a whole one ---------- */
+  /* ---------- Dice Roulette: a drink instead of a whole glass ---------- */
   'Six cups, one die. Fill it or drink it.': { en: 'Six cups, one die. Fill it or drink it.', de: 'Sechs Becher, ein Würfel. Auffüllen oder trinken.' },
   'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.': { en: 'It’s full: drink it. Now it’s empty again, and you roll again until you hit an empty cup.', de: 'Ist er voll: trinken. Dann ist er wieder leer, und du würfelst weiter, bis du einen leeren Becher triffst.' },
-  'Pour in the shot. Don’t sink it.': { en: 'Pour into the small glass. Don’t sink it.', de: 'Gieß ins kleine Glas. Versenk es nicht.' },
-  'Fill a pint glass and float an empty shot glass in it. Or play it right here on the screen.': {
-    en: 'Fill a big glass and float an empty small glass in it. Or play it right here on the screen.',
-    de: 'Füllt ein großes Glas und lasst ein leeres kleines Glas darin schwimmen. Oder spielt es gleich hier auf dem Bildschirm.',
-  },
-  'Take turns pouring into the shot glass: hold the button, as much or as little as you dare.': {
-    en: 'Take turns pouring into the small glass: hold the button, as much or as little as you dare.',
-    de: 'Gießt reihum ins kleine Glas: Knopf gedrückt halten, so viel oder so wenig, wie du dich traust.',
-  },
-  'Whoever sinks the shot glass chugs the whole drink.': { en: 'Whoever sinks the small glass drinks.', de: 'Wer das kleine Glas versenkt, trinkt.' },
-  '{name} sank it! Chug the whole glass.': { en: '{name} sank it! Time to drink.', de: '{name} hat es versenkt! Jetzt wird getrunken.' },
 };
 
 /** Game emojis that don't go in the store app (swearing, toilet humour, pants). */

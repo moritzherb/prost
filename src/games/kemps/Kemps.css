@@ -58,3 +58,9 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* "Nothing to swap" on one line, also on a small phone. */
+.play-screen .kemps-actions .big-btn {
+  padding-inline: 8px;
+  font-size: clamp(1rem, 4.5vw, 1.1875rem);
+  white-space: nowrap;
+}

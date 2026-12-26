@@ -14,6 +14,7 @@ import { allowedTrash, cleanTrash, isClassic } from './premium';
 import { ROOM_CAPS } from '../../net/protocol';
 const CAP = ROOM_CAPS.trash;
 import Avatar from '../../components/Avatar';
+import Waiting from '../../components/Waiting';
 import { useCrewButton } from '../../lib/turn';
 
 interface Shared {
@@ -64,11 +65,7 @@ export default function TrashOnline() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <div className="connecting-emoji">🗑️</div>
-            <h2 className="bd-title">{t('Trash')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="trash" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
         </div>
       );
     }

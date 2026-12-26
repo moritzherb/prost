@@ -1,37 +1,40 @@
 import { isNative } from '../lib/native';
-import { applyNative } from './store';
+import { onStaging } from '../net/cloud';
+import { setTesting } from './store';
 
 /*
- * TEMPORARY, remove before the first release (delete this file, its test, the Settings row, the
- * call in main.tsx and its German string): lets the owner try Premium in the website, where no
- * store exists. Browser only: the store app never reads it. The key stays outside "prost:" so a
- * backup doesn't carry it to another phone.
+ * TEMPORARY, remove before the first release (delete this file, its test, `setTesting` in store.ts,
+ * the Settings row, the call in main.tsx and its German string): Premium without buying it. The
+ * staging app has it on from the first start, so everything can be tested; the switch in Settings
+ * turns it off, to try the locks and the Store. In the website, where no store exists, it starts off.
+ * The app on the production server never has it. This opens the app only: what the server checks
+ * itself (sharing with a code, the friends' leaderboard, the season's Premium track) it still refuses.
+ * The key stays outside "prost:" so a backup doesn't carry it to another phone.
  */
 const KEY = 'tester-premium';
 
-export const testerAvailable = !isNative;
+export const testerAvailable = !isNative || onStaging;
 
 export function testerPremium(storage: Pick<Storage, 'getItem'> = localStorage): boolean {
   try {
-    return storage.getItem(KEY) === '1';
+    return (storage.getItem(KEY) ?? (onStaging ? '1' : '0')) === '1';
   } catch {
-    return false;
+    return onStaging;
   }
 }
 
-/** Own Premium (or nothing) for this browser; remembered. */
-export function setTesterPremium(on: boolean, storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage) {
+/** Premium for testing on this phone or browser, or not; remembered. */
+export function setTesterPremium(on: boolean, storage: Pick<Storage, 'setItem'> = localStorage) {
   if (!testerAvailable) return;
   try {
-    if (on) storage.setItem(KEY, '1');
-    else storage.removeItem(KEY);
+    storage.setItem(KEY, on ? '1' : '0');
   } catch {
     /* private mode: it lasts until the page closes */
   }
-  applyNative({ active: on ? ['premium'] : [] });
+  setTesting(on);
 }
 
-/** At startup: bring the remembered switch back. */
+/** At startup: Premium for testing, unless it is switched off. */
 export function restoreTesterPremium() {
-  if (testerAvailable && testerPremium()) applyNative({ active: ['premium'] });
+  if (testerAvailable) setTesting(testerPremium());
 }

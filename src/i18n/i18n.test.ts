@@ -27,7 +27,7 @@ function literals(dir: string, found: { text: string; file: string }[] = []) {
 
 describe('i18n', () => {
   it('replaces placeholders', () => {
-    expect(translate('en', 'Next: {name} →', { name: 'Lena' })).toBe('Next: Lena →');
+    expect(translate('en', 'Next: {name}', { name: 'Lena' })).toBe('Next: Lena');
   });
 
   it('drops a tag after @ in English and looks the tagged text up in German', () => {
@@ -66,6 +66,13 @@ describe('i18n', () => {
       .filter(({ text }) => !(text in de))
       .map(({ text, file }) => `${file.split('/src/')[1]}: ${text}`);
     expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('has no German in the texts of the English app', () => {
+    const german = literals(join(__dirname, '..'))
+      .map(({ text }) => text)
+      .filter((text) => /\b(dazwischen|werfen|und|oder|nicht|das|ist|eine[nrs]?|mit|für)\b/i.test(text));
+    expect([...new Set(german)]).toEqual([]);
   });
 
   it('keeps the placeholders in every translation', () => {

@@ -3,6 +3,10 @@
   display: flex;
   flex-direction: column;
 }
+.el .deck-count {
+  margin-inline: auto;
+}
+
 .el-middle {
   display: flex;
   flex-wrap: wrap;

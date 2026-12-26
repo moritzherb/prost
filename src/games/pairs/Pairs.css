@@ -1,4 +1,4 @@
-/* Pairs: a grid of face-down cards, eight to a row; two decks make the board scroll. */
+/* Pairs: a grid of face-down cards, eight to a row. With two decks the board scrolls, under a head that stays. */
 .pr {
   display: flex;
   flex-direction: column;
@@ -16,6 +16,7 @@
   gap: 8px;
 }
 .pr-seat {
+  height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -27,7 +28,7 @@
   transition: box-shadow 0.2s var(--ease-out);
 }
 .pr-seat.on {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: var(--turn-ring);
 }
 .pr-seat-name {
   flex: 1;
@@ -53,7 +54,8 @@
   color: var(--ink-2);
 }
 .pr-said {
-  min-height: 1.5em;
+  height: 24px;
+  line-height: 24px;
   margin: 0;
   font-weight: 700;
 }
@@ -63,12 +65,45 @@
 .pr-said.miss {
   color: var(--bad);
 }
+/* The head starts at a whole pixel, not in the exact middle: see .pr-grid. */
+.play-screen > .bd.pr > :first-child {
+  margin-top: round(down, calc(var(--app-h, 100dvh) * 0.05), 1px);
+}
+.play-screen > .bd.pr:has(> .big) > :first-child {
+  margin-top: 0;
+}
 .pr-board {
   container-type: inline-size;
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
   padding-bottom: 12px;
+}
+/* Every card is a whole number of pixels wide and high and starts on one. On a fraction the phone draws
+   a card one pixel lower while it turns (in 3D) than when it lies: each one hopped as its turn ended. */
+.pr-grid {
+  --cw: round(down, calc((100cqw - 35px) / 8), 1px);
+  display: grid;
+  grid-template-columns: repeat(8, var(--cw));
+  grid-auto-rows: round(calc(var(--cw) * 1.4), 1px);
+  gap: 5px;
+  padding-left: round(down, calc((100cqw - 35px - 8 * var(--cw)) / 2), 1px);
+}
+/* One deck: the four cards of the last row in its middle. */
+.pr-board:not(.big) .pr-cell:nth-child(49) {
+  grid-column-start: 3;
+}
+.play-screen > .bd.pr:has(> .big) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* To the screen's edges, so a card's shadow isn't cut and the last row clears the phone's own bar. */
+.play-screen > .bd.pr > .pr-board.big {
+  flex: 1 1 0;
+  min-height: 0;
+  align-content: start;
+  margin: 0 calc(var(--gutter) * -1) calc(-20px - env(safe-area-inset-bottom));
+  padding: 4px var(--gutter) calc(20px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .pr-cell {
   display: grid;
@@ -81,7 +116,8 @@
   transition: opacity 0.3s var(--ease-out), transform 0.12s var(--ease-out);
 }
 .pr-cell .pcard {
-  --cw: calc((100cqw - 35px) / 8);
+  --cw: inherit;
+  height: 100%;
 }
 .pr-cell:active:not(:disabled) {
   transform: scale(0.95);

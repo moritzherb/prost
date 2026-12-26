@@ -29,8 +29,9 @@
   font-weight: 800;
   font-size: 1rem;
   color: var(--ink);
-  background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 4px, var(--line) 4px, var(--line) 8px);
-  border: 2px solid var(--line);
+  background: var(--back-art, var(--back-classic));
+  background-origin: border-box;
+  border: 2px solid #fff;
 }
 .six-pile.done {
   background: var(--surface);

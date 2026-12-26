@@ -14,10 +14,6 @@ const arschloch: Record<string, string> = {
   'Waiting for {name} to lay out the circle…': 'Warte, bis {name} den Kreis auslegt …',
   'Waiting for the host to start…': 'Warte, bis der Host startet …',
   '2 to 8 players, 32 cards': '2 bis 8 Spieler, 32 Karten',
-  'Each player on their own phone. Lie about your cards, catch the liars, and don’t end up with all four Jacks.':
-    'Jeder am eigenen Handy. Lüg über deine Karten, erwisch die Lügner und lande bloß nicht bei allen vier Buben.',
-  'The order of the room is the order at the table. Everyone else in the room watches.':
-    'Die Reihenfolge im Raum ist die Reihenfolge am Tisch. Alle anderen im Raum schauen zu.',
   'At least 2 players': 'Mindestens 2 Spieler',
   'Lay out the circle': 'Kreis auslegen',
   '{name} draws a card from the circle.': '{name} zieht eine Karte aus dem Kreis.',
@@ -61,12 +57,9 @@ const arschloch: Record<string, string> = {
   'or': 'oder',
   'Double Trouble': 'Double Trouble',
   'No Mercy': 'No Mercy',
-  'Two values make the Fool: the one set below and the one above it (the King, with the Ace).': 'Zwei Werte machen den Bettler: der unten eingestellte und der darüber (beim Ass der König).',
-  'Every card has to be said higher than the one before. After an Ace, the next player has to turn it over.': 'Jede Karte muss höher angesagt werden als die davor. Nach einem Ass muss der Nächste sie umdrehen.',
   'Makes the Fool': 'Macht den Bettler',
   'How many of them': 'Wie viele davon',
   'Four of a kind hand out': 'Vier Gleiche verteilen',
-  'Now: {cards} make the Fool. With your own rules, a pile taken up costs at most 10 sips.': 'Jetzt: {cards} machen den Bettler. Mit eigenen Regeln kostet ein aufgenommener Stapel höchstens 10 Schlucke.',
   'What makes the Fool, what four of a kind hand out': 'Was den Bettler macht, was vier Gleiche verteilen',
   '{cards} make the Fool': '{cards} machen den Bettler',
 };

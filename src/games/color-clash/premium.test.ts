@@ -66,7 +66,7 @@ describe('Color Clash custom rules', () => {
     expect(playable({ ...t, rules: undefined }, 0, t.hands[0][0])).toBe(false);
   });
 
-  it('Dazwischen werfen: only the very same card, out of turn; the thrower takes over', () => {
+  it('Jump in: only the very same card, out of turn; the thrower takes over', () => {
     const rules = { ...CLASSIC_CLASH, jumpIn: true };
     const top = n('jade', 4);
     const same = n('jade', 4);
@@ -82,7 +82,7 @@ describe('Color Clash custom rules', () => {
     expect(jumpIn(off, 2, same.id)).toBe(off);
   });
 
-  it('Dazwischen werfen with an action: a Block on a Block skips the one after the thrower', () => {
+  it('Jump in with an action: a Block on a Block skips the one after the thrower', () => {
     const rules = { ...CLASSIC_CLASH, jumpIn: true };
     const top = a('azure', 'block');
     const same = a('azure', 'block');

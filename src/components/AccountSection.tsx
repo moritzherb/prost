@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { RowIcon, type RowGlyph } from './Icons';
+import { RowIcon } from './Icons';
 import { getLang, t } from '../i18n';
 import {
   AccountError,
@@ -27,6 +27,7 @@ import {
 import { CloudError } from '../net/cloud';
 import BigButton from './BigButton';
 import { captchaProblem } from './CloudBits';
+import SettingRow from './SettingRow';
 import Sheet from './Sheet';
 
 /** What went wrong with an account step, in words. */
@@ -90,22 +91,22 @@ export default function AccountSection() {
         <>
           <p className="fine-print">{t('Signed in as {who}.', { who: account.username ? `@${account.username}` : (account.email ?? '') })}</p>
           <div className="settings-list">
-            <Row icon="pass" label={account.username ? `@${account.username}` : t('Pick a username')} hint={changeable ? t('Can change again on {date}', { date: changeable }) : t('How friends find you')} onClick={() => setOpen('username')} />
+            <SettingRow icon={<RowIcon name="pass" />} tone="blue" label={account.username ? `@${account.username}` : t('Pick a username')} hint={changeable ? t('Can change again on {date}', { date: changeable }) : t('How friends find you')} onClick={() => setOpen('username')} />
             {(['apple', 'google'] as const)
               .filter((p) => providersOffered()[p] && !account.providers.includes(p))
               .map((p) => (
                 <ConnectRow key={p} provider={p} />
               ))}
-            <Row icon="lock" label={t('Password')} hint={account.email ? t('For {email}. Optional: a code always works too.', { email: account.email }) : t('Optional: a code always works too')} onClick={() => setOpen('password')} />
-            <Row icon="restore" label={t('Sign out')} hint={t('On this phone only')} onClick={() => setOpen('sign-out')} />
-            <Row icon="trash" label={t('Delete account')} hint={t('Your account and everything in it on the server')} onClick={() => setOpen('delete')} />
+            <SettingRow icon={<RowIcon name="lock" />} tone="grey" label={t('Password')} hint={account.email ? t('For {email}. Optional: a code always works too.', { email: account.email }) : t('Optional: a code always works too')} onClick={() => setOpen('password')} />
+            <SettingRow icon={<RowIcon name="restore" />} tone="orange" label={t('Sign out')} hint={t('On this phone only')} onClick={() => setOpen('sign-out')} />
+            <SettingRow icon={<RowIcon name="trash" />} tone="red" label={t('Delete account')} hint={t('Your account and everything in it on the server')} onClick={() => setOpen('delete')} />
           </div>
         </>
       ) : (
         <>
           <p className="fine-print">{t('Keep your stats, friends and purchases with you on every phone. Your players and settings stay as they are.')}</p>
           <div className="settings-list">
-            <Row icon="pass" label={t('Create an account or sign in')} hint={account.pendingEmail ? t('Code sent to {email}', { email: account.pendingEmail }) : t('With your e-mail')} onClick={() => setOpen('sign-in')} />
+            <SettingRow icon={<RowIcon name="pass" />} tone="blue" label={t('Create an account or sign in')} hint={account.pendingEmail ? t('Code sent to {email}', { email: account.pendingEmail }) : t('With your e-mail')} onClick={() => setOpen('sign-in')} />
           </div>
         </>
       )}
@@ -118,17 +119,27 @@ export default function AccountSection() {
   );
 }
 
-function Row({ icon, label, hint, onClick }: { icon: RowGlyph; label: string; hint: string; onClick: () => void }) {
+/** Making an account (or signing in) in a box over the page: with Apple, Google or an e-mail, then its username. */
+export function AccountBox({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [made, setMade] = useState(false);
+  const close = () => (setMade(false), onClose());
   return (
-    <button type="button" className="setting-row" onClick={onClick}>
-      <span className="setting-emoji" aria-hidden="true">
-        <RowIcon name={icon} />
-      </span>
-      <span className="setting-text">
-        <span className="setting-label">{label}</span>
-        <span className="setting-hint">{hint}</span>
-      </span>
-    </button>
+    <>
+      <SignInSheet open={open && !made} onClose={close} onUpgraded={() => setMade(true)} />
+      <UsernameSheet open={open && made} onClose={close} current={null} locked={false} />
+    </>
+  );
+}
+
+/** Making an account (or signing in) right on the page that needs one, in the usual way. `onDone`: it is made, with or without a username. */
+export function MakeAccount({ why, onDone }: { why: string; onDone: () => void }) {
+  const [made, setMade] = useState(false);
+  return (
+    <section className="hub-card make-account">
+      <h2>{made ? t('Pick a username') : t('Make an account')}</h2>
+      {!made && <p className="setting-hint">{why}</p>}
+      {made ? <UsernameSheet onPage open onClose={onDone} current={null} locked={false} /> : <SignInSheet onPage open onClose={() => {}} onUpgraded={() => setMade(true)} />}
+    </section>
   );
 }
 
@@ -138,9 +149,11 @@ const PROVIDER_LABEL: Record<Provider, string> = { apple: 'Apple', google: 'Goog
 function ConnectRow({ provider }: { provider: Provider }) {
   const [note, setNote] = useState('');
   return (
-    <button
-      type="button"
-      className="setting-row"
+    <SettingRow
+      icon={<RowIcon name="pass" />}
+      tone="blue"
+      label={t('Connect {provider}', { provider: PROVIDER_LABEL[provider] })}
+      hint={<span aria-live="polite">{note || t('Another way to sign in')}</span>}
       disabled={note === '…'}
       onClick={() => {
         setNote('…');
@@ -149,17 +162,7 @@ function ConnectRow({ provider }: { provider: Provider }) {
           (e) => setNote(accountMessage(e)),
         );
       }}
-    >
-      <span className="setting-emoji" aria-hidden="true">
-        <RowIcon name="pass" />
-      </span>
-      <span className="setting-text">
-        <span className="setting-label">{t('Connect {provider}', { provider: PROVIDER_LABEL[provider] })}</span>
-        <span className="setting-hint" aria-live="polite">
-          {note || t('Another way to sign in')}
-        </span>
-      </span>
-    </button>
+    />
   );
 }
 
@@ -256,7 +259,8 @@ const PasswordInput = ({ value, onChange, fresh }: { value: string; onChange: (v
 
 type SignStep = { at: 'email' } | { at: 'password' } | { at: 'forgot' } | { at: 'code'; pending: Pending } | { at: 'new-password' } | { at: 'choose-password' };
 
-function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: () => void; onUpgraded: () => void }) {
+/** `onPage`: its steps stand on the page itself (MakeAccount), without the sheet. */
+function SignInSheet({ open, onClose, onUpgraded, onPage }: { open: boolean; onClose: () => void; onUpgraded: () => void; onPage?: boolean }) {
   const [step, setStep] = useState<SignStep>({ at: 'email' });
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
@@ -287,8 +291,9 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
     setCode('');
     setStep({ at: 'code', pending });
   };
-  return (
-    <Sheet open={open} onClose={closeAll} title={t('Account')} closeLabel={t('Cancel')}>
+  const byEmail = t('Continue with {provider}', { provider: t('E-mail') });
+  const steps = (
+    <>
       {step.at === 'email' && (
         <>
           <ProviderButtons
@@ -303,10 +308,11 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
               {providerError}
             </p>
           )}
-          <p className="lead">{t('We send a 6-digit code to your e-mail. New here? That makes your account. Have one already? That signs you in, and what this phone earned joins it.')}</p>
-          <Step button={t('Send code')} ready={looksLikeEmail(email)} run={() => sendCode(email).then(toCode)}>
+          {(providersOffered().apple || providersOffered().google) && <p className="or-line">{t('or')}</p>}
+          <Step button={byEmail} ready={looksLikeEmail(email)} run={() => sendCode(email).then(toCode)}>
             <EmailInput value={email} onChange={setEmail} />
           </Step>
+          <p className="fine-print">{t('New here or back again: we send you a 6-digit code.')}</p>
           <button type="button" className="text-btn" onClick={() => setStep({ at: 'password' })}>
             {t('Sign in with password')}
           </button>
@@ -349,7 +355,7 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
               })
             }
           >
-            <input className="friends-input" type="text" name="code" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="go" placeholder={t('Code')} aria-label={t('Code from the e-mail')} value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} />
+            <input className="friends-input" type="text" name="code" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="one-time-code" enterKeyHint="go" placeholder={t('Code')} aria-label={t('Code from the e-mail')} value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} />
           </Step>
           <button type="button" className="text-btn" onClick={reset}>
             {t('Use another e-mail')}
@@ -394,23 +400,43 @@ function SignInSheet({ open, onClose, onUpgraded }: { open: boolean; onClose: ()
           </button>
         </>
       )}
+    </>
+  );
+  if (onPage) return steps;
+  return (
+    <Sheet open={open} onClose={closeAll} title={t('Account')} closeLabel={t('Cancel')}>
+      {steps}
     </Sheet>
   );
 }
 
-function UsernameSheet({ open, onClose, current, locked }: { open: boolean; onClose: () => void; current: string | null; locked: boolean }) {
+function UsernameSheet({ open, onClose, current, locked, onPage }: { open: boolean; onClose: () => void; current: string | null; locked: boolean; onPage?: boolean }) {
   const [name, setName] = useState(current ?? '');
   useEffect(() => {
     if (open) setName(current ?? '');
   }, [open, current]);
   const caseOnly = !!current && name.trim().toLowerCase() === current.toLowerCase();
-  return (
-    <Sheet open={open} onClose={onClose} title={t('Username')} closeLabel={t('Cancel')}>
+  const form = (
+    <>
       <p className="lead">{t('Friends find you by it. 3 to 20 letters, digits, _ or . After a change, the next one is possible in 30 days.')}</p>
       {locked && !caseOnly && <p className="fine-print">{t('You changed your username recently. You can change it again later.')}</p>}
       <Step button={t('Save')} ready={USERNAME.test(name.trim()) && name.trim() !== current && (!locked || caseOnly)} run={() => setUsername(name).then(onClose)}>
         <input className="friends-input" type="text" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder={t('Username')} aria-label={t('Username')} value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
       </Step>
+    </>
+  );
+  if (onPage)
+    return (
+      <>
+        {form}
+        <button type="button" className="text-btn" onClick={onClose}>
+          {t('Skip')}
+        </button>
+      </>
+    );
+  return (
+    <Sheet open={open} onClose={onClose} title={t('Username')} closeLabel={t('Cancel')}>
+      {form}
     </Sheet>
   );
 }

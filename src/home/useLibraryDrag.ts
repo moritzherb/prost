@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject, type SyntheticEvent } from 'react';
 import { buzz } from '../lib/fx';
-import type { Pager } from './useHomeEdit';
+import { middle, placeUnder, type Pager } from './useHomeEdit';
 
 /** Holding an app in the App Library this long lifts it out (as moving apps on home, useHomeEdit). */
 const HOLD = 480;
@@ -19,9 +19,11 @@ interface Drag {
   y: number;
   timer?: number;
   ghost?: HTMLElement;
-  /** Where the copy started and where the finger was then: it follows by a transform. */
+  /** Where the copy started, its size, and where the finger was then: it follows by a transform. */
   gx: number;
   gy: number;
+  gw: number;
+  gh: number;
   lx: number;
   ly: number;
   edge?: number;
@@ -29,7 +31,7 @@ interface Drag {
 }
 
 /**
- * Where an app dropped on a home page goes: after the app under the finger (or, on an empty spot,
+ * Where an app dropped on a home page goes: after the app it is dropped on (or, on an empty spot,
  * after the last app on that page or on the pages before it). Null: first of all.
  * `pages` are the home pages' app ids, in order.
  */
@@ -58,7 +60,7 @@ export function useLibraryDrag(root: RefObject<HTMLElement | null>, pager: Pager
     ghost.setAttribute('aria-hidden', 'true');
     Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
     root.current?.append(ghost);
-    Object.assign(d, { ghost, gx: r.left, gy: r.top, lx: d.x, ly: d.y });
+    Object.assign(d, { ghost, gx: r.left, gy: r.top, gw: r.width, gh: r.height, lx: d.x, ly: d.y });
     swallow.current = true;
     root.current?.classList.add('dragging');
     buzz(12);
@@ -104,15 +106,10 @@ export function useLibraryDrag(root: RefObject<HTMLElement | null>, pager: Pager
     const page = pager.page();
     if (!cancel && page <= pager.last() && onAdd) {
       const pages = homeApps().map((list) => list.map((a) => a.dataset.id!));
-      const under = homeApps()
-        .flat()
-        .find((a) => {
-          const r = a.getBoundingClientRect();
-          return d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom;
-        });
+      const under = placeUnder(root.current, middle(d));
       ghost.remove();
       buzz(10);
-      onAdd(d.id, dropAfter(pages, page, under?.dataset.id ?? null, d.id));
+      onAdd(d.id, dropAfter(pages, page, under ?? null, d.id));
       return;
     }
     // Back where it came from.
@@ -148,7 +145,7 @@ export function useLibraryDrag(root: RefObject<HTMLElement | null>, pager: Pager
         const app = (e.target as Element).closest<HTMLElement>('.app[data-id]');
         if (!app || !onAdd || e.button > 0) return;
         swallow.current = false;
-        const d: Drag = { id: app.dataset.id!, app, x: e.clientX, y: e.clientY, gx: 0, gy: 0, lx: 0, ly: 0 };
+        const d: Drag = { id: app.dataset.id!, app, x: e.clientX, y: e.clientY, gx: 0, gy: 0, gw: 0, gh: 0, lx: 0, ly: 0 };
         d.timer = window.setTimeout(() => drag.current === d && lift(d), HOLD);
         drag.current = d;
       },

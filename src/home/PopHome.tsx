@@ -22,7 +22,6 @@ import { useApp } from '../state/AppState';
 import { AppButton, GameGlyph, glyphsOf, IconArt } from './AppIcon';
 import Launcher from './Launcher';
 import { loadHidden, loadOrder, saveHidden, saveOrder } from './order';
-import Search from './Search';
 import Springboard from './Springboard';
 import { usePlatform } from './usePlatform';
 import { useProfile } from '../net/profile';
@@ -54,8 +53,6 @@ export default function PopHome() {
   const room = useRoom();
   const { profile: me } = useProfile();
   const inRoom = room.status === 'open' || room.status === 'reconnecting';
-  /** The search: shut, open, or open from pulling home down (its field already in place). */
-  const [searching, setSearching] = useState<false | { pulledBy?: number }>(false);
   const [rolling, setRolling] = useState<GameDefinition | null>(null);
   const timer = useRef<number>(undefined);
   const landing = useRef<number>(undefined);
@@ -179,14 +176,13 @@ export default function PopHome() {
   const lang = getLang();
   // "Tue 3 Nov" / "Di. 3. Nov."
   const date = new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
-  const closeSearch = useCallback(() => setSearching(false), []);
   const common = {
     players,
     recent,
     returning,
     dock,
     wall,
-    onSearch: (pulledBy?: number) => setSearching({ pulledBy }),
+    suggestions: suggested(recent.map((g) => g.id), favorites.map((g) => g.id)).map(findGame).filter((g): g is GameDefinition => !!g),
     onShuffle: shuffle,
     onOrder: keepOrder,
     onRemove: (id: string) => setRemoving(findGame(id) ?? null),
@@ -199,7 +195,6 @@ export default function PopHome() {
   return (
     <>
       {os === 'android' ? <Launcher {...common} favorites={ordered} date={date} /> : <Springboard {...common} games={ordered} />}
-      {searching && <Search suggestions={suggested(recent.map((g) => g.id), favorites.map((g) => g.id)).map(findGame).filter((g): g is GameDefinition => !!g)} pulledBy={searching.pulledBy} onClose={closeSearch} />}
       {removing && (
         <Alert
           title={t('Remove “{name}”?', { name: t(removing.name) })}

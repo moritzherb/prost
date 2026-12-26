@@ -14,6 +14,11 @@ interface Props {
   closeLabel?: string | null;
   /** Always as tall as it may be (a list to search through: it doesn't shrink with fewer matches). */
   tall?: boolean;
+  /** Always the same size, whatever is in it: for a sheet with its field at the top and one list under
+   *  it (.sheet-list), which alone scrolls. It comes up from the bottom and goes back down, solid. */
+  still?: boolean;
+  /** Only its own buttons close it: not a tap outside, Escape, the back button or a pull. */
+  locked?: boolean;
   /** A main button above the close one, always in reach (a choice to confirm). */
   action?: ReactNode;
 }
@@ -32,7 +37,8 @@ let locks = 0;
 /** Bottom sheet with one big close button. Tapping outside also closes it, and so does pulling it
  *  down (as the grabber on top says). It slides back down the way it came when it closes, its
  *  dimmed backdrop (and the strip under the clock) with it. */
-export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall, action }: Props) {
+export default function Sheet({ open, onClose, title, children, closeLabel = t('Got it'), tall, still, locked = false, action }: Props) {
+  const dismiss = locked ? () => {} : onClose;
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -52,13 +58,16 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       }
       return setShown(true);
     }
+    // The keyboard goes down with it, not once it has gone.
+    const typing = document.activeElement;
+    if (typing instanceof HTMLElement && box.current?.contains(typing)) typing.blur();
     const id = window.setTimeout(() => setShown(false), OUT);
     return () => window.clearTimeout(id);
   }, [open]);
   // The backdrop dims in and out (global.css), the strip under the clock with it, frame by frame,
   // until the sheet has gone.
   useTopTint(dimmer, open || shown);
-  useLayer(open, onClose, box);
+  useLayer(open, dismiss, box);
 
   // The page behind stands still while a sheet is open. Without this, a field in the sheet getting the
   // focus made iOS scroll the page underneath (the screen's header and rows slid into view behind the
@@ -69,46 +78,14 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     const { scrollX, scrollY } = window;
     if (!locks++) root.classList.add('sheet-open');
     const hold = () => {
+      // Someone writes: the page is its own scroller then (lib/keyboard.ts).
+      if (root.classList.contains('kb-open')) return;
       if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
     };
     window.addEventListener('scroll', hold);
     return () => {
       window.removeEventListener('scroll', hold);
       if (!--locks) root.classList.remove('sheet-open');
-    };
-  }, [open]);
-
-  // The keyboard up (a field in the sheet): the sheet stands over it, in the part of the screen that
-  // still shows, instead of being pushed under it or the page scrolling away beneath it.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    const el = backdrop.current;
-    if (!open || !vv || !el) return;
-    let frame = 0;
-    const place = () => {
-      frame = 0;
-      const covered = window.innerHeight - vv.height > 1 || vv.offsetTop > 1;
-      el.style.top = covered ? `${vv.offsetTop}px` : '';
-      el.style.height = covered ? `${vv.height}px` : '';
-      el.style.bottom = covered ? 'auto' : '';
-      // The field being typed in stays in sight in the smaller sheet (its list scrolls, not the page).
-      const field = document.activeElement;
-      if (covered && field instanceof HTMLElement && el.contains(field)) field.scrollIntoView({ block: 'nearest' });
-    };
-    // Once a frame however often the keyboard's slide reports: no flicker of sizes in between.
-    const fit = () => {
-      if (!frame) frame = requestAnimationFrame(place);
-    };
-    place();
-    vv.addEventListener('resize', fit);
-    vv.addEventListener('scroll', fit);
-    return () => {
-      cancelAnimationFrame(frame);
-      vv.removeEventListener('resize', fit);
-      vv.removeEventListener('scroll', fit);
-      el.style.top = '';
-      el.style.height = '';
-      el.style.bottom = '';
     };
   }, [open]);
 
@@ -121,6 +98,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     const el = box.current;
     const dim = dimmer.current;
     if (!open || !el || !dim) return;
+    const scroller = () => el.querySelector('.sheet-list') ?? el.querySelector('.sheet-body');
     let at: { y: number; x: number; t: number; decided: boolean; dragging: boolean } | null = null;
     let dy = 0;
     let last = { y: 0, t: 0 };
@@ -138,8 +116,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
     };
     const begin = (x: number, y: number, target: EventTarget | null) => {
       const t = target as Element | null;
-      // Not from the close button at the bottom (it stays put), nor from a field.
-      if (t?.closest?.('input, textarea, select, .sheet-foot, [data-sheet-nodrag]')) return;
+      // Not from the close button at the bottom (it stays put), nor from a field, nor while someone writes.
+      if (locked || document.documentElement.classList.contains('kb-open') || t?.closest?.('input, textarea, select, .sheet-foot, [data-sheet-nodrag]')) return;
       at = { x, y, t: performance.now(), decided: false, dragging: false };
       dy = 0;
       last = { y, t: performance.now() };
@@ -151,7 +129,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       if (!at.decided) {
         const ddx = x - at.x;
         const ddy = y - at.y;
-        const down = ddy > 0 && (top || (el.querySelector('.sheet-body')?.scrollTop ?? 0) <= 0);
+        const down = ddy > 0 && (top || (scroller()?.scrollTop ?? 0) <= 0);
         if (Math.max(Math.abs(ddx), Math.abs(ddy)) < 4) return down;
         at.decided = true;
         if (!down || Math.abs(ddx) > ddy) {
@@ -182,8 +160,8 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
         // how dark it is now (the closing animations would otherwise start over from the top).
         el.dataset.pulled = '';
         el.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
-        el.style.transform = `translateY(${dy + 90}px)`;
-        el.style.opacity = '0';
+        el.style.transform = still ? 'translateY(100vh)' : `translateY(${dy + 90}px)`;
+        if (!still) el.style.opacity = '0';
         close.current();
       } else settle();
     };
@@ -195,14 +173,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       begin(e.touches[0].clientX, e.touches[0].clientY, e.target);
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (move(e.touches[0].clientX, e.touches[0].clientY, touchTop) && e.cancelable) return e.preventDefault();
-      // The keyboard up and nothing here to scroll: a drag would pan the screen over the keyboard's
-      // picture and the sheet (which stands in what shows) would follow the finger anywhere. Not
-      // from a text field (it keeps its own touch).
-      const vv = window.visualViewport;
-      const body = el.querySelector('.sheet-body');
-      const typing = (e.target as Element | null)?.closest?.('input, textarea, select');
-      if (vv && window.innerHeight - vv.height > 1 && !typing && body && body.scrollHeight <= body.clientHeight + 1 && e.cancelable) e.preventDefault();
+      if (move(e.touches[0].clientX, e.touches[0].clientY, touchTop) && e.cancelable) e.preventDefault();
     };
     // The mouse: from the top only (inside, a mouse selects and scrolls).
     const onPointerDown = (e: PointerEvent) => {
@@ -229,15 +200,19 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
       el.removeEventListener('touchcancel', end);
       el.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [open]);
+  }, [open, still, locked]);
 
   // Turned round half way (closed while still coming up, or opened again while going down): it
   // goes on from where it is instead of jumping to the start. Read off the screen as it is before
   // the change is drawn; only when it is on screen (a fresh one starts from the bottom).
   const was = useRef(open);
   const from = useRef<CSSProperties | undefined>(undefined);
+  // Closing takes a press that began outside: the tap that opened the sheet ends (the browser's click
+  // comes after the finger has lifted) on the backdrop that is there by then.
+  const pressed = useRef(false);
   if (was.current !== open) {
     was.current = open;
+    pressed.current = false;
     from.current =
       box.current && dimmer.current
         ? ({ '--sheet-from': getComputedStyle(box.current).transform, '--backdrop-from': getComputedStyle(dimmer.current).opacity } as CSSProperties)
@@ -260,7 +235,13 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
   const view = last.current;
   // Outside the screen it is asked from: nothing in the game (a card in flight, a pile) can lie over it.
   return createPortal(
-    <div className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}`} ref={backdrop} style={from.current} onClick={leaving ? undefined : onClose}>
+    <div
+      className={`sheet-backdrop has-dim${leaving ? ' leaving' : ''}${still ? ' still' : ''}`}
+      ref={backdrop}
+      style={from.current}
+      onPointerDown={(e) => void (pressed.current = !box.current?.contains(e.target as Node))}
+      onClick={leaving ? undefined : () => pressed.current && dismiss()}
+    >
       <div className="sheet-dim" ref={dimmer} />
       <div
         ref={box}
@@ -271,7 +252,7 @@ export default function Sheet({ open, onClose, title, children, closeLabel = t('
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="sheet-grabber" />
+        <span className="sheet-grabber" style={locked ? { visibility: 'hidden' } : undefined} />
         <h2 className="sheet-title" id={titleId}>
           {view.title}
         </h2>

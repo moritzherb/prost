@@ -23,10 +23,41 @@ describe('paywall', () => {
     expect(out).toContain('3 lives each.');
   });
 
+  it('names the games with Premium modes and the looks in one line each, so the prices are not far below', () => {
+    const lines = html({ products: [sub] }).match(/<li/g)!.length;
+    expect(html({})).toMatch(/Premium modes in \d\d games/);
+    expect(html({})).not.toContain('Bus Driver');
+    expect(html({})).toContain('Premium looks for cards, dice, boards and more');
+    expect(html({})).not.toContain('Premium card backs');
+    expect(html({})).toContain('Game Night Planner');
+    expect(lines).toBeLessThanOrEqual(8);
+  });
+
   it('shows the store’s own price and period', () => {
     const out = html({ products: [sub] });
     expect(out).toContain('4,99 €');
     expect(out).toContain('per month');
+  });
+
+  it('No Ads: says what it is, sells the one-time purchase and not the subscription, and promises no Premium', () => {
+    const one: StoreProduct = { id: 'no_ads', title: 'No Ads', price: '2,99 €' };
+    const out = html({ feature: 'no_ads', products: [sub, one] });
+    expect(out).toContain('2,99 €');
+    expect(out).not.toContain('4,99 €');
+    expect(out).toContain('One payment, no subscription.');
+    expect(out).not.toContain('Premium modes in');
+    expect(html({ feature: 'no_ads', products: [one], state: 'ok' })).not.toContain('Premium is on');
+    expect(html({ feature: 'no_ads', products: null })).toContain('Not available yet.');
+    expect(html({ feature: 'no_ads', products: [sub] })).toContain('Not available yet.');
+  });
+
+  it('offers the same modes for Dice, in the store app and in a browser, with what went wrong', () => {
+    const dice = { price: 3000, busy: false, note: null, onBuy: noop };
+    for (const native of [true, false]) {
+      expect(html({ native, feature: 'number-flip.survival', dice })).toMatch(/All modes of Number Flip, to keep.*3,000/s);
+      expect(html({ native, feature: 'number-flip.survival', dice: { ...dice, note: 'Not enough Dice.' } })).toContain('Not enough Dice.');
+      expect(html({ native, feature: 'number-flip.survival' })).not.toContain('to keep');
+    }
   });
 
   it('offers no purchase in a browser', () => {

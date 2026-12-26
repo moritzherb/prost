@@ -76,6 +76,8 @@ const GUEST_GIVE_UP_MS = 10 * 60_000;
 const JOIN_RETRY_MS = 8000;
 const JOIN_GIVE_UP_MS = 24_000;
 const HOST_SAME_CODE_TRIES = 8;
+/** A closed room stays this long for phones that are only on their way back: they notice a lost link within 4 s and need about 5 more. */
+const CLOSED_TELL_MS = 15_000;
 /** A guest says hello again this often until the host answers it (a first message can get lost). */
 const HELLO_RETRY_MS = 2000;
 /** …and asks who's in this often, so a missed change (someone back online) never sticks. */
@@ -299,11 +301,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       peer.current = p;
       // The room's claim names this phone's key: guests take only that key as the host's (seal.ts).
       void myKeyPair().then((k) => k && !p.destroyed && p.setClaimKey(k.pub));
-      p.on('contested', () => setContested(true));
+      /** The host has closed this room: it is still there only to say so (see `leave`), and changes nothing here. */
+      const closed = () => peer.current !== p;
+      p.on('contested', () => !closed() && setContested(true));
 
       // 'open' comes again after every reconnect to the signalling server (the guests' links stay
       // up meanwhile): only the first one starts the member list.
       p.on('open', () => {
+        if (closed()) return;
         setStatus('open');
         saveRoom({ role: 'host', code: roomCode, game: gameRef.current });
         if (!membersRef.current.some((m) => m.host)) {
@@ -342,21 +347,23 @@ export function RoomProvider({ children }: { children: ReactNode }) {
          * own id, not a seat another key holds, and in a locked room only someone who was in before.
          */
         const mayBe = (id: string, pub?: string, key?: CryptoKey) => {
+          const turnAway = (reason: 'closed' | 'locked') => {
+            const bye: ToGuest = { t: 'bye', reason };
+            if (key && pub)
+              void run(async () => {
+                const x = await seal(key, bye, sealContext('to-guest', roomCode, pub));
+                if (conn.open) conn.send({ t: 'sealed', x } satisfies ToGuest);
+              });
+            else if (conn.open) conn.send(bye);
+            return false;
+          };
+          if (closed()) return turnAway('closed');
           const verdict = seatVerdict(id, keys.current.guests[id], pub, { hostId: profileRef.current?.clientId, locked: !!keys.current.locked });
           if (verdict === 'ok') return true;
           if (verdict === 'taken') {
             const name = membersRef.current.find((m) => m.id === id)?.name;
             if (name) setSeatAlert(name);
-          } else if (verdict === 'locked') {
-            const bye: ToGuest = { t: 'bye', reason: 'locked' };
-            const room = codeRef.current ?? '';
-            if (key && pub)
-              void run(async () => {
-                const x = await seal(key, bye, sealContext('to-guest', room, pub));
-                if (conn.open) conn.send({ t: 'sealed', x } satisfies ToGuest);
-              });
-            else if (conn.open) conn.send(bye);
-          }
+          } else if (verdict === 'locked') return turnAway('locked');
           return false;
         };
 
@@ -385,7 +392,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
         const onData = async (raw: unknown) => {
           const msg = cleanToHost(raw);
-          if (!msg) return;
+          if (!msg || (memberId && closed())) return;
           if (msg.t === 'hi') {
             // A phone that seals: answer with this phone's key only. Who it is comes sealed.
             if (link || memberId || !isPublicKey(msg.key)) return;
@@ -399,7 +406,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
             const pub = link?.pub ?? claim?.pub;
             const key = link?.key ?? (claim ? await claim.key : null);
             if (!pub || !key) return;
-            const inner = cleanToHost(await unseal(key, msg.x, sealContext('to-host', codeRef.current ?? '', pub)));
+            const inner = cleanToHost(await unseal(key, msg.x, sealContext('to-host', roomCode, pub)));
             if (!inner || inner.t === 'sealed' || inner.t === 'hi') return;
             if (!link) {
               // The proof: this link holds the key it offered. Its first message says who it is.
@@ -450,6 +457,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         hostTimer.current = window.setTimeout(() => host(profile, preferredCode, attempt + 1), 2000);
       };
       p.on('error', (err) => {
+        if (closed()) return;
         if (err.type === 'unavailable-id') {
           // Reopening our own room after a reload: the server may still hold the old
           // connection for a few seconds, so keep trying the same code (guests are waiting
@@ -796,10 +804,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
           guests.current.forEach((c, id) => sendOn(c, id, { t: 'bye', reason: 'closed' }));
           // Give the goodbye a moment to go out before the connections close (these ones: a new room may be open by then).
           const p = peer.current;
+          // Someone who isn't linked right now (this app started again a moment ago, and their phone is not back yet) hears it on coming back.
+          const away = Object.keys(keys.current.guests).some((id) => !guests.current.has(id));
           peer.current = null;
           guests.current.clear();
           teardown();
-          window.setTimeout(() => p?.destroy(), 300);
+          window.setTimeout(() => p?.destroy(), away ? CLOSED_TELL_MS : 300);
         } else {
           // Tell the host we're gone for good (not just a locked phone), then close a moment later.
           const conn = toHost.current;

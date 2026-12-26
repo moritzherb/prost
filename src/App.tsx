@@ -53,7 +53,7 @@ function Screen() {
     case 'players':
       return <Players next={query.get('next')} />;
     case 'settings':
-      return <Settings />;
+      return <Settings page={second} />;
     case 'profile':
       return <Profile />;
     case 'hub':

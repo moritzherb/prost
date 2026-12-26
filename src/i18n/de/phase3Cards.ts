@@ -13,7 +13,6 @@ const phase3Cards: Record<string, string> = {
   'Won cards are shuffled and used once your pile runs out.': 'Gewonnene Karten werden gemischt und kommen dran, sobald dein Stapel leer ist.',
   'If you can’t put down a whole war, you lose. Whoever ends up with all 52 cards wins.': 'Wer einen Krieg nicht ganz legen kann, verliert. Wer am Ende alle 52 Karten hat, gewinnt.',
   'Flip for both turns a card over for each player, when you’d rather not tap so much.': 'Für beide umdrehen dreht für jeden Spieler eine Karte um, wenn ihr nicht so viel tippen wollt.',
-  '{a} against {b}': '{a} gegen {b}',
   'Battles: {n}': 'Schlachten: {n}',
   'A draw': 'Unentschieden',
   '{name} couldn’t lay down a whole war.': '{name} konnte keinen ganzen Krieg mehr legen.',
@@ -30,8 +29,8 @@ const phase3Cards: Record<string, string> = {
   Pairs: 'Paare',
   'Remember where they lie. Turn over two that match.': 'Merk dir, wo sie liegen. Dreh zwei passende um.',
   'All 52 cards lie face down in a grid.': 'Alle 52 Karten liegen verdeckt in einem Raster.',
-  'On your turn turn over two cards. Same rank and same colour is a pair: 7 of hearts and 7 of diamonds, say.':
-    'Wenn du dran bist, drehst du zwei Karten um. Gleicher Wert und gleiche Farbe ist ein Paar, zum Beispiel Herz 7 und Karo 7.',
+  'On your turn turn over two cards. Same rank is a pair, whatever the suit: 7 of hearts and 7 of clubs, say.':
+    'Wenn du dran bist, drehst du zwei Karten um. Gleicher Wert ist ein Paar, egal welche Farbe, zum Beispiel Herz 7 und Kreuz 7.',
   'A pair is yours and leaves the board, and you go again. No pair: they turn back and it’s the other player’s turn.':
     'Ein Paar gehört dir, verlässt das Feld, und du bist noch mal dran. Kein Paar: Sie werden wieder umgedreht, und der andere ist dran.',
   'When the board is empty, whoever has the most pairs wins.': 'Ist das Feld leer, gewinnt, wer die meisten Paare hat.',
@@ -40,7 +39,7 @@ const phase3Cards: Record<string, string> = {
   'Harder: play with two decks (104 cards), or look for four of a kind instead of pairs: four cards of the same rank, any suit.':
     'Schwerer: Spielt mit zwei Decks (104 Karten) oder sucht Viererpäckchen statt Paaren: vier Karten mit gleichem Wert, egal welche Farbe.',
   '{n} cards. A set is four cards of the same rank.': '{n} Karten. Ein Satz sind vier Karten mit gleichem Wert.',
-  '{n} cards. A pair is two cards of the same rank and colour.': '{n} Karten. Ein Paar sind zwei Karten mit gleichem Wert und gleicher Farbe.',
+  '{n} cards. A pair is two cards of the same rank.': '{n} Karten. Ein Paar sind zwei Karten mit gleichem Wert.',
   'A found set stays with you, and you go again. Most sets wins.': 'Was du findest, behältst du, und du bist noch mal dran. Wer am meisten findet, gewinnt.',
   Solo: 'Solo',
   'Clear the board in as few turns as you can. Your best result is kept on this phone.': 'Räum das Feld in so wenigen Zügen wie möglich ab. Dein bestes Ergebnis bleibt auf diesem Handy.',
