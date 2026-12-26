@@ -45,7 +45,7 @@ Unterschiede in der App:
   | Popo-Klaps 🍑 | High Five 🙌 |
   | Tschick-Flip 🚬, Snus-Wurf | Schachtel-Flip 📦, Dosen-Wurf |
 
-  Dazu sagt die Altersabfrage gleich auf dem ersten Bildschirm: „Mit dabei: Partyspiele für Erwachsene. Alkohol ist kein Muss.“
+  Dazu sagt die Altersabfrage gleich auf dem ersten Bildschirm: „Mit Partyspielen für Erwachsene. Alkohol ist kein Muss.“
   Ein Test (`src/i18n/store.test.ts`) prüft jeden Text der App in beiden Sprachen. Ein neuer Text mit „Shot“, „Ex“
   oder „Arschloch“ fällt dort durch, bis er eine Store-Fassung hat.
 

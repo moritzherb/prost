@@ -16,7 +16,7 @@ const app: Record<string, string> = {
   'Come back when you’re old enough. Juice is great too.': 'Komm wieder, wenn du alt genug bist. Saft ist auch super.',
   'Go back': 'Zurück',
   'Are you of legal drinking age?': 'Bist du alt genug für Alkohol?',
-  'Includes party games for adults. You don’t need alcohol to play.': 'Mit dabei: Partyspiele für Erwachsene. Alkohol ist kein Muss.',
+  'Includes party games for adults. You don’t need alcohol to play.': 'Mit Partyspielen für Erwachsene. Alkohol ist kein Muss.',
   Yes: 'Ja',
   'Not yet': 'Noch nicht',
 
