@@ -105,7 +105,7 @@ const FRONTS: Record<string, { x: number; top: number; size: number }> = { a: { 
 
 /** The symbols in the middle: one drawing as wide as the card, so nothing is ever stretched. The lower half stands on its head. */
 function Pips({ card }: { card: Card }) {
-  const f = FRONTS[(typeof document !== 'undefined' && document.documentElement.dataset.front) || 'a'];
+  const f = FRONTS[(typeof document !== 'undefined' && document.documentElement.dataset.front) || 'b'];
   return (
     <svg className="pcard-center pcard-pips" viewBox="0 0 100 140" fill="currentColor" aria-hidden>
       {PIPS[card.value].map(([x, y]) => (

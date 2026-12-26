@@ -713,7 +713,7 @@ li {
 
 /* Green picks out whoever is on (or has something to do) wherever a game names them: the player at
    the top, the bar's turn name (green in every look, so it never reads as plain text). */
-.bd-player > .bd-avatar {
+.play-screen .bd-player > .bd-avatar {
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 }
 
@@ -2699,26 +2699,29 @@ html[data-look='pop'] .sheet-dim {
 
 .pcard-corner {
   position: absolute;
-  top: 6%;
-  left: 8%;
+  top: 4.5%;
+  left: 2.5%;
+  /* One width for all, so a 10 stands where a 2 stands and never reaches the symbols beside it. */
+  width: 20%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: calc(var(--cw) * 0.02);
-  font-size: calc(var(--cw) * 0.22);
+  font-size: calc(var(--cw) * 0.18);
   font-weight: 800;
+  letter-spacing: -0.05em;
   line-height: 0.9;
 }
 
 .pcard-corner svg {
-  font-size: 0.68em;
+  font-size: 0.76em;
 }
 
 .pcard-corner.bottom {
   top: auto;
   left: auto;
-  bottom: 6%;
-  right: 8%;
+  bottom: 4.5%;
+  right: 2.5%;
   transform: rotate(180deg);
 }
 
@@ -9051,14 +9054,14 @@ html:not([data-table]) .play-screen:has(.kl) {
 .pcard-front.turned .pcard-corner:not(.bottom) {
   top: auto;
   left: auto;
-  bottom: 6%;
-  right: 8%;
+  bottom: 4.5%;
+  right: 2.5%;
   transform: rotate(180deg);
 }
 
 .pcard-front.turned .pcard-corner.bottom {
-  top: 6%;
-  left: 8%;
+  top: 4.5%;
+  left: 2.5%;
   bottom: auto;
   right: auto;
   transform: none;
@@ -12716,8 +12719,8 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   margin-top: calc(-8 * var(--qw));
   padding: calc(1 * var(--qw)) calc(3 * var(--qw)) calc(0.8 * var(--qw));
   border-radius: calc(2.4 * var(--qw));
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--card-paper);
+  color: var(--card-black, #151612);
   transform: rotate(-4deg);
   box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.6);
   animation: pop-in 0.3s var(--spring) backwards;
@@ -20532,8 +20535,8 @@ html.table-phone .game-bar .top-bar-side.right {
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: #fdfbf5;
-  box-shadow: inset 0 0 0 1px #dcdfe4, 0 1px 3px rgba(0, 0, 0, 0.35);
+  background: var(--card-paper);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   color: var(--card-black, #151612);
   animation: sol-land 0.3s var(--spring) backwards;
 }
@@ -20793,12 +20796,12 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .pq-score.mine {
-  box-shadow: inset 3px 0 0 var(--chip), inset 0 0 0 2px var(--chip);
+  box-shadow: var(--turn-ring);
 }
 
 .pq-score.buzzed {
   transform: scale(1.06);
-  box-shadow: inset 0 0 0 2px var(--chip);
+  box-shadow: var(--turn-ring);
 }
 
 .pq-score-name {
