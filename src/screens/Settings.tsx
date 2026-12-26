@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Alert from '../components/Alert';
-import AccountSection from '../components/AccountSection';
+import AccountSection, { AccountBox } from '../components/AccountSection';
+import Avatar from '../components/Avatar';
 import CloudBackup from '../components/CloudBackup';
 import BigButton from '../components/BigButton';
 import Sheet from '../components/Sheet';
@@ -9,35 +10,36 @@ import Collection from '../premium/Collection';
 import { openPaywall } from '../premium/paywallStore';
 import { useEntitlements } from '../premium/store';
 import { setTesterPremium, testerAvailable } from '../premium/tester';
-import { ChevronIcon, PlusIcon, RowIcon, type RowGlyph } from '../components/Icons';
-import TopBar from '../components/TopBar';
+import { BackIcon, ChevronIcon, PeopleIcon, PersonIcon, PlusIcon, RowIcon } from '../components/Icons';
+import SearchPill from '../components/SearchPill';
+import SettingRow, { type Tone } from '../components/SettingRow';
+import TopBar, { RoundButton } from '../components/TopBar';
 import { getLang, LANGS, t, tx } from '../i18n';
 import { buzz, fxSettings, sfx } from '../lib/fx';
+import { useLayer } from '../lib/layers';
 import { openLegal } from '../lib/legal';
+import { sharp } from '../lib/photo';
 import { useShareNote } from '../lib/share';
 import { appIcon, isNative, onNative, privacyOptions, toNative } from '../lib/native';
 import { type PhoneSetting } from '../lib/platform';
 import { backTo, navigate, paths } from '../lib/router';
+import { GROUND, setThemeColor } from '../lib/themeColor';
 import { loadPhoto, openPhoto, photoFrom, savePhoto, WALLPAPERS } from '../lib/wallpaper';
 import PhotoCrop from '../components/PhotoCrop';
+import { useAccount } from '../net/account';
 import { cloudOn } from '../net/cloud';
+import { useProfile } from '../net/profile';
 import { useAchievements } from '../hub/Achievements';
 import type { AchievementId } from '../progress/achievements';
 import { resetHome } from '../home/order';
+import { searchGames } from '../home/search-logic';
+import { usePlatform } from '../home/usePlatform';
 import Stepper from '../components/Stepper';
 import { saveConfig, useShotConfig } from '../shot/config';
 import { MAX_MINUTES, MIN_MINUTES } from '../shot/logic';
 import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
-
-type Toggle = 'sound' | 'haptics' | 'clean' | 'knowAll';
-
-const OPTIONS: { key: Toggle; icon: RowGlyph; label: string; hint?: string }[] = [
-  { key: 'sound', icon: 'sound', label: tx('Sounds') },
-  { key: 'haptics', icon: 'vibrate', label: tx('Vibration') },
-  { key: 'clean', icon: 'clean', label: tx('Clean table'), hint: tx('Just the cards and buttons you need') },
-  { key: 'knowAll', icon: 'know', label: tx('We know the games'), hint: tx('Explanations stay behind the ? button') },
-];
+import './Settings.css';
 
 /** In the new look: whose home screen. */
 const PHONES: { id: PhoneSetting; label: string }[] = [
@@ -182,26 +184,18 @@ function ShotSettings() {
   return (
     <section className="section">
       <div className="settings-list">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={config.on}
-          className={`setting-row${config.on ? ' on' : ''}`}
+        <SettingRow
+          icon={<RowIcon name="alarm" />}
+          tone="orange"
+          label={t('Shot-o-Clock')}
+          hint={t('Every few minutes the screen turns a colour: everyone touches something that colour')}
+          on={config.on}
           onClick={() => {
             saveConfig({ ...config, on: !config.on });
             sfx.pop();
             buzz();
           }}
-        >
-          <span className="setting-emoji" aria-hidden="true"><RowIcon name="alarm" /></span>
-          <span className="setting-text">
-            <span className="setting-label">{t('Shot-o-Clock')}</span>
-            <span className="setting-hint">{t('Every few minutes the screen turns a colour: everyone touches something that colour')}</span>
-          </span>
-          <span className="switch">
-            <span className="switch-knob" />
-          </span>
-        </button>
+        />
         {config.on && (
           <div className="setting-row shot-range">
             <Stepper label={t('At the earliest')} value={config.min} min={MIN_MINUTES} max={MAX_MINUTES - 1} name={minutes} onChange={(min) => saveConfig({ ...config, min, max: Math.max(config.max, min + 1) })} />
@@ -224,13 +218,7 @@ function ResetHomeRow() {
   const [done, setDone] = useState(false);
   return (
     <>
-      <button type="button" className="setting-row" disabled={done} onClick={() => setAsking(true)}>
-        <span className="setting-emoji" aria-hidden="true"><RowIcon name="reset" /></span>
-        <span className="setting-text">
-          <span className="setting-label">{t('Reset home screen')}</span>
-          <span className="setting-hint">{done && '✓'}</span>
-        </span>
-      </button>
+      <SettingRow icon={<RowIcon name="reset" />} label={t('Reset home screen')} value={done ? '✓' : undefined} disabled={done} onClick={() => setAsking(true)} />
       {/* It can't be undone (your own order and the games you took off go), so it asks first. */}
       {asking && (
         <Alert
@@ -354,188 +342,286 @@ function useAppIcon() {
 /** What friends get to find prost: a line and the link (the share sheet, or the link copied where there's none). */
 export const inviteMessage = () => ({ text: t('Let’s play prost together:'), url: `${window.location.origin}${window.location.pathname}` });
 
-export default function Settings() {
+/** The pages inside the settings. */
+type Page = 'account';
+const PAGES: Record<Page, string> = { account: tx('Account & backup') };
+const isPage = (page: string | undefined): page is Page => !!page && page in PAGES && (page !== 'account' || cloudOn);
+
+interface Item {
+  label: string;
+  icon: ReactNode;
+  tone?: Tone;
+  /** What it does. An iPhone's list has no room for it: there only a switch says it. */
+  hint?: string;
+  /** What is set. */
+  value?: string;
+  on?: boolean;
+  /** The page it is on, where a search found it. */
+  inside?: string;
+  act: () => void;
+}
+
+/** One of the page's rows in the way of the phone it runs on: what is set at the right with an arrow (iPhone), or in the line under the name (Android). */
+function ItemRow({ item: { inside, value, hint, act, ...row } }: { item: Item }) {
+  const ios = usePlatform() === 'ios';
+  if (!ios) return <SettingRow {...row} hint={inside ?? value ?? hint} onClick={act} />;
+  const flips = row.on !== undefined;
+  return <SettingRow {...row} hint={inside ?? (flips ? hint : undefined)} value={value} leads={!flips} onClick={act} />;
+}
+
+/** Searching the settings: on an iPhone the bar floats at the bottom and rides on the keyboard, on Android it is the bar on top. */
+function SearchBar({ query, onQuery }: { query: string; onQuery: (q: string) => void }) {
+  const ios = usePlatform() === 'ios';
+  const input = useRef<HTMLInputElement>(null);
+  const end = () => {
+    onQuery('');
+    input.current?.blur();
+  };
+  // The phone's back button ends the search first.
+  useLayer(!!query, end);
+  return (
+    <div className="set-search" data-lift>
+      <SearchPill
+        ref={input}
+        value={query}
+        placeholder={ios ? t('Search') : t('Search settings')}
+        aria-label={t('Search settings')}
+        onClear={end}
+        onChange={(e) => {
+          onQuery(e.target.value);
+          // What it finds begins at the top (the page scrolls in itself while someone writes: lib/keyboard.ts).
+          document.getElementById('root')?.scrollTo(0, 0);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Who plays on this phone, first of all; under it the account. `onCreate`: without an account that comes first, and the profile under it. */
+function MeCard({ account, me, onCreate }: { account: Item; me: Item; onCreate?: () => void }) {
+  const ios = usePlatform() === 'ios';
+  const { profile } = useProfile();
+  return (
+    <div className="settings-list set-me">
+      <button type="button" className="setting-row set-profile" onClick={onCreate ?? me.act}>
+        <span className="set-avatar" aria-hidden="true">
+          <Avatar name={profile.name} color={profile.color} photo={sharp(profile.photo)} />
+        </span>
+        <span className="setting-text">
+          <span className="setting-label">{onCreate ? t('Create account') : profile.name.trim() || me.label}</span>
+          <span className="setting-hint">{onCreate ? t('Your stats, friends and purchases on every phone') : me.hint}</span>
+        </span>
+        {ios && (
+          <span className="look-chevron" aria-hidden="true">
+            <ChevronIcon />
+          </span>
+        )}
+      </button>
+      {onCreate && <ItemRow item={me} />}
+      {cloudOn && <ItemRow item={account} />}
+    </div>
+  );
+}
+
+const openProfile = () => navigate(paths.profile, paths.settings);
+const openPage = (page: Page) => navigate(`${paths.settings}/${page}`, paths.settings);
+
+/**
+ * The settings, laid out like the phone's own: an iPhone's (the profile first, coloured icons, what is
+ * set at the right, the search at the bottom) or an Android phone's (the search on top, round icons, a
+ * line under each name). `page`: one of the pages inside.
+ */
+export default function Settings({ page }: { page?: string }) {
+  const ios = usePlatform() === 'ios';
   const { settings, updateSettings } = useApp();
   const adChoices = useAdChoices();
-  const [lookOpen, setLookOpen] = useState(false);
   const [backsOpen, setBacksOpen] = useState(false);
   const [diceOpen, setDiceOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
+  const [homeOpen, setHomeOpen] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [inviteNote, invite] = useShareNote();
+  const [query, setQuery] = useState('');
   const icons = useAppIcon();
+  const shot = useShotConfig();
+  const { permanent, username } = useAccount();
+  const premium = useEntitlements().has('premium');
+  const inside = isPage(page) ? page : null;
+  const language = LANGS.find((l) => l.id === getLang())?.label ?? '';
+
+  // An iPhone's settings are black in the dark (Settings.css), the strip and the bars round the page too.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.page = 'settings';
+    return () => void delete document.documentElement.dataset.page;
+  }, []);
+  // (After the app's own colour: state/AppState.tsx sets that later than a layout effect in here.)
+  useEffect(() => {
+    if (!ios) return;
+    setThemeColor(GROUND[0], '#000000');
+    return () => setThemeColor(GROUND[0], GROUND[1]);
+  }, [ios]);
+
+  // iPhone: the large title scrolled away under the bar, its small one shows there.
+  const head = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLParagraphElement>(null);
+  const [under, setUnder] = useState(false);
+  useEffect(() => {
+    setUnder(false);
+    if (!title.current) return;
+    const watch = new IntersectionObserver(([e]) => setUnder(!e.isIntersecting), { rootMargin: `-${head.current?.offsetHeight ?? 0}px 0px 0px` });
+    watch.observe(title.current);
+    return () => watch.disconnect();
+  }, [ios, inside]);
+
+  const flip = (key: 'sound' | 'haptics' | 'clean' | 'knowAll') => {
+    const on = !settings[key];
+    // Switching it off brings every game's explanations back (also older marks, game by game).
+    updateSettings(key === 'knowAll' ? { knowAll: on, known: [] } : { [key]: on });
+    // Apply immediately so the feedback reflects the new state (sound ON = you hear it).
+    if (key === 'sound' || key === 'haptics') fxSettings[key] = on;
+    sfx.pop();
+    buzz();
+  };
+
+  const account: Item = { label: t('Account & backup'), icon: <PersonIcon />, tone: 'blue', value: permanent ? (username ? `@${username}` : t('Signed in')) : undefined, act: () => openPage('account') };
+  const me: Item = { label: t('Your profile'), icon: <PersonIcon />, hint: t('Name, photo and stats'), act: openProfile };
+  const home: Item = { label: t('Home screen'), icon: <RowIcon name="phone" />, tone: 'indigo', hint: t('Phone, Wallpaper, Order'), act: () => setHomeOpen(true) };
+  const groups: (Item | false)[][] = [
+    [
+      { label: t('Sounds'), icon: <RowIcon name="sound" />, tone: 'pink', on: settings.sound, act: () => flip('sound') },
+      { label: t('Vibration'), icon: <RowIcon name="vibrate" />, tone: 'red', on: settings.haptics, act: () => flip('haptics') },
+      { label: t('Shot-o-Clock'), icon: <RowIcon name="alarm" />, tone: 'orange', value: shot.on ? t('On') : t('Off'), act: () => setShotOpen(true) },
+      // The app speaks the phone's language; it's changed in the phone's settings.
+      { label: t('Language'), icon: <RowIcon name="lang" />, tone: 'blue', value: language, act: () => setLangOpen(true) },
+    ],
+    [
+      home,
+      { label: t('Cards'), icon: <Glyph name="cards" />, tone: 'red', hint: t('How the backs of the cards look, and how a drawn card shows itself'), act: () => setBacksOpen(true) },
+      { label: t('Dice, tables & worlds'), icon: <Glyph name="dice" />, tone: 'green', hint: t('How the dice, the tables, the Number Flip box and the Party worlds look'), act: () => setDiceOpen(true) },
+      icons.supported && { label: t('App icon'), icon: <RowIcon name="appicon" />, value: t(APP_ICONS.find((i) => i.name === icons.current)?.label ?? 'Lime'), act: () => setIconsOpen(true) },
+    ],
+    [
+      { label: t('Clean table'), icon: <RowIcon name="clean" />, tone: 'teal', hint: t('Just the cards and buttons you need'), on: !!settings.clean, act: () => flip('clean') },
+      { label: t('We know the games'), icon: <RowIcon name="know" />, tone: 'purple', hint: t('Explanations stay behind the ? button'), on: !!settings.knowAll, act: () => flip('knowAll') },
+    ],
+    [
+      { label: t('prost Premium'), icon: <Glyph name="crown" />, tone: 'orange', hint: t('No ads, Premium modes, restore purchases'), act: () => openPaywall() },
+      // TEMPORARY (premium/tester.ts): Premium without buying it, in the website and in the staging app.
+      testerAvailable && { label: t('Test: Premium for me'), icon: <Glyph name="crown" />, hint: t('All of Premium, for testing'), on: premium, act: () => setTesterPremium(!premium) },
+      { label: t('Friends'), icon: <PeopleIcon />, tone: 'blue', hint: t('Your code, and the friends you’ve added'), act: () => navigate(paths.hub('friends'), paths.settings) },
+      { label: t('Invite friends'), icon: <RowIcon name="invite" />, tone: 'green', hint: t('Send them prost'), value: inviteNote === 'copied' ? t('Link copied ✓') : inviteNote === 'failed' ? t('Couldn’t copy') : undefined, act: () => void invite(inviteMessage()) },
+      isNative && { label: t('Rate prost'), icon: <RowIcon name="star" />, tone: 'purple', hint: t('A few stars help a lot'), act: () => toNative({ type: 'review' }) },
+    ],
+    [
+      { label: t('Privacy policy'), icon: <RowIcon name="lock" />, tone: 'blue', hint: t('Privacy, Terms of use, Imprint'), act: openPrivacy },
+      adChoices && { label: t('Ad choices'), icon: <RowIcon name="ads" />, hint: t('Change what the ads may use'), act: () => toNative({ type: 'privacy' }) },
+    ],
+  ];
+
+  const found = () => {
+    const on = (item: Item, labels: string[]) => labels.map((label): Item => ({ ...item, label, value: undefined, hint: undefined, inside: item.label }));
+    const all: Item[] = [
+      me,
+      ...(cloudOn ? [account] : []),
+      ...groups.flat().filter((i) => !!i),
+      ...on(home, [t('Wallpaper'), t('Reset home screen')]),
+      ...(cloudOn
+        ? on(account, [
+            ...(permanent ? [t('Password'), t('Sign out'), t('Delete account'), t('Sync with my account')] : [t('Create an account or sign in'), t('Keep my backup up to date')]),
+            t('Make a backup code'),
+            t('Bring in a backup'),
+            t('Delete my data on the server'),
+          ])
+        : []),
+    ];
+    return searchGames(query, all, (i) => [i.label, i.value ?? '', i.hint ?? '']);
+  };
+
+  const searching = !inside && !!query.trim();
+  const results = searching ? found() : [];
+  const back = () => navigate(inside ? paths.settings : backTo(paths.home));
+  const name = t(inside ? PAGES[inside] : 'Settings');
 
   return (
     <main className="screen settings-page">
-      {/* Back and title stay at the top while the page scrolls under them. */}
-      <div className="screen-head">
-        <TopBar onBack={() => navigate(backTo(paths.home))} />
-        <h1 className="large-title">{t('Settings')}</h1>
+      <div ref={head} className={`screen-head${under ? ' under' : ''}${inside ? ' inside' : ''}`}>
+        {ios ? (
+          <TopBar title={name} onBack={back} />
+        ) : inside ? (
+          <>
+            <TopBar onBack={back} />
+            <h1 className="large-title">{name}</h1>
+          </>
+        ) : (
+          <header className="top-bar set-bar">
+            <h1 className="sr-only">{name}</h1>
+            <div className="top-bar-side">
+              <RoundButton onClick={back} label={t('Back')}>
+                <BackIcon />
+              </RoundButton>
+            </div>
+            <SearchBar query={query} onQuery={setQuery} />
+          </header>
+        )}
       </div>
+      {ios && !inside && (
+        <p ref={title} className="large-title" aria-hidden="true">
+          {name}
+        </p>
+      )}
 
-      <div className="settings-list">
-        {/* The app speaks the phone's language; it's changed in the phone's settings. */}
-        <button type="button" className="setting-row" onClick={() => setLangOpen(true)}>
-          <span className="setting-emoji" aria-hidden="true"><RowIcon name="lang" /></span>
-          <span className="setting-text">
-            <span className="setting-label">{t('Language')}</span>
-            <span className="setting-hint">{LANGS.find((l) => l.id === getLang())?.label}</span>
-          </span>
-          <span className="look-chevron" aria-hidden="true">
-            <ChevronIcon />
-          </span>
-        </button>
+      {inside === 'account' && (
+        <>
+          <AccountSection />
+          <CloudBackup />
+        </>
+      )}
 
-        {OPTIONS.map((o) => {
-          const on = !!settings[o.key];
-          return (
-            <button
-              key={o.key}
-              type="button"
-              role="switch"
-              aria-checked={on}
-              className={`setting-row${on ? ' on' : ''}`}
-              onClick={() => {
-                // Switching it off brings every game's explanations back (also older marks, game by game).
-                updateSettings(o.key === 'knowAll' ? { knowAll: !on, known: [] } : { [o.key]: !on });
-                // Apply immediately so the feedback reflects the new state (sound ON = you hear it).
-                if (o.key === 'sound' || o.key === 'haptics') fxSettings[o.key] = !on;
-                sfx.pop();
-                buzz();
-              }}
-            >
-              <span className="setting-emoji" aria-hidden="true"><RowIcon name={o.icon} /></span>
-              <span className="setting-text">
-                <span className="setting-label">{t(o.label)}</span>
-                {o.hint && <span className="setting-hint">{t(o.hint)}</span>}
-              </span>
-              <span className="switch">
-                <span className="switch-knob" />
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <ShotSettings />
-
-      {/* How it looks: one row that opens (most people set it once), so the list stays short. */}
-      <section className="section">
+      {searching && results.length > 0 && (
         <div className="settings-list">
-          <button type="button" className={`setting-row look-toggle${lookOpen ? ' open' : ''}`} aria-expanded={lookOpen} onClick={() => setLookOpen(!lookOpen)}>
-            <span className="setting-emoji" aria-hidden="true"><RowIcon name="look" /></span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Home screen')}</span>
-              <span className="setting-hint">{t('Phone, Wallpaper, Order')}</span>
-            </span>
-            <span className="look-chevron" aria-hidden="true">
-              <ChevronIcon />
-            </span>
-          </button>
-          {lookOpen && (
-            <>
-              <div className="setting-row look-row">
-                  <span className="setting-emoji" aria-hidden="true"><RowIcon name="phone" /></span>
-                  <span className="setting-text">
-                    <span className="setting-label">{t('Home screen')}</span>
-                  </span>
-                  <Choice label={t('Home screen')} value={settings.phone ?? 'auto'} options={PHONES} onPick={(phone) => updateSettings({ phone })} />
-              </div>
-              <WallpaperRow />
-              <ResetHomeRow />
-            </>
-          )}
+          {results.map((item) => (
+            <ItemRow key={`${item.inside}/${item.label}`} item={item} />
+          ))}
         </div>
-      </section>
+      )}
+      {searching && !results.length && (
+        <p className="set-none" role="status">
+          {t('No results for “{q}”', { q: query.trim() })}
+        </p>
+      )}
 
-      {/* prost itself: friends, a rating, its icon (the last two only in the store app). */}
-      <section className="section">
-        <div className="settings-list">
-          <button type="button" className="setting-row" onClick={() => openPaywall()}>
-            <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
-            <span className="setting-text">
-              <span className="setting-label">{t('prost Premium')}</span>
-              <span className="setting-hint">{t('No ads, Premium modes, restore purchases')}</span>
-            </span>
-          </button>
-          {/* TEMPORARY (premium/tester.ts): try Premium in the website. */}
-          {testerAvailable && <TesterPremiumRow />}
-          <button type="button" className="setting-row" onClick={() => setBacksOpen(true)}>
-            <span className="setting-emoji" aria-hidden="true"><Glyph name="cards" /></span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Cards')}</span>
-              <span className="setting-hint">{t('How the backs of the cards look, and how a drawn card shows itself')}</span>
-            </span>
-          </button>
-          <button type="button" className="setting-row" onClick={() => setDiceOpen(true)}>
-            <span className="setting-emoji" aria-hidden="true"><Glyph name="dice" /></span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Dice, tables & worlds')}</span>
-              <span className="setting-hint">{t('How the dice, the tables, the Number Flip box and the Party worlds look')}</span>
-            </span>
-          </button>
-          <button type="button" className="setting-row" onClick={() => navigate(paths.hub('friends'), paths.settings)}>
-            <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Friends')}</span>
-              <span className="setting-hint">{t('Your code, and the friends you’ve added')}</span>
-            </span>
-          </button>
-          <button type="button" className="setting-row" onClick={() => void invite(inviteMessage())}>
-            <span className="setting-emoji" aria-hidden="true"><RowIcon name="invite" /></span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Invite friends')}</span>
-              <span className="setting-hint">{inviteNote === 'copied' ? t('Link copied ✓') : inviteNote === 'failed' ? t('Couldn’t copy') : t('Send them prost')}</span>
-            </span>
-          </button>
-          {isNative && (
-            <button type="button" className="setting-row" onClick={() => toNative({ type: 'review' })}>
-              <span className="setting-emoji" aria-hidden="true"><RowIcon name="star" /></span>
-              <span className="setting-text">
-                <span className="setting-label">{t('Rate prost')}</span>
-                <span className="setting-hint">{t('A few stars help a lot')}</span>
-              </span>
-            </button>
-          )}
-          {icons.supported && (
-            <button type="button" className="setting-row" onClick={() => setIconsOpen(true)}>
-              <span className="setting-emoji" aria-hidden="true"><RowIcon name="appicon" /></span>
-              <span className="setting-text">
-                <span className="setting-label">{t('App icon')}</span>
-                <span className="setting-hint">{t(APP_ICONS.find((i) => i.name === icons.current)?.label ?? 'Lime')}</span>
-              </span>
-            </button>
-          )}
-        </div>
-      </section>
-
-      {cloudOn && <AccountSection />}
-      {cloudOn && <CloudBackup />}
-
-      <section className="section">
-        <h2 className="section-title">{t('Privacy')}</h2>
-        <div className="settings-list">
-          <button type="button" className="setting-row" onClick={openPrivacy}>
-            <span className="setting-emoji" aria-hidden="true"><RowIcon name="lock" /></span>
-            <span className="setting-text">
-              <span className="setting-label">{t('Privacy policy')}</span>
-              <span className="setting-hint">{t('Privacy, Terms of use, Imprint')}</span>
-            </span>
-          </button>
-          {adChoices && (
-            <button type="button" className="setting-row" onClick={() => toNative({ type: 'privacy' })}>
-              <span className="setting-emoji" aria-hidden="true"><RowIcon name="ads" /></span>
-              <span className="setting-text">
-                <span className="setting-label">{t('Ad choices')}</span>
-                <span className="setting-hint">{t('Change what the ads may use')}</span>
-              </span>
-            </button>
-          )}
-        </div>
-      </section>
+      {!inside && !searching && (
+        <>
+          <MeCard account={account} me={me} onCreate={cloudOn && !permanent ? () => setAccountOpen(true) : undefined} />
+          {groups.map((group, i) => (
+            <div key={i} className="settings-list">
+              {group.map((item) => item && <ItemRow key={item.label} item={item} />)}
+            </div>
+          ))}
+          <section className="panel">
+            <h2 className="section-title">{t('Play nice')}</h2>
+            <ul className="plain-list">
+              <li>{t('Every sip can be water or an alcohol-free drink. No pressure, ever.')}</li>
+              <li>{t('Eat something before you start.')}</li>
+              <li>{t('Never drink and drive. Plan your ride home.')}</li>
+              <li>{t('Look out for your mates.')}</li>
+            </ul>
+          </section>
+        </>
+      )}
+      {ios && !inside && <SearchBar query={query} onQuery={setQuery} />}
 
       <Collection open={backsOpen} onClose={() => setBacksOpen(false)} categories={['card-back', 'reveal']} title={t('Cards')} />
       <Collection open={diceOpen} onClose={() => setDiceOpen(false)} categories={['dice', 'table', 'box', 'party-world']} title={t('Dice, tables & worlds')} />
+      <Sheet open={homeOpen} onClose={() => setHomeOpen(false)} title={t('Home screen')} closeLabel={t('Done')}>
+        <div className="set-box"><HomeSettings /></div>
+      </Sheet>
+      <Sheet open={shotOpen} onClose={() => setShotOpen(false)} title={t('Shot-o-Clock')} closeLabel={t('Done')}>
+        <div className="set-box"><ShotSettings /></div>
+      </Sheet>
+      <AccountBox open={accountOpen} onClose={() => setAccountOpen(false)} />
       {/* Open settings stands with Done in the sheet's own button row (the same gap as every sheet). */}
       <Sheet
         open={langOpen}
@@ -544,40 +630,31 @@ export default function Settings() {
         closeLabel={t('Done')}
         action={isNative ? <BigButton onClick={() => toNative({ type: 'settings' })}>{t('Open settings')}</BigButton> : undefined}
       >
-        <p className="lead">{t('prost uses your phone’s language: {lang}.', { lang: LANGS.find((l) => l.id === getLang())?.label ?? '' })}</p>
+        <p className="lead">{t('prost uses your phone’s language: {lang}.', { lang: language })}</p>
         <p className="fine-print">{t('To change it, change your phone’s language.')}</p>
       </Sheet>
 
       <Sheet open={iconsOpen} onClose={() => setIconsOpen(false)} title={t('App icon')} closeLabel={t('Done')}>
         <IconPicks current={icons.current} />
       </Sheet>
-
-      <section className="panel">
-        <h2 className="section-title">{t('Play nice')}</h2>
-        <ul className="plain-list">
-          <li>{t('Every sip can be water or an alcohol-free drink. No pressure, ever.')}</li>
-          <li>{t('Eat something before you start.')}</li>
-          <li>{t('Never drink and drive. Plan your ride home.')}</li>
-          <li>{t('Look out for your mates.')}</li>
-        </ul>
-      </section>
     </main>
   );
 }
 
-/** TEMPORARY: owner's switch to try Premium in the browser (premium/tester.ts). */
-function TesterPremiumRow() {
-  const on = useEntitlements().has('premium');
+/** Whose home screen it is, its wallpaper, and back to the first order. */
+function HomeSettings() {
+  const { settings, updateSettings } = useApp();
   return (
-    <button type="button" role="switch" aria-checked={on} className={`setting-row${on ? ' on' : ''}`} onClick={() => setTesterPremium(!on)}>
-      <span className="setting-emoji" aria-hidden="true"><Glyph name="crown" /></span>
-      <span className="setting-text">
-        <span className="setting-label">{t('Test: Premium for me')}</span>
-        <span className="setting-hint">{t('Only in this browser, for trying Premium. Will be removed.')}</span>
-      </span>
-      <span className="switch">
-        <span className="switch-knob" />
-      </span>
-    </button>
+    <div className="settings-list">
+      <div className="setting-row">
+        <span className="setting-emoji" aria-hidden="true"><RowIcon name="phone" /></span>
+        <span className="setting-text">
+          <span className="setting-label">{t('Phone')}</span>
+        </span>
+        <Choice label={t('Phone')} value={settings.phone ?? 'auto'} options={PHONES} onPick={(phone) => updateSettings({ phone })} />
+      </div>
+      <WallpaperRow />
+      <ResetHomeRow />
+    </div>
   );
 }

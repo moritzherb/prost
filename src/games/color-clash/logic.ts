@@ -45,7 +45,7 @@ export const CLASSIC_DECK: DeckSpec = { colors: COLORS, zero: 1, numbers: 2, blo
 export interface ClashRules {
   /** Chaos: +2 and +4 answer each other. Reverse: play starts the other way, and the next number down goes on in any colour. */
   mode: 'classic' | 'chaos' | 'reverse';
-  /** Dazwischen werfen: the very same card may be thrown in out of turn. */
+  /** Jump in: the very same card may be thrown in out of turn. */
   jumpIn: boolean;
   /** null: the classic 108 cards. */
   deck: DeckSpec | null;
@@ -181,7 +181,7 @@ export function playable(g: Game, seat: number, card: Card): boolean {
 export const identical = (a: Card, b: Card) => a.kind === b.kind && a.color === b.color && a.value === b.value;
 
 /**
- * Dazwischen werfen: anyone may throw in the very same card as the top one, out of turn. They take
+ * Jump in: anyone may throw in the very same card as the top one, out of turn. They take
  * over: the card works as usual, and play goes on from them (skipping whoever was up).
  */
 export function jumpIn(g: Game, seat: number, cardId: number, chosen?: Color): Game {

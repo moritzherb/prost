@@ -5,7 +5,6 @@
 export const ONE: Record<string, { en: string; de: string }> = {
   '{n} cards': { en: '1 card', de: '1 Karte' },
   '{n} games': { en: '1 game', de: '1 Spiel' },
-  '{n} members': { en: '1 member', de: '1 Mitglied' },
   '{n} players': { en: '1 player', de: '1 Spieler' },
   '{n} packs': { en: '1 pack', de: '1 Paket' },
   '{n} points': { en: '1 point', de: '1 Punkt' },
@@ -17,7 +16,6 @@ export const ONE: Record<string, { en: string; de: string }> = {
   '{n} seconds left': { en: '1 second left', de: 'noch 1 Sekunde' },
   '{n} looks unlocked': { en: '1 look unlocked', de: '1 Look freigeschaltet' },
   'Claim {n} rewards': { en: 'Claim 1 reward', de: '1 Belohnung abholen' },
-  '{who} played a game night of {n} games': { en: '{who} played a game night of 1 game', de: '{who} hat einen Spieleabend mit 1 Spiel gespielt' },
   '{name}: {n} cards': { en: '{name}: 1 card', de: '{name}: 1 Karte' },
   '{n} cards in the middle': { en: '1 card in the middle', de: '1 Karte in der Mitte' },
   'Your pile: {n} cards': { en: 'Your pile: 1 card', de: 'Dein Stapel: 1 Karte' },

@@ -20,7 +20,12 @@ export default function UncountedToast() {
   }, [open]);
   return (
     <div role="status">
-      {open && <div className="toast wide open">{fill(WHY[open.why](), { dice: <Die /> })}</div>}
+      {open && (
+        <div className="toast wide open">
+          {/* One part: .toast lays its parts out side by side, and the die would split the sentence into three. */}
+          <span>{fill(WHY[open.why](), { dice: <Die /> })}</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import type { Quiz } from './logic';
 type Handler = (data: unknown, from: string) => void;
 const room = vi.hoisted(() => ({ value: {} as Record<string, unknown>, handlers: new Set<unknown>() }));
 vi.mock('../../net/RoomProvider', () => ({ useRoom: () => room.value }));
-const { default: PubQuiz, ModeLine } = await import('./PubQuiz');
+const { default: PubQuiz, End, ModeLine } = await import('./PubQuiz');
 
 const member = (id: string, host = false) => ({ id, name: id.toUpperCase(), avatar: '🙂', color: '#ffd23f', host, online: true, caps: CAPS });
 beforeEach(() => {
@@ -87,4 +87,16 @@ describe('Pub Quiz: the Speed clock', () => {
     expect(s.text()).toBe('Speed: 6 s left');
     await s.close();
   });
+});
+
+it('Pub Quiz: several winners win, one winner wins', async () => {
+  const title = async (scores: Record<string, number>) => {
+    const sides = ['Tom', 'Mia', 'Ben'].map((name) => ({ id: name, name, color: '#ffd23f', members: [name] }));
+    const s = await show(<End q={{ sides, scores, deck: [], phase: 'over' } as unknown as Quiz} />);
+    const text = s.box.querySelector('h2')!.textContent;
+    await s.close();
+    return text;
+  };
+  expect(await title({ Tom: 3, Mia: 3, Ben: 1 })).toBe('Tom & Mia win');
+  expect(await title({ Tom: 3, Mia: 2, Ben: 1 })).toBe('Tom wins');
 });

@@ -7,7 +7,7 @@ const T: Side = 'tails';
 const hit = (g: Game) => flip(g, H, H);
 const miss = (g: Game) => flip(g, H, T);
 
-describe('Luck of the Irish', () => {
+describe('Luck', () => {
   it('the starter flips for the round: heads one flip each, tails two', () => {
     const g = newGame(3, 1, 'A sip');
     expect(g).toMatchObject({ phase: 'difficulty', starter: 1, round: 1 });

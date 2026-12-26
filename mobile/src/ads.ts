@@ -165,8 +165,13 @@ export function showRewarded(ticket: string, userId: string): Promise<RewardedRe
   });
 }
 
-/** Settings → "Privacy choices": the consent form again, to change what was chosen. */
+let choosing = false;
+
+/** Settings → "Ad choices": the consent form again, to change what was chosen. */
 export async function privacyChoices(): Promise<AdsState | null> {
+  // Google loads the form first, so it is easily tapped twice: a second one over the first left the app frozen under it.
+  if (choosing) return null;
+  choosing = true;
   try {
     const info = await AdsConsent.showPrivacyOptionsForm();
     const state = stateOf(info);
@@ -175,5 +180,7 @@ export async function privacyChoices(): Promise<AdsState | null> {
     return state;
   } catch {
     return null;
+  } finally {
+    choosing = false;
   }
 }

@@ -20,70 +20,73 @@ export interface Cosmetic {
   requires: Entitlement | null;
 }
 
+/** Bought with Dice only: Premium doesn't have it (the owner's wish: some looks have to be played for). One of every kind. */
+const dice = (category: CosmeticCategory, id: string): Entitlement => `shop_item:${category}.${id}`;
+
 export const COSMETICS: Cosmetic[] = [
   { id: 'classic', category: 'card-back', name: tx('Classic'), requires: null },
   { id: 'neon', category: 'card-back', name: tx('Neon'), requires: 'premium' },
   { id: 'velvet', category: 'card-back', name: tx('Velvet'), requires: 'premium' },
   { id: 'gold', category: 'card-back', name: tx('Gold'), requires: 'premium' },
-  { id: 'night', category: 'card-back', name: tx('Night sky'), requires: 'premium' },
+  { id: 'night', category: 'card-back', name: tx('Night sky'), requires: dice('card-back', 'night') },
   { id: 'walnut', category: 'box', name: tx('Walnut'), requires: null },
   { id: 'ebony', category: 'box', name: tx('Ebony'), requires: 'premium' },
-  { id: 'cherry', category: 'box', name: tx('Cherry'), requires: 'premium' },
+  { id: 'cherry', category: 'box', name: tx('Cherry'), requires: dice('box', 'cherry') },
   { id: 'oak', category: 'box', name: tx('Oak'), requires: 'premium' },
   { id: 'board', category: 'party-world', name: tx('The board’s own'), requires: null },
   { id: 'neon', category: 'party-world', name: tx('Neon night'), requires: 'premium' },
-  { id: 'sunset', category: 'party-world', name: tx('Sunset'), requires: 'premium' },
+  { id: 'sunset', category: 'party-world', name: tx('Sunset'), requires: dice('party-world', 'sunset') },
   { id: 'forest', category: 'party-world', name: tx('Forest'), requires: 'premium' },
   { id: 'own', category: 'table', name: tx('Each game’s own'), requires: null },
   { id: 'felt', category: 'table', name: tx('Green felt'), requires: 'premium' },
   { id: 'velvet', category: 'table', name: tx('Red velvet'), requires: 'premium' },
   { id: 'bar', category: 'table', name: tx('Bar top'), requires: 'premium' },
-  { id: 'midnight-table', category: 'table', name: tx('Midnight'), requires: 'premium' },
+  { id: 'midnight-table', category: 'table', name: tx('Midnight'), requires: dice('table', 'midnight-table') },
   { id: 'pig', category: 'throw', name: tx('Pigs@figures'), requires: null },
   { id: 'cow', category: 'throw', name: tx('Cows'), requires: 'premium' },
   { id: 'duck', category: 'throw', name: tx('Ducks'), requires: 'premium' },
-  { id: 'frog', category: 'throw', name: tx('Frogs'), requires: 'premium' },
+  { id: 'frog', category: 'throw', name: tx('Frogs'), requires: dice('throw', 'frog') },
   { id: 'ivory', category: 'dice', name: tx('Ivory'), requires: null },
   { id: 'ruby', category: 'dice', name: tx('Ruby'), requires: 'premium' },
   { id: 'jade', category: 'dice', name: tx('Jade'), requires: 'premium' },
-  { id: 'midnight', category: 'dice', name: tx('Midnight'), requires: 'premium' },
+  { id: 'midnight', category: 'dice', name: tx('Midnight'), requires: dice('dice', 'midnight') },
   { id: 'classic', category: 'wheel', name: tx('Classic'), requires: null },
   { id: 'neon', category: 'wheel', name: tx('Neon'), requires: 'premium' },
   { id: 'gold', category: 'wheel', name: tx('Gold'), requires: 'premium' },
-  { id: 'candy', category: 'wheel', name: tx('Candy'), requires: 'premium' },
+  { id: 'candy', category: 'wheel', name: tx('Candy'), requires: dice('wheel', 'candy') },
   { id: 'classic', category: 'talk-card', name: tx('Classic'), requires: null },
   { id: 'neon', category: 'talk-card', name: tx('Neon'), requires: 'premium' },
-  { id: 'paper', category: 'talk-card', name: tx('Paper'), requires: 'premium' },
+  { id: 'paper', category: 'talk-card', name: tx('Paper'), requires: dice('talk-card', 'paper') },
   { id: 'gold', category: 'talk-card', name: tx('Gold'), requires: 'premium' },
   { id: 'classic', category: 'ttt', name: tx('Classic'), requires: null },
   { id: 'neon', category: 'ttt', name: tx('Neon'), requires: 'premium' },
   { id: 'wood', category: 'ttt', name: tx('Wood'), requires: 'premium' },
   { id: 'minimal', category: 'ttt', name: tx('Minimal'), requires: 'premium' },
-  { id: 'dark', category: 'ttt', name: tx('Dark'), requires: 'premium' },
+  { id: 'dark', category: 'ttt', name: tx('Dark'), requires: dice('ttt', 'dark') },
   { id: 'classic', category: 'fantasy', name: tx('Classic'), requires: null },
   { id: 'dark', category: 'fantasy', name: tx('Dark Magic'), requires: 'premium' },
-  { id: 'elemental', category: 'fantasy', name: tx('Elemental'), requires: 'premium' },
+  { id: 'elemental', category: 'fantasy', name: tx('Elemental'), requires: dice('fantasy', 'elemental') },
   { id: 'medieval', category: 'fantasy', name: tx('Medieval'), requires: 'premium' },
   { id: 'classic', category: 'quiz', name: tx('Classic'), requires: null },
   { id: 'neon', category: 'quiz', name: tx('Neon'), requires: 'premium' },
-  { id: 'retro', category: 'quiz', name: tx('Retro'), requires: 'premium' },
+  { id: 'retro', category: 'quiz', name: tx('Retro'), requires: dice('quiz', 'retro') },
   { id: 'gold', category: 'quiz', name: tx('Gold'), requires: 'premium' },
   { id: 'aces', category: 'race-figure', name: tx('Aces'), requires: null },
   { id: 'horses', category: 'race-figure', name: tx('Horses'), requires: 'premium' },
   { id: 'cars', category: 'race-figure', name: tx('Race cars'), requires: 'premium' },
   { id: 'dogs', category: 'race-figure', name: tx('Dogs'), requires: 'premium' },
-  { id: 'cats', category: 'race-figure', name: tx('Cats'), requires: 'premium' },
+  { id: 'cats', category: 'race-figure', name: tx('Cats'), requires: dice('race-figure', 'cats') },
   { id: 'classic', category: 'race-track', name: tx('Classic'), requires: null },
   { id: 'turf', category: 'race-track', name: tx('Turf'), requires: 'premium' },
   { id: 'circuit', category: 'race-track', name: tx('Circuit'), requires: 'premium' },
-  { id: 'park', category: 'race-track', name: tx('Dog park'), requires: 'premium' },
+  { id: 'park', category: 'race-track', name: tx('Dog park'), requires: dice('race-track', 'park') },
   { id: 'classic', category: 'race-show', name: tx('Classic'), requires: null },
   { id: 'sportscaster', category: 'race-show', name: tx('Sportscaster'), requires: 'premium' },
   { id: 'posh', category: 'race-show', name: tx('Posh'), requires: 'premium' },
-  { id: 'arcade', category: 'race-show', name: tx('Arcade'), requires: 'premium' },
+  { id: 'arcade', category: 'race-show', name: tx('Arcade'), requires: dice('race-show', 'arcade') },
   { id: 'flip', category: 'reveal', name: tx('Flip'), requires: null },
   { id: 'spin', category: 'reveal', name: tx('Spin'), requires: 'premium' },
-  { id: 'drop', category: 'reveal', name: tx('Drop'), requires: 'premium' },
+  { id: 'drop', category: 'reveal', name: tx('Drop'), requires: dice('reveal', 'drop') },
   { id: 'zoom', category: 'reveal', name: tx('Pop'), requires: 'premium' },
 ];
 
@@ -202,7 +205,10 @@ export const boxWoods = (owned = getEntitlements()) => BOX_WOODS[selectedCosmeti
 const KEY = 'cosmetics';
 const DEFAULT: Record<CosmeticCategory, string> = { 'card-back': 'classic', box: 'walnut', dice: 'ivory', 'party-world': 'board', table: 'own', throw: 'pig', reveal: 'flip', wheel: 'classic', 'talk-card': 'classic', ttt: 'classic', fantasy: 'classic', quiz: 'classic', 'race-figure': 'aces', 'race-track': 'classic', 'race-show': 'classic' };
 
-export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires);
+export const owns = (c: Cosmetic, owned: ReadonlySet<Entitlement>) => c.requires == null || grants(owned, c.requires) || owned.has(`shop_item:${shopId(c)}`);
+
+/** A look's id in the shop: one made for the shop names its own; any other is "<category>.<id>" (two categories have a Gold). */
+export const shopId = (c: Cosmetic) => (c.requires?.startsWith('shop_item:') ? c.requires.slice('shop_item:'.length) : `${c.category}.${c.id}`);
 
 const find = (category: CosmeticCategory, id: unknown) => COSMETICS.find((c) => c.category === category && c.id === id);
 
