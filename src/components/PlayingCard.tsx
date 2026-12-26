@@ -101,7 +101,7 @@ const PIPS: Record<number, number[][]> = {
 };
 
 /* PROTOTYPE */
-const FRONTS: Record<string, { x: number; top: number; size: number }> = { a: { x: 14, top: 40, size: 14.5 }, b: { x: 19, top: 25, size: 20.5 }, c: { x: 17, top: 29, size: 18 } };
+const FRONTS: Record<string, { x: number; top: number; size: number }> = { a: { x: 15, top: 41, size: 15 }, b: { x: 19, top: 25, size: 20.5 }, c: { x: 17, top: 29, size: 18 } };
 
 /** The symbols in the middle: one drawing as wide as the card, so nothing is ever stretched. The lower half stands on its head. */
 function Pips({ card }: { card: Card }) {

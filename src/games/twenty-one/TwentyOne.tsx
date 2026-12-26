@@ -94,7 +94,7 @@ function Table({ v, isHost, waiting, known, act }: { v: View; isHost: boolean; w
         v.me >= 0 && (
           <div className="sticky-action">
             <BigButton size="xl" onClick={() => act({ k: 'next' })} disabled={waiting}>
-              {t('Next round →')}
+              {t('Next round')}
             </BigButton>
           </div>
         )

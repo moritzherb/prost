@@ -810,7 +810,7 @@ function Reveal({ view, myId, isHost, onNext, onNewGame }: { view: PlayerView; m
       <div className="sticky-action stack">
         {isHost ? (
           <BigButton size="xl" onClick={onNext}>
-            {t('Next round →')}
+            {t('Next round')}
           </BigButton>
         ) : (
           <p className="lead center">{t('Waiting for the host to deal the next round…')}</p>

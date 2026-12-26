@@ -161,7 +161,7 @@ export function BankTable({ g, players, dice, said, onRolled, onBank, onNext }: 
         {g.end ? (
           <div key="next" className="sticky-action">
             <BigButton size="xl" variant="light" onClick={onNext}>
-              {lastTurn(g) ? t('See the final results') : <NextName text={t('Next: {name} →')} name={players[(g.current + 1) % players.length].name} />}
+              {lastTurn(g) ? t('See the final results') : <NextName text={t('Next: {name}')} name={players[(g.current + 1) % players.length].name} />}
             </BigButton>
           </div>
         ) : (

@@ -146,7 +146,7 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
               setLastDie(null);
             }}
           >
-            <NextName text={t('Next: {name} →')} name={next.name} />
+            <NextName text={t('Next: {name}')} name={next.name} />
           </BigButton>
         ) : (
           <BigButton size="xl" disabled={rolling || g.phase === 'write' || crossing} onClick={roll}>

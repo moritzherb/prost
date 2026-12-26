@@ -389,7 +389,7 @@ export function FiveThousandTable({
       {turnOver && (local || seat != null) && (
         <div className="sticky-action">
           <BigButton size="xl" variant="light" className={`bd-auto-next fk-after-stamp${g.end?.kind === 'banked' ? ' banked' : ''}`} onClick={onward}>
-            <NextName text={t('Next: {name} →')} name={players[(g.current + 1) % players.length].name} />
+            <NextName text={t('Next: {name}')} name={players[(g.current + 1) % players.length].name} />
           </BigButton>
         </div>
       )}

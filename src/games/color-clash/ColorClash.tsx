@@ -386,12 +386,6 @@ function Table({
               data-seat={i}
               className={`cc-seat${g.turn === i ? ' on' : ''}${n === 1 ? ' last' : ''}${order.length > 4 ? ' small' : ''}`}
             >
-              {/* Whose turn: an arrow over them, bobbing. */}
-              {g.turn === i && (
-                <svg className="cc-seat-turn" viewBox="0 0 24 16" aria-hidden>
-                  <path d="M3 3h18L12 14Z" />
-                </svg>
-              )}
               {/* Their hand, face down, as a little stack: as many cards as they hold, the number on it. */}
               <span className="cc-seat-deck" role="img" aria-label={t('{name}: {n} cards', { name: s.name, n })}>
                 {Array.from({ length: Math.min(n, 6) }, (_, j) => (

@@ -515,7 +515,7 @@ export default function KingsCup({ players, exit }: GameProps) {
       {/* Always there (hidden while picking) so the circle doesn't jump when a card is drawn. */}
       <div className={`sticky-action${s.current ? '' : ' kc-idle'}`}>
         <BigButton size="xl" variant={lastKing ? 'primary' : 'light'} onClick={next} disabled={!s.current}>
-          {left === 0 ? t('Finish game') : <NextName text={t('Next: {name} →')} name={players[(seat + 1) % players.length].name} />}
+          {left === 0 ? t('Finish game') : <NextName text={t('Next: {name}')} name={players[(seat + 1) % players.length].name} />}
         </BigButton>
       </div>
     </div>

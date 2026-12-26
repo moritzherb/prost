@@ -823,7 +823,7 @@ function Table({ g, setG, players, known }: { g: Game; setG: (g: Game) => void; 
         {g.ended && (
           <div className="sw-next">
             <BigButton variant="light" className="bd-auto-next" onClick={onward}>
-              <NextName text={t('Next: {name} →')} name={players[(g.turn + 1) % players.length].name} />
+              <NextName text={t('Next: {name}')} name={players[(g.turn + 1) % players.length].name} />
             </BigButton>
           </div>
         )}

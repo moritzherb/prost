@@ -66,7 +66,7 @@ const fuckTheDealer: Record<string, string> = {
   'Missed': 'Daneben',
   'Nobody drinks.': 'Keiner trinkt.',
   'Third miss in a row: the deck moves on.': 'Dritter Fehlversuch in Folge: Der Stapel wandert weiter.',
-  'Pass the deck →': 'Stapel weitergeben →',
+  'Pass the deck': 'Stapel weitergeben',
 
   // Dealer change and game over
   'Dealer change': 'Dealerwechsel',

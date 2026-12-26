@@ -174,11 +174,9 @@ html[data-look='pop'] .ticket,
 html[data-look='pop'] .pick-chip,
 html[data-look='pop'] .seg-btn,
 html[data-look='pop'] .bd-rule,
-html[data-look='pop'] .bd-hand,
 html[data-look='pop'] .bd-summary-row,
 html[data-look='pop'] .tb-player,
 html[data-look='pop'] .stat-tile,
-html[data-look='pop'] .who-drinks-hint,
 html[data-look='pop'] .settings-list,
 html[data-look='pop'] .ph-head {
   background: var(--pop-tile);
@@ -284,30 +282,23 @@ html[data-look='pop'] .ticket-stub > * {
   filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.35));
 }
 
-/* ---------- Playing cards (every card game): paper, floating; lime backs ---------- */
+/* ---------- Playing cards (every card game): paper, floating ---------- */
 
 html[data-look='pop'] .pcard-front {
-  background: linear-gradient(170deg, #fdfbf5, #ebe6d8);
+  background: var(--card-paper);
   box-shadow: inset 0 0.5px 0 #fff, 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 12px -8px rgba(0, 0, 0, 0.6);
 }
 
-html[data-look='pop'] .pcard-back,
-html[data-look='pop'] .kc-slot {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 4px, transparent 4px 10px), linear-gradient(170deg, #d6f86a, #b4dc25);
-}
-
 html[data-look='pop'] .pcard-back {
-  box-shadow: inset 0 0 0 calc(var(--cw) * 0.06) #f6fbe6, 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 12px -8px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 calc(var(--cw) * 0.06) #f7f2e6, 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 12px -8px rgba(0, 0, 0, 0.6);
 }
 
 html[data-look='pop'] .kc-slot {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 2px, transparent 2px 5px), linear-gradient(170deg, #d6f86a, #b4dc25);
-  box-shadow: inset 0 0 0 calc(0.65 * var(--qw)) #f6fbe6, 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 6px -3px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 0 0 calc(0.65 * var(--qw)) #f7f2e6, 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 6px -3px rgba(0, 0, 0, 0.55);
 }
 
 html[data-look='pop'] .deck-count-stack i {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 2px, transparent 2px 5px), linear-gradient(170deg, #d6f86a, #b4dc25);
-  box-shadow: inset 0 0 0 1.5px #f6fbe6, 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1.5px #f7f2e6, 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 /* ---------- Statement cards (Princess/King, 10/10, …): no hard frame, floating instead ---------- */
@@ -321,15 +312,15 @@ html[data-look='pop'] .vt-card {
 }
 
 html[data-look='pop'] .ph-head.princess.on {
-  background: linear-gradient(170deg, #ffa3cb, #ff7eb6);
+  background: #ff9cc6;
 }
 
 html[data-look='pop'] .ph-head.king.on {
-  background: linear-gradient(170deg, #9ccbff, #6cb6ff);
+  background: #8ec5ff;
 }
 
 html[data-look='pop'] .ph-head.bare.on {
-  background: linear-gradient(170deg, #d8dee6, #c3ccd8);
+  background: #cdd5df;
 }
 
 html[data-look='pop'] .ph-art {

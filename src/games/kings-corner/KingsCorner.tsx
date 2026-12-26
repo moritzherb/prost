@@ -110,8 +110,14 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
           );
         })}
         <span className="kc2-deck" style={{ gridArea: '2 / 2' }}>
-          <PlayingCard faceUp={false} size="sm" />
-          <span className="kc2-deck-n">{v.deck}</span>
+          {v.deck > 0 ? (
+            <span className="kc2-deck-card">
+              <PlayingCard faceUp={false} size="sm" />
+              <span className="sol-pile-n">{v.deck}</span>
+            </span>
+          ) : (
+            <span className="kc2-empty" aria-label={t('Deck’s empty')} />
+          )}
         </span>
       </div>
       {!over && (

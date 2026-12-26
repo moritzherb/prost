@@ -97,7 +97,7 @@
   margin: 2px 8px 5px 0;
 }
 .loi-chosen > .empty {
-  border: 2px dashed var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 50%;
 }
 .loi-chosen > span {

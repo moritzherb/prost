@@ -329,9 +329,9 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
           <h2 className="bd-title big">{t(question.title)}</h2>
           <p className="lead">{t(question.explain)}</p>
           <div className="bd-rules">
-            <span className="bd-rule good">{t('Right → give out {n}', { n: sips })}</span>
-            <span className="bd-rule bad">{t('Wrong → drink {n}', { n: sips })}</span>
-            {hasSame && <span className="bd-rule bad">{t('Same value → drink {n}', { n: sips * 2 })}</span>}
+            <span className="bd-rule good">{t('Right: give out {n}', { n: sips })}</span>
+            <span className="bd-rule bad">{t('Wrong: drink {n}', { n: sips })}</span>
+            {hasSame && <span className="bd-rule bad">{t('Same value: drink {n}', { n: sips * 2 })}</span>}
           </div>
         </div>
         <div className="bd-first">
@@ -408,7 +408,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
         <div className="bd-foot">
           {reveal ? (
             <BigButton size="xl" variant="light" className="bd-auto-next" onClick={next}>
-              {nextLabel} →
+              {nextLabel}
             </BigButton>
           ) : (
             <Answers questionId={question.id} onAnswer={answer} />

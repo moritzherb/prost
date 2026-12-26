@@ -27,7 +27,7 @@ function literals(dir: string, found: { text: string; file: string }[] = []) {
 
 describe('i18n', () => {
   it('replaces placeholders', () => {
-    expect(translate('en', 'Next: {name} →', { name: 'Lena' })).toBe('Next: Lena →');
+    expect(translate('en', 'Next: {name}', { name: 'Lena' })).toBe('Next: Lena');
   });
 
   it('drops a tag after @ in English and looks the tagged text up in German', () => {

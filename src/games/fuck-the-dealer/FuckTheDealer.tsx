@@ -618,9 +618,9 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
               {ending ? (
                 t('Finish game')
               ) : lastOfThree ? (
-                t('Pass the deck →')
+                t('Pass the deck')
               ) : (
-                <NextName text={t('Next: {name} →')} name={seats[nextGuesser(g.guesser, g.dealer, seats.length, outOf(g))].name} />
+                <NextName text={t('Next: {name}')} name={seats[nextGuesser(g.guesser, g.dealer, seats.length, outOf(g))].name} />
               )}
             </BigButton>
           </div>

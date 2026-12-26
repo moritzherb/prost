@@ -65,7 +65,6 @@ const kingsCup: Record<string, string> = {
   'e.g. No first names': 'z. B. Keine Vornamen',
   'Save rule': 'Regel speichern',
   'Finish game': 'Spiel beenden',
-  'Next: {name} →': 'Weiter: {name} →',
   '{title}: {text} Tap to see the card.': '{title}: {text} Tippen für die Karte.',
   '{rank} of {suit}. Tap for the rule.': '{suit} {rank}. Tippen für die Regel.',
   'Tap for the card': 'Tippen für die Karte',

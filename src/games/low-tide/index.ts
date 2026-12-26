@@ -10,6 +10,7 @@ const lowTide: GameDefinition = {
   emoji: '🐚',
   tagline: tx('Twelve face-down cards each. Swap the wet ones away; the driest beach wins.'),
   color: 'var(--c-teal)',
+  cardBack: '#17597f',
   categories: ['cards'],
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,

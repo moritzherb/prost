@@ -138,7 +138,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 2px dashed var(--line);
+  border: 1.5px solid var(--line);
   color: var(--muted);
   font-weight: 800;
 }

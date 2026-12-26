@@ -320,7 +320,7 @@ function Table({
 
       <div className={`sticky-action${s.current ? '' : ' kc-idle'}`}>
         <BigButton size="xl" variant={lastGlass ? 'primary' : 'light'} onClick={next} disabled={!s.current}>
-          {lastGlass || left === 0 ? t('Finish game') : <NextName text={t('Next: {name} →')} name={players[(s.turn + 1) % players.length].name} />}
+          {lastGlass || left === 0 ? t('Finish game') : <NextName text={t('Next: {name}')} name={players[(s.turn + 1) % players.length].name} />}
         </BigButton>
       </div>
 

@@ -713,11 +713,8 @@ li {
 
 /* Green picks out whoever is on (or has something to do) wherever a game names them: the player at
    the top, the bar's turn name (green in every look, so it never reads as plain text). */
-.bd-player-name,
-.turn-name,
-.pt-turn-name,
-.tr-status-name {
-  color: var(--good-ink);
+.bd-player > .bd-avatar {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 }
 
 .big-btn-light .next-name {
@@ -2390,7 +2387,7 @@ html[data-look='pop'] .sheet-dim {
   border-radius: 50%;
   overflow: hidden;
   background: var(--chip);
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--chip);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
   font-size: 0.95rem;
   animation: pop-in 0.3s var(--spring) backwards;
 }
@@ -2421,9 +2418,6 @@ html[data-look='pop'] .sheet-dim {
   font-weight: 800;
   font-size: 2.185rem;
   letter-spacing: 0.01em;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
   text-transform: uppercase;
 }
 
@@ -2620,7 +2614,33 @@ html[data-look='pop'] .sheet-dim {
   white-space: nowrap;
 }
 
+/* Whose turn it is, the same in every game: a lime border round that player. */
+:root {
+  --turn-ring: inset 0 0 0 2px var(--accent);
+}
+
 /* ---------- Playing cards ---------- */
+
+/* The free back: one flat ink on the game's colour (--card-back and --back-sign come from the game,
+   lib/cardBack.ts); outside a game the die stands for it. Every face-down card paints --back-classic. */
+:root {
+  /* The paper of every classic card, big or small. */
+  --card-paper: linear-gradient(170deg, #fdfbf5, #ebe6d8);
+  --back-die: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff7e6%22 fill-rule=%22evenodd%22 d=%22M8 0h24a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8zM6.300000000000001 10.4a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM25.5 10.4a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM15.9 20a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM6.300000000000001 29.6a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM25.5 29.6a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0z%22/%3E%3C/svg%3E');
+  --back-frame: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 140%22 fill=%22%23fff7e6%22%3E%3Crect x=%2211.5%22 y=%2211.5%22 width=%2277.0%22 height=%22117.0%22 rx=%224%22 fill=%22none%22 stroke=%22%23fff7e6%22 stroke-width=%221.4%22 opacity=%220.9%22/%3E%3C/svg%3E');
+}
+
+/* Only there to be copied (components/BackSign.tsx). */
+.back-sign {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+:root,
+.play-screen {
+  --back-classic: var(--back-sign, var(--back-die)) center / 52% auto no-repeat, var(--back-frame) center / 100% 100% no-repeat, var(--card-back);
+}
 
 .pcard {
   --cw: clamp(46px, calc((100vw - 96px) / 5), 72px); /* five cards fit side by side */
@@ -2727,7 +2747,7 @@ html[data-look='pop'] .sheet-dim {
 
 .pcard-back {
   transform: rotateY(180deg);
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 4px, transparent 4px 10px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 calc(var(--cw) * 0.06) #fff;
 }
 
@@ -3049,7 +3069,7 @@ html[data-look='pop'] .sheet-dim {
   width: 16px;
   height: 22px;
   border-radius: 3px;
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 1.5px #fff;
 }
 
@@ -3101,9 +3121,6 @@ html[data-look='pop'] .sheet-dim {
   justify-content: center;
   gap: 8px;
   padding: 18px 8px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 /* On a turn the line under the name never wraps, so the table below never moves. */
@@ -4581,7 +4598,7 @@ html[data-look='pop'] .sheet-dim {
   width: calc(11.4 * var(--qw));
   height: calc(16 * var(--qw));
   border-radius: calc(1.2 * var(--qw));
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 calc(0.65 * var(--qw)) #fff, 0 1px 3px rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%) rotate(var(--rot));
   transition: transform 0.18s var(--spring);
@@ -6495,7 +6512,7 @@ html[data-look='pop'] .sheet-dim {
   height: 32px;
 }
 
-/* The table: pop art, bright with halftone dots. */
+/* The table: one flat, bright print colour. */
 .kl-table {
   position: relative;
   flex: 1 1 0;
@@ -6505,23 +6522,15 @@ html[data-look='pop'] .sheet-dim {
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle, rgba(21, 22, 18, 0.16) 1.3px, transparent 1.8px) 0 0 / 11px 11px,
-    radial-gradient(ellipse 70% 55% at 50% 50%, rgba(255, 255, 255, 0.28), transparent 70%),
-    linear-gradient(135deg, #ffb03a, #ff6a4a 60%, #ff4f7b);
-  box-shadow:
-    inset 0 0 0 4px #151612,
-    inset 0 -40px 60px rgba(0, 0, 0, 0.12);
+  background: #ff8b3d;
+  box-shadow: inset 0 0 0 4px #151612;
 }
 
 /* No table picked: the pop-art is the whole screen, not only the play field (a picked table does the same,
    styles/premium.css). Klatschen.tsx puts the screen in the light theme on it (useLightGround). */
 html:not([data-table]):has(.play-screen .kl),
 html:not([data-table]) body:has(.play-screen .kl) {
-  background:
-    radial-gradient(circle, rgba(21, 22, 18, 0.16) 1.3px, transparent 1.8px) 0 0 / 11px 11px,
-    radial-gradient(ellipse 80% 50% at 50% 55%, rgba(255, 255, 255, 0.28), transparent 70%) fixed,
-    linear-gradient(180deg, #ffb03a, #ff6a4a 60%, #ff4f7b) fixed;
+  background: #ff8b3d;
 }
 
 html:not([data-table]) .play-screen .kl-table {
@@ -6594,9 +6603,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   position: absolute;
   inset: 0;
   border-radius: 7%;
-  background:
-    radial-gradient(circle, rgba(255, 210, 63, 0.28) 1.3px, transparent 1.8px) 0 0 / 8px 8px,
-    #151612;
+  background: #151612;
   box-shadow:
     inset 0 0 0 3px #ffd23f,
     inset 0 0 0 7px #151612,
@@ -6743,18 +6750,14 @@ html:not([data-table]) .play-screen:has(.kl) {
   padding: calc(6 * var(--qh)) calc(5 * var(--qw));
   border: 4px solid #151612;
   border-radius: 7%;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.35) 1.3px, transparent 1.8px) 0 0 / 9px 9px,
-    var(--card);
+  background: var(--card);
   color: #151612;
   text-align: center;
   box-shadow: 8px 8px 0 #151612;
 }
 
 .kl-card.finale {
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.4) 1.3px, transparent 1.8px) 0 0 / 9px 9px,
-    var(--c-yellow);
+  background: var(--c-yellow);
 }
 
 .kl-card-emoji {
@@ -6869,7 +6872,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   display: grid;
   place-items: center;
   border-radius: calc(12 * var(--qw));
-  border: 1.5px dashed var(--line);
+  border: 1.5px solid var(--line);
   color: var(--muted);
   opacity: 0.7;
   font-family: var(--font-display);
@@ -6887,9 +6890,9 @@ html:not([data-table]) .play-screen:has(.kl) {
   justify-content: center;
   gap: calc(2 * var(--qw));
   border-radius: calc(12 * var(--qw));
-  background: #fff;
+  background: var(--card-paper);
   color: var(--card-black);
-  box-shadow: inset 0 0 0 1px #dcdfe4, 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
 }
 
@@ -6898,7 +6901,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .ftd-card.back {
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 calc(6 * var(--qw)) #fff, 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
@@ -6979,7 +6982,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   width: var(--dw);
   height: calc(var(--dw) * 1.4);
   border-radius: calc(var(--dw) * 0.12);
-  border: 1.5px dashed var(--line);
+  border: 1.5px solid var(--line);
 }
 
 .ftd-peek-hint {
@@ -7387,7 +7390,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .fk-chip.on {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: var(--turn-ring);
 }
 
 .fk-chip-top {
@@ -7471,10 +7474,6 @@ html:not([data-table]) .play-screen:has(.kl) {
   flex: 1 1 0;
   min-height: 130px;
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.05), transparent 70%),
-    var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
   isolation: isolate;
   min-width: 0;
   min-height: 0;
@@ -8014,7 +8013,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   height: 22px;
   margin-left: -5px;
   border-radius: 3px;
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 1.5px #fff;
 }
 
@@ -8071,7 +8070,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   width: 30px;
   height: 42px;
   border-radius: 5px;
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 2px #fff, 2px 2px 0 rgba(0, 0, 0, 0.25);
   color: var(--on-accent);
   font-family: var(--font-display);
@@ -8280,7 +8279,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   width: calc(var(--sp-card) * 0.72);
   height: calc(var(--sp-card) * 1.01);
   border-radius: 8px;
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 3px #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
   transition: transform 0.12s var(--ease-out);
 }
@@ -8843,7 +8842,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .tr-board.active {
-  box-shadow: 0 0 0 3px var(--accent);
+  box-shadow: var(--turn-ring);
 }
 
 .tr-board-head {
@@ -8920,6 +8919,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 
 .tr-slot .pcard-back {
   transform: none;
+  background: var(--back-art, var(--back-frame) center / 100% 100% no-repeat, var(--card-back));
   box-shadow: inset 0 0 0 calc(var(--cw) * 0.07) #fff, 0 2px 5px rgba(0, 0, 0, 0.35);
 }
 
@@ -8932,23 +8932,19 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .tr-slot.gone {
-  border: 1.5px dashed rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
 }
 
 .tr-slot.target.up .pcard-front {
-  box-shadow: 0 0 0 3px var(--c-yellow), 0 2px 5px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 3px var(--accent), 0 2px 5px rgba(0, 0, 0, 0.35);
 }
 
 .tr-slot.target .pcard-back {
-  box-shadow: inset 0 0 0 calc(var(--cw) * 0.07) #fff, 0 0 0 3px var(--c-yellow);
+  box-shadow: inset 0 0 0 calc(var(--cw) * 0.07) #fff, 0 0 0 3px var(--accent);
 }
 
 .tr-slot.pickable {
   animation: nudge 1.2s ease-in-out infinite;
-}
-
-.tr-slot.pickable .pcard-back {
-  box-shadow: inset 0 0 0 calc(var(--cw) * 0.07) #fff, 0 0 0 3px var(--accent);
 }
 
 .tr-slot:disabled {
@@ -9103,7 +9099,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 }
 
 .tr-stock {
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 7px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 calc(var(--mw) * 0.07) #fff, 3px 3px 0 var(--surface-2), 6px 6px 0 var(--line);
 }
 
@@ -9226,7 +9222,7 @@ html:not([data-table]) .play-screen:has(.kl) {
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  border: 1.5px dashed var(--line);
+  border: 1.5px solid var(--line);
 }
 
 .tr-status {
@@ -10110,8 +10106,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .hr-seat.turn {
-  box-shadow: inset 0 0 0 3px var(--accent-ink);
-  transform: translateY(-2px);
+  box-shadow: var(--turn-ring);
 }
 
 .hr-seat.out {
@@ -10895,8 +10890,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .pl-seat.turn {
-  box-shadow: inset 0 0 0 3px var(--accent-ink);
-  transform: translateY(-2px);
+  box-shadow: var(--turn-ring);
 }
 
 .pl-seat.won {
@@ -11713,7 +11707,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .pl-opp.turn {
-  box-shadow: inset 0 0 0 3px var(--accent-ink);
+  box-shadow: var(--turn-ring);
 }
 
 .pl-opp .pl-seat-head {
@@ -12229,8 +12223,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .as-seat.turn {
-  background: color-mix(in oklab, var(--chip) 30%, var(--surface));
-  box-shadow: inset 0 0 0 2px var(--chip);
+  box-shadow: var(--turn-ring);
 }
 
 .as-seat.passed,
@@ -12692,7 +12685,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   position: absolute;
   inset: 0;
   border-radius: calc(2 * var(--qw));
-  background: var(--back-art, repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 5px), var(--card-back));
+  background: var(--back-art, var(--back-classic));
   box-shadow: inset 0 0 0 calc(1 * var(--qw)) #fff, 0 2px 6px rgba(0, 0, 0, 0.35);
   /* Fanned a little round the middle, however many lie there. */
   transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg)) translate(calc((var(--i) - (var(--n) - 1) / 2) * calc(0.6 * var(--qw))), calc(var(--i) * calc(-0.5 * var(--qw))));
@@ -12704,7 +12697,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   width: calc(19 * var(--qw));
   height: calc(26.6 * var(--qw));
   border-radius: calc(2 * var(--qw));
-  border: calc(0.6 * var(--qw)) dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  border: 1.5px solid var(--line);
   color: var(--muted);
   font-family: var(--font-display);
   font-weight: 800;
@@ -13495,9 +13488,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   padding: calc(28px * var(--fit)) 22px;
   border: 4px solid #151612;
   border-radius: 26px;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.32) 1.3px, transparent 1.8px) 0 0 / 9px 9px,
-    linear-gradient(160deg, var(--card-a), var(--card-b));
+  background: var(--card);
   color: #151612;
   text-align: center;
   box-shadow: 8px 8px 0 #151612;
@@ -13506,19 +13497,16 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 }
 
 .ph-card {
-  --card-a: #ffb3d1;
-  --card-b: #ff7eb6;
+  --card: #ff9cc6;
 }
 
 /* A King Treatment card is blue (Princess: pink), so the table sees at once which question it is. */
 .ph-card.king {
-  --card-a: #bcdcff;
-  --card-b: #6cb6ff;
+  --card: #8ec5ff;
 }
 
 .tn-card {
-  --card-a: #d9c6ff;
-  --card-b: #a98bff;
+  --card: #c3a6ff;
 }
 
 .vt-card-emoji {
@@ -13945,7 +13933,7 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   padding: 8px 12px;
   border-radius: 16px;
   background: var(--surface);
-  box-shadow: inset 0 0 0 2px var(--chip);
+  box-shadow: var(--turn-ring);
 }
 
 .pt-turn-text {
@@ -15194,7 +15182,7 @@ button.profile-avatar:not(:disabled):active {
 }
 
 .rs-seat.on {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: var(--turn-ring);
 }
 
 .rs-seat.out {
@@ -15242,7 +15230,7 @@ button.profile-avatar:not(:disabled):active {
   width: var(--w);
   height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.1);
-  background: #9e3a32;
+  background-color: var(--card-back);
   box-shadow: inset 0 0 0 calc(var(--w) * 0.07) #f7f4ee, inset 0 0 0 calc(var(--w) * 0.08) rgba(0, 0, 0, 0.12), 0 0.5px 0 rgba(0, 0, 0, 0.35);
 }
 
@@ -15251,7 +15239,7 @@ button.profile-avatar:not(:disabled):active {
 .rs-stack i.top,
 .rs-stack i.rs-give,
 .rs-stack i.rs-get {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 5px), #9e3a32;
+  background: var(--back-art, var(--back-classic));
 }
 
 .rs-stack.empty::before {
@@ -15452,7 +15440,7 @@ button.profile-avatar:not(:disabled):active {
   color: #fff;
   pointer-events: none;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
-  animation: rs-hit 0.7s cubic-bezier(0.3, 0, 0.3, 1) both;
+  animation: rs-hit 0.6s cubic-bezier(0.3, 0, 0.3, 1) both;
 }
 
 .rs-hit .rs-slap-icon {
@@ -15908,43 +15896,13 @@ button.profile-avatar:not(:disabled):active {
   transition: background-color 0.2s, color 0.2s;
 }
 
-/* Whose turn: an arrow bobbing over them, their face ringed, their name lit, their stack up a little. */
-.cc-seat-turn {
-  position: absolute;
-  top: -20px;
-  left: 50%;
-  width: 20px;
-  height: 14px;
-  margin-left: -10px;
-  fill: var(--accent);
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-  animation: cc-turn-bob 1.1s var(--ease-in-out) infinite alternate;
-}
-
-@keyframes cc-turn-bob {
-  to {
-    top: -15px; /* 5px under its top of -20px; top for the reason given at nudge */
-  }
-}
-
-.cc-seat.on .cc-seat-avatar {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
-}
-
-.cc-seat.on .cc-seat-name {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-/* Whose turn, from across the room: their seat on a lit plate, everyone else's a step back. */
 .cc-seat::before {
   content: '';
   position: absolute;
   inset: -6px -4px;
   z-index: -1;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: var(--turn-ring);
   opacity: 0;
   transition: opacity 0.25s var(--ease-out);
 }
@@ -15956,10 +15914,6 @@ button.profile-avatar:not(:disabled):active {
 .cc-seat {
   isolation: isolate;
   transition: opacity 0.25s var(--ease-out);
-}
-
-.cc-others:has(.cc-seat.on) .cc-seat:not(.on) {
-  opacity: 0.55;
 }
 
 .cc-seat.on .cc-seat-deck .cc-back {
@@ -16040,12 +15994,6 @@ button.profile-avatar:not(:disabled):active {
 
   .cc-actions {
     min-height: 40px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cc-seat-turn {
-    animation: none;
   }
 }
 
@@ -16609,9 +16557,7 @@ button.profile-avatar:not(:disabled):active {
 }
 
 .fz-seat.on .fz-seat-who {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: none;
+  box-shadow: var(--turn-ring);
 }
 
 .fz-seat-name {
@@ -17507,9 +17453,9 @@ html[data-look] .play-screen > .top-bar .round-btn {
   color: #fff;
 }
 
-/* After the hand has come down. */
+/* After the hand has come down and lifted: over the words it covered them. */
 .rs-flash:is(.slap, .wrong, .out) {
-  animation-delay: 0.25s;
+  animation-delay: 0.5s;
 }
 
 .rs-flash strong {
@@ -17927,7 +17873,7 @@ html[data-look] .play-screen > .top-bar .round-btn {
 
 .nf-chip.on {
   opacity: 1;
-  box-shadow: 0 0 0 2px var(--p);
+  box-shadow: var(--turn-ring);
 }
 
 .nf-chip.done {
@@ -19424,6 +19370,11 @@ html[data-look='pop'] .kc-slot {
   --die-size: 42cqw;
 }
 
+/* The free back carries the game's own sign, printed flat: the shiny die belongs to the bought looks. */
+html:not([data-card-back]) :is(.pcard-back, .kc-slot, .ftd-card.back, .tr-stock, .sp-pile, .ar-pile-card, .rs-stack i)::after {
+  display: none;
+}
+
 /* Trash's face-down slots carry their number in the middle: that stays readable. */
 .tr-slot .pcard-back::after {
   display: none;
@@ -19636,13 +19587,11 @@ html[data-look='pop'] .kc-slot {
 }
 
 .tn-card.she {
-  --card-a: #ffb3d1;
-  --card-b: #ff7eb6;
+  --card: #ff9cc6;
 }
 
 .tn-card.he {
-  --card-a: #b3dbff;
-  --card-b: #6cb6ff;
+  --card: #8ec5ff;
 }
 
 /* The +4 over the four colours and the white lines: a dark outline and a soft shadow, so it reads. */
@@ -20241,7 +20190,7 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .vr-seat.on {
-  box-shadow: inset 0 0 0 2px var(--accent-ink);
+  box-shadow: var(--turn-ring);
 }
 
 .vr-seat-avatar {
@@ -20875,8 +20824,6 @@ html.table-phone .game-bar .top-bar-side.right {
   gap: 16px;
   padding: 22px 20px;
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow-y: auto;
   animation: pq-card-in 0.26s var(--ease-out) backwards;
 }

@@ -114,7 +114,7 @@ export default function PizzaBox({ players, exit }: GameProps) {
       {g.phase === 'write' && <RuleNote title={t('Write a rule for your circle')} sub={t('Whoever lands in it has to do it.')} max={MAX_RULE} color={g.color} onSave={(rule) => next(write(g, rule))} />}
       <div className={`sticky-action${hit ? '' : ' pz-idle'}`}>
         <BigButton size="xl" variant="light" onClick={() => next(done(g))}>
-          <NextName text={t('Next: {name} →')} name={players[(g.turn + 1) % players.length].name} />
+          <NextName text={t('Next: {name}')} name={players[(g.turn + 1) % players.length].name} />
         </BigButton>
       </div>
 
