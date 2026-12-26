@@ -80,6 +80,12 @@ describe('Rows', () => {
     await s.close();
   });
 
+  it('doesn’t count the rules: the coloured squares show them', async () => {
+    const s = await play({ phase: 'row' });
+    expect(s.text()).not.toMatch(/of 36|Rules on the board/);
+    await s.close();
+  });
+
   it('has no clean-table switch', () => {
     expect(doubleTrouble.table).toBe('full');
   });

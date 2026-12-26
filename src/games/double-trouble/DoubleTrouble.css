@@ -13,6 +13,10 @@
   width: min(100%, 360px, var(--app-h, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 385px);
   margin: 4px auto 0;
 }
+/* In the game it stands lower (the bubble over its first row has room there). */
+.dt > .dt-board {
+  margin-top: 33px;
+}
 /* The squares' own area, without the numbers at the sides: the bubble finds its square in it. */
 .dt-peek {
   position: absolute;
@@ -58,11 +62,6 @@
 }
 .dt-cell.here.lane:not(.full) {
   background: color-mix(in srgb, var(--ink) 30%, var(--surface));
-}
-.dt-count {
-  margin: 8px 16px 0;
-  font-size: 0.9rem;
-  color: var(--muted);
 }
 .dt-room {
   position: relative;

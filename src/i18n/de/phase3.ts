@@ -34,7 +34,6 @@ const phase3: Record<string, string> = {
   'Row {r}, column {c}': 'Reihe {r}, Spalte {c}',
   'Row {r}, column {c}: empty': 'Reihe {r}, Spalte {c}: leer',
   'Row {r}, column {c}: {rule}': 'Reihe {r}, Spalte {c}: {rule}',
-  'Rules on the board: {n} of {total}': 'Regeln auf dem Brett: {n} von {total}',
   'Roll the row': 'Reihe würfeln',
   'Roll the column': 'Spalte würfeln',
   'An empty square: write its rule': 'Ein leeres Feld: Schreib seine Regel',

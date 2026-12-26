@@ -18,7 +18,7 @@ import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import FeltDice, { THROW_MS } from '../number-flip/FeltDice';
 import type { GameProps } from '../types';
-import { cellIndex, CELLS, cleanGame, done, filled, MAX_RULE, newGame, rolled, SIZE, tint, write, type Game } from './logic';
+import { cellIndex, cleanGame, done, filled, MAX_RULE, newGame, rolled, SIZE, tint, write, type Game } from './logic';
 import './DoubleTrouble.css';
 
 /** How long row and column both stay lit before the square says what to do. */
@@ -110,7 +110,6 @@ export default function DoubleTrouble({ players, exit }: GameProps) {
     <div className="bd dt" onClick={() => setPeek(null)}>
       <OnTurn player={up} sub={sub} />
       <Board g={g} lit={crossing || g.col == null} peek={peek} onPeek={(i) => setPeek(i === peek ? null : i)} />
-      <p className="dt-count center">{t('Rules on the board: {n} of {total}', { n: filled(g), total: CELLS })}</p>
 
       {/* Before the button row: that keeps its place only as the last thing on the screen. */}
       {g.phase === 'write' && !crossing && (
