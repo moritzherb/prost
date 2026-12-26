@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
+import FitText from '../../components/FitText';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
@@ -23,6 +24,7 @@ import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
 import Glyph from '../../components/Glyph';
+import Waiting from '../../components/Waiting';
 import { flyCopy } from '../../lib/cardFly';
 
 /* ---------------- Messages between phones ---------------- */
@@ -210,11 +212,7 @@ export default function Palace() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="pl">
-          <div className="connecting">
-            <div className="connecting-emoji">🏰</div>
-            <h2 className="bd-title">{t('Palace')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="palace" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
         </div>
       );
     }
@@ -485,18 +483,15 @@ function Palace3({
 /* ---------------- Setup: three hand cards go face up ---------------- */
 
 function Setup({ view, act }: { view: PhoneView; act: (a: Act) => void }) {
-  const known = useApp().knows('palace');
   const [chosen, setChosen] = useState<Card[]>([]);
   const mine = view.sides[view.me];
   const hand = sorted(view.hand);
-  const waiting = view.sides.filter((s) => !s.ready).length;
 
   if (mine.ready) {
     return (
       <div className="pl pl-player fill">
-        <div className={`pl-status pl-setup-status${known ? '' : ' teach'}`}>
+        <div className="pl-status pl-setup-status">
           <span className="pl-status-text">{t('Waiting for the others…')}</span>
-          <span className="pl-status-sub">{t('{n} still choosing', { n: waiting })}</span>
         </div>
         <div className="pl-mine">
           <Palace3 up={mine.up} down={mine.down} />
@@ -520,9 +515,8 @@ function Setup({ view, act }: { view: PhoneView; act: (a: Act) => void }) {
 
   return (
     <div className="pl pl-player fill">
-      <div className={`pl-status pl-setup-status mine${known ? '' : ' teach'}`}>
+      <div className="pl-status pl-setup-status mine">
         <span className="pl-status-text">{t('Pick 3 cards to lay face up')}</span>
-        <span className="pl-status-sub">{known ? null : t('Usually your best: high cards, 2s, 3s and 10s. You play them once your hand is gone.')}</span>
         {view.rules && <span className="pl-status-sub pl-rules">{t('House rules: {rules}', { rules: rulesText(view.rules) })}</span>}
       </div>
       <div className="pl-mine">
@@ -543,7 +537,6 @@ function Setup({ view, act }: { view: PhoneView; act: (a: Act) => void }) {
 const sorted = (cards: Card[]) => [...cards].sort((a, b) => a.value - b.value || a.suit.localeCompare(b.suit));
 
 function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) => void; connected: boolean }) {
-  const known = useApp().knows('palace');
   const [sel, setSel] = useState<Card[]>([]);
   // Cards on their way to the pile: they fly up first, then the move is sent.
   const [leaving, setLeaving] = useState<Card[]>([]);
@@ -604,7 +597,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
   else if (!myTurn) headline = turnText(view);
   else if (view.again) headline = t('Go again');
   else if (!can) headline = t('You can’t play');
-  else if (zone === 'down') headline = t('Turn over a face-down card');
+  else if (zone === 'down') headline = t('Turn one over');
   else headline = t('Your turn');
 
   const last = view.log.at(-1);
@@ -629,12 +622,15 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
             {view.rules.mode === 'chaos' && `. ${view.dir === -1 ? t('Direction turned round') : t('Direction as dealt')}`}
           </span>
         )}
-        <span className="pl-status-text">{headline}</span>
-        {/* Always there, empty or not: the table below keeps its size from turn to turn. */}
-        <span className="pl-status-sub">{last && (!myTurn || view.again) ? entryText(last, view) : null}</span>
+        <FitText className="pl-status-text" min={0.6}>
+          {headline}
+        </FitText>
+        <FitText className="pl-status-sub" min={0.7}>
+          {last && (!myTurn || view.again) ? entryText(last, view) : null}
+        </FitText>
       </div>
 
-      <div className="pl-mine">
+      <div className={`pl-mine${zone === 'hand' ? '' : ' alone'}`}>
         <Palace3
           up={mine.up}
           down={mine.down}
@@ -646,31 +642,32 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
         />
       </div>
 
-      <HandSpread
-        cards={hand}
-        isSelected={(c) => sel.some((y) => same(y, c))}
-        isLeaving={isLeaving}
-        isDim={myTurn && zone === 'hand' ? (c) => !ok(c) : undefined}
-        onTap={zone === 'hand' ? tap : undefined}
-        onDrop={
-          zone === 'hand' && myTurn
-            ? (c) => {
-                // Dragged onto the pile: the chosen cards go, or just this one (and its like, if only four fit).
-                const cards = sel.some((y) => same(y, c)) ? sel : fits(view.need, c.value, 1, view.rules) ? [c] : from.filter((y) => y.value === c.value);
-                return play(cards);
-              }
-            : undefined
-        }
-        empty={zone === 'up' ? t('Hand empty: play your face-up cards') : zone === 'down' ? t('Hand empty: play your face-down cards, blind') : undefined}
-      />
+      {zone === 'hand' && (
+        <HandSpread
+          cards={hand}
+          isSelected={(c) => sel.some((y) => same(y, c))}
+          isLeaving={isLeaving}
+          isDim={myTurn ? (c) => !ok(c) : undefined}
+          onTap={tap}
+          onDrop={
+            myTurn
+              ? (c) => {
+                  // Dragged onto the pile: the chosen cards go, or just this one (and its like, if only four fit).
+                  const cards = sel.some((y) => same(y, c)) ? sel : fits(view.need, c.value, 1, view.rules) ? [c] : from.filter((y) => y.value === c.value);
+                  return play(cards);
+                }
+              : undefined
+          }
+        />
+      )}
 
-      <div className={`pl-actions pl-turn-actions${known ? '' : ' teach'}`}>
+      {/* Before the buttons: the foot rule of the styles asks for them as the last thing here. */}
+      {reveal && <Reveal key={reveal.id} {...reveal} />}
+      <div className="pl-actions pl-turn-actions">
         {myTurn && !connected ? (
           <BigButton variant="glass" disabled>
             {t('Reconnecting…')}
           </BigButton>
-        ) : myTurn && zone === 'down' ? (
-          !known && <p className="pl-hint">{t('Tap one of your face-down cards. If it doesn’t fit, you take the pile.')}</p>
         ) : myTurn ? (
           <div className="pl-action-row">
             {!can && (
@@ -686,14 +683,7 @@ function PlayerView({ view, act, connected }: { view: PhoneView; act: (a: Act) =
             )}
           </div>
         ) : null}
-        {myTurn && can && zone !== 'down' && !known && (
-          <p className="pl-hint">{selFits ? t('Tap them again or drag them onto the pile') : t('Pick one or more cards of one value')}</p>
-        )}
-        {myTurn && !can && zone === 'hand' && view.stock > 0 && view.rules?.mode !== 'hardcore' && !known && (
-          <p className="pl-hint">{t('Risk it: the top card of the stock goes on the pile. If it doesn’t fit, you take the pile and that card.')}</p>
-        )}
       </div>
-      {reveal && <Reveal key={reveal.id} {...reveal} />}
     </div>
   );
 }

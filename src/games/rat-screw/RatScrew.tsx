@@ -6,6 +6,7 @@ import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import { CardFace } from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
+import Waiting from '../../components/Waiting';
 import { t, tx } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { canSeal, useTable, type TableGame } from '../../net/table';
@@ -109,10 +110,7 @@ export default function RatScrew() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <h2 className="bd-title">{t('ERS')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="rat-screw" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
         </div>
       );
     }

@@ -480,6 +480,22 @@ describe('when one step does not get through', () => {
     expect(await refreshAccount()).toMatchObject({ signedIn: false, permanent: false });
   });
 
+  it('the app opens knowing the account, before any server has answered: no "Create account" for someone who has one', async () => {
+    const opened = async () => {
+      vi.resetModules();
+      const { useAccount } = await import('./account');
+      const { renderToStaticMarkup: draw } = await import('react-dom/server');
+      const { createElement: make } = await import('react');
+      return draw(make(() => `${useAccount().permanent}`));
+    };
+    s.user = { id: 'acct', is_anonymous: false, email: 'a@example.com' };
+    expect(await opened()).toBe('true');
+    s.user = { id: 'guest', is_anonymous: true };
+    expect(await opened()).toBe('false');
+    s.user = null;
+    expect(await opened()).toBe('false');
+  });
+
   it('signing out and deleting finish on the phone even if the next guest can’t be made yet', async () => {
     s.user = { id: 'acct', is_anonymous: false };
     s.noGuest = true;

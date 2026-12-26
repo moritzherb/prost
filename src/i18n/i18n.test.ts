@@ -68,6 +68,13 @@ describe('i18n', () => {
     expect([...new Set(missing)]).toEqual([]);
   });
 
+  it('has no German in the texts of the English app', () => {
+    const german = literals(join(__dirname, '..'))
+      .map(({ text }) => text)
+      .filter((text) => /\b(dazwischen|werfen|und|oder|nicht|das|ist|eine[nrs]?|mit|für)\b/i.test(text));
+    expect([...new Set(german)]).toEqual([]);
+  });
+
   it('keeps the placeholders in every translation', () => {
     const broken = Object.entries(de).filter(([en, gr]) => {
       const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');

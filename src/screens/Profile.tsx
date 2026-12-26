@@ -159,10 +159,14 @@ export default function Profile({ onBack = () => navigate(backTo(paths.home)) }:
           <span className="stat-num">{total}</span>
           <span className="stat-label">{t('Games played')}</span>
         </div>
-        <div className="stat-tile">
-          <span className="stat-num">{games[0] ? <GameGlyph game={games[0].game!} /> : '–'}</span>
-          <span className="stat-label">{games[0] ? t('Favourite: {game}', { game: t(games[0].game!.name) }) : t('Favourite game')}</span>
-        </div>
+        {games[0] && (
+          <div className="stat-tile">
+            <span className="stat-num">
+              <GameGlyph game={games[0].game!} />
+            </span>
+            <span className="stat-label">{t('Favourite: {game}', { game: t(games[0].game!.name) })}</span>
+          </div>
+        )}
         <div className="stat-tile">
           <span className="stat-num">{stats.sips.drunk}</span>
           <span className="stat-label">{t('Sips drunk')}</span>

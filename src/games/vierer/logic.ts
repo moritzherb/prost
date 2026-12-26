@@ -26,6 +26,8 @@ export const JACK = 11;
 export const KING_OF_CLUBS = { value: 13, suit: 'clubs' } as const;
 const ACE = 14;
 export const POINTS = { queen: 20, king: 50, trick: 5, first: -50, second: -20 };
+/** Points count against you, so a player sees them with a minus (and the Jacks round's gift with a plus). */
+export const asShown = (points: number) => (points > 0 ? `−${points}` : points < 0 ? `+${-points}` : '0');
 
 export type FlowKind = RoundKind | 'jacks';
 /** How a game is played (Premium may change it, premium.ts). */
