@@ -60,6 +60,14 @@ it('the die is thrown once, its pictures and its way in step, and ends exactly w
   expect(moved.slice(4).filter((m) => ['gate-die', 'gate-roll', 'gate-shadow'].includes(m.on))).toEqual([]);
 });
 
+it('the die goes straight on past the glass, never as if it had hit it', () => {
+  const [from, to] = [THROW[0], THROW[THROW.length - 1]];
+  const [w, h] = [to[0] - from[0], to[1] - from[1]];
+  // How far beside the straight line from where it comes in to where it lies, in steps (a die is 2.3 wide).
+  const beside = THROW.map(([x, y]) => Math.abs(w * (y - from[1]) - h * (x - from[0])) / Math.hypot(w, h));
+  expect(Math.max(...beside)).toBeLessThan(0.5);
+});
+
 /** What "Not yet" or "Go back" set moving, by the thing it moves. */
 const swap = () => {
   const now = moved.splice(0);

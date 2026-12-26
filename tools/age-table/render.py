@@ -17,15 +17,16 @@ OUT = HERE.parent.parent / 'src/screens/age'
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 40
 TMP = Path(tempfile.mkdtemp())
 HIGH, PX, MIDDLE = 80, 590 / (36 * 80 / 129), -1.1
-SIZE, FIRST, LAST = 2.3, 13, 71     # the die, and the part of the throw that is on the screen
+SIZE, FIRST, LAST = 2.3, 2, 48     # the die, and the part of the throw that is on the screen
 MAT = (.1, 2.6)
 
 
 # ---------- The throw ----------
 
-def throw(seed=31007, frames=110):
-    """This throw was picked out of thousands: in from the right, past the glass, two bounces, and at rest between
-    the two lower cards in under a second. Gravity is a third of the real one, as in a film."""
+def throw(seed=800080, frames=100):
+    """This throw was picked out of thousands: in from the right, well past the glass, two bounces, and at rest between
+    the two lower cards in under a second. It goes straight on all the way: when a bounce kicks it aside near the glass,
+    it looks as if it had hit it. Gravity is a third of the real one, as in a film."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.render.fps, s.frame_start, s.frame_end, s.gravity = 60, 1, frames, (0, 0, -330)
@@ -50,9 +51,8 @@ def throw(seed=31007, frames=110):
     b.linear_damping, b.angular_damping, b.use_deactivation, die.rotation_mode = .12, .18, False, 'QUATERNION'
 
     r = random.Random(seed)
-    a = math.radians(r.uniform(158, 196))
-    v = Vector((math.cos(a), math.sin(a), 0)) * r.uniform(9, 24) + Vector((0, 0, r.uniform(-18, 6)))
-    spin = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-.6, .6))) * 4 + Vector((0, 0, 1)).cross(v) * r.uniform(.25, .6)
+    v = Vector((-1, 0, 0)) * r.uniform(9, 24) + Vector((0, 0, r.uniform(-18, 6)))
+    spin = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-.6, .6))) + Vector((0, 0, 1)).cross(v) * r.uniform(.25, .6)
     turned = Quaternion([r.gauss(0, 1) for _ in range(4)]).normalized()
     at = Vector((0, 0, r.uniform(4, 9)))
     # Led by hand for three frames, then let go: that gives it its speed.
@@ -68,9 +68,9 @@ def throw(seed=31007, frames=110):
     for f in range(1, frames + 1):
         s.frame_set(f)
         path.append((die.matrix_world.to_translation(), die.matrix_world.to_quaternion()))
-    end = path[-1][0]
-    move = Vector((.6 - end.x, -8.3 - end.y, SIZE / 2 - end.z))
-    return [(p + move, q) for p, q in path]
+    # Turned and moved as a whole to where the die is to lie.
+    end, way = path[-1][0], Quaternion((0, 0, 1), math.radians(-93.432))
+    return [(way @ (p - end) + Vector((.6, -8.3, SIZE / 2)), way @ q) for p, q in path]
 
 
 # ---------- Things ----------
@@ -335,27 +335,21 @@ def drinks():
     n = np.minimum(n, 1236 - n)
     a[..., 3] = np.where(a[..., 3] < 5, 0, a[..., 3]) * np.clip(np.minimum.outer(n, n) / 70, 0, 1)
     save(Image.fromarray(a.round().astype('uint8'), 'RGBA').resize((1100, 1100), Image.LANCZOS), 'glass', 84)
+    # On its way it is the same glass, cut out: rendered on its own it would lose the light the mat throws up into it.
+    a = np.array(shoot('drink', .12, 3.1, 9, 714)).astype(float)
+    a[..., 3] = 255 * np.clip(338.5 - np.hypot(*(np.mgrid[:714, :714] - 356.5)), 0, 1)
+    save(Image.fromarray(a.round().astype('uint8'), 'RGBA'), 'drink', 84)
     parts()
 
 def parts():
-    """The two on their own, for the way from hand to hand: the glass seen through, the mat, and the shadow of each."""
-    studio(SAMPLES)
-    sides()
-    s = bpy.context.scene
-    s.cycles.film_transparent_glass = True
-    # Its thick sides mirror light cards, not a dark room; the lime keeps the light it has at rest.
-    t = s.world.node_tree
-    ray, room = t.nodes.new('ShaderNodeLightPath'), t.nodes.new('ShaderNodeMixRGB')
-    room.inputs[1].default_value, room.inputs[2].default_value = lin('#fff8ea'), lin('#6a6a66')
-    t.links.new(ray.outputs['Is Diffuse Ray'], room.inputs[0])
-    t.links.new(room.outputs[0], t.nodes['Background'].inputs[0])
-    drink().location = (*MAT, .45)
-    save(shoot('drink', .12, 3.1, 9, 714), 'drink', 84)
-
+    """For the way from hand to hand: the mat on its own, and the shadow of each."""
     studio(SAMPLES)
     bpy.context.scene.objects['l'].data.energy = 7600    # nothing takes light off it here
     beer_mat()
-    save(shoot('mat', *MAT, 10, 760, .45), 'mat', 84)
+    a = np.array(shoot('mat', *MAT, 10, 760, .45)).astype(float)
+    # As bright as it is under the glass, without its pale middle turning white.
+    a[..., :3] *= 1.97 - .97 * a[..., :3].max(-1, keepdims=True) / 255
+    save(Image.fromarray(a.round().astype('uint8'), 'RGBA'), 'mat', 84)
 
     for name, make in (('drink-shadow', drink), ('mat-shadow', beer_mat)):
         studio(SAMPLES)
