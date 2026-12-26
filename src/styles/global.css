@@ -803,44 +803,133 @@ li {
 
 /* ---------- Age gate ---------- */
 
+/* The games' cards lie over the top of the screen and off its sides; under them the question, the
+   two pages and the buttons at the level of a game page's Start game. Nothing here scrolls. */
 .gate {
-  justify-content: space-between;
-  gap: 28px;
+  height: var(--app-h, 100dvh);
+  gap: 0;
+  padding-top: 0;
+  padding-bottom: calc(2px + env(safe-area-inset-bottom));
+  overflow: visible;
 }
 
-.gate-top {
-  padding-top: 8vh;
+.gate-pile {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(50% - 50vw) 24px;
+  overflow: clip;
+  container-type: size;
+  animation: fade-in 0.3s ease-out;
 }
 
-.gate-body {
+/* A table of 402 x 590, as wide as the phone and as high as its room, whichever takes more: too high, its top
+   runs off the screen. --u is one of its steps. */
+.gate-table {
+  --u: max(min(100cqw, 460px) / 402, 100cqh / 590);
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(402 * var(--u));
+  height: calc(590 * var(--u));
+  transform: translateX(-50%);
+}
+
+.gate-card {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  transform: rotate(var(--turn));
+  perspective: 800px;
+}
+
+.gate-flip {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.45s var(--ease-out) calc(var(--i) * 25ms);
+}
+
+.gate-pile.down .gate-flip {
+  transform: rotateY(180deg);
+}
+
+/* The shadow is the side's, not the card's: Safari cuts the one of an SVG off at its box. */
+.gate-side {
+  --w: calc(150 * var(--u));
+  --cw: var(--w);
+  border-radius: calc(var(--w) * 0.11);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.gate-side.reverse {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+
+/* Every card as wide as the others here, whatever its size in its game. */
+.gate-pile .gate-side > * {
+  --w: inherit;
+  --cw: inherit;
+  display: block;
+  width: var(--w);
+  box-shadow: none;
+}
+
+.gate-pile .gate-side .cc-card {
+  display: flex;
+}
+
+.gate-pile .gate-side :is(.cc-card, .cc-back) {
+  height: calc(var(--w) * 1.4);
+}
+
+.gate-pile .gate-side .gate-back {
+  height: calc(var(--w) * 1.4);
+  border-radius: calc(var(--w) * 0.12);
+  background: var(--back-art, var(--back-classic));
+  box-shadow: inset 0 0 0 calc(var(--w) * 0.05) #fff;
+}
+
+.gate-foot {
+  display: grid;
+}
+
+/* Both texts on the same place, their buttons on the same line. */
+.gate-ask {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   gap: 12px;
+  transition: opacity 0.2s ease-out;
 }
 
-.gate-big {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(7rem, 42vw, 10rem);
-  line-height: 0.8;
-  color: var(--accent-ink);
+/* The one that goes is gone at once, so the two are never read over each other. */
+.gate-ask[inert] {
+  opacity: 0;
+  transition: none;
 }
 
-.gate-big span {
-  display: inline-block;
-  transform: rotate(8deg) translateY(-0.08em);
+.gate-ask h1 {
+  font: 700 1.875rem/1.12 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-.gate-emoji {
-  align-self: flex-start;
-  margin-bottom: 8px;
-  font-size: 3rem;
-  line-height: 1;
-  transform-origin: 50% 90%;
+.gate-ask p {
+  color: var(--muted);
+  text-wrap: balance;
 }
 
-.gate .stack {
-  margin-top: 12px;
+.gate-actions {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+  margin-top: 4px;
 }
 
 /* ---------- Home ---------- */
@@ -2642,7 +2731,8 @@ html[data-look='pop'] .sheet-dim {
 }
 
 :root,
-.play-screen {
+.play-screen,
+.gate-back {
   --back-classic: var(--back-die) center / 34% auto no-repeat, var(--card-back);
 }
 
@@ -17229,22 +17319,18 @@ button.profile-avatar:not(:disabled):active {
   margin: 0 0 0 auto;
 }
 
-/* The age check: the terms and the privacy policy, quiet, under the buttons. */
+/* The age check: the terms and the privacy policy, quiet, over the buttons. */
 .gate-legal {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin-top: -4px;
-  color: var(--muted);
-  font-size: 0.8125rem;
+  gap: 12px;
 }
 
 .gate-legal button {
   position: relative;
   min-height: 28px;
-  padding: 0 4px;
+  padding: 0;
   color: var(--muted);
+  font-size: 0.8125rem;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -17254,13 +17340,6 @@ button.profile-avatar:not(:disabled):active {
   content: '';
   position: absolute;
   inset: -8px 0;
-}
-
-/* A short screen (an iPhone SE, a browser's bars): the 18+ a little smaller, so all fits unscrolled. */
-@media (max-height: 720px) {
-  .gate-big {
-    font-size: clamp(5rem, 30vw, 7.25rem);
-  }
 }
 
 /* A page's back button and large title, held at the top while the page scrolls under them (out
@@ -19388,7 +19467,6 @@ html:not([data-card-back]) :is(.pcard-back, .kc-slot, .ftd-card.back, .tr-stock,
 .vt-card-emoji .glyph,
 .kc-rule-face-emoji .glyph,
 .kl-card-emoji .glyph,
-.gate-emoji .glyph,
 .bd-pop-emoji .glyph,
 .bd-result-emoji .glyph,
 .pt-verdict-emoji .glyph,

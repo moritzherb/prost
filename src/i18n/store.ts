@@ -24,12 +24,6 @@ export function userText(text: string, neutral: string, store: boolean): string 
 }
 
 export const STORE: Record<string, { en: string; de: string }> = {
-  /* ---------- First screen: the age check says right away that any drink works ---------- */
-  'Party games for pregames, house parties and everything after.': {
-    en: 'Party games for adults. Every sip can be water or a soft drink.',
-    de: 'Partyspiele für Erwachsene. Jeder Schluck darf auch Wasser oder Softdrink sein.',
-  },
-
   /* ---------- Intensity ---------- */
   Tipsy: { en: 'Lively', de: 'Munter' },
 
