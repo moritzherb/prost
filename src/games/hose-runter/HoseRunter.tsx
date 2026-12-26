@@ -3,12 +3,12 @@ import { useCrewButton, useYourTurn } from '../../lib/turn';
 import { RowIcon } from '../../components/Icons';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
+import FitText from '../../components/FitText';
 import PlayingCard from '../../components/PlayingCard';
 import Tap from '../../components/Tap';
 import { t } from '../../i18n';
-import { storeSafe } from '../../lib/native';
 import { cardName, type Card } from '../../lib/cards';
-import { flyCopy } from '../../lib/cardFly';
+import { flyCopy, straightBox } from '../../lib/cardFly';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { load, save } from '../../lib/storage';
 import { useRoom } from '../../net/RoomProvider';
@@ -39,6 +39,7 @@ import Avatar from '../../components/Avatar';
 import { usePhotoOf } from '../../net/photos';
 import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
+import Waiting from '../../components/Waiting';
 import HoseStats from './HoseStatsView';
 import { recordGame } from './stats';
 import { OldApps, useStored } from '../../premium/RulesBits';
@@ -190,11 +191,7 @@ export default function HoseRunter() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="hr">
-          <div className="connecting">
-            <div className="connecting-emoji">{storeSafe ? '🎯' : '👖'}</div>
-            <h2 className="bd-title">{t('Pants Down')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="hose-runter" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
           <HoseStats myId={myId} />
         </div>
       );
@@ -326,13 +323,13 @@ function HostTable({ view }: { view: PlayerView }) {
             </span>
           ))}
         </div>
-        {/* Who's on, on the felt and turned like the cards. */}
-        {who && (
-          <span key={who.id} className="hr-table-turn" style={{ '--chip': who.color } as CSSProperties} aria-label={t('{name}’s turn', { name: who.name })}>
-            <Avatar name={who.name} color={who.color} photo={photoOf(who.id)} />
-          </span>
-        )}
       </section>
+      {/* Who's on, up beside the X (off the cards) and turned like them. */}
+      {who && (
+        <span key={who.id} className="hr-table-turn" style={{ '--chip': who.color } as CSSProperties} aria-label={t('{name}’s turn', { name: who.name })}>
+          <Avatar name={who.name} color={who.color} photo={photoOf(who.id)} />
+        </span>
+      )}
     </div>
   );
 }
@@ -382,8 +379,8 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
       const a = h[hi];
       const b = m[mi];
       if (!a || !b) return;
-      const ra = a.getBoundingClientRect();
-      const rb = b.getBoundingClientRect();
+      const ra = straightBox(a);
+      const rb = straightBox(b);
       flyCopy(a, ra, rb, { duration: 420, delay: k * 50 });
       flyCopy(b, rb, ra, { duration: 420, delay: k * 50 });
     });
@@ -417,7 +414,9 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
             <Glyph name="hand" /> {stopper.id === myId ? t('You said STOP') : t('{name} said STOP', { name: stopper.name })}</span>
           )}
         </div>
-        <span className="hr-status-text">{headline}</span>
+        <FitText className="hr-status-text" min={0.6}>
+          {headline}
+        </FitText>
       </div>
 
       {/* While the dealer decides, the others see the middle still face down (as on the table phone). */}
@@ -490,7 +489,7 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
               />
               <span className="hr-hand-label">
                 {t('Your cards')}
-                {score && <strong>, {t('{points} points', { points: formatPoints(score.points) })}</strong>}
+                {score && <strong>{t('{points} points', { points: formatPoints(score.points) })}</strong>}
                 {score && score.kind !== 'suit' && <ScoreBadge score={score} />}
                 {/* Picked up: put them down again (here, under the cards, never over them). */}
                 {fanOpen && (
@@ -505,13 +504,13 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
           {deciding ? (
             connected ? (
               <div className="hr-actions">
+                {!known && <p className="fine-print center">{t('In the middle, you must play the next three cards instead, whatever they are.')}</p>}
                 <BigButton size="xl" onClick={() => send({ type: 'keep' })}>
                   {t('Keep these')}
                 </BigButton>
                 <BigButton variant="glass" onClick={() => send({ type: 'toss' })}>
                   {t('Put them in the middle')}
                 </BigButton>
-                {!known && <p className="fine-print center">{t('In the middle, you must play the next three cards instead, whatever they are.')}</p>}
               </div>
             ) : (
               <BigButton variant="glass" disabled>
@@ -532,7 +531,9 @@ function Table({ view, myId, act, connected }: { view: PlayerView; myId: string;
               ) : (
                 <>
                   {!known && myTurn && (
-                    <p className="hr-hint">{fanOpen ? t('Tap one of your cards and one in the middle to swap.') : t('Tap your cards to pick them up.')}</p>
+                    <FitText className="hr-hint" min={0.7}>
+                      {fanOpen ? t('Tap one of your cards and one in the middle to swap.') : t('Tap your cards to pick them up.')}
+                    </FitText>
                   )}
                   <div className="hr-action-row">
                     <BigButton variant="light" disabled={!myTurn} onClick={() => send({ type: 'swapAll' })}>
@@ -809,7 +810,7 @@ function Reveal({ view, myId, isHost, onNext, onNewGame }: { view: PlayerView; m
       <div className="sticky-action stack">
         {isHost ? (
           <BigButton size="xl" onClick={onNext}>
-            {t('Next round →')}
+            {t('Next round')}
           </BigButton>
         ) : (
           <p className="lead center">{t('Waiting for the host to deal the next round…')}</p>

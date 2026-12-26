@@ -4,12 +4,11 @@ import DeckCount from '../../components/DeckCount';
 import PlayingCard from '../../components/PlayingCard';
 import { t, tx } from '../../i18n';
 import { cardName, type Card } from '../../lib/cards';
-import { buzz, cheer, sfx } from '../../lib/fx';
+import { buzz, celebrate, sfx } from '../../lib/fx';
 import { useHeld } from '../../lib/hold';
-import { useTapGuard } from '../../lib/tapGuard';
 import { useTurnBubble } from '../../lib/turn';
 import { useApp, type Player } from '../../state/AppState';
-import Answers, { ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
+import Answers, { AUTO_NEXT_MS, ONWARD_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import { MAX_RIDE_SIPS, type RideLength } from './premium';
 import { allowedSlots, answerBoard, startBoard, type BoardMode, type BoardQuestion, type BoardState, type BoardStep } from './board';
 import type { Guess } from './logic';
@@ -38,8 +37,6 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
   const [pick, setPick] = useState<number | null>(null);
   const [step, setStep] = useState<BoardStep | null>(null);
   const answered = useRef(false);
-  // The answers come up where the button under a verdict was.
-  const guard = useTapGuard();
 
   const rows = board.rows;
   const questions = board.questions;
@@ -71,7 +68,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
   useEffect(() => setPick(null), [board.path.length, board.attempt]);
 
   const answer = (guess: Guess) => {
-    if (!guard.ready() || step || answered.current || slot === null) return;
+    if (step || answered.current || slot === null) return;
     if (guess.q !== 'color' && guess.q !== 'higher-lower') return;
     const result = answerBoard(board, slot, guess);
     if (!result) return;
@@ -79,7 +76,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
     setStep(result);
     setBoard(result.state);
     window.setTimeout(() => {
-      if (result.state.done) cheer();
+      if (result.state.done) celebrate();
       else if (result.outcome === 'correct') {
         sfx.pop();
         buzz(20);
@@ -97,12 +94,12 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
   };
 
   const shotHeld = useHeld();
-  // Right, and more rows to go: the next question comes by itself, no button; not while
+  // Right: the next row (or the end) comes by itself, a tap on the button skips the wait; not while
   // Shot-o-Clock is over the game (lib/hold.ts).
-  const onward = !!step && step.outcome === 'correct' && !board.done;
+  const onward = !!step && step.outcome === 'correct';
   useEffect(() => {
     if (!onward || shotHeld) return;
-    const id = window.setTimeout(next, VERDICT_DELAY_MS + ONWARD_MS);
+    const id = window.setTimeout(next, VERDICT_DELAY_MS + (board.done ? AUTO_NEXT_MS : ONWARD_MS));
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onward, step, shotHeld]);
@@ -115,15 +112,15 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
       nextLabel = t('Finish the ride');
     } else if (!failed) {
       verdict = (
-        <Verdict tone="correct" icon="check" title={t('Correct')} sub={t('Next row: {question}', { question: t(TITLES[questions[row + 1]]) })} />
+        <Verdict tone="correct" icon="check" title={t('Correct')} />
       );
+      nextLabel = t('Next');
     } else {
       verdict = (
         <Verdict
           tone={step.outcome}
           icon={step.outcome === 'same' ? 'zap' : 'beer'}
-          title={step.outcome === 'same' ? t('Same value. Drink {n}', { n: step.sips }) : t('Wrong. Drink {n}', { n: step.sips })}
-          sub={t('Turned cards get covered. Back to the bottom.')}
+          title={step.outcome === 'same' ? t('Same value') : t('Wrong')}
         />
       );
       nextLabel = t('Start over');
@@ -145,7 +142,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
         <span className="bd-player-text">
           <span className="bd-player-name">{driver.name}</span>
           <span className="bd-player-sub">
-            {t('Attempt {n} · {sips} sips', { n: board.attempt - (failed ? 1 : 0), sips: board.drunk })}
+            {t('Attempt {n}', { n: board.attempt - (failed ? 1 : 0) })}
           </span>
         </span>
         <DeckCount left={board.deck.length} />
@@ -186,10 +183,7 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
       </Board>
 
       <h2 className="bd-question">
-        <span className="bd-question-num">
-          {t('Row {n}/{total}', { n: row + 1, total: rows.length })}
-          {prev && questions[row] === 'higher-lower' ? `, ${t('than {card}', { card: cardName(prev) })}` : ''}
-        </span>{' '}
+        {prev && questions[row] === 'higher-lower' && <><span className="bd-question-num">{t('than {card}', { card: cardName(prev) })}</span>{' '}</>}
         {t(TITLES[questions[row]])}
       </h2>
 
@@ -197,18 +191,9 @@ export default function BoardRide({ driver, mode, length = 'classic', rowQuestio
         {step ? (
           <>
             {verdict}
-            {!onward && (
-              <BigButton
-                size="xl"
-                variant={failed ? 'primary' : 'light'}
-                onClick={() => {
-                  guard.mark();
-                  next();
-                }}
-              >
-                {nextLabel}
-              </BigButton>
-            )}
+            <BigButton size="xl" variant={failed ? 'primary' : 'light'} className={failed ? '' : board.done ? 'bd-auto-next' : 'bd-auto-next onward'} onClick={next}>
+              {nextLabel}
+            </BigButton>
           </>
         ) : slot === null ? (
           <p className="notice center bd-foot-note">

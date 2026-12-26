@@ -129,8 +129,6 @@ describe('Bus Driver in a room: the driver’s ride', () => {
         await s.wait(1000);
         if (!s.has('Start over')) continue;
         s.tap('Start over');
-        // Longer than a double tap: the answers come up where this button was.
-        await s.wait(700);
       }
     };
     const room1 = sent().at(-1)!.s.ride!.run!;

@@ -12,6 +12,9 @@ import TopBar, { RoundButton } from './TopBar';
 const OWN_GROUND = ['bus-driver', 'mega-ttt', 'number-flip', 'party', 'horse-race'];
 export const hasTable = (id: string) => !OWN_GROUND.includes(id);
 
+/** The ink of a game's card backs: its own colour, dark enough for the cream die on it. */
+export const cardBack = (game: GameDefinition) => ({ '--card-back': game.cardBack ?? `color-mix(in oklab, ${game.color} 62%, #1a0d10)` }) as CSSProperties;
+
 export const isClean = (game: GameDefinition, setting: boolean | undefined) => (game.table ? game.table === 'clean' : !!setting);
 
 /**

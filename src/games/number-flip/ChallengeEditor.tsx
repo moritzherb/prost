@@ -53,7 +53,7 @@ export default function ChallengeEditor({ initial, onDone }: { initial: { id: st
             {t('That’s the most challenges this phone keeps. Delete one to save another.')}
           </p>
         )}
-        <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
 
         <div className="nf-opt" role="radiogroup" aria-label={t('Box')}>
           <span className="nf-opt-label">{t('Box')}</span>

@@ -1,5 +1,6 @@
 import { isNative, onNative, storeProducts, toNative, type PurchaseResult, type StoreProduct } from '../lib/native';
 import { cloudFail, cloudUserId, signedIn } from '../net/cloud';
+import { lastAnswer } from '../net/last';
 
 /*
  * Dice Coin packages (docs/PHASE5_ECONOMY.md 5.8). The store sells them through the store app;
@@ -47,13 +48,14 @@ function products(): Promise<StoreProduct[] | null> {
 }
 
 /** What can be bought here: only in the store app, only what the server and the store both have. */
+export const lastPacks = lastAnswer<Pack[]>();
 export async function fetchPacks(): Promise<Pack[]> {
   if (!isNative) return [];
   const { data, error } = await (await signedIn()).rpc('coin_packages');
   if (error) cloudFail(error);
   const server = cleanPacks(data);
   if (!server.length) return [];
-  return packsFor(server, await products());
+  return lastPacks.set(packsFor(server, await products()));
 }
 
 /** Buys one package as the signed-in user; resolves with the store's answer. */

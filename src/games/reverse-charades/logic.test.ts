@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addWords, cleanWords, currentWord, endTurn, got, guesserOf, leader, newGame, splitTeams, TARGET, teamsReady } from './logic';
 
-describe('Reverse Charades', () => {
+describe('Pantomime', () => {
   it('splits the crew into two teams', () => {
     expect(splitTeams(7)).toEqual([[0, 2, 4, 6], [1, 3, 5]]);
     expect(teamsReady([[0, 1], [2, 3]])).toBe(true);

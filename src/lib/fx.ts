@@ -225,16 +225,9 @@ const PIPS: number[][][] = [
 
 /**
  * One small die as the app icon's: a rounded square in `color` with a darker lip under it and dark
- * pips (`face`, 1 to 6 of them), drawn once and stamped for every piece.
+ * pips (`face`, 1 to 6 of them).
  */
-const dice = new Map<string, HTMLCanvasElement>();
-function dieSprite(color: string, face: number, px: number) {
-  const key = `${color}${face}@${px}`;
-  let c = dice.get(key);
-  if (c) return c;
-  c = document.createElement('canvas');
-  c.width = c.height = px;
-  const g = c.getContext('2d')!;
+function drawDie(g: CanvasRenderingContext2D, color: string, face: number, px: number) {
   const u = px / 56;
   const round = (y: number, h: number, fill: string | CanvasGradient) => {
     g.fillStyle = fill;
@@ -255,8 +248,6 @@ function dieSprite(color: string, face: number, px: number) {
     g.arc((14 + x * 14) * u, (14 + y * 12) * u, 4.6 * u, 0, Math.PI * 2);
     g.fill();
   }
-  dice.set(key, c);
-  return c;
 }
 
 /** The colour the screen in front plays in (its accent), else the app's. */
@@ -264,6 +255,39 @@ function accentNow() {
   const el = document.querySelector('.screen') ?? document.documentElement;
   const v = getComputedStyle(el).getPropertyValue('--accent').trim();
   return /^#[0-9a-f]{6}$/i.test(v) ? v : '#c5f235';
+}
+
+// A bit under the phone's own resolution: the dice are small, and a big canvas redrawn every frame is what lags.
+const confettiDpr = () => Math.min(window.devicePixelRatio || 1, 1.5);
+
+/**
+ * All the dice of the confetti on one sheet, a row per colour and a column per face, drawn at the size
+ * they are stamped (20 px). One picture for the phone to hold, and not 36 of them made in the very frame
+ * the confetti goes off: a game has it drawn when it opens (Play).
+ */
+let sheet: { key: string; colors: string[]; px: number; canvas: HTMLCanvasElement } | null = null;
+export function diceSheet() {
+  const colors = [accentNow(), ...PAPER];
+  const px = Math.round(20 * confettiDpr());
+  const key = `${colors}@${px}`;
+  if (sheet?.key === key) return sheet;
+  const canvas = document.createElement('canvas');
+  canvas.width = px * 6;
+  canvas.height = px * colors.length;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  colors.forEach((color, row) => {
+    for (let face = 1; face <= 6; face++) {
+      g.setTransform(1, 0, 0, 1, (face - 1) * px, row * px);
+      drawDie(g, color, face, px);
+    }
+  });
+  return (sheet = { key, colors, px, canvas });
+}
+/** For a game that opens (an effect): the sheet is drawn once the game stands and nothing moves. */
+export function diceAhead() {
+  const id = window.setTimeout(diceSheet, 1200);
+  return () => window.clearTimeout(id);
 }
 
 /**
@@ -275,15 +299,14 @@ export function confetti(amount = 100) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  const dice = diceSheet();
+  if (!ctx || !dice) return;
   const w = window.innerWidth;
   const h = window.innerHeight;
-  // A bit under the phone's own resolution: the dice are small, and a big canvas redrawn every frame is what lags.
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const dpr = confettiDpr();
   canvas.className = 'confetti-layer';
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
-  const colors = [accentNow(), ...PAPER];
   const reach = Math.min(1.25, h / 844);
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const bits = Array.from({ length: amount }, (_, i) => {
@@ -291,7 +314,6 @@ export function confetti(amount = 100) {
     // Up and in from each corner, fanned out.
     const angle = ((left ? -71 : -109) + rnd(-14, 14)) * (Math.PI / 180);
     const speed = rnd(2300, 3500) * reach;
-    const color = colors[i % colors.length];
     return {
       x: left ? rnd(-8, 12) : w - rnd(-8, 12),
       y: h + rnd(0, 16),
@@ -304,20 +326,31 @@ export function confetti(amount = 100) {
       vr: rnd(-5, 5),
       sway: rnd(0, Math.PI * 2),
       vs: rnd(2, 4),
-      // Made at the size it is drawn (20 px): no scaling down 80 times a frame.
-      sprite: dieSprite(color, 1 + Math.floor(rnd(0, 6)), Math.round(20 * dpr)),
+      // Its place on the sheet.
+      sx: Math.floor(rnd(0, 6)) * dice.px,
+      sy: (i % dice.colors.length) * dice.px,
     };
   });
-  document.body.appendChild(canvas);
+  // A card over the table (Trash, Palace) is a layer of its own: only inside it can the winner's name stand in front.
+  (document.querySelector('.tr-over, .pl-over') ?? document.body).appendChild(canvas);
   const DRAG = 2.3;
   // Dice are heavy: they drop fast, not flutter.
   const GRAVITY = 1900;
   let last = performance.now();
   const start = last;
+  // The end screen it is for, by its title (looked up a moment later: it may only be coming up).
+  // Once that has gone, or says something else, the next screen is on (in a room another phone may
+  // have led on): it stops there.
+  let title: { el: Element; text: string | null } | null | undefined;
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const age = (now - start) / 1000;
+    if (title === undefined && age > 0.3) {
+      const el = document.querySelector('.bd-title.big, .as-over');
+      title = el && { el, text: el.textContent };
+    }
+    if (title && (!title.el.isConnected || title.el.textContent !== title.text)) return canvas.remove();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -342,7 +375,7 @@ export function confetti(amount = 100) {
       const sn = Math.sin(b.rot) * dpr;
       ctx.setTransform(cs, sn, -sn, cs, (b.x + Math.sin(b.sway) * 10) * dpr, b.y * dpr);
       ctx.globalAlpha = b.life - t < 0.4 ? (b.life - t) / 0.4 : 1;
-      ctx.drawImage(b.sprite, -b.size / 2, -b.size / 2, b.size, b.size);
+      ctx.drawImage(dice.canvas, b.sx, b.sy, dice.px, dice.px, -b.size / 2, -b.size / 2, b.size, b.size);
     }
     if (alive) requestAnimationFrame(frame);
     else canvas.remove();

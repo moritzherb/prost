@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import type { FeatureId } from './catalog';
 
+/** What the sheet can be opened for: a Premium feature, or the No Ads purchase on its own. */
+export type PaywallFor = FeatureId | 'no_ads';
+
 /** Whether the Premium sheet is open, and for which feature (none: opened from Settings). */
 export interface PaywallState {
   open: boolean;
-  feature?: FeatureId;
+  feature?: PaywallFor;
 }
 
 let state: PaywallState = { open: false };
@@ -15,7 +18,7 @@ const set = (next: PaywallState) => {
 };
 
 export const getPaywall = () => state;
-export const openPaywall = (feature?: FeatureId) => set(feature ? { open: true, feature } : { open: true });
+export const openPaywall = (feature?: PaywallFor) => set(feature ? { open: true, feature } : { open: true });
 export const closePaywall = () => set({ open: false });
 
 const subscribe = (fn: () => void) => {

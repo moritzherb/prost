@@ -85,6 +85,16 @@ describe("Apple's tracking question", () => {
   });
 });
 
+describe('the ad choices', () => {
+  it('open once, however often they are tapped: a second form over the first left the app frozen under it', async () => {
+    const ads = await fresh();
+    await Promise.all([ads.privacyChoices(), ads.privacyChoices(), ads.privacyChoices()]);
+    expect(mock.calls.filter((c) => c === 'choices')).toHaveLength(1);
+    await ads.privacyChoices(); // Closed: they open again.
+    expect(mock.calls.filter((c) => c === 'choices')).toHaveLength(2);
+  });
+});
+
 describe('without an ad unit', () => {
   it('nothing is loaded or shown: a break goes by, and an asked-for ad is unavailable at once', async () => {
     Object.assign(mock.ads, { interstitial: null, rewarded: null });

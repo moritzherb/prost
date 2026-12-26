@@ -48,7 +48,7 @@ describe('coin packages in the store app', () => {
       ...listen,
     });
     vi.stubGlobal('document', { documentElement: { classList: { add: () => {} } }, ...listen });
-    vi.doMock('../net/cloud', () => ({ signedIn: async () => ({ rpc: async () => ({ data: server, error: null }) }) }));
+    vi.doMock('../net/cloud', () => ({ keptUser: () => null, signedIn: async () => ({ rpc: async () => ({ data: server, error: null }) }) }));
     const { fetchPacks } = await import('./packs');
     expect(await fetchPacks()).toEqual([]);
     online = true;

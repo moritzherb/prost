@@ -24,11 +24,10 @@ export default function KingsCorner() {
   const { view, act, isHost, room, waiting } = useHosted('kc', GAME);
   const known = useApp().knows('kings-corner');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="👑" title={t('King’s Corner')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="kings-corner" />;
     return (
       <Lobby
-        emoji="👑"
-        title={t('King’s Corner')}
+        game="kings-corner"
         kicker={t('2 to 4 players, one deck')}
         lead={!known && t('Each player on their own phone. Build down in alternating colours; first with an empty hand wins.')}
         min={MIN_PLAYERS}
@@ -76,7 +75,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
         : t('{card} fits nowhere right now', { card: cardName(card) })
       : from != null
         ? t('Tap the pile to move it onto')
-        : t('Your turn: play cards, move piles, then end your turn');
+        : t('Your turn');
 
   return (
     <div className="bd kc2">
@@ -111,13 +110,21 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
           );
         })}
         <span className="kc2-deck" style={{ gridArea: '2 / 2' }}>
-          <PlayingCard faceUp={false} size="sm" />
-          <span className="kc2-deck-n">{v.deck}</span>
+          {v.deck > 0 ? (
+            <span className="kc2-deck-card">
+              <PlayingCard faceUp={false} size="sm" />
+              <span className="sol-pile-n">{v.deck}</span>
+            </span>
+          ) : (
+            <span className="kc2-empty" aria-label={t('Deck’s empty')} />
+          )}
         </span>
       </div>
-      <p className="hh-note" aria-live="polite">
-        {!over && hint}
-      </p>
+      {!over && (
+        <p className={`cc-status${myTurn ? ' mine' : ''}`} aria-live="polite">
+          {hint}
+        </p>
+      )}
       {v.me >= 0 && !over && (
         <HandRow
           cards={sortHand(v.hand, true)}

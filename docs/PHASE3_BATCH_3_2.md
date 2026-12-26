@@ -27,7 +27,7 @@ The four new games are appended to the registry after Cross Out, so every older 
 - A "Play with" choice on the Pigs setup: the pigs (as before) or dice. With dice, one or two dice. The pig-only options (risk mode, challenges, looks) are hidden in dice mode.
 - Roll as often as you like; each roll adds the dice's sum to the turn subtotal. Bank to add the subtotal to your banked score.
 - A 1 (with two dice, a 1 on either die) loses the turn's unbanked points and ends the turn. Banked points are never touched.
-- First to 50 banked points wins. The screen shows the turn subtotal and the banked score apart ("This turn: 8 · Banked: 23").
+- Since 2026-12-25 (owner): 5, 10, 15 or 20 rounds as with the pigs, the most banked points win, level players win together. Before: first to 50 banked points. The screen shows the turn subtotal and the banked score apart ("This turn: 8 · Banked: 23").
 
 ### Sevens Out
 

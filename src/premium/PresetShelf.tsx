@@ -122,6 +122,8 @@ export default function PresetShelf<T>({
   const [message, setMessage] = useState<{ title: string; text: string; code?: string; report?: { code: string; id: string } } | null>(null);
   const items = listPresets(spec.game, spec.kind);
   const usable = (p: Preset<unknown>) => importPreset(p, spec);
+  /** Which "Load" is still wanted: cancelled, a late answer does nothing. (Over the return below, as every hook: Premium comes and goes while this is on the screen.) */
+  const wanted = useRef(0);
 
   if (!unlocked)
     return (
@@ -142,8 +144,6 @@ export default function PresetShelf<T>({
     }
   };
 
-  /** Which "Load" is still wanted: cancelled, a late answer does nothing. */
-  const wanted = useRef(0);
   const load = async () => {
     const mine = ++wanted.current;
     setBusy(true);
@@ -224,7 +224,7 @@ export default function PresetShelf<T>({
           </BigButton>
         }
       >
-        <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label={t('Name')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label={t('Name')} />
       </Sheet>
 
       <Sheet
@@ -242,7 +242,7 @@ export default function PresetShelf<T>({
           </BigButton>
         }
       >
-        <input className="friends-input preset-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('6-letter code')} maxLength={9} autoCapitalize="characters" aria-label={t('6-letter code')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('6-letter code')} maxLength={9} autoCapitalize="characters" aria-label={t('6-letter code')} />
       </Sheet>
 
       <Sheet open={!!message} onClose={() => setMessage(null)} title={message?.title ?? ''} closeLabel={t('Done')}>
