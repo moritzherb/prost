@@ -8,7 +8,7 @@ import { launch } from '../lib/launch';
 import { navigate, paths } from '../lib/router';
 import { useFitWords } from '../lib/useFitWords';
 import type { Player } from '../state/AppState';
-import { GameGlyph, glyphsOf } from './AppIcon';
+import { GameGlyph, glyphsOf, unpressed } from './AppIcon';
 
 /** The crew's faces, overlapping a little. */
 function Faces({ players, max = 4 }: { players: Player[]; max?: number }) {
@@ -65,7 +65,10 @@ function LastGame({ game }: { game: GameDefinition }) {
       className="widget w-last"
       style={{ '--c': game.color } as CSSProperties}
       ariaLabel={`${t('Last played')}: ${t(game.name)}`}
-      onClick={(e) => launch(e.currentTarget, game, () => navigate(paths.game(game.id)), glyphsOf(game))}
+      onClick={(e) => {
+        const widget = e.currentTarget;
+        unpressed(widget, () => launch(widget, game, () => navigate(paths.game(game.id)), glyphsOf(game)));
+      }}
     >
       <span className="w-kicker">{t('Last played')}</span>
       <span className="w-pop" aria-hidden>

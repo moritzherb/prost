@@ -76,20 +76,26 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   };
   // As big as the one on the game's page, where it lands: from the middle on it never changes size.
   const emoji = picture(1);
-  // An iPhone shrinks a layer's drawing without smoothing it: at less than half its size the edges
-  // turn into little stairs. So the first stretch, off the icon, has a drawing of half the size.
-  const little = picture(LITTLE);
   // Clipped to the page's card once it flies there (flyToPage).
   const wrap = document.createElement('div');
   wrap.className = 'launch-clip';
-  wrap.append(little, emoji);
+  wrap.append(emoji);
   veil.append(fill, wrap);
   fill.style.opacity = '1';
   document.body.append(veil);
   // It starts just on the icon's own picture, the same size, and glides to the middle.
   const own = (art ?? icon).getBoundingClientRect();
   const mid = (emoji.querySelector('svg.game-art') ?? emoji).getBoundingClientRect();
-  const small = art ? own.width / mid.width || 0.25 : (r.width * 0.5) / (parseFloat(getComputedStyle(emoji).fontSize) || 110);
+  // "Last played" shows its picture tilted: it starts just as it is there and stands up on the way. (The
+  // box around a tilted square is wider than the square.)
+  const leaning = art?.closest('.w-pop');
+  const lean = leaning ? turnOf(new DOMMatrix(getComputedStyle(leaning).transform)) : 0;
+  const small = art ? own.width / (Math.cos(lean) + Math.sin(lean)) / mid.width || 0.25 : (r.width * 0.5) / (parseFloat(getComputedStyle(emoji).fontSize) || 110);
+  // An iPhone shrinks a layer's drawing without smoothing it: at less than half its size the edges
+  // turn into little stairs. So the first stretch, off an icon, has a drawing of half the size. (A
+  // picture that is bigger than that from the start has none: it is the one drawing all the way.)
+  const little = small < LITTLE ? picture(LITTLE) : null;
+  if (little) wrap.insertBefore(little, emoji);
   const dx = own.left + own.width / 2 - (mid.left + mid.width / 2);
   const dy = own.top + own.height / 2 - (mid.top + mid.height / 2);
   // Not in a straight line: on a gentle arc, bowed to one side (as a thing tossed moves), the bow
@@ -99,10 +105,10 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
   /** Where it is and how big, `k` of the way there (0 to 1), for the drawing that is `part` of the full size. */
   const at = (k: number, part = 1) => {
     const lift = bow * 4 * k * (1 - k);
-    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) ${stand((small + (1 - small) * k) / part)}`;
+    return `translate(${dx * (1 - k) + (-dy / far) * lift}px, ${dy * (1 - k) + (dx / far) * lift}px) ${lean ? `rotate(${lean * (1 - k)}rad) ` : ''}${stand((small + (1 - small) * k) / part)}`;
   };
   emoji.style.transform = at(0);
-  little.style.transform = at(0, LITTLE);
+  if (little) little.style.transform = at(0, LITTLE);
 
   // The colour is there at once all over, and the strip under the clock with it: both set in the
   // same frame from the same number (a compositor animation for the colour would start a moment
@@ -127,19 +133,22 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     const N = 24;
     const path = (part: number) => Array.from({ length: N + 1 }, (_, i) => ({ transform: at(swoosh(i / N), part) }));
     glide = emoji.animate(path(1), { duration: GROW, easing: 'linear', fill: 'forwards' });
-    little.animate(path(LITTLE), { duration: GROW, easing: 'linear', fill: 'forwards' });
-    // The big drawing comes on as the picture passes half its size, the little one goes two frames
-    // later, under it: never neither of them.
-    const half = Math.max(0, 1 - (1 - Math.max(0, (LITTLE - small) / (1 - small))) ** 0.25);
-    const blink = (from: number, to: number, x: number) => [
-      { opacity: from },
-      { opacity: from, offset: x },
-      { opacity: to, offset: x },
-      { opacity: to },
-    ];
-    emoji.animate(blink(0, 1, half), { duration: GROW, easing: 'linear' });
-    little.animate(blink(1, 0, Math.min(1, half + 34 / GROW)), { duration: GROW, easing: 'linear', fill: 'forwards' });
-  } else little.remove();
+    if (little) {
+      little.animate(path(LITTLE), { duration: GROW, easing: 'linear', fill: 'forwards' });
+      // The big drawing comes on as the picture passes half its size, the little one goes two frames
+      // later, under it: never neither of them. (Not at the very start: with three steps at one moment
+      // an iPhone faded the picture in over the whole way.)
+      const half = 1 - (1 - (LITTLE - small) / (1 - small)) ** 0.25;
+      const blink = (from: number, to: number, x: number) => [
+        { opacity: from },
+        { opacity: from, offset: x },
+        { opacity: to, offset: x },
+        { opacity: to },
+      ];
+      emoji.animate(blink(0, 1, half), { duration: GROW, easing: 'linear' });
+      little.animate(blink(1, 0, Math.min(1, half + 34 / GROW)), { duration: GROW, easing: 'linear', fill: 'forwards' });
+    }
+  } else little?.remove();
   const fadeAt = GROW + HOLD;
   /** The time between frames (ms), as it goes: 60 a second, 120, 30 when saving power. */
   let step = 1000 / 60;
@@ -195,7 +204,7 @@ export function launch(icon: Element | null, game: { id: string; color: string; 
     const a = here.getBoundingClientRect();
     const t = there.getBoundingClientRect();
     const m = new DOMMatrix(getComputedStyle(target).transform);
-    const turn = Math.atan2(m.b, m.a);
+    const turn = turnOf(m);
     const size = parseFloat(getComputedStyle(there).width) * Math.hypot(m.a, m.b);
     if (!a.width || !size) return false;
     const dx = t.left + t.width / 2 - (a.left + a.width / 2);
@@ -310,6 +319,9 @@ export const swoosh = (x: number) => {
   const t = Math.max(0, Math.min(1, x));
   return 1 - (1 - t) ** 4;
 };
+
+/** How far something is tilted (radians). */
+const turnOf = (m: DOMMatrix) => Math.atan2(m.b, m.a);
 
 /** Slow in, slow out (0 to 1), and never steep: a strip a moment off would show a shade off. */
 const inOut = (x: number) => {

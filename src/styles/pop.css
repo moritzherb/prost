@@ -613,6 +613,12 @@ html[data-os='android'] .app-icon.sm {
   transform: scale(0.97);
 }
 
+/* Opening its game: no longer pressed, at once (home/AppIcon.tsx, unpressed). */
+.widget.opened {
+  transform: none;
+  transition: none;
+}
+
 .w-faces {
   /* How far each face reaches over the next. */
   --face-overlap: 7px;

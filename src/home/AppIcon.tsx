@@ -57,6 +57,18 @@ export function IconArt({ color, tone, size, corner, children }: { color?: strin
   );
 }
 
+/**
+ * Opens a page from something pressed on the home screen, once. An iPhone keeps a picture of home from the
+ * moment the page is pushed (shown on a swipe back). Pushed at once, it would catch the icon still pressed,
+ * and it would pop back to full size on the swipe. So the pressed look ends first, and the page waits for
+ * two frames: one is painted without it.
+ */
+export function unpressed(button: Element, open: () => void) {
+  if (button.classList.contains('opened')) return;
+  button.classList.add('opened');
+  requestAnimationFrame(() => requestAnimationFrame(open));
+}
+
 /** One app on the home screen: the icon, its name under it, maybe a badge. */
 export function AppButton({
   id,
@@ -110,13 +122,8 @@ export function AppButton({
         if (e.currentTarget.classList.contains('opened')) return;
         sfx.pop();
         buzz();
-        // An iPhone keeps a picture of home from the moment the page is pushed (shown on a swipe back). Pushed
-        // right here, it would catch the icon still pressed, and it would pop back to full size on the swipe. So the
-        // pressed look ends first, and the page waits for two frames: one is painted without it.
-        const button = e.currentTarget;
-        const icon = button.querySelector('.app-icon');
-        button.classList.add('opened');
-        requestAnimationFrame(() => requestAnimationFrame(() => onOpen(icon)));
+        const icon = e.currentTarget.querySelector('.app-icon');
+        unpressed(e.currentTarget, () => onOpen(icon));
       }}
     >
       <IconArt color={color} tone={tone} corner={removable && <span className="app-x" aria-hidden />}>
