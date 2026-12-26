@@ -72,9 +72,27 @@ describe('Rulebreaker', () => {
     expect(out).toMatch(/aria-label="[^"]*\. Premium feature, locked/); // the deck stays Premium
   });
 
-  it('paints its pop-art over the whole play screen when no table is picked', () => {
+  it('paints its pop-art over the whole play screen when no table is picked', async () => {
+    const root = document.documentElement;
+    const Game = GAMES.find((g) => g.id === 'klatschen')!.component!;
+    /** The page's ground once a game is on. */
+    const ground = async () => {
+      const s = await show(<AppProvider><Game players={players} exit={() => {}} /></AppProvider>);
+      expect(root.style.getPropertyValue('--bg')).toBe('');
+      s.tap('Let’s go');
+      const color = root.style.getPropertyValue('--bg');
+      await s.close();
+      expect(root.style.getPropertyValue('--bg')).toBe('');
+      return color;
+    };
+    expect(await ground()).toBe('#ff8b3d');
+    root.dataset.table = 'felt';
+    try {
+      expect(await ground()).toBe('');
+    } finally {
+      delete root.dataset.table;
+    }
     const css = readFileSync(join(__dirname, '../styles/global.css'), 'utf8');
-    expect(css).toContain('html:not([data-table]):has(.play-screen .kl),');
     expect(css).toMatch(/html:not\(\[data-table\]\) \.play-screen \.kl-table \{\s*background: none;/);
   });
 });

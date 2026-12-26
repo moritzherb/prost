@@ -1,10 +1,9 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import BackSign, { cardBack } from '../components/BackSign';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
 import CrewSheet, { RoomCrewSheet } from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
 import { useTableDark } from '../lib/useTableDark';
-import GameBar, { hasTable, isClean } from '../components/GameBar';
+import GameBar, { cardBack, hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
 import TopBar from '../components/TopBar';
@@ -85,8 +84,7 @@ export default function OnlinePlay({ game }: { game: GameDefinition }) {
   }
 
   return (
-    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}`} style={cardBack(game) as CSSProperties}>
-      {game.categories.includes('cards') && <BackSign id={game.id} />}
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}`} style={cardBack(game)}>
       <GameBar game={game} turn={turn} playing={playing} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} />
 
       {room.status === 'reconnecting' && <p className="notice">{t('Connection lost. Reconnecting…')}</p>}

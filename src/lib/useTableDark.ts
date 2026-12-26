@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { setTheme, tintTop } from './themeColor';
 
 /**
@@ -42,20 +42,23 @@ export function useTableDark(on: boolean) {
 }
 
 /**
- * A game whose own ground is a bright colour that covers the whole screen when no table is picked
- * (Rulebreaker's pop-art): the screen is in the light theme on it, made for dark text and lines, and
- * the strip under the clock takes the ground's top colour. A picked table wins (useTableDark).
+ * One bright colour covers the whole screen (Rulebreaker, the one Who Drinks? landed on): it is the page's
+ * ground (--bg), so the bar, the button's room and the phone's edges take it too, and the screen is in the
+ * light theme on it, made for dark text and lines. A picked table wins (useTableDark).
  */
-export function useLightGround(on: boolean, top: string) {
-  useEffect(() => {
+export function useLightGround(on: boolean, color: string) {
+  // Before the frame is drawn: the colour and what it is for come together.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (!on || 'table' in root.dataset) return;
     const before = (root.dataset.theme as 'light' | 'dark' | undefined) ?? null;
+    root.style.setProperty('--bg', color);
     setTheme('light');
-    const release = tintTop(top);
+    const release = tintTop(color);
     return () => {
+      root.style.removeProperty('--bg');
       release();
       setTheme(before);
     };
-  }, [on, top]);
+  }, [on, color]);
 }

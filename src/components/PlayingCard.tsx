@@ -100,16 +100,12 @@ const PIPS: Record<number, number[][]> = {
   10: [...EIGHT, [0, 1 / 6], [0, 5 / 6]],
 };
 
-/* PROTOTYPE */
-const FRONTS: Record<string, { x: number; top: number; size: number }> = { a: { x: 15, top: 41, size: 15 }, b: { x: 19, top: 25, size: 20.5 }, c: { x: 17, top: 29, size: 18 } };
-
 /** The symbols in the middle: one drawing as wide as the card, so nothing is ever stretched. The lower half stands on its head. */
 function Pips({ card }: { card: Card }) {
-  const f = FRONTS[(typeof document !== 'undefined' && document.documentElement.dataset.front) || 'b'];
   return (
     <svg className="pcard-center pcard-pips" viewBox="0 0 100 140" fill="currentColor" aria-hidden>
       {PIPS[card.value].map(([x, y]) => (
-        <g key={`${x} ${y}`} transform={`translate(${50 + x * f.x} ${f.top + y * (140 - 2 * f.top)}) scale(${(f.size / 24) * (y > 0.5 ? -1 : 1)}) translate(-12 -12)`}>
+        <g key={`${x} ${y}`} transform={`translate(${50 + x * 19} ${25 + y * 90}) scale(${y > 0.5 ? -0.85 : 0.85}) translate(-12 -12)`}>
           <SuitShape suit={card.suit} />
         </g>
       ))}

@@ -122,13 +122,8 @@
 .qb-grid {
   display: grid;
   grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
-  gap: 4px;
+  gap: 5px;
   width: 100%;
-  /* The board of a quiz show: blue screens in a black frame, the values in gold. */
-  padding: 6px;
-  border-radius: 10px;
-  background: #05070f;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 24px -14px rgba(0, 0, 0, 0.8);
 }
 /* The setup: which categories the board gets. */
 .qb-pick {
@@ -154,18 +149,16 @@
 }
 .qb-col {
   display: grid;
-  grid-template-rows: 60px repeat(5, minmax(52px, 1fr));
-  gap: 4px;
+  grid-template-rows: 52px repeat(5, minmax(48px, 1fr));
+  gap: 5px;
 }
 .qb-cat {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 2px;
-  border-radius: 2px;
-  background: #1326a0;
-  color: #fff;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-lilac) 35%, transparent);
   font-size: 11px;
   font-weight: 800;
   line-height: 1.15;
@@ -175,12 +168,11 @@
 }
 .qb-cell {
   border: 0;
-  border-radius: 2px;
-  background: #1326a0;
-  color: #ffc94a;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+  border-radius: 10px;
+  background: var(--c-lilac);
+  color: #17181a;
   font: inherit;
-  font-size: clamp(18px, 5.6vw, 24px);
+  font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   touch-action: manipulation;
@@ -192,7 +184,7 @@
   transform: scale(0.94);
 }
 .qb-cell.done {
-  background: #0d1a6e;
+  background: rgba(127, 127, 127, 0.14);
 }
 .qb-cell:disabled:not(.done) {
   opacity: 1;

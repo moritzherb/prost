@@ -2438,7 +2438,7 @@ html[data-look='pop'] .sheet-dim {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 22px;
+  padding: 12px 22px;
   text-align: center;
 }
 
@@ -2456,6 +2456,15 @@ html[data-look='pop'] .sheet-dim {
   font-size: 3rem;
   font-weight: 800;
   line-height: 1;
+}
+
+/* On a short phone a long fate would push the names down under the button. */
+@media (max-height: 700px) {
+  .result-avatar {
+    width: 76px;
+    height: 76px;
+    font-size: 2.2rem;
+  }
 }
 
 .result-avatar > *,
@@ -2524,6 +2533,7 @@ html[data-look='pop'] .sheet-dim {
   position: sticky;
   top: calc(max(8px, env(safe-area-inset-top)) + 50px);
   z-index: 3;
+  background: var(--chip, var(--bg));
 }
 
 .spin-chip {
@@ -2549,6 +2559,8 @@ html[data-look='pop'] .sheet-dim {
 }
 
 .spin-chip.chosen {
+  /* The whole screen has this colour now: the chip needs an edge. */
+  box-shadow: 0 0 0 2px #fff;
   animation: pulse 0.6s ease-in-out infinite alternate;
 }
 
@@ -2621,25 +2633,17 @@ html[data-look='pop'] .sheet-dim {
 
 /* ---------- Playing cards ---------- */
 
-/* The free back: one flat ink on the game's colour (--card-back and --back-sign come from the game,
-   lib/cardBack.ts); outside a game the die stands for it. Every face-down card paints --back-classic. */
+/* The free back: one flat ink in the game's own colour (--card-back, components/GameBar.tsx) with the app's die
+   in the middle. Every face-down card paints --back-classic. */
 :root {
   /* The paper of every classic card, big or small. */
   --card-paper: linear-gradient(170deg, #fdfbf5, #ebe6d8);
   --back-die: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff7e6%22 fill-rule=%22evenodd%22 d=%22M8 0h24a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8zM6.300000000000001 10.4a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM25.5 10.4a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM15.9 20a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM6.300000000000001 29.6a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0zM25.5 29.6a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0z%22/%3E%3C/svg%3E');
-  --back-frame: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 140%22 fill=%22%23fff7e6%22%3E%3Crect x=%2211.5%22 y=%2211.5%22 width=%2277.0%22 height=%22117.0%22 rx=%224%22 fill=%22none%22 stroke=%22%23fff7e6%22 stroke-width=%221.4%22 opacity=%220.9%22/%3E%3C/svg%3E');
-}
-
-/* Only there to be copied (components/BackSign.tsx). */
-.back-sign {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
 }
 
 :root,
 .play-screen {
-  --back-classic: var(--back-sign, var(--back-die)) center / 52% auto no-repeat, var(--back-frame) center / 100% 100% no-repeat, var(--card-back);
+  --back-classic: var(--back-die) center / 34% auto no-repeat, var(--card-back);
 }
 
 .pcard {
@@ -6529,23 +6533,11 @@ html[data-look='pop'] .sheet-dim {
   box-shadow: inset 0 0 0 4px #151612;
 }
 
-/* No table picked: the pop-art is the whole screen, not only the play field (a picked table does the same,
-   styles/premium.css). Klatschen.tsx puts the screen in the light theme on it (useLightGround). */
-html:not([data-table]):has(.play-screen .kl),
-html:not([data-table]) body:has(.play-screen .kl) {
-  background: #ff8b3d;
-}
-
+/* No table picked: the colour is the whole screen, not only the play field (lib/useTableDark.ts,
+   useLightGround); a picked table does the same (styles/premium.css). */
 html:not([data-table]) .play-screen .kl-table {
   background: none;
   box-shadow: none;
-}
-
-/* The pop-art runs under the bar and the Next button too: a ground of their own (one flat orange, one
-   the page's white) stood out as a band and a box. Nothing scrolls under either of them here. */
-html:not([data-table]) .play-screen:has(.kl) > .top-bar,
-html:not([data-table]) .play-screen .kl > .sticky-action {
-  background: none;
 }
 
 /* Next drawn like the cards and the tag over the stack: the grey see-through button was lost on the pink. */
@@ -8922,7 +8914,7 @@ html:not([data-table]) .play-screen:has(.kl) {
 
 .tr-slot .pcard-back {
   transform: none;
-  background: var(--back-art, var(--back-frame) center / 100% 100% no-repeat, var(--card-back));
+  background: var(--back-art, var(--card-back));
   box-shadow: inset 0 0 0 calc(var(--cw) * 0.07) #fff, 0 2px 5px rgba(0, 0, 0, 0.35);
 }
 
@@ -15225,7 +15217,7 @@ button.profile-avatar:not(:disabled):active {
   --step: clamp(0.5px, 0.1dvh, 0.9px);
 }
 
-/* A classic back: red inside a white border, with a fine lattice, as on a pub's deck. */
+/* Only colour and a white border: the die is printed where a back shows whole (below). */
 .rs-stack i {
   position: absolute;
   left: 0;
@@ -15237,7 +15229,7 @@ button.profile-avatar:not(:disabled):active {
   box-shadow: inset 0 0 0 calc(var(--w) * 0.07) #f7f4ee, inset 0 0 0 calc(var(--w) * 0.08) rgba(0, 0, 0, 0.12), 0 0.5px 0 rgba(0, 0, 0, 0.35);
 }
 
-/* The lattice only where it shows: under the top card just the white edges do, and up to 50 lattices
+/* The printed back only where it shows: under the top card just the white edges do, and up to 50 of them
    drawn anew with every slap took a graphics chip most of its time. */
 .rs-stack i.top,
 .rs-stack i.rs-give,
@@ -19373,7 +19365,7 @@ html[data-look='pop'] .kc-slot {
   --die-size: 42cqw;
 }
 
-/* The free back carries the game's own sign, printed flat: the shiny die belongs to the bought looks. */
+/* The free back has its die printed flat (--back-die): the shiny one belongs to the bought looks. */
 html:not([data-card-back]) :is(.pcard-back, .kc-slot, .ftd-card.back, .tr-stock, .sp-pile, .ar-pile-card, .rs-stack i)::after {
   display: none;
 }
@@ -20796,6 +20788,10 @@ html.table-phone .game-bar .top-bar-side.right {
 }
 
 .pq-score.mine {
+  box-shadow: inset 3px 0 0 var(--chip), inset 0 0 0 2px var(--chip);
+}
+
+.pq-score.turn {
   box-shadow: var(--turn-ring);
 }
 

@@ -58,7 +58,10 @@ it('a mate or rule just set comes as the grey pill it stays, never green first',
 });
 
 it('Rulebreaker’s picture runs behind the bar and the Next button, no ground of their own', () => {
-  expect(css).toMatch(/\.play-screen:has\(\.kl\) > \.top-bar,\s*html:not\(\[data-table\]\) \.play-screen \.kl > \.sticky-action \{\s*background: none;/);
+  // Its orange is the page's ground (--bg, useLightGround), and that is what both of them paint.
+  expect(css).toMatch(/\n\.play-screen > \.top-bar \{[^}]*\sbackground: var\(--bg\);/);
+  expect(css).toMatch(/\n\.sticky-action \{[^}]*\sbackground: linear-gradient\(to top, var\(--bg\) 70%, transparent\);/);
+  expect(css).not.toMatch(/\.kl\)? > \.(top-bar|sticky-action) \{[^}]*background/);
 });
 
 it('a pill already in play stands still: only the one just set moves', () => {

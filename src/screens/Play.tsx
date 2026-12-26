@@ -1,11 +1,10 @@
-import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import BigButton from '../components/BigButton';
-import BackSign, { cardBack } from '../components/BackSign';
 import BackToNight from '../components/BackToNight';
 import CrewSheet from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
 import { useTableDark } from '../lib/useTableDark';
-import GameBar, { hasTable, isClean } from '../components/GameBar';
+import GameBar, { cardBack, hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
 import { GameLoadBoundary, GameLoading } from '../games/lazy';
@@ -70,8 +69,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   if (!playable) return null;
 
   return (
-    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}${ended ? ' ended' : ''}`} style={cardBack(game) as CSSProperties}>
-      {game.categories.includes('cards') && <BackSign id={game.id} />}
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}${ended ? ' ended' : ''}`} style={cardBack(game)}>
       <GameBar game={game} turn={turn} playing={playing} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} options={bar.options} undo={bar.undo} />
 
       <CrewContext.Provider value={table.current}>

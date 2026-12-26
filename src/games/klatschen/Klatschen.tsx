@@ -170,8 +170,8 @@ export default function Klatschen({ players, exit }: GameProps) {
   return <Table s={s} setS={setS} players={players} known={known} rulesOpen={rulesOpen} setRulesOpen={setRulesOpen} byPlayer={byPlayer} />;
 }
 
-/** The pop-art's colour at the top of the screen (styles: html:has(.kl)). */
-const KL_TOP = '#ffb03a';
+/** The orange the whole screen takes. */
+const KL_GROUND = '#ff8b3d';
 
 /** How long the slap takes before the card comes off the stack (the CSS animations match). */
 const SLAP_MS = 230;
@@ -196,7 +196,7 @@ function Table({
   const player = players[s.turn % players.length];
   useTurnBubble(player);
   // The pop-art is the whole screen while playing, not only the box in its middle (unless a table is picked).
-  useLightGround(true, KL_TOP);
+  useLightGround(true, KL_GROUND);
   const left = s.cards.length - s.drawn;
   const all = cardsFor(s.cfg);
   const byId = (id: string): Card => all.find((c) => c.id === id)!;

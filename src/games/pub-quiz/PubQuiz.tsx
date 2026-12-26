@@ -287,11 +287,11 @@ function Setup({ room, onStart }: { room: ReturnType<typeof useShared<Shared>>['
 }
 
 /** The scores, best first: a slim row on top of every phone. */
-export function Board({ q, mine }: { q: Quiz; mine?: string | null }) {
+export function Board({ q, mine, turn }: { q: Quiz; /** This phone's own. */ mine?: string | null; /** Whose turn it is. */ turn?: string }) {
   return (
     <div className="pq-board">
       {ranking(q).map((s) => (
-        <span key={s.id} className={`pq-score${q.by === s.id ? ' buzzed' : ''}${mine === s.id ? ' mine' : ''}`} style={{ '--chip': s.color } as CSSProperties}>
+        <span key={s.id} className={`pq-score${q.by === s.id ? ' buzzed' : ''}${mine === s.id ? ' mine' : ''}${turn === s.id ? ' turn' : ''}`} style={{ '--chip': s.color } as CSSProperties}>
           <span className="pq-score-name">{s.name}</span>
           <Bump className="pq-score-n" value={q.scores[s.id]} />
         </span>
