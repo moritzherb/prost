@@ -85,7 +85,7 @@ html[data-look='pop'] .set-box .setting-row .look-seg {
 /* ---------- iPhone ---------- */
 
 /* Black in the dark, as an iPhone's settings are. On the root, so that the strip under the clock, the
-   sheets and the veil between two screens go along. */
+   sheets and the copies between two screens (lib/pageTurn.ts) go along. */
 @media (prefers-color-scheme: dark) {
   html[data-look='pop'][data-os='ios'][data-page='settings']:not([data-theme='light']) {
     --bg: #000000;

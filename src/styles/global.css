@@ -288,7 +288,8 @@ textarea {
  * headline out for a moment whenever something moved: with the page itself plain, they don't. The
  * grain is a small ready-made tile (not an SVG noise filter, which iPhones had to redraw).
  */
-body::after {
+body::after,
+.page-turn::after {
   content: '';
   position: fixed;
   inset: 0;
@@ -19479,17 +19480,45 @@ html[data-look='pop'] .kc-slot {
   color: var(--ink);
 }
 
-/* Going from screen to screen (lib/router.ts): a veil in the ground's colour over everything (only
-   the strip under the clock above it), shown while the screens change under it. */
-.slide-veil {
-  display: none;
+/* Going from screen to screen (lib/pageTurn.ts): the page before and after, two still copies of it that
+   move over the real one. */
+.page-turn {
   position: fixed;
   inset: 0;
   z-index: 2147483646;
-  background: var(--bg);
-  opacity: 0;
-  pointer-events: none;
+  overflow: hidden;
   contain: strict;
+}
+
+.page-still {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  will-change: transform, opacity;
+}
+
+/* Scrolls as the page did. */
+.page-still > :first-child {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Everything on it as it ends up: what came in long ago doesn't come in again on the copy. */
+.page-still *,
+.page-still *::before,
+.page-still *::after {
+  animation-delay: -60s !important;
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
+.page-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.12);
 }
 
 /* Settings → App icon: the icons to pick, a row of small pictures. */

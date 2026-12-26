@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { buzz } from './fx';
 import { endTyping } from './keyboard';
-import { followFade, ground, topColor, topLayer } from './themeColor';
-import { EVEN, glide, OUT } from './tween';
+import { turn } from './pageTurn';
 
 // Hash routing: works on any static host.
 //
@@ -101,20 +100,16 @@ export function useRoute(): Route {
     // Only once: later changes come in through the listener.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Once the new screen is in place (before it's painted): from the top, or, swiped back to a screen,
-  // where it was, just like the picture the phone showed while swiping.
+  // Once the new screen is in place (before it's painted): from the top, or, back on a screen, where it
+  // was, just like the picture the phone showed while swiping.
   const first = useRef(true);
-  const last = useRef(hash);
   useLayoutEffect(() => {
-    // Back up from a page inside the settings: the list where it was left, as on the phone.
-    const up = hash === `#${paths.settings}` && last.current.startsWith(`${hash}/`);
-    last.current = hash;
     if (first.current) {
       first.current = false;
       return;
     }
     const back = document.documentElement.classList.contains('nav-back');
-    window.scrollTo(0, back || up ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
+    window.scrollTo(0, back || wentBack ? (scrolls.get(screenKey(hash)) ?? 0) : 0);
     // iPhones show their picture of the screen while swiping back and drop it once the page paints
     // something new: make sure that happens.
     if (back) {
@@ -200,141 +195,79 @@ function go(hash: string, how: 'push' | 'replace', state: string | null) {
 }
 
 /*
- * Going from screen to screen with the app's own buttons (into the crew, the settings, back with
- * the arrow): a veil in the ground's colour fades over the screen quickly, the next screen goes in
- * under it, and the veil fades away. Games have their own way in (lib/launch.ts) and out; a swipe back is
- * animated by the phone itself.
- *
- * Not a view transition: iPhones skipped its first frames, so the slide was over almost before it
- * showed, and never changed the strip under the clock while one ran. Not the page's own opacity
- * either: a whole screen fading made the phone put it together anew every frame, and it lagged.
- * A plain veil fades as the game's splash does: the phone runs it on its own (an animation, not a
- * script's frames). The strip takes, each frame, what the top shows then: the screen's colour under
- * the veil, as much as the veil lets through.
+ * Going from screen to screen with the app's own buttons: lib/pageTurn.ts moves the one to the other.
+ * Games have their own way in (lib/launch.ts) and out; a swipe back is animated by the phone itself.
  */
-
-/** How long the veil takes to cover the screen, and to go off the next one (ms). */
-const SLIDE_OUT = 110;
-const SLIDE_IN = 280;
-
 
 /** The screen change is being drawn inside a slide right now. */
 let sliding = false;
 /** A slide still running (steps that need the new screen drawn wait for it). */
 let slideDone: Promise<void> | null = null;
-/** The slide running now: stops it where it is (showing the screen it's going to, if asked), and
- *  says how much the veil covered then. */
-let stopSlide: ((show: boolean) => number) | null = null;
+/** Ends the slide running now. */
+let stopSlide: (() => void) | null = null;
 /** The screens on the way in, to tell going back from going on. */
 const trail: string[] = [];
+/** The last step went back to a screen: it shows where it was left. */
+let wentBack = false;
 
 const pathOf = (hash: string) => screenKey(hash).split('?')[0];
-const depthOf = (hash: string) => {
-  const parts = pathOf(hash).split('/').filter((p) => p && p !== '#');
-  return parts[0] === 'games' && parts[1] ? 2 : parts.length ? 1 : 0;
-};
-
-/** The veil (one for the app, made the first time). */
-let veilEl: HTMLDivElement | null = null;
-function veil(): HTMLDivElement {
-  if (!veilEl?.isConnected) {
-    veilEl = document.createElement('div');
-    veilEl.className = 'slide-veil';
-    veilEl.setAttribute('aria-hidden', 'true');
-    document.body.append(veilEl);
-  }
-  return veilEl;
-}
 
 function slide(from: string, to: string, show: () => void): boolean {
   const key = screenKey(to);
-  const back = trail.length > 1 && trail[trail.length - 2] === key ? true : depthOf(to) < depthOf(from);
+  // At home a new way in begins: opened from there, a screen is never one gone back to.
+  if (!trail.length || isHome(from)) trail.splice(0, trail.length, screenKey(from));
+  // Back: to the screen before this one, or from a page inside another out to it.
+  const back = (wentBack = trail[trail.length - 2] === key || pathOf(from).startsWith(`${pathOf(to)}/`));
   if (back) trail.splice(Math.max(0, trail.lastIndexOf(key)));
   trail.push(key);
   if (trail.length > 12) trail.shift();
-  // One still running stops where it is: this step shows the screen it was going to (or another).
-  const covered = stopSlide ? stopSlide(false) : 0;
-  const page = document.getElementById('root');
+  // One still running is over: this step starts from the screen it was going to.
+  stopSlide?.();
   if (
-    !page ||
+    !document.getElementById('root') ||
     held ||
     isGame(from) ||
     isGame(to) ||
-    // Home zooms in on its own, as an iPhone's does (lib/intro.ts): no veil over it.
+    // Home zooms in on its own, as an iPhone's does (lib/intro.ts).
     pathOf(to) === '#/' ||
     pathOf(from) === pathOf(to) ||
-    // The Hub's start page is a layer over home, and blurs it itself: a veil first darkened home for a
-    // moment. Back from one of the Hub's areas onto it: it just shows (HubOverlay fades in), no veil.
+    // The Hub's start page is a layer over home, and blurs it itself. Back from one of the Hub's areas
+    // onto it: it just shows (HubOverlay fades in).
     (pathOf(to) === '#/hub' && (isHome(pathOf(from)) || pathOf(from).startsWith('#/hub/'))) ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return false;
-  const v = veil();
-  const bare = ground();
-  let strip = topLayer(topColor());
-  let shown = false;
+  // The keyboard goes with the screen it belongs to.
+  endTyping();
   let resolve = () => {};
   const done = new Promise<void>((r) => (resolve = r));
   slideDone = done;
-  v.style.display = 'block';
-  v.style.pointerEvents = 'auto';
-  // Under the veil, what the top of the screen shows now (its own colour, or the ground): asked each
-  // frame, as a screen can fade its own colour in under the veil (the Hub's dim, coming as the veil goes).
-  const unfollow = followFade(v, () => strip.under(), bare, (c) => strip.set(c));
-  /** Stops the part running now and says how much the veil covers there. */
-  let halt: () => number;
-  const showNext = () => {
-    if (shown) return;
-    shown = true;
-    sliding = true;
-    try {
-      show();
-    } finally {
-      sliding = false;
-    }
-    // The next screen lays its own colour at the top (home its wallpaper's): the strip goes back
-    // over it, and comes to it as the veil goes.
-    strip.release();
-    strip = topLayer(topColor());
-  };
-  const stop = (andShow: boolean) => {
-    window.clearTimeout(guard);
-    const left = halt();
-    if (andShow) showNext();
-    unfollow();
-    // The screen under the veil is drawn anew (an iPhone can leave it unpainted after a veil).
-    repaint();
-    // Off the page between slides: a hidden layer kept on it could stay on an iPhone's screen in its
-    // last state (the ground colour over everything, taps going through) after a big change under it,
-    // such as a game opening from the room.
-    v.remove();
-    strip.release();
-    if (stopSlide === stop) stopSlide = null;
-    if (slideDone === done) slideDone = null;
-    resolve();
-    return andShow ? 0 : left;
-  };
-  stopSlide = stop;
-  // In case the frames stop (the app in the background): there in any case.
-  const guard = window.setTimeout(() => stop(true), 1500);
-  v.style.opacity = '1';
-  const cover = glide([[v, { opacity: covered }, { opacity: 1 }]], Math.max(1, SLIDE_OUT * (1 - covered)), EVEN, () => {
-    // Covered: the next screen goes on the page (unseen yet) and is drawn, then the veil goes off it.
-    let frame = 0;
-    halt = () => (cancelAnimationFrame(frame), 1);
-    showNext();
-    // Drawing it can have led on to yet another screen, with a slide of its own.
-    if (stopSlide !== stop) return;
-    frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        v.style.pointerEvents = 'none';
-        v.style.opacity = '0';
-        const lift = glide([[v, { opacity: 1 }, { opacity: 0 }]], SLIDE_IN, OUT, () => void stop(false));
-        halt = () => 1 - lift();
-      });
-    });
-  });
-  halt = () => covered + (1 - covered) * cover();
+  // Drawing the next screen can lead on to yet another one, with a slide of its own.
+  stopSlide = null;
+  let over = false;
+  const stop = turn(
+    isHome(from) ? 'open' : back ? 'back' : 'on',
+    () => {
+      sliding = true;
+      try {
+        show();
+      } finally {
+        sliding = false;
+      }
+      // The copy shows the next screen as it stands: nothing on the real one still comes in as it takes over.
+      settleAnimations();
+      requestAnimationFrame(settleAnimations);
+    },
+    () => {
+      over = true;
+      if (stopSlide === stop) stopSlide = null;
+      if (slideDone === done) slideDone = null;
+      // The screen under the copies is drawn anew (an iPhone can leave it unpainted after a layer over it).
+      repaint();
+      resolve();
+    },
+  );
+  if (!over && !stopSlide) stopSlide = stop;
   return true;
 }
 
@@ -571,7 +504,7 @@ if (typeof window !== 'undefined') {
   let lastHash = window.location.hash;
   window.addEventListener('popstate', () => {
     // A slide still running ends at once: the history moved on (a swipe back, or the app's own step).
-    stopSlide?.(true);
+    stopSlide?.();
     // The app's own step down onto the bottom home entry: the same screen, nothing to do.
     if (settling) {
       settling = false;

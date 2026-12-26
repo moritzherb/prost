@@ -1,58 +1,110 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, Fragment } from 'react';
 import { fire, FakeNode, show } from '../testDom';
 
-/** The veil that fades over a screen when the next one is another page. */
-const veiled = () => !!document.querySelector('.slide-veil');
+/** The page before and after, two still copies that lie over it while one makes way for the other. */
+const copies = () => (document.querySelectorAll('.page-still') as unknown as FakeNode[]).map((c) => c.textContent);
 
-describe('the veil between two screens', () => {
+/** A page whose text is the screen it shows, following the address. */
+function page() {
+  document.querySelector('.page-turn')?.remove();
+  let root = document.getElementById('root') as unknown as FakeNode;
+  if (!root) {
+    root = document.createElement('div') as unknown as FakeNode;
+    root.setAttribute('id', 'root');
+    document.body.appendChild(root as unknown as Node);
+  }
+  root.textContent = 'home';
+  vi.stubGlobal('HashChangeEvent', class { constructor(public type: string) {} });
+  for (const name of ['HTMLInputElement', 'HTMLTextAreaElement']) vi.stubGlobal(name, class {});
+  Object.assign(window, { dispatchEvent: (e: Event) => (e.type === 'hashchange' && (root.textContent = window.location.hash), true) });
+  const at = (hash: string) => (window.location.hash = hash);
+  Object.assign(window.history, { state: null, pushState: (_s: unknown, _t: string, h: string) => at(h), replaceState: (_s: unknown, _t: string, h: string) => at(h) });
+  at('');
+  return root;
+}
+
+describe('from one screen to the next', () => {
+  let root: FakeNode;
   beforeEach(() => {
     vi.resetModules();
-    document.querySelector('.slide-veil')?.remove();
-    if (!document.getElementById('root')) {
-      const root = document.createElement('div');
-      root.setAttribute('id', 'root');
-      document.body.appendChild(root);
-    }
-    vi.stubGlobal('HashChangeEvent', class {});
-    const at = (hash: string) => (window.location.hash = hash);
-    Object.assign(window.history, { state: null, pushState: (_s: unknown, _t: string, h: string) => at(h), replaceState: (_s: unknown, _t: string, h: string) => at(h) });
-    at('');
+    vi.useFakeTimers();
+    root = page();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
-  it('doesn’t cover home when the Hub opens: the Hub is a layer over it', async () => {
+  it('leaves home alone when the Hub opens: the Hub is a layer over it', async () => {
     const { navigate, paths } = await import('./router');
     navigate(paths.hub());
     expect(window.location.hash).toBe('#/hub');
-    expect(veiled()).toBe(false);
+    expect(copies()).toEqual([]);
   });
 
-  it('still covers home when a whole new page opens', async () => {
+  it('moves over from home when a whole new page opens', async () => {
     const { navigate, paths } = await import('./router');
     navigate(paths.settings);
-    expect(veiled()).toBe(true);
+    expect(copies()).toHaveLength(1);
   });
 
-  it('fades on the phone’s animator, never by a script’s frames (30 a second in Low Power Mode, none while a screen is built)', async () => {
-    vi.useFakeTimers();
-    const runs: [string, unknown, unknown][] = [];
-    const real = FakeNode.prototype.animate;
+  it('never shows an empty screen: the old one stays until the next one, finished, is moved in', async () => {
+    const { navigate, paths } = await import('./router');
+    navigate(paths.settings);
+    vi.advanceTimersByTime(1000);
+    navigate(paths.hub('friends'));
+    // The next one is on the page at once, the old one still over it.
+    expect(root.textContent).toBe('#/hub/friends');
+    expect(copies()).toEqual(['#/settings']);
+    vi.advanceTimersByTime(100);
+    expect(copies()).toEqual(['#/settings', '#/hub/friends']);
+    vi.advanceTimersByTime(1000);
+    expect(copies()).toEqual([]);
+  });
+
+  it('comes in from the right, and goes back out to the right', async () => {
+    const runs: string[] = [];
     vi.spyOn(FakeNode.prototype, 'animate').mockImplementation(function (this: FakeNode, ...a: unknown[]) {
-      const [from, to] = (a[0] as { opacity: number }[]).map((k) => k.opacity);
-      runs.push([this.className, from, to]);
-      return real.call(this);
+      const [from, to] = a[0] as { transform?: string }[];
+      if (from.transform) runs.push(`${this.textContent} ${from.transform} > ${to.transform}`);
+      return { cancel() {}, finished: Promise.resolve() };
     });
     const { navigate, paths } = await import('./router');
     navigate(paths.settings);
-    const veil = document.querySelector('.slide-veil') as unknown as FakeNode;
+    vi.advanceTimersByTime(1000);
+    runs.length = 0;
+    navigate(paths.hub('friends'));
+    vi.advanceTimersByTime(1000);
+    expect(runs).toEqual(['#/hub/friends translateX(100%) > none', '#/settings none > translateX(-30%)']);
+    runs.length = 0;
+    navigate(paths.settings);
+    vi.advanceTimersByTime(1000);
+    expect(runs).toEqual(['#/hub/friends none > translateX(100%)', '#/settings translateX(-30%) > none']);
+  });
+
+  it('moves on the phone’s animator, never by a script’s frames (30 a second in Low Power Mode, none while a screen is built)', async () => {
+    const { navigate, paths } = await import('./router');
+    navigate(paths.settings);
+    vi.advanceTimersByTime(1000);
+    navigate(paths.profile);
+    const next = () => document.querySelectorAll('.page-still')[1] as unknown as FakeNode | undefined;
     const seen = new Set<unknown>();
-    for (let t = 0; t < 1000; t += 8) (vi.advanceTimersByTime(8), seen.add(veil.style.opacity));
-    // Over the old screen, then off the new one; between them the veil's own style only says where it ends.
-    expect(runs).toEqual([['slide-veil', 0, 1], ['slide-veil', 1, 0]]);
-    expect([...seen]).toEqual(['1', '0']);
-    expect(veiled()).toBe(false);
-    vi.restoreAllMocks();
-    vi.useRealTimers();
+    for (let t = 0; t < 1000; t += 8) (vi.advanceTimersByTime(8), next() && seen.add(next()!.style.transform));
+    // Its own style only says where it begins and where it ends.
+    expect([...seen]).toEqual(['translateX(100%)', 'none']);
+    expect(copies()).toEqual([]);
+  });
+
+  it('is over at once when the next step comes, from the screen it was going to', async () => {
+    const { navigate, paths } = await import('./router');
+    navigate(paths.settings);
+    vi.advanceTimersByTime(150);
+    navigate(paths.profile);
+    expect(copies()).toEqual(['#/settings']);
+    vi.advanceTimersByTime(1000);
+    expect(copies()).toEqual([]);
+    expect(root.textContent).toBe('#/profile');
   });
 });
 
@@ -60,7 +112,7 @@ describe('how far down a screen was', () => {
   it('comes back from a page inside the settings: the list where it was left', async () => {
     vi.useFakeTimers();
     vi.resetModules();
-    document.querySelector('.slide-veil')?.remove();
+    document.querySelector('.page-turn')?.remove();
     // The slide tells the app itself which screen is next.
     vi.stubGlobal('HashChangeEvent', class { constructor(public type: string) {} });
     Object.assign(window, { dispatchEvent: (e: Event) => fire(document as unknown as FakeNode, e.type) });
@@ -82,8 +134,13 @@ describe('how far down a screen was', () => {
     expect(window.scrollY).toBe(0);
     await go(paths.settings);
     expect(window.scrollY).toBe(420);
-    // Opened anew they begin at the top.
+    // Back from another screen opened there as well.
     await go(paths.profile);
+    expect(window.scrollY).toBe(0);
+    await go(paths.settings);
+    expect(window.scrollY).toBe(420);
+    // Opened anew they begin at the top.
+    await go(paths.home);
     await go(paths.settings);
     expect(window.scrollY).toBe(0);
     await ui.close();

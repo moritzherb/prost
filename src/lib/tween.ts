@@ -30,6 +30,9 @@ export const EASE = curve(0.25, 0.1, 0.25, 1);
 export const SETTLE = curve(0.2, 0.85, 0.25, 1);
 export const EVEN = curve(0, 0, 1, 1);
 export const OUT = curve(1 / 3, 1, 2 / 3, 1);
+/** One screen pushing the other aside, as on an iPhone; the same on Android (Material's emphasized curve). */
+export const PUSH = curve(0.32, 0.72, 0, 1);
+export const EMPHASIZED = curve(0.05, 0.7, 0.1, 1);
 
 /**
  * Moves each part from one look to the other in `ms` on the phone's own animator, never frame by

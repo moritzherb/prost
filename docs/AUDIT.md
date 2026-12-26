@@ -284,9 +284,9 @@ Open sheets, alerts, the search, folders and the pass panel now share one list. 
 | Tapping into a writing field | 77 ms | 4 ms |
 | Letting go of a home page | 39 ms, all 84 apps drawn again | 23 ms, none drawn again |
 | The Hub opening (store app) | 143 ms | 104 ms |
-| A game, Settings or the Store opening | 100 to 152 ms | about the same (hidden by the splash or the veil) |
+| A game, Settings or the Store opening | 100 to 152 ms | about the same (hidden by the splash, or by the still copy of the old screen) |
 
-- **Who moves it:** the veil between two screens, the search and the start screen fading now run on the phone's own animator (`glide` in `src/lib/tween.ts`). A script moved them before, which an iPhone allows 60 pictures a second, 30 in Low Power Mode, and none while a screen is being built. Whether the animator itself goes above 30 in Low Power Mode is not confirmed.
+- **Who moves it:** the change from one screen to the next (`src/lib/pageTurn.ts`), the search and the start screen fading now run on the phone's own animator (`glide` in `src/lib/tween.ts`). A script moved them before, which an iPhone allows 60 pictures a second, 30 in Low Power Mode, and none while a screen is being built. Whether the animator itself goes above 30 in Low Power Mode is not confirmed.
 - **Home:** the page that shows is drawn first, the others 0.7 seconds later or as soon as a finger touches (`Springboard.tsx`).
 - **Glows:** the ring at the buzzer and the light round the table in Max only fade and grow. Growing shadows cost 368 and 757 ms of work a second.
 - **The home pages deliberately do not scroll natively.** They did until 2026-11-04 (`29ee771`): a swipe sometimes flew past a page to the last one, or needed a long way. A second try on 2026-12-24 (pull request 284) failed on the owner's iPhone the same way. So a page follows the finger by script, but each touch hands the phone's own animator a way instead of a place (`src/lib/carry.ts`): drawn at the screen's own rate, also in Low Power Mode, and it does not stand still as the finger lets go. The search, the Season Pass panel and the App Library's bar move the same way.
