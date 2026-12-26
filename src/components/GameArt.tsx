@@ -392,12 +392,12 @@ const ART: Record<string, Art> = {
     />
   ),
   party: () => (
-    // Head, collar, body and base apart, with the same gap (8) between each.
+    // Head, collar and body apart, with the same gap (8) between them; the body runs into its base.
     <Flat id="pawn" box={[18.1, 9.6, 45.0, 54.1]} shape={
         <g transform="translate(32 32) scale(0.1) translate(-350 -267)">
           <circle cx="350" cy="108" r="62" />
           <rect x="285" y="178" width="130" height="42" rx="21" />
-          <path d="M312 228H388C388 320 410 380 458 410H242C290 380 312 320 312 228Z" />
+          <path d="M312 228H388C388 320 410 386 461 418V440H239V418C290 386 312 320 312 228Z" />
           <rect x="215" y="418" width="270" height="72" rx="24" />
         </g>
       }
@@ -682,7 +682,7 @@ const ART: Record<string, Art> = {
     />
   ),
   pairs: () => {
-    const heart = (x: number) => <path transform={`translate(${x} 22) scale(0.62)`} d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />;
+    const heart = <path fill="#e63946" transform="translate(10 22) scale(0.62)" d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />;
     return (
       <Flat id="pairs" box={[4, 8, 60, 56]}
         shape={
@@ -691,10 +691,11 @@ const ART: Record<string, Art> = {
             <rect x="34" y="18" width="25" height="36" rx="5" transform="rotate(7 46.5 36)" />
           </>
         }
-        cut={
+        cut={null}
+        extra={
           <>
-            <g transform="rotate(-7 17.5 28)">{heart(10)}</g>
-            <g transform="rotate(7 46.5 36) translate(29 8)">{heart(10)}</g>
+            <g transform="rotate(-7 17.5 28)">{heart}</g>
+            <g transform="rotate(7 46.5 36) translate(29 8)">{heart}</g>
           </>
         }
       />
@@ -706,18 +707,18 @@ const ART: Record<string, Art> = {
       cut={<g transform="rotate(-8 32 32)">{[[21, 20], [21, 32], [21, 44], [43, 20], [43, 32], [43, 44]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="4.4" />)}</g>}
     />
   ),
-  'double-trouble': () => (
-    // The 6 x 6 board, a few squares already written on.
-    <Flat id="dbl" box={[4, 4, 60, 60]} shape={<rect x="4" y="4" width="56" height="56" rx="9" />}
-      cut={
-        <>
-          {Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6)])
-            .filter(([c, r]) => !((c === 1 && r === 1) || (c === 4 && r === 2) || (c === 2 && r === 4)))
-            .map(([c, r]) => <rect key={`${c}${r}`} x={8.5 + c * 8} y={8.5 + r * 8} width="6" height="6" rx="1.4" />)}
-        </>
-      }
-    />
-  ),
+  'double-trouble': () => {
+    // The 6 x 6 board, a few squares already written on: those in colours of their own.
+    const written: Record<string, string> = { '1 1': '#3d7bff', '4 2': '#e8409a', '2 4': '#1fb866' };
+    const square = (c: number, r: number, fill?: string) => <rect key={`${c}${r}`} x={8.5 + c * 8} y={8.5 + r * 8} width="6" height="6" rx="1.4" fill={fill} />;
+    const all = Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6)] as const);
+    return (
+      <Flat id="dbl" box={[4, 4, 60, 60]} shape={<rect x="4" y="4" width="56" height="56" rx="9" />}
+        cut={<>{all.map(([c, r]) => !written[`${c} ${r}`] && square(c, r))}</>}
+        extra={<>{all.map(([c, r]) => written[`${c} ${r}`] && square(c, r, written[`${c} ${r}`]))}</>}
+      />
+    );
+  },
   'luck-of-the-irish': () => (
     // A four-leaf clover in one piece: the leaves run into each other.
     <Flat id="loti" box={[6, 3, 58, 60]}
@@ -747,12 +748,8 @@ const ART: Record<string, Art> = {
     // One slice of pepperoni pizza: the crust on top, set off from the cheese.
     <Flat id="pz" box={[6, 4, 58, 61]}
       shape={<path d="M8.5 19.5C6 17.5 5.3 14 7.2 11.2 13 7 22 4.5 32 4.5s19 2.5 24.8 6.7c1.9 2.8 1.2 6.3-1.3 8.3L33.7 59.9c-.8 1.4-2.6 1.4-3.4 0z" />}
-      cut={
-        <>
-          <path d="M9.5 21c6-4 13.8-6.3 22.5-6.3S48.5 17 54.5 21" fill="none" stroke="#000" strokeWidth="2.8" />
-          {[[23.5, 25.5, 4.6], [39.5, 27, 4.6], [31, 39.5, 4.6]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}
-        </>
-      }
+      cut={<path d="M3.5 25 9.5 21c6-4 13.8-6.3 22.5-6.3S48.5 17 54.5 21L60.5 25" fill="none" stroke="#000" strokeWidth="2.8" />}
+      extra={<g fill="#d0342c">{[[23.5, 25.5], [39.5, 27], [31, 39.5]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="4.6" />)}</g>}
     />
   ),
   'kings-corner': () => (
@@ -770,12 +767,7 @@ const ART: Record<string, Art> = {
   elevens: () => (
     // A card with an 11 cut out of it.
     <Flat id="el" box={[14, 6, 50, 58]} shape={<rect x="14" y="6" width="36" height="52" rx="6" />}
-      cut={
-        <>
-          <path d="M22 22L28 16H31V48H26V24Z" />
-          <path d="M34 22L40 16H43V48H38V24Z" />
-        </>
-      }
+      cut={<text x="32" y="32" textAnchor="middle" dominantBaseline="central" fontSize="30" fontWeight="800" fontFamily="var(--font-display)" style={{ fontVariantNumeric: 'lining-nums' }}>11</text>}
     />
   ),
   'twenty-one': () => {
@@ -826,16 +818,15 @@ const ART: Record<string, Art> = {
     />
   ),
   kemps: () => (
-    // A winking face: the secret signal.
-    <Flat id="kmp" box={[8, 8, 56, 56]}
-      shape={<circle cx="32" cy="32" r="24" />}
-      cut={
+    // Only the eyes, one open and one winking: the secret signal.
+    <Flat id="kmp" box={[2, 8, 62, 56]}
+      shape={
         <>
-          <circle cx="23" cy="27" r="4" />
-          <path d="M36 28Q41 23 46 28" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
-          <path d="M21 39Q32 49 43 39" fill="none" stroke="#000" strokeWidth="3.6" strokeLinecap="round" />
+          <circle cx="15" cy="32" r="10" />
+          <path d="M37 34.8Q47.5 23.8 58 34.8" fill="none" stroke="#fff" strokeWidth="7.4" strokeLinecap="round" />
         </>
       }
+      cut={null}
     />
   ),
   'who-am-i': () => (
