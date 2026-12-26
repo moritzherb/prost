@@ -6,7 +6,7 @@
 # (20261231000000), the final owner decisions (20270101000000), the 5-coin standalone ad
 # (20270102000000), the verified-only standalone ad (20270103000000) and collecting a game's
 # reward (20270107000000) with its rollback, room challenges (20270109000000) and merges, sync and
-# deletion against late calls (20270110000000) on a REAL PostgreSQL with many
+# deletion against late calls (20270110000000) and stories (20270115000000) on a REAL PostgreSQL with many
 # connections (PGlite in the unit tests has one). Each scenario starts N psql processes, holds them
 # at an advisory-lock barrier, and releases them together.
 #
@@ -593,6 +593,16 @@ call delete "$(as_user "$u" "select public.delete_my_data()")"
 until_is "select count(*) from pg_stat_activity where datname = current_database() and application_name = 'call' and wait_event_type = 'Lock'" 2 >/dev/null
 open_gate; settle
 check "data deleted while a game ends: nothing left, no errors" "0 0 0 0" "$(q "select (select count(*) from private.plays where owner = '$u') || ' ' || (select count(*) from private.xp_ledger where owner = '$u') || ' ' || (select count(*) from private.game_rewards where owner = '$u')") $(errors finish delete)"
+
+# 44. Six phones of an account that has 8 live stories share a picture each at once: two get in, ten live at the end.
+OUT="$TMP/stories"; u=$(veteran)
+q "$(as_user "$u" "select public.social_join('Ann', '#336699')")" >/dev/null
+files=(); for i in $(seq 14); do files+=("$u/$(q "select gen_random_uuid()").jpg"); done
+for f in "${files[@]}"; do q "$(as_user "$u" "insert into storage.objects (bucket_id, name) values ('stories', '$f')")" >/dev/null; done
+for f in "${files[@]:0:8}"; do q "$(as_user "$u" "select public.story_share('$f')")" >/dev/null; done
+shares=(); for f in "${files[@]:8}"; do shares+=("$(as_user "$u" "select public.story_share('$f')")"); done
+parallel "$OUT" "${shares[@]}"
+check "six stories shared at once with room for two: ten live, four refused" "10 4" "$(q "select count(*) from private.stories where author = '$u'") $(cat "$OUT"/*.err | grep -c 'too many stories' || true)"
 
 # Every wallet equals the sum of its ledger rows after all of the above, and no ledger is without one.
 check "every wallet equals its ledger" 0 "$(q "select count(*) from private.coin_wallets w where balance <> (select coalesce(sum(amount), 0) from private.coin_ledger l where l.owner = w.owner)")"
