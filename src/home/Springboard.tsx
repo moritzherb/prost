@@ -15,39 +15,40 @@ import { SearchIcon } from '../components/Icons';
 import Tap from '../components/Tap';
 import { CATEGORIES, type Category, type GameDefinition } from '../games/types';
 import { t } from '../i18n';
-import type { Player } from '../state/AppState';
 import { carry } from '../lib/carry';
 import { useLayer } from '../lib/layers';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp, GameGlyph, IconArt } from './AppIcon';
 import { useHomeEdit, type Pager } from './useHomeEdit';
+import { landAt, pack } from './order';
 import { useRows } from './useRows';
-import { GAMES } from '../games/registry';
+import { findGame, GAMES } from '../games/registry';
 import LibrarySearch from './LibrarySearch';
 import Search, { type SearchPull } from './Search';
 import { useLibraryDrag } from './useLibraryDrag';
 import { usePassPanel } from './PassPanel';
-import { CrewWidget, LastWidget } from './Widgets';
+import { EditBar, WidgetCell } from './Widgets';
 
 export interface HomeProps {
-  players: Player[];
-  recent: GameDefinition[];
   /** The game just closed, to let its icon settle back. */
   returning: string | null;
   /** The four apps in the dock. */
   dock: ReactNode;
   /** What the search shows before anything is typed. */
   suggestions: GameDefinition[];
-  onShuffle: () => void;
-  /** Opens the crew window. */
-  onCrew: () => void;
   /** The wallpaper (lib/wallpaper.ts). */
   wall: { background?: string; photo: boolean };
-  /** The games in the order the user arranged them, and how to keep a new order. */
-  games: GameDefinition[];
+  /** The games and widgets in the order the user arranged them, and how to keep a new order. */
+  items: string[];
   onOrder: (ids: string[]) => void;
-  /** The "−" on a wiggling app: take it off the home screen (after asking). */
+  /** The widgets by their id (home/order.ts), and the name under each. */
+  widgets: Record<string, { node: ReactNode; label: string }>;
+  /** The "−" on a wiggling app or widget: take it off the home screen (after asking). */
   onRemove: (id: string) => void;
+  /** Tapped while they wiggle: a widget with something to choose opens for it. */
+  onTap: (id: string) => void;
+  /** The plus beside Done: another widget, in front of the one given (null: after the others). */
+  onPlus: (before: string | null, full?: boolean) => void;
   /** Android, from all games: put one back on the home screen, after the one given (or first). */
   onAdd?: (id: string, after: string | null) => void;
   /** Android: the games that fit on the home screen now (the rest only in all games). */
@@ -75,21 +76,17 @@ const pageRoom = (grid: HTMLElement) => {
 let lastPage = 0;
 
 /**
- * The iPhone home screen: the crew and the last game as widgets, the games under them in as many
- * rows as the phone has room for, the rest on the next page and the App Library last. Above the
- * dock, the page dots. Pulling home down brings the search, as on an iPhone (Search.tsx).
+ * The iPhone home screen: the widgets and the games in one grid (order.ts, pack), in as many rows as
+ * the phone has room for, the rest on the next page and the App Library last. Above the dock, the page dots. Pulling home down brings the search, as on an iPhone (Search.tsx).
  *
  * The pages turn the phone's way, one per swipe: they follow the finger, and a short flick (or
  * past a quarter of the width) brings the next one, never further, never past the last.
  */
-export default function Springboard({ players, recent, returning, dock, wall, suggestions, onShuffle, onCrew, games, onOrder, onRemove, onAdd }: HomeProps) {
+export default function Springboard({ returning, dock, wall, suggestions, items, widgets, onOrder, onRemove, onTap, onPlus, onAdd }: HomeProps) {
   const grid = useRef<HTMLDivElement>(null);
-  // One grid on every page, as on an iPhone; the widgets have the place of its top two rows.
+  // One grid on every page, as on an iPhone.
   const fit = useRows(grid, pageRoom);
-  const first = Math.max(1, fit.rows - 2) * 4;
-  const more = fit.rows * 4;
-  const pages = [games.slice(0, first)];
-  for (let i = first; i < games.length; i += more) pages.push(games.slice(i, i + more));
+  const pages = pack(items, fit.rows);
   const count = pages.length + 1;
 
   const viewport = useRef<HTMLDivElement>(null);
@@ -149,7 +146,21 @@ export default function Springboard({ players, recent, returning, dock, wall, su
   }, [go, count]);
 
   const pager = useMemo<Pager>(() => ({ page: () => pageRef.current, last: () => countRef.current - 2, go }), [go]);
-  const edit = useHomeEdit(main, games.map((g) => g.id), onOrder, { pager, onRemove });
+  /** Let go with its middle at `at`: counted in cells of the grid, which is the same on every page. */
+  const landing = (id: string, at: { x: number; y: number }) => {
+    const g = grid.current!;
+    const box = g.getBoundingClientRect();
+    const look = getComputedStyle(g);
+    const side = parseFloat(look.paddingLeft);
+    const cell = parseFloat(look.gridTemplateColumns);
+    const pitch = (box.width - 2 * side - cell) / 3;
+    // (The first page may be out to the side: only its place on its page counts.)
+    const left = viewport.current!.getBoundingClientRect().left + box.left - g.closest('.sb-page')!.getBoundingClientRect().left + side;
+    // Under the pages is the dock: nobody's place.
+    if (at.y > box.bottom + fit.cell / 2) return undefined;
+    return landAt(items, id, fit.rows, pageRef.current, (at.x - left - cell / 2) / pitch, (at.y - box.top - parseFloat(look.paddingTop) - fit.cell / 2) / (fit.cell + fit.gap));
+  };
+  const edit = useHomeEdit(main, items, onOrder, { pager, landing, onRemove, onTap });
   // Held in the App Library, an app is lifted out and dragged back onto a home page.
   const libDrag = useLibraryDrag(main, pager, onAdd);
   const [folder, setFolder] = useState<{ category: Category; from: DOMRect } | null>(null);
@@ -304,24 +315,18 @@ export default function Springboard({ players, recent, returning, dock, wall, su
         <div className="sb-strip" ref={strip}>
           {pages.map((list, i) => (
             <section key={i} className={`sb-page${i ? ' sb-more' : ''}`} aria-label={t('Page {n}', { n: i + 1 })}>
-              {i === 0 && (
-                <div className="sb-widgets">
-                  <div className="sb-widget">
-                    <CrewWidget players={players} onOpen={onCrew} />
-                    <span className="app-label" aria-hidden>
-                      {t('Crew')}
-                    </span>
-                  </div>
-                  <div className="sb-widget">
-                    <LastWidget game={recent[0] ?? null} onShuffle={onShuffle} />
-                    <span className="app-label" aria-hidden>
-                      {recent[0] ? t('Last played') : t('Shuffle')}
-                    </span>
-                  </div>
-                </div>
-              )}
               <div className="os-grid movable" ref={i === 0 ? grid : undefined}>
-                {drawn(i) && list.map((g) => <GameApp key={g.id} game={g} returning={g.id === returning} removable />)}
+                {drawn(i) &&
+                  list.map(({ id, row, col }) =>
+                    // Only a widget says where it is: the apps flow around it, one after the other.
+                    widgets[id] ? (
+                      <WidgetCell key={id} id={id} label={widgets[id].label} at={{ row, col }}>
+                        {widgets[id].node}
+                      </WidgetCell>
+                    ) : (
+                      <GameApp key={id} game={findGame(id)!} returning={id === returning} removable />
+                    ),
+                  )}
               </div>
             </section>
           ))}
@@ -339,11 +344,9 @@ export default function Springboard({ players, recent, returning, dock, wall, su
           </section>
         </div>
       </div>
-      {/* Above the dock just the page dots (a tap on one turns to it); while moving apps, Done there. */}
+      {/* Above the dock just the page dots (a tap on one turns to it); while moving apps, Done and the plus there. */}
       {edit.editing ? (
-        <button type="button" className="sb-search os-done" onClick={edit.done}>
-          {t('Done')}
-        </button>
+        <EditBar className="sb-search" onDone={edit.done} onPlus={() => onPlus(pages[Math.min(page, count - 2)][0]?.id ?? null)} />
       ) : (
         <div className="sb-dots-bar" aria-label={t('Page {n}', { n: page + 1 })}>
           <span className="sb-dots">

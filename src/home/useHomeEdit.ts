@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Reac
 import { flushSync } from 'react-dom';
 import { buzz } from '../lib/fx';
 import { useLayer } from '../lib/layers';
-import { moveTo } from './order';
+import { isWidget, moveTo } from './order';
 
 /** Holding an app this long starts moving the apps (as on an iPhone). */
 const HOLD = 480;
@@ -21,6 +21,12 @@ const DWELL = 220;
 const SLIDE = 320;
 const LAND = 200;
 const EASE = 'cubic-bezier(0.2, 0.85, 0.25, 1)';
+
+const APP = '.os-grid.movable .app[data-id]';
+/** What a finger can take along: an app or a widget (home/Widgets.tsx). */
+const ITEM = `${APP}, .os-widget`;
+/** Where the home screen itself shows between them: held there, they can be moved too. */
+const EMPTY = '.sb-page, .sb-dots-bar, .la-glance, .la-widgets, .la-grid';
 
 interface Press {
   id: string;
@@ -46,7 +52,7 @@ interface Press {
   ly: number;
   frame?: number;
   edge?: number;
-  /** Whose place it is over, and the timer to take it. */
+  /** The order it would make let go here, and the timer to make it. */
   over?: string;
   dwell?: number;
 }
@@ -68,9 +74,10 @@ const placeOf = (a: HTMLElement) => {
  * Whose place on the page showing an app with its middle at `at` is over: the nearest one's, so there
  * is no dead ground between them (the finger may hold the app at any corner). Past the last app it's the
  * last one's; under the page (the dock) nobody's. The app's own place counts too: over it, nothing moves.
+ * Android's widgets, in rows of their own, go the same way.
  */
-export function placeUnder(root: HTMLElement | null, at: { x: number; y: number }): string | undefined {
-  const cells = [...(root?.querySelectorAll<HTMLElement>('.os-grid.movable .app[data-id]') ?? [])]
+export function placeUnder(root: HTMLElement | null, at: { x: number; y: number }, among = APP): string | undefined {
+  const cells = [...(root?.querySelectorAll<HTMLElement>(among) ?? [])]
     .map((a) => ({ id: a.dataset.id, r: placeOf(a) }))
     .filter(({ r }) => r.right > 0 && r.left < window.innerWidth)
     .map(({ id, r }) => ({ id, x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }));
@@ -94,20 +101,24 @@ export interface Pager {
 interface Options {
   /** The pages, when there are several: at the side of the screen the next one comes. */
   pager?: Pager;
-  /** The "−" on a wiggling app was tapped. */
+  /** Where apps and widgets share a grid (iPhone): the order with `id` let go with its middle at `at`. */
+  landing?: (id: string, at: { x: number; y: number }) => string[] | undefined;
+  /** The "−" on a wiggling app or widget was tapped. */
   onRemove?: (id: string) => void;
+  /** A widget was tapped while they wiggle. */
+  onTap?: (id: string) => void;
 }
 
 /**
- * Moving the apps on the home screen, the phone's way: hold an app until the apps wiggle (each with
- * a "−" to take it off), then drag it; the others make room. At the side of the screen it goes to
+ * Moving the apps and widgets on the home screen, the phone's way: hold one, or the screen itself,
+ * until they wiggle (each with a "−" to take it off), then drag; the others make room. At the side of the screen it goes to
  * the next page. Swiping the pages keeps them wiggling; a tap on an empty spot (or Done) ends it.
  * `ids` is the order; `onOrder` gets the new one.
  *
  * Everything that moves goes by transforms (the dragged copy, the apps making room, the landing),
  * once a frame at most: nothing on the page is laid out again while the finger moves.
  */
-export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], onOrder: (ids: string[]) => void, { pager, onRemove }: Options = {}) {
+export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], onOrder: (ids: string[]) => void, { pager, landing, onRemove, onTap }: Options = {}) {
   const [editing, setEditing] = useState(false);
   const editingRef = useRef(false);
   editingRef.current = editing;
@@ -116,11 +127,13 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
   const press = useRef<Press | null>(null);
   /** The finger on an empty spot: lifted again without moving, it was a tap (that ends the wiggling). */
   const tap = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  /** A finger resting on the screen itself, until they wiggle. */
+  const rest = useRef<number>(undefined);
   /** After a hold or a drag the click that follows must not open the app. */
   const swallow = useRef(false);
   const before = useRef<Map<string, DOMRect> | null>(null);
 
-  const apps = () => [...(root.current?.querySelectorAll<HTMLElement>('.os-grid.movable .app[data-id]') ?? [])];
+  const apps = () => [...(root.current?.querySelectorAll<HTMLElement>(ITEM) ?? [])];
 
   // After a reorder the apps slide from where they were to their new place.
   useLayoutEffect(() => {
@@ -154,7 +167,7 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     ghost.classList.add('app-ghost');
     ghost.removeAttribute('data-id');
     ghost.setAttribute('aria-hidden', 'true');
-    Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, transform: '', transition: '' });
+    Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', transform: '', transition: '' });
     root.current?.append(ghost);
     p.app.classList.add('lifted');
     p.ghost = ghost;
@@ -183,9 +196,9 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
   const drop = (place = true) => {
     const p = press.current;
     if (!p) return;
-    const key = place && p.dragging && placeUnder(root.current, middle(p));
+    const next = place && p.dragging && orderAt(p);
     // At once: the landing below needs the new places.
-    if (key) flushSync(() => move(p, key));
+    if (next) flushSync(() => move(next));
     press.current = null;
     window.clearTimeout(p.timer);
     window.clearTimeout(p.edge);
@@ -193,7 +206,7 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     if (p.frame) cancelAnimationFrame(p.frame);
     if (!p.dragging) return;
     root.current?.classList.remove('dragging');
-    const home = root.current?.querySelector<HTMLElement>(`.os-grid.movable .app[data-id="${p.id}"]`);
+    const home = apps().find((a) => a.dataset.id === p.id);
     const ghost = p.ghost;
     if (home && ghost) {
       // The app flies into its place, then is itself again.
@@ -219,23 +232,31 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
     }
   };
 
-  /** The dragged app goes to place `key` (another app's); the others make room. */
-  const move = (p: Press, key: string) => {
+  /** The order with the dragged one let go where it is now; over nobody's place, none. */
+  const orderAt = (p: Press) => {
+    if (landing) return landing(p.id, middle(p));
     const list = idsRef.current;
+    const key = placeUnder(root.current, middle(p), isWidget(p.id) ? '.os-widget' : APP);
     const from = list.indexOf(p.id);
-    const to = list.indexOf(key);
-    if (from < 0 || to < 0 || from === to) return;
+    const to = key ? list.indexOf(key) : -1;
+    return from < 0 || to < 0 ? undefined : moveTo(list, from, to);
+  };
+
+  /** The dragged one goes to its new place; the others make room. */
+  const move = (next: string[]) => {
+    if (next.join() === idsRef.current.join()) return;
     before.current = new Map(apps().map((a) => [a.dataset.id!, a.getBoundingClientRect()]));
-    onOrder(moveTo(list, from, to));
+    onOrder(next);
   };
 
   /** Resting over another place: after a moment the others make room there. */
   const reorder = (p: Press) => {
-    const key = placeUnder(root.current, middle(p));
+    const next = orderAt(p);
+    const key = next?.join();
     if (key === p.over) return;
     p.over = key;
     window.clearTimeout(p.dwell);
-    p.dwell = key && key !== p.id ? window.setTimeout(() => press.current === p && p.dragging && move(p, key), DWELL) : undefined;
+    p.dwell = next && window.setTimeout(() => press.current === p && p.dragging && move(next), DWELL);
   };
 
   /** At the side of the screen: after a moment, the page there. */
@@ -288,7 +309,7 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
       if (t && decide(p, t.clientX, t.clientY) === 'app') e.preventDefault();
     };
     const menu = (e: Event) => {
-      if ((e.target as Element).closest?.('.os-grid.movable .app')) e.preventDefault();
+      if ((e.target as Element).closest?.(ITEM)) e.preventDefault();
     };
     el.addEventListener('touchmove', stop, { passive: false });
     el.addEventListener('contextmenu', menu);
@@ -302,15 +323,33 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
   useLayer(editing, () => setEditing(false));
 
   // Leaving home mid-drag: nothing left floating.
-  useEffect(() => () => drop(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      window.clearTimeout(rest.current);
+      drop(false);
+    },
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const onPointerDown = (e: ReactPointerEvent) => {
     // A new touch: whatever the last one left to swallow is over.
     swallow.current = false;
     tap.current = { x: e.clientX, y: e.clientY, moved: false };
+    window.clearTimeout(rest.current);
     if (e.button > 0) return;
-    const app = (e.target as Element).closest<HTMLElement>('.os-grid.movable .app[data-id]');
-    if (!app) return;
+    const target = e.target as Element;
+    const app = target.closest<HTMLElement>(ITEM);
+    if (!app) {
+      if (editingRef.current || !(target === root.current || target.closest(EMPTY)) || target.closest('.sb-library, button')) return;
+      rest.current = window.setTimeout(() => {
+        // Lifted again, this finger was no tap: it goes on.
+        tap.current = null;
+        swallow.current = true;
+        setEditing(true);
+        buzz(12);
+      }, HOLD);
+      return;
+    }
     const p: Press = {
       id: app.dataset.id!,
       app,
@@ -339,7 +378,10 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
 
   const onPointerMove = (e: ReactPointerEvent) => {
     const t = tap.current;
-    if (t && !t.moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) >= SLOP) t.moved = true;
+    if (t && !t.moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) >= SLOP) {
+      t.moved = true;
+      window.clearTimeout(rest.current);
+    }
     const p = press.current;
     if (!p) return;
     p.x = e.clientX;
@@ -363,9 +405,10 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
   const onPointerUp = (e: ReactPointerEvent) => {
     const t = tap.current;
     tap.current = null;
+    window.clearTimeout(rest.current);
     if (press.current) return drop();
     // Wiggling: only a tap on an empty spot ends it (not a swipe through the pages).
-    if (editingRef.current && t && !t.moved && !(e.target as Element).closest('.app, .os-done')) {
+    if (editingRef.current && t && !t.moved && !(e.target as Element).closest('.app, .os-widget, .os-edit')) {
       swallow.current = true;
       setEditing(false);
     }
@@ -374,24 +417,24 @@ export function useHomeEdit(root: RefObject<HTMLElement | null>, ids: string[], 
   /** The browser took the touch (the pages turning): a drag ends, the wiggling goes on. */
   const onPointerCancel = () => {
     tap.current = null;
+    window.clearTimeout(rest.current);
     drop();
   };
 
-  /** While editing (and right after a hold), taps don't open anything; Done and the "−" still work. */
+  /** While editing (and right after a hold), taps don't open anything; Done, the plus and the "−" still work. */
   const onClickCapture = (e: SyntheticEvent) => {
     const target = e.target as Element;
-    if (target.closest('.os-done')) {
-      swallow.current = false;
-      return;
-    }
-    const x = editingRef.current && target.closest('.app-x');
-    if (swallow.current || editingRef.current) {
+    const held = swallow.current;
+    swallow.current = false;
+    if (target.closest('.os-edit')) return;
+    if (held || editingRef.current) {
       e.preventDefault();
       e.stopPropagation();
     }
-    swallow.current = false;
-    const id = x && x.closest<HTMLElement>('.app[data-id]')?.dataset.id;
-    if (id) onRemove?.(id);
+    const id = editingRef.current && target.closest<HTMLElement>(ITEM)?.dataset.id;
+    if (!id) return;
+    if (target.closest('.app-x')) onRemove?.(id);
+    else if (!held) onTap?.(id);
   };
 
   return {

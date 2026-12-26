@@ -66,15 +66,17 @@ describe('the grid of a home page', () => {
 
 describe('the widgets', () => {
   it('end with their names where the second row of apps ends: the gap below is the one between two rows', () => {
-    const at = pop.indexOf('\n.os-home.ios .sb-widgets {');
-    expect(pop.slice(at, pop.indexOf('}', at))).toContain('height: calc(2 * var(--sb-cell) + var(--sb-row-gap));');
-    const cell = rule(pop, '.sb-widget');
+    // Two rows of the apps' own grid, all of their height.
+    expect(readFileSync('src/home/Widgets.tsx', 'utf8')).toContain('span 2 / span 2`');
+    expect(rule(pop, '.os-home.ios .os-grid > .os-widget')).toContain('align-self: stretch;');
+    const cell = rule(pop, '.os-widget');
     expect(cell).toMatch(/display: flex;\s*flex-direction: column;/);
     // The same gap to the name as an app has, and the widget has all the room above it.
     expect(cell).toContain(/gap: \d+px;/.exec(rule(pop, '.app'))![0]);
-    const widget = rule(pop, '.sb-widget .widget');
+    const widget = rule(pop, '.w-hold');
     expect(widget).toContain('flex: 1;');
     expect(widget).not.toContain('aspect-ratio');
+    expect(rule(pop, '.w-hold > .widget')).toContain('height: 100%;');
   });
 });
 

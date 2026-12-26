@@ -211,18 +211,18 @@ function ShotSettings() {
   );
 }
 
-/** The home screens as they first were: the games taken off it back, the first order. */
+/** The home screens as they first were: the games taken off it back, the first order and widgets. */
 function ResetHomeRow() {
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(false);
   return (
     <>
       <SettingRow icon={<RowIcon name="reset" />} label={t('Reset home screen')} value={done ? '✓' : undefined} disabled={done} onClick={() => setAsking(true)} />
-      {/* It can't be undone (your own order and the games you took off go), so it asks first. */}
+      {/* It can't be undone (your own order, the games you took off and your albums go), so it asks first. */}
       {asking && (
         <Alert
           title={t('Reset home screen?')}
-          text={t('Every game comes back, in the first order. Your own order is gone.')}
+          text={t('Every game comes back, in the first order. Your own order, widgets and albums are gone.')}
           action={t('Reset')}
           onConfirm={() => {
             resetHome();

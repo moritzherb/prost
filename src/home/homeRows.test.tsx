@@ -82,14 +82,14 @@ it('iPhone: back on the home screen the rows are right from the first frame on',
   // What the first render has, before anything is measured.
   const { renderToStaticMarkup } = await import('react-dom/server');
   const [firstPage] = renderToStaticMarkup(<PopHome />).split('sb-more');
-  expect(firstPage.match(/data-id=/g)).toHaveLength(20);
+  expect(firstPage.match(/data-id="(?!w:)/g)).toHaveLength(20);
 });
 
 it('iPhone: the widgets have names below them, as the apps do', async () => {
   m.phone = 'ios';
   const { box, close } = await show(<PopHome />);
   // Nothing was played yet: the second one is the shuffle.
-  expect(box.querySelectorAll('.sb-widget').map((w) => w.querySelector('.app-label')!.textContent)).toEqual(['Crew', 'Shuffle']);
+  expect(box.querySelectorAll('.os-widget').map((w) => w.querySelector('.app-label')!.textContent)).toEqual(['Crew', 'Shuffle']);
   await close();
 });
 

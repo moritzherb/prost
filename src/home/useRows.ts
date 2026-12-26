@@ -26,7 +26,9 @@ export function useRows(grid: RefObject<HTMLElement | null>, room = ownHeight) {
     const el = grid.current;
     if (!el) return;
     const measure = () => {
-      const cell = el.querySelector<HTMLElement>('.app')?.offsetHeight;
+      // (Not one in an album; a page of widgets only: as high as they were.)
+      const app = [...el.querySelectorAll<HTMLElement>('.app')].find((a) => !a.closest('.os-widget'));
+      const cell = app ? app.offsetHeight : last.cell;
       if (cell) setFit((last = { ...gridFor(room(el), cell), cell }));
     };
     measure();

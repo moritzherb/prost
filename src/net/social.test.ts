@@ -25,3 +25,17 @@ describe('social helpers', () => {
     expect(headToHead({}, {})).toEqual([]);
   });
 });
+
+describe('stories', () => {
+  it('groups the feed into one ring per person: yours, then those with something new, then the others', async () => {
+    const { storyRings } = await import('./social');
+    const row = (id: string, handle: string, seen: boolean, mine = false) => ({ id, handle, name: handle, color: '#112233', mine, body: `b${id}`, game: null, created_at: '2026-12-16T10:00:00Z', seen });
+    const rings = storyRings([row('1', 'ME', true, true), row('4', 'B', true), row('2', 'A', true), row('3', 'A', false), { id: '', handle: 'X' }]);
+    expect(rings.map((r) => [r.handle, r.mine, r.stories.length, r.unseen])).toEqual([
+      ['ME', true, 1, false],
+      ['A', false, 2, true],
+      ['B', false, 1, false],
+    ]);
+    expect(storyRings(null)).toEqual([]);
+  });
+});

@@ -4,10 +4,10 @@ import { lastAnswer } from './last';
 
 /*
  * The Hub's social part on the server (supabase/migrations/20261208000000_social.sql): a profile
- * with a friend code, friends and the friends' leaderboard. Joining is a choice: until then nothing
- * about this phone is on the server. Everything here can fail (offline, no backend): the screens say
- * so and the rest of the app works on. The server also knows groups, an activity feed and stories:
- * the app doesn't use them any more.
+ * with a friend code, friends, the friends' leaderboard and stories (the home screen's widget). Joining
+ * is a choice: until then nothing about this phone is on the server. Everything here can fail (offline,
+ * no backend): the screens say so and the rest of the app works on. The server also knows groups and
+ * an activity feed: the app doesn't use them any more.
  */
 
 export interface SocialMe {
@@ -243,3 +243,51 @@ export function watchPresence(win: Pick<Window, 'setInterval' | 'clearInterval'>
     if (timer !== undefined) win.clearInterval(timer);
   };
 }
+
+/* ---------- Stories (supabase/migrations/20261220000000_stories.sql) ---------- */
+
+/** The longest story, in characters (the server's check too). */
+export const STORY_MAX = 120;
+
+export interface Story {
+  id: string;
+  body: string;
+  game: string | null;
+  at: number;
+  seen: boolean;
+}
+/** One person's ring: their live stories, oldest first. Unseen while any of them is. */
+export interface StoryRing {
+  handle: string;
+  name: string;
+  color: string;
+  mine: boolean;
+  stories: Story[];
+  unseen: boolean;
+}
+
+/** The feed's rows (by person, oldest first) as one ring per person: yours, those with something new, the others. */
+export function storyRings(data: unknown): StoryRing[] {
+  const out: StoryRing[] = [];
+  for (const r of rows(data)) {
+    const body = str(r.body);
+    if (!str(r.id) || !body) continue;
+    const story: Story = { id: str(r.id), body: body.slice(0, STORY_MAX), game: typeof r.game === 'string' ? r.game : null, at: Date.parse(str(r.created_at)) || 0, seen: r.seen === true };
+    const p = person(r);
+    const ring = out.find((x) => x.handle === p.handle);
+    if (ring) {
+      ring.stories.push(story);
+      ring.unseen ||= !story.seen;
+    } else out.push({ ...p, mine: r.mine === true, stories: [story], unseen: !story.seen });
+  }
+  const rank = (r: StoryRing) => (r.mine ? 0 : r.unseen ? 1 : 2);
+  return out.sort((a, b) => rank(a) - rank(b));
+}
+
+export const lastStories = lastAnswer<StoryRing[]>();
+export const storyFeed = async () => lastStories.set(storyRings(await call('stories_feed')));
+export const postStory = (body: string, game: string | null) => call<string>('story_post', { p_body: body.trim().slice(0, STORY_MAX), p_game: game });
+export const deleteStory = (id: string) => call<void>('story_delete', { p_id: id });
+/** Fire and forget: a story that failed to be marked seen just stays green. */
+export const markStorySeen = (id: string) => void call('story_seen', { p_id: id }).catch(() => undefined);
+export const reportStory = (id: string, reason: string) => call<void>('story_report', { p_id: id, p_reason: reason });

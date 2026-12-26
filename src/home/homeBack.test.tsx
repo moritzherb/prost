@@ -9,7 +9,7 @@ vi.mock('../net/RoomProvider', () => ({ useRoom: () => ({ status: 'idle', code: 
 // The start-up screen still there: home skips its zoom.
 Object.assign(document, { getElementById: () => ({}) });
 // The copy of the icon that follows the finger: not the point here.
-Object.assign(FakeNode.prototype, { cloneNode: () => document.createElement('div'), append() {}, remove() {} });
+Object.assign(FakeNode.prototype, { cloneNode: () => document.createElement('div'), append() {}, remove() {}, getAnimations: () => [] });
 const { default: PopHome } = await import('./PopHome');
 
 let posted: string[] = [];

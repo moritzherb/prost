@@ -19,7 +19,7 @@ const SCALES = Array.from({ length: STEPS + 1 }, (_, i) => {
 });
 
 /** What's on the home screen, in layers that zoom together (the wallpaper under them stays put). */
-const LAYERS = ':scope > :is(.sb-pages, .sb-dots-bar, .sb-dock, .os-done, .la-glance, .la-widgets, .la-grid, .la-dock, .la-search)';
+const LAYERS = ':scope > :is(.sb-pages, .sb-dots-bar, .sb-dock, .os-edit, .la-glance, .la-widgets, .la-grid, .la-dock, .la-search)';
 
 /**
  * Holds the animations on their first frame until the phone has drawn it, then lets them all go at
@@ -65,7 +65,7 @@ export function playIntro() {
   // own: it starts a bit further out and bigger and follows a beat after the ones nearer the middle.
   // They all end with the zoom, in one frame: each end has the phone draw the page again.
   const far = Math.hypot(screen.width / 2, screen.height / 2) || 1;
-  for (const el of home.querySelectorAll<HTMLElement>(':scope .sb-pages :is(.app, .sb-widget), :scope .la-grid .app, :scope .la-widgets .widget')) {
+  for (const el of home.querySelectorAll<HTMLElement>(':scope .sb-pages :is(.app[data-id], .os-widget)')) {
     const r = el.getBoundingClientRect();
     if (r.right <= screen.left || r.left >= screen.right) continue;
     const dx = r.left + r.width / 2 - cx;
