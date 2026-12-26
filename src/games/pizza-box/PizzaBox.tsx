@@ -17,7 +17,7 @@ import { useCrewButton, usePlaying, useResetButton } from '../../lib/turn';
 import { useApp } from '../../state/AppState';
 import type { GameProps } from '../types';
 import box from './box.webp?inline';
-import { circled, closed, done, edge, evenCircle, IN_A_ROW, land, MAX_RULE, nearlyClosed, newGame, newLine, outline, pen, START, within, write, type Game, type Line, type Point } from './logic';
+import { circled, closed, done, edge, evenCircle, IN_A_ROW, land, MAX_RULE, nearlyClosed, newGame, newLine, outline, pen, START, topAt, write, type Game, type Line, type Point } from './logic';
 import './PizzaBox.css';
 import { toss, type Frame } from './toss';
 
@@ -330,31 +330,29 @@ function Box({
       <img className="pz-box" src={box} alt="" draggable={false} />
       <div className="pz-floor" ref={floor}>
         <svg className={`pz-ink${g.hit != null ? ' hitting' : ''}`} viewBox="0 0 100 100" role="group" aria-label={t('Rules in the box: {n}', { n: g.spots.length })}>
+          {/* The newest last: it lies on top, and counts there (logic.ts). */}
+          {g.spots.map((s, i) => (
+            <path
+              key={i}
+              className={`pz-spot${g.hit === i ? ' hit' : ''}`}
+              d={closedPath(edge(s))}
+              style={{ color: s.color }}
+              role="button"
+              tabIndex={0}
+              aria-label={t('Rule {n}', { n: i + 1 })}
+              aria-expanded={peek === i}
+              onClick={(e) => {
+                e.stopPropagation();
+                onPeek(i);
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                onPeek(i);
+              }}
+            />
+          ))}
           {fresh && g.coin && <path className="pz-spot new" d={closedPath(edge({ ...g.coin, reach: fresh }))} style={{ color: g.color }} />}
-          {/* The oldest last: it lies on top, as it does in logic.ts. */}
-          {g.spots
-            .map((s, i) => (
-              <path
-                key={i}
-                className={`pz-spot${g.hit === i ? ' hit' : ''}`}
-                d={closedPath(edge(s))}
-                style={{ color: s.color }}
-                role="button"
-                tabIndex={0}
-                aria-label={t('Rule {n}', { n: i + 1 })}
-                aria-expanded={peek === i}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPeek(i);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' && e.key !== ' ') return;
-                  e.preventDefault();
-                  onPeek(i);
-                }}
-              />
-            ))
-            .reverse()}
           {drawing && <path className="pz-line" ref={ink} style={{ color: g.color }} />}
         </svg>
         {g.phase !== 'over' && (
@@ -388,7 +386,7 @@ function Box({
             onPointerCancel={penUp}
             onClick={(e) => {
               if (!e.detail && g.coin) return finish(evenCircle(g.coin));
-              const i = tapped.current ? g.spots.findIndex((s) => within(s, onTable(e))) : -1;
+              const i = tapped.current ? topAt(g.spots, onTable(e)) : -1;
               if (i < 0) return;
               e.stopPropagation();
               onPeek(i);

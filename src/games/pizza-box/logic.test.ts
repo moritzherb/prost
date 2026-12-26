@@ -51,11 +51,13 @@ describe('Pizza Box', () => {
     expect(within({ ...coin, reach }, { x: 0.35, y: 0.5 })).toBe(false);
   });
 
-  it('where two circles overlap the older one keeps its place', () => {
+  it('where two circles overlap the newer one is on top, and its rule counts', () => {
     let g = place(newGame(2), 0.4, 0.5, 'Old');
     g = write(circled(land(g, { x: 0.55, y: 0.5 }), Array.from({ length: RAYS }, () => FAR)), 'New');
     expect(g.spots.every((s) => within(s, { x: 0.45, y: 0.5 }))).toBe(true);
-    expect(land(g, { x: 0.45, y: 0.5 }).hit).toBe(0);
+    expect(land(g, { x: 0.45, y: 0.5 }).hit).toBe(1);
+    // Where only the old one is, it is still the old one's.
+    expect(land(g, { x: 0.32, y: 0.5 }).hit).toBe(0);
   });
 
   it('the pen goes round the coin, not over it and not across the box', () => {

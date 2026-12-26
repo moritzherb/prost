@@ -3,6 +3,7 @@
 // player draws the circle round the coin by hand instead of getting one of a fixed size. A coin whose
 // middle stops inside a circle means doing its rule; anywhere else gets a new circle with a rule of the
 // player's own; the game ends when the box is full, or when IN_A_ROW throws in a row hit a circle.
+// Where circles overlap, the newest is on top and counts (the owner, 2026-12-26; before, the oldest did).
 //
 // Coordinates: the floor of the box is the square 0..1 on both axes, y down. The coin waits in front of it.
 import { pick } from '../../lib/random';
@@ -39,7 +40,7 @@ export type Phase = 'flick' | 'draw' | 'write' | 'do' | 'over';
 
 export interface Game {
   players: number;
-  /** The oldest first: where two circles meet, the older one keeps its place. */
+  /** The oldest first: a new one is drawn over the ones there. */
   spots: Spot[];
   /** Whose turn it is (a crew index). */
   turn: number;
@@ -69,6 +70,9 @@ export function within(s: Pick<Spot, 'x' | 'y' | 'reach'>, p: Point) {
   const [a, b] = [s.reach[i % RAYS], s.reach[(i + 1) % RAYS]];
   return dist(s, p) < a + (b - a) * (at - i);
 }
+
+/** The circle on top at this point: the newest there. -1: none. */
+export const topAt = (spots: Spot[], p: Point) => spots.map((s) => within(s, p)).lastIndexOf(true);
 
 /** A line being drawn round the coin: how far out it went in each direction it has passed. */
 export interface Line {
@@ -144,7 +148,7 @@ const advance = (g: Game): Game => ({ ...g, turn: (g.turn + 1) % g.players, phas
 /** The coin has stopped here. */
 export function land(g: Game, p: Point): Game {
   if (g.phase !== 'flick') return g;
-  const hit = g.spots.findIndex((s) => within(s, p));
+  const hit = topAt(g.spots, p);
   if (hit >= 0) return { ...g, coin: p, phase: 'do', hit, row: g.row + 1 };
   // Not a colour used just now.
   const color = pick(COLORS.filter((c) => !g.spots.slice(-3).some((s) => s.color === c)));

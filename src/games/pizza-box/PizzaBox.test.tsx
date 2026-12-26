@@ -127,6 +127,32 @@ describe('Pizza Box', () => {
     await s.close();
   });
 
+  it('a new circle is drawn over the ones already there', async () => {
+    const s = await open();
+    const spots = () => s.box.querySelectorAll('.pz-spot').map((n) => n.getAttribute('aria-label') ?? 'new');
+    const rule = async (text: string) => {
+      const field = Object.entries(s.q('textarea')!).find(([k]) => k.startsWith('__reactProps'))![1] as { onChange: (e: unknown) => void };
+      field.onChange({ target: { value: text } });
+      await s.wait(1);
+      s.tap('Save the rule');
+      await s.wait(600);
+    };
+    await s.toss(0, -0.6);
+    await s.draw(s.coin(), 1.02);
+    await rule('One');
+    for (let i = 0; i < 20 && !s.q('.pz-pen'); i++) {
+      await s.toss(i % 2 ? 1 : -1, -0.3);
+      if (s.has(/Next/) && !s.q('.pz-pen')) s.tap(/Next/);
+      await s.wait(600);
+    }
+    await s.draw(s.coin(), 1.02);
+    // Later in the picture is on top.
+    expect(spots()).toEqual(['Rule 1', 'new']);
+    await rule('Two');
+    expect(spots()).toEqual(['Rule 1', 'Rule 2']);
+    await s.close();
+  });
+
   it('can be played without a finger that throws and draws', async () => {
     const s = await open();
     fire(s.q('.pz-coin')!, 'click', { detail: 0 });

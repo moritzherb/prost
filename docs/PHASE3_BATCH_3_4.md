@@ -35,7 +35,7 @@ All three are free (no Premium gate), played on one phone, lazy-loaded as their 
 Changed by the owner on 2026-12-23 (Build 8, part 2): the coin can no longer miss, and the player draws the circle.
 
 - The floor of the open box is a fixed square. A player holds the coin in front of the box, swings and lets go. However hard or wide the throw, the coin comes down in the box: it flies, hops, bounces off the walls, sometimes rolls on its edge, and wobbles flat (`toss.ts`). Nobody misses a turn.
-- The coin's centre stops inside a circle: do that rule, then Next. Where circles overlap, the oldest counts and lies on top.
+- The coin's centre stops inside a circle: do that rule, then Next. Where circles overlap, the newest lies on top and counts (changed by the owner on 2026-12-26; before, the oldest did).
 - It stops on an empty part of the floor: the player draws a line round the coin (0.079 to 0.2 floor widths from its centre; let go after four fifths of the way and the rest is closed), it fills with a random colour, and they write a rule for it (up to 140 characters).
 - Tapping a circle shows its rule.
 - The game ends when circles cover all but 42 % of the floor, or when 12 throws in a row land in a circle (a group that always throws the same way would never fill the box). In a simulation most games take 35 to 60 throws, however they are thrown (`logic.test.ts`). Waiting until no circle fits anywhere took up to 370.
