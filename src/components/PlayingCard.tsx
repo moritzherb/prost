@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
 import { cardColor, rankLabel, type Card } from '../lib/cards';
-import Suit from './Suit';
+import Suit, { SuitShape } from './Suit';
 
 interface Props {
   /** Leave empty for a face-down card with nothing behind it yet. */
@@ -84,6 +84,39 @@ function cardLabel(card: Card) {
   }
 }
 
+/* Where the symbols of a 2 to a 10 stand, as on every printed deck: column (-1 left, 0 middle, 1 right)
+   and height (0 top row to 1 bottom row). */
+const SIX = [[-1, 0], [1, 0], [-1, 0.5], [1, 0.5], [-1, 1], [1, 1]];
+const EIGHT = [[-1, 0], [1, 0], [-1, 1 / 3], [1, 1 / 3], [-1, 2 / 3], [1, 2 / 3], [-1, 1], [1, 1]];
+const PIPS: Record<number, number[][]> = {
+  2: [[0, 0], [0, 1]],
+  3: [[0, 0], [0, 0.5], [0, 1]],
+  4: [[-1, 0], [1, 0], [-1, 1], [1, 1]],
+  5: [[-1, 0], [1, 0], [0, 0.5], [-1, 1], [1, 1]],
+  6: SIX,
+  7: [...SIX, [0, 0.25]],
+  8: [...SIX, [0, 0.25], [0, 0.75]],
+  9: [...EIGHT, [0, 0.5]],
+  10: [...EIGHT, [0, 1 / 6], [0, 5 / 6]],
+};
+
+/* PROTOTYPE */
+const FRONTS: Record<string, { x: number; top: number; size: number }> = { a: { x: 14, top: 40, size: 14.5 }, b: { x: 19, top: 25, size: 20.5 }, c: { x: 17, top: 29, size: 18 } };
+
+/** The symbols in the middle: one drawing as wide as the card, so nothing is ever stretched. The lower half stands on its head. */
+function Pips({ card }: { card: Card }) {
+  const f = FRONTS[(typeof document !== 'undefined' && document.documentElement.dataset.front) || 'a'];
+  return (
+    <svg className="pcard-center pcard-pips" viewBox="0 0 100 140" fill="currentColor" aria-hidden>
+      {PIPS[card.value].map(([x, y]) => (
+        <g key={`${x} ${y}`} transform={`translate(${50 + x * f.x} ${f.top + y * (140 - 2 * f.top)}) scale(${(f.size / 24) * (y > 0.5 ? -1 : 1)}) translate(-12 -12)`}>
+          <SuitShape suit={card.suit} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** The printed side of a card. Sized by the --cw of whatever it sits in. */
 export const CardFace = memo(function CardFace({ card, turned }: { card?: Card | null; turned?: boolean }) {
   return (
@@ -94,7 +127,7 @@ export const CardFace = memo(function CardFace({ card, turned }: { card?: Card |
             {rankLabel(card.value)}
             <Suit suit={card.suit} />
           </span>
-          <Suit suit={card.suit} className="pcard-center" />
+          {PIPS[card.value] ? <Pips card={card} /> : <Suit suit={card.suit} className="pcard-center" />}
           <span className="pcard-corner bottom">
             {rankLabel(card.value)}
             <Suit suit={card.suit} />
