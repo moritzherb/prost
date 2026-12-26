@@ -36,7 +36,7 @@ Values: `yes`, `part` (some of it, the last column says what is missing), `no`, 
 | Challenges, seasons, shop items | server and screens yes, content partly | Season 1 content, shop items, a way to test with time passing |
 | Purchases and Premium | yes, some Premium extras not built | RevenueCat, both stores |
 | Ads | yes | A staging AdMob unit, both platforms |
-| Widgets, shortcuts, links | yes, two widget ideas not built | Phones. Android's widget and links were tried in the emulator, iOS's only compiled |
+| Widgets, shortcuts, links | yes | Phones. Android's widget and links were tried in the emulator, iOS's only compiled |
 
 ## Games
 
@@ -156,7 +156,7 @@ All 48 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Friends by code and username, requests, block | yes | yes | part | n/a | no | no | accounts only | Staging: rows rolled back only |
 | Active now, with its privacy switch | yes | yes | no | n/a | no | no | accounts only | |
 | Leaderboard, head to head | yes | yes | no | n/a | no | no | Premium | |
-| Groups with their statistics, activity feed, text stories | server only | server only | no | n/a | no | no | not in the app | Taken off the Friends page on 2026-12-23 (owner: keep it simple). The server's functions are still there and nothing calls them |
+| Groups with their statistics, activity feed | server only | server only | no | n/a | no | no | not in the app | Taken off the Friends page on 2026-12-23 (owner: keep it simple). The server's functions are still there and nothing calls them |
 
 ## Progress and Dice
 
@@ -205,8 +205,8 @@ All 48 are visible in the app and need no switch. "Unit tests; browser click-thr
 | Shortcuts on the app icon | yes | part | n/a | n/a | no | no | both | iOS compiled only, Android registered and opened by link in the emulator |
 | Links `prost://hub/...` and `prost://join/...` | yes | yes | n/a | n/a | no | no | both | |
 | Season Pass page left of the first home page | yes | yes | no | n/a | no | no | visible with a season | P6-C |
-| Menu to arrange home screen widgets (P6-A) | no | no | n/a | n/a | no | no | not in the app | Owner |
-| Story widget (P6-B) | no | no | no | n/a | no | no | not in the app | The app has no stories any more |
+| Menu to arrange home screen widgets, albums of four games (P6-A) | yes | yes | n/a | n/a | no | no | visible | Hold an empty spot, then the + next to Done. Tried in Chromium and in Safari's engine |
+| Stories: a picture or video with texts, widget with rings (P6-B) | yes | yes | no | no | no | no | accounts with a friend code; posting fails until the server part is there | Needs `20270115000000_story_media.sql` with its bucket and the new `delete-account`. Tried in Chromium and Safari's engine against a stand-in server; Supabase Storage itself never. Nobody has a screen to look at reported stories |
 | Home indicator (P6-E) | no | no | n/a | n/a | no | no | not in the app | Owner |
 
 ## Known gaps

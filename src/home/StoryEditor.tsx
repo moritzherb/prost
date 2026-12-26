@@ -92,8 +92,8 @@ export default function StoryEditor({ picked, onAgain, onClose, onPosted }: { pi
   /* ---------- Fingers ---------- */
 
   const fingers = useRef(new Map<number, { x: number; y: number }>());
-  /** The text under the first finger, as it was when the fingers came down. */
-  const hand = useRef<{ from: Placed; x: number; y: number; apart: number; moved: boolean } | null>(null);
+  /** The text under the first finger, as it was when the fingers came down and as it is now (a quick finger is gone before the screen is drawn anew). */
+  const hand = useRef<{ from: Placed; now: Placed; x: number; y: number; apart: number; moved: boolean; over: boolean } | null>(null);
   const apart = () => {
     const [a, b] = [...fingers.current.values()];
     return b ? Math.hypot(a.x - b.x, a.y - b.y) || 1 : 0;
@@ -103,16 +103,14 @@ export default function StoryEditor({ picked, onAgain, onClose, onPosted }: { pi
     return { x: all.reduce((n, p) => n + p.x, 0) / all.length, y: all.reduce((n, p) => n + p.y, 0) / all.length };
   };
   /** A finger came or went: on from here, without a jump. */
-  const regrip = (key: number, moved: boolean) => {
-    const from = texts.find((x) => x.key === key);
-    hand.current = from && fingers.current.size ? { from, ...middle(), apart: apart(), moved } : null;
-  };
+  const regrip = (from: Placed, moved: boolean) => void (hand.current = { from, now: from, ...middle(), apart: apart(), moved, over: false });
   const down = (e: PointerEvent<HTMLElement>) => {
     const on = (e.target as Element).closest<HTMLElement>('.snap-text');
-    const key = hand.current?.from.key ?? (on ? Number(on.getAttribute('data-key')) : NaN);
-    if (fingers.current.size > 1 || Number.isNaN(key) || busy) return;
+    const held = fingers.current.size ? hand.current : null;
+    const text = held?.now ?? (on && texts.find((x) => x.key === Number(on.getAttribute('data-key'))));
+    if (fingers.current.size > 1 || !text || busy) return;
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    regrip(key, !!hand.current?.moved);
+    regrip(text, !!held?.moved);
   };
   const move = (e: PointerEvent<HTMLElement>) => {
     const h = hand.current;
@@ -120,25 +118,29 @@ export default function StoryEditor({ picked, onAgain, onClose, onPosted }: { pi
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const at = middle();
     if (!h.moved && Math.hypot(at.x - h.x, at.y - h.y) < STILL && fingers.current.size < 2) return;
+    // A mouse too keeps its text outside the picture, on the way to the bin (a finger does by itself).
+    if (!h.moved) (e.target as Element).setPointerCapture(e.pointerId);
     h.moved = true;
     const room = stage.current!.getBoundingClientRect();
     const b = bin.current!.getBoundingClientRect();
     const over = fingers.current.size === 1 && at.x > b.left - 24 && at.x < b.right + 24 && at.y > b.top - 24;
-    if (over && !drag?.over) buzz(15);
+    if (over && !h.over) buzz(15);
+    h.over = over;
     setDrag({ key: h.from.key, over });
     // Not held at the edge yet: down to the bin it leaves the picture.
-    const to = { x: h.from.x + (at.x - h.x) / room.width, y: h.from.y + (at.y - h.y) / room.height, s: h.apart ? clamp((h.from.s * apart()) / h.apart, SMALL, BIG) : h.from.s };
-    setTexts((all) => all.map((x) => (x.key === h.from.key ? { ...x, ...to } : x)));
+    h.now = { ...h.from, x: h.from.x + (at.x - h.x) / room.width, y: h.from.y + (at.y - h.y) / room.height, s: h.apart ? clamp((h.from.s * apart()) / h.apart, SMALL, BIG) : h.from.s };
+    const now = h.now;
+    setTexts((all) => all.map((x) => (x.key === now.key ? now : x)));
   };
   const up = (e: PointerEvent<HTMLElement>) => {
     const h = hand.current;
     if (!h || !fingers.current.delete(e.pointerId)) return;
-    if (fingers.current.size) return regrip(h.from.key, h.moved);
+    if (fingers.current.size) return regrip(h.now, h.moved);
     // (`moved` stays for the click that follows.)
-    window.setTimeout(() => (hand.current = null));
+    window.setTimeout(() => hand.current === h && (hand.current = null));
     if (!h.moved) return;
-    if (drag?.over) sfx.pop();
-    setTexts((all) => (drag?.over ? all.filter((x) => x.key !== h.from.key) : all.map((x) => (x.key === h.from.key ? { ...x, x: round(clamp(x.x, 0, 1)), y: round(clamp(x.y, 0, 1)), s: round(x.s) } : x))));
+    if (h.over) sfx.pop();
+    setTexts((all) => (h.over ? all.filter((x) => x.key !== h.now.key) : all.map((x) => (x.key === h.now.key ? { ...x, x: round(clamp(x.x, 0, 1)), y: round(clamp(x.y, 0, 1)), s: round(x.s) } : x))));
     setDrag(null);
   };
 

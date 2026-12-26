@@ -159,7 +159,7 @@ These are project settings, and production settings are out of bounds here:
 | # | Question | Default implemented | Reversible |
 | --- | --- | --- | --- |
 | D1 | May guests (no account) still send friend requests? | Decided 2026-12-16: no. Guests can't send or accept requests or post stories (4.8) | Yes, the rollback of `20261222000000` |
-| D2 | Photo stories at launch? | Decided 2026-12-16: not at launch. Stories are text and an optional game; a photo can be added later as a new column and a storage bucket | Yes, an addition |
+| D2 | Photo stories at launch? | Decided 2026-12-16: not at launch. Stories are text and an optional game; a photo can be added later as a new column and a storage bucket | Yes, an addition. **Decided anew 2026-12-26: a story is a picture or a video with texts on it** (4.9) |
 | D3 | Offer Google sign-in at all? It makes Sign in with Apple mandatory on iOS. | Decided 2026-12-16: Google, Apple and e-mail with password, side by side | Yes |
 
 ## 4.1 Accounts on the server
@@ -410,7 +410,7 @@ Status: Implemented and tested (PGlite, unit tests, Chromium against a fake back
 Decided on 2026-12-16:
 
 - **D1, guests and friends.** Guests can't send or accept friend requests. Social relationships belong to accounts; the local crew stays as it is for everyone.
-- **D2, photo stories.** Not at launch. Text stories with an optional game are the launch version.
+- **D2, photo stories.** Not at launch. Text stories with an optional game are the launch version. Replaced on 2026-12-26, see 4.9.
 - **D3, sign-in.** Google, Apple and e-mail with a password, side by side. E-mail works with any provider and needs no Google or Apple account.
 
 ### What changed
@@ -433,6 +433,18 @@ Identities are never merged on an e-mail address alone. A guest joins an existin
 - `supabase/tests/accountsOnlySocial.test.ts` (6): a guest can't send a request by code or username; an account finds nobody behind a guest's code; a guest can't accept an old request but can decline it; accounts still befriend each other; a guest can't post a story, an account can; the rollback restores the earlier definitions and the migration applies again.
 - Fixtures in `accounts.test.ts`, `socialAccounts.test.ts` and `stories.test.ts` that befriended guests now use accounts, or write the old friendships directly where a test is about merging them. No assertion was removed.
 - Chromium against a fake backend, English and German: a guest on Friends sees the account card, no friend code, no Stories, Decline without Accept, and no stories request; the button opens Settings; sign-up by e-mail code then asks for a password, sends it, and goes on to the username sheet. 9 of 10 checks passed in each language; the failure was the check itself (it counted the Groups name field as an add-friend field; the screenshot shows no add field).
+
+## 4.9 Stories with a picture or a video
+
+Decided by the owner on 2026-12-26: a story is a picture or a video with texts on it, as on Instagram or Snapchat. It replaces the text stories of 4.5, whose ring row lives on as a widget on the home screen. Written and tested locally. **Not applied anywhere**, and Supabase Storage itself has not been tried.
+
+- `supabase/migrations/20270115000000_story_media.sql`: the file's name and the texts (at most 10, 200 characters each, with place, size and colour) on the story, `story_share(p_media, p_texts)`, both also in `stories_feed()` and in a report. The private bucket `stories` takes JPEG, MP4, MOV and WebM up to 50 MB. A phone may add files to its own folder only (30 at most), open its own and those of a friend's live story, and take its own off unless they were reported. `story_post` is no longer called.
+- `src/lib/storyFile.ts`: a picture is drawn anew at 1080 by 1920 at most, about 100 to 400 kB; a video may last 30 seconds. The place it was taken is removed from both.
+- `src/home/`: `Stories.tsx` (widget), `StoryEditor.tsx` (texts on the picture), `StoryViewer.tsx` (full screen). The server gives a file's address for an hour.
+- Files whose story is over are taken off by their owner's app at its next start. **Known limit:** whoever never opens the app again leaves theirs until the account is deleted. A scheduled function on the server would close that.
+- `delete-account` removes a person's files before the account: Supabase refuses to delete a user who still owns some. Order: migration first, then this function.
+
+Open, for the owner: applying both on staging and trying them on two phones; who looks at reported stories (4.5, there is still no screen for it); the privacy page, which does not mention stories; and what Storage costs once many people send videos.
 
 ## Deleting an Apple account
 

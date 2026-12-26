@@ -212,8 +212,20 @@ it('a text goes where the finger puts it, never off the picture, and into the bi
   drag(1000, -900);
   fire(all('.snap-text')[0], 'pointerup', { pointerId: 1, clientX: 1000, clientY: -900 });
   expect([all('.snap-text')[0].style.left, all('.snap-text')[0].style.top]).toEqual(['100%', '0%']);
-  drag(170, 530);
-  fire(all('.snap-text')[0], 'pointerup', { pointerId: 1, clientX: 170, clientY: 530 });
+  // A tap, and at once a finger again: it still has hold of the text a moment later.
+  const at = { pointerId: 1, clientX: 100, clientY: 100 };
+  fire(all('.snap-text')[0], 'pointerdown', at);
+  fire(all('.snap-text')[0], 'pointerup', at);
+  fire(all('.snap-text')[0], 'pointerdown', at);
+  await act(() => new Promise((r) => setTimeout(r, 5)));
+  fire(all('.snap-text')[0], 'pointermove', { pointerId: 1, clientX: 66, clientY: 144 });
+  fire(all('.snap-text')[0], 'pointerup', { pointerId: 1, clientX: 66, clientY: 144 });
+  expect([all('.snap-text')[0].style.left, all('.snap-text')[0].style.top]).toEqual(['90%', '10%']);
+  // Thrown in: the finger is up again before the screen was drawn anew.
+  act(() => {
+    drag(170, 530);
+    fire(all('.snap-text')[0], 'pointerup', { pointerId: 1, clientX: 170, clientY: 530 });
+  });
   expect(texts()).toEqual([]);
   FakeNode.prototype.getBoundingClientRect = box;
   await ui.close();

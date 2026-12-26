@@ -88,7 +88,7 @@ Before this change the plugin fell back to the same values and printed "using fa
 `expo-quick-actions` (6.0.2, not an official SDK package) has no SDK 58 row, so Quick Actions live in `mobile/plugins/withHubLinks.js`, next to the Android shortcuts:
 
 - `UIApplicationShortcutItems` in Info.plist: Store, Friends, Game Nights, My Profile (the same `AREAS` as the Android shortcuts), SF Symbol icons. Each item's type is its link, `prost://hub/<area>`.
-- German titles through `locales.de` in `app.config.ts` (generates `de.lproj/InfoPlist.strings`, keyed by the English title). It also adds the German camera permission text.
+- German titles through `locales.de` in `app.config.ts` (generates `de.lproj/InfoPlist.strings`, keyed by the English title). It also adds the German permission texts (camera, and the microphone for a story filmed with sound).
 - `SceneDelegate.swift` (Expo's SDK 58 template is scene-based) gets a patch at its "Extension point for config plugins" line:
   - **Cold start:** the item arrives before JS listens, so it is passed to the app as the root prop `quickAction`; `App.tsx` treats it like an initial link.
   - **While running:** the app opens its own `prost://` link, which takes the normal URL path (`Linking` `url` event).
