@@ -77,7 +77,6 @@ export default function Pyramid({ seats, deck, onDone }: Props) {
   if (!game) {
     return (
       <PyramidSetup
-        deck={deck}
         onStart={(rows, sipMode) => {
           const { cards, toppedUp } = buildPyramid(deck, rows);
           setGame({ rows, sipMode, cards, toppedUp, flips: 0, hands: seats.map((x) => x.hand), laid: [], gave: seats.map(() => 0) });
@@ -254,26 +253,14 @@ export function PyramidResult({ seats, game, onContinue, waiting }: {
 }
 
 /** Part 2's setup: how big the pyramid is and how many sips a row gives out. */
-export function PyramidSetup({ deck, onStart }: { deck: Card[]; onStart: (rows: number, sipMode: SipMode) => void }) {
-  const known = useApp().knows('bus-driver');
+export function PyramidSetup({ onStart }: { onStart: (rows: number, sipMode: SipMode) => void }) {
   const [rows, setRows] = useState(DEFAULT_PYRAMID_SIZE);
   const [sipMode, setSipMode] = useState<SipMode>('normal');
-  const needsTopUp = deck.length < pyramidCardCount(rows);
-  const sipsLine = pyramidRows(rows)
-    .map((_, r) => rowSips(r, sipMode))
-    .join(' – ');
   return (
     <div className="bd">
       <div className="bd-head">
         <span className="kicker">{t('Part 2: The pyramid')}</span>
         <h2 className="bd-title">{t('Get rid of your cards.')}</h2>
-        {!known && (
-          <p className="lead">
-            {t(
-              'We flip the pyramid from the bottom row up. Got the same value? Your card goes on it and you give out sips. Whoever has the most cards left at the end drives the bus.',
-            )}
-          </p>
-        )}
       </div>
 
       <section className="section no-fold">
@@ -298,12 +285,6 @@ export function PyramidSetup({ deck, onStart }: { deck: Card[]; onStart: (rows: 
             </Tap>
           ))}
         </div>
-        <p className="fine-print">
-          {t('Bottom to top: {sips} sips per card.', { sips: sipsLine })}{' '}
-          {needsTopUp
-            ? t('Not enough cards left, so a second deck fills the gap (no card twice in the pyramid).')
-            : t('The other {n} cards are put aside.', { n: deck.length - pyramidCardCount(rows) })}
-        </p>
       </section>
 
       <div className="sticky-action">
@@ -344,7 +325,7 @@ export function PyramidCards({ game, nextRow, onFlip, bubble, lay }: {
     <div ref={ref} className="pyramid">
       {[...sizes.keys()].reverse().map((r) => (
         <div key={r} className={`pyramid-row${r === nextRow ? ' current' : ''}`}>
-          <span className="pyramid-sips">×{rowSips(r, game.sipMode)}</span>
+          <span className="pyramid-sips">{rowSips(r, game.sipMode)}</span>
           <div className="pyramid-cards">
             {Array.from({ length: sizes[r] }, (_, k) => {
               const idx = starts[r] + k;

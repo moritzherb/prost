@@ -46,7 +46,7 @@ const SETUP_KEYS = [
   'five-thousand-rules', 'five-thousand-teams', 'maexchen-house', 'maexchen-scoring', 'number-flip-setup',
   'schweinerei-rules', 'schweinerei-challenge', 'kings-cup-setup', 'klatschen-deck', 'ftd:rules', 'party-settings',
   // Games that keep their running state so a reload carries on: quit, and the next one is a new game.
-  'quiz-board:game', 'geo-bee:game', 'titanic:game', 'dice-roulette:game', 'spin-bottle:board',
+  'quiz-board:game', 'geo-bee:game', 'dice-roulette:game', 'spin-bottle:board',
   'double-trouble:game',
 ];
 export function forgetSetups() {

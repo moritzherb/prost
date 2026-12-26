@@ -6,6 +6,7 @@ import NextName from '../../components/NextName';
 import PlayingCard from '../../components/PlayingCard';
 import Suit from '../../components/Suit';
 import Tap from '../../components/Tap';
+import Waiting from '../../components/Waiting';
 import { t } from '../../i18n';
 import { cardColor, cardName, rankLabel, SUITS, type Card } from '../../lib/cards';
 import { buzz, celebrate, sfx } from '../../lib/fx';
@@ -17,7 +18,7 @@ import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
 import { CLASSIC_FTD, direction, guess, newGame, next, nextGuesser, outOf, possible, rulesOf, takeOver, VALUES, type FtdRules, type Game } from './logic';
 import { allowedFtd, cleanFtd, lives } from './premium';
-import RulesPanel, { amount, typed } from './RulesPanel';
+import RulesPanel, { amount } from './RulesPanel';
 import { OldApps, OldPhones } from '../../premium/RulesBits';
 import { BLANK, canSeal } from '../../net/table';
 import { outdated } from '../../net/protocol';
@@ -169,7 +170,6 @@ export default function FuckTheDealer() {
 /* ---------------- Host: pick the first dealer ---------------- */
 
 function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (s: Session) => void }) {
-  const known = useApp().knows('fuck-the-dealer');
   // The players are everyone in the room (a phone that's locked for a moment still plays).
   const players = room.members;
   const [chosen, setDealerId] = useState<string | null>(null);
@@ -185,18 +185,15 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
   // New players join the room (its code and QR code are in the crew sheet).
   useCrewButton('room');
   // The host's rules for the next game (Premium; checked again when the game starts).
-  const [setup, setSetup] = useState<{ rules: FtdRules; id?: string }>(() => {
-    const raw = load<{ rules?: unknown; id?: unknown } | null>(RULES_KEY, null);
-    return { rules: cleanFtd(raw?.rules), id: typeof raw?.id === 'string' ? raw.id : undefined };
-  });
-  const changeRules = (rules: FtdRules, id?: string) => {
-    setSetup({ rules, id });
-    save(RULES_KEY, { rules, id });
+  const [picked, setRules] = useState(() => cleanFtd(load<{ rules?: unknown } | null>(RULES_KEY, null)?.rules));
+  const changeRules = (r: FtdRules) => {
+    setRules(r);
+    save(RULES_KEY, { rules: r });
   };
   const start = () => {
     const may = (id: FeatureId) => unlocked(id, getEntitlements());
     // A phone with an older app would show classic hints: then the classic game for everyone.
-    const rules = outdated(room.members).length ? CLASSIC_FTD : allowedFtd(setup.rules, may);
+    const rules = outdated(room.members).length ? CLASSIC_FTD : allowedFtd(picked, may);
     // The classic game keeps the shape it always had (no rules in the shared state).
     const custom = JSON.stringify(rules) !== JSON.stringify(CLASSIC_FTD);
     onStart({
@@ -211,9 +208,6 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
       <div className="bd-head">
         <span className="kicker">{t('Two phones')}</span>
         <h2 className="bd-title">{t('Who’s the dealer?')}</h2>
-        {!known && (
-          <p className="lead">{t('This phone lies in the middle as the table. The second phone is the deck: it always goes to the dealer, who peeks at the card on it.')}</p>
-        )}
       </div>
 
       <div className={`ftd-deck-status${decks.length ? ' on' : ''}`}>
@@ -265,10 +259,10 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
         {t('Random dealer')}
       </button>
 
-      <RulesPanel rules={setup.rules} presetId={setup.id} onChange={changeRules} />
+      <RulesPanel rules={picked} onChange={changeRules} />
       {/* Shown only when it holds the game up: an older app still plays, it just can't be the deck. */}
       {!decks.length && <OldApps members={online.filter((m) => !m.host)} />}
-      <OldPhones members={room.members} custom={JSON.stringify(allowedFtd(setup.rules, (id) => unlocked(id, getEntitlements()))) !== JSON.stringify(CLASSIC_FTD)} />
+      <OldPhones members={room.members} custom={JSON.stringify(allowedFtd(picked, (id) => unlocked(id, getEntitlements()))) !== JSON.stringify(CLASSIC_FTD)} />
 
       <div className="sticky-action">
         <BigButton
@@ -286,11 +280,11 @@ function Lobby({ room, onStart }: { room: ReturnType<typeof useRoom>; onStart: (
 function WaitForTable({ host, deck }: { host?: string; deck?: string }) {
   return (
     <div className="bd">
-      <div className="connecting">
-        <div className="connecting-emoji">🃏</div>
-        <h2 className="bd-title">{deck ? t('{name} has the deck', { name: deck }) : t('You’re the deck')}</h2>
-        <p className="lead">{deck ? t('This phone just watches this game.') : host ? t('Waiting for {name} to start the game…', { name: host }) : t('Waiting for the table…')}</p>
-      </div>
+      <Waiting
+        game="fuck-the-dealer"
+        title={deck && t('{name} has the deck', { name: deck })}
+        text={deck ? t('This phone just watches this game.') : host ? t('Waiting for {name} to start the game…', { name: host }) : t('Waiting for the table…')}
+      />
     </div>
   );
 }
@@ -624,9 +618,9 @@ function DeckView({ session, act, onAgain }: { session: Session; act: (a: Act) =
               {ending ? (
                 t('Finish game')
               ) : lastOfThree ? (
-                t('Pass the deck →')
+                t('Pass the deck')
               ) : (
-                <NextName text={t('Next: {name} →')} name={seats[nextGuesser(g.guesser, g.dealer, seats.length, outOf(g))].name} />
+                <NextName text={t('Next: {name}')} name={seats[nextGuesser(g.guesser, g.dealer, seats.length, outOf(g))].name} />
               )}
             </BigButton>
           </div>
@@ -669,7 +663,6 @@ function Verdict({ g, result, dealer, guesser, lastOfThree }: { g: Game; result:
             : r.scoring === 'points'
               ? t('No points.')
               : t('Nobody drinks.');
-  const house = right ? r.onRight : r.onWrong;
   const [tone, icon, title]: [string, GlyphName, string] =
     result.outcome === 'first' ? ['correct', 'target', t('Bullseye')] : result.outcome === 'second' ? ['same', 'check', t('Got it')] : ['wrong', 'wrong', t('Missed')];
   return (
@@ -680,7 +673,6 @@ function Verdict({ g, result, dealer, guesser, lastOfThree }: { g: Game; result:
       <span className="bd-result-text">
         <span className="bd-result-title">{title}</span>
         <span className="bd-result-sub">{sub}</span>
-        {house && <span className="bd-result-sub ftd-house">{typed(house)}</span>}
         <span className="bd-result-card">{t('It was {card}', { card })}</span>
       </span>
     </div>

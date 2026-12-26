@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useRef, useState, type TouchEvent
 import { BackIcon } from '../components/Icons';
 import { t } from '../i18n';
 import { loadPass } from '../hub/loadPass';
+import { carry } from '../lib/carry';
 import { useLayer } from '../lib/layers';
 
 // The pass loads only once someone swipes towards it: the home screen's own code stays as small.
@@ -10,11 +11,10 @@ const PassBody = lazy(() => loadPass().then((m) => ({ default: m.PassBody })));
 /** Let go past this share of the width, or this fast (px/ms), and the panel opens or closes. */
 const PAST = 0.25;
 const FAST = 0.3;
-const SETTLE = 'transform 0.38s cubic-bezier(0.2, 0.8, 0.25, 1)';
 
 export interface PassPanel {
-  /** A finger pulling it in from the left edge of the first page, this far (px). */
-  follow: (dx: number) => void;
+  /** A finger pulling it in from the left edge of the first page, this much of its width (`going`: lib/carry.ts). */
+  follow: (part: number, going?: number) => void;
   /** The finger let go: open or back out of sight. */
   settle: (open: boolean) => void;
   /** Whether a finger's way (moved, fast) should open it. */
@@ -31,29 +31,31 @@ export function usePassPanel() {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
 
-  const place = (x: string, slide: boolean) => {
-    const p = el.current;
-    if (!p) return;
-    p.style.transition = slide ? SETTLE : 'none';
-    p.style.transform = `translate3d(${x}, 0, 0)`;
-  };
-  const settle = useCallback((to: boolean) => {
-    setOpen(to);
-    place(to ? '0' : '-100%', true);
-  }, []);
+  /** How much of it is in: 0 (out of sight) to 1. */
+  const move = useMemo(() => carry((part) => [[el.current, { transform: `translate3d(${(part - 1) * 100}%, 0, 0)` }]]), []);
+  /** In sight while it moves (React writes the class anew as it shuts: a class would be gone before it has slid out). */
+  const show = (on: boolean) => el.current && (el.current.style.visibility = on ? 'visible' : '');
+  const settle = useCallback(
+    (to: boolean) => {
+      setOpen(to);
+      if (!to && !move.at()) return;
+      show(true);
+      move.rest(to ? 1 : 0, () => show(false));
+    },
+    [move],
+  );
   const api = useMemo<PassPanel>(
     () => ({
-      follow: (dx) => {
-        if (dx > 0) {
-          setMounted(true);
-          el.current?.classList.add('moving');
-        }
-        place(`calc(-100% + ${Math.max(0, dx)}px)`, false);
+      follow: (part, going) => {
+        if (!part && !move.at()) return;
+        setMounted(true);
+        show(true);
+        move.follow(part, going);
       },
       settle,
       decide: (dx, v) => (Math.abs(v) > FAST ? v > 0 : dx > (el.current?.clientWidth ?? 1) * PAST),
     }),
-    [settle],
+    [move, settle],
   );
 
   useLayer(open, () => settle(false));
@@ -80,7 +82,7 @@ export function usePassPanel() {
       s.dx = Math.min(0, dx);
       s.trail.push([Date.now(), x]);
       if (s.trail.length > 6) s.trail.shift();
-      place(`${s.dx}px`, false);
+      move.follow(1 + s.dx / (el.current?.clientWidth ?? 1));
     },
     onTouchEnd: () => {
       const s = swipe.current;
@@ -105,7 +107,6 @@ export function usePassPanel() {
       aria-label={t('Season Pass')}
       aria-hidden={!open}
       inert={!open}
-      onTransitionEnd={() => el.current?.classList.remove('moving')}
       {...handlers}
     >
       <div className="pass-panel-bar">

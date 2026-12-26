@@ -2,7 +2,7 @@ import { fairIndex } from '../../lib/random';
 import { CATEGORIES, VALUES, type Text } from './clues';
 
 /*
- * Quiz Board: five categories, five clues each, worth 200 to 1000 points. The quizmaster opens a
+ * Quiz Board: a few categories, five clues each, worth 200 to 1000 points. The quizmaster opens a
  * clue; it appears letter by letter (how far is part of the state, so every phone shows the same
  * and a reload carries on); once it's all there the buzzers open. The first buzz the quizmaster's
  * phone takes wins: in a room, a buzz made from an old state is refused there, so two can never both
@@ -59,15 +59,37 @@ export interface Board {
   over: boolean;
 }
 
+/** The most (a sixth column has no room for its name on a phone), and what a new board has. */
 export const COLUMNS = 5;
+export const MIN_COLUMNS = 2;
 export const FULL = 1000;
 
-export function newBoard(players: Contestant[], rnd: (n: number) => number = fairIndex): Board {
-  // Five different categories, drawn fairly.
-  const pool = CATEGORIES.map((_, i) => i);
-  const picked: number[] = [];
-  while (picked.length < COLUMNS && pool.length) picked.push(pool.splice(rnd(pool.length), 1)[0]);
-  const cats = picked.map((c) => CATEGORIES[c]);
+/** What the board is made of: how many categories, and the ones chosen (by id). */
+export interface Setup {
+  n: number;
+  cats: string[];
+}
+export const DEFAULT_SETUP: Setup = { n: COLUMNS, cats: [] };
+
+export function cleanSetup(raw: unknown): Setup {
+  const s = raw as Partial<Setup> | null;
+  const n = Number.isInteger(s?.n) ? Math.min(COLUMNS, Math.max(MIN_COLUMNS, s!.n!)) : COLUMNS;
+  const cats = CATEGORIES.map((c) => c.id).filter((c) => Array.isArray(s?.cats) && s.cats.includes(c));
+  return { n, cats: cats.slice(0, n) };
+}
+
+/** A category tapped: in or out. One more than there is room for makes the board bigger, up to its most. */
+export function toggleCat(s: Setup, cat: string): Setup {
+  if (s.cats.includes(cat)) return { ...s, cats: s.cats.filter((c) => c !== cat) };
+  if (s.cats.length >= COLUMNS) return s;
+  return { n: Math.max(s.n, s.cats.length + 1), cats: [...s.cats, cat] };
+}
+
+export function newBoard(players: Contestant[], rnd: (n: number) => number = fairIndex, setup: Setup = DEFAULT_SETUP): Board {
+  // The chosen categories; the places left over are drawn fairly from the others.
+  const pool = CATEGORIES.filter((c) => !setup.cats.includes(c.id));
+  const cats = CATEGORIES.filter((c) => setup.cats.includes(c.id)).slice(0, setup.n);
+  while (cats.length < setup.n && pool.length) cats.push(pool.splice(rnd(pool.length), 1)[0]);
   const clues: Clue[] = [];
   cats.forEach((c, col) => c.clues.forEach((cl, row) => clues.push({ cat: col, value: VALUES[row], q: cl.q, a: cl.a })));
   return {
@@ -86,6 +108,9 @@ export function newBoard(players: Contestant[], rnd: (n: number) => number = fai
 const dedupe = (ps: Contestant[]) => ps.filter((p, i) => ps.findIndex((x) => x.id === p.id) === i);
 
 export const isDone = (b: Board, i: number) => String(i) in b.done;
+
+/** A clue has been played: only then is there anything to end (points come with the first one). */
+export const begun = (b: Board) => Object.keys(b.done).length > 0;
 
 /** Open a clue from the board. */
 export function pick(b: Board, i: number): Board {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import BigButton from '../../components/BigButton';
+import DeckCount from '../../components/DeckCount';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
 import PlayingCard from '../../components/PlayingCard';
@@ -22,11 +23,10 @@ export default function Elevens() {
   const { view, act, isHost, room, waiting } = useHosted('el', GAME);
   const known = useApp().knows('elevens');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="🃏" title={t('Elevens')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="elevens" />;
     return (
       <Lobby
-        emoji="🃏"
-        title={t('Elevens')}
+        game="elevens"
         kicker={t('2 to 5 players, one deck')}
         lead={!known && t('Each player on their own phone. Take cards that add up to 11; most cards wins.')}
         min={MIN_PLAYERS}
@@ -118,7 +118,7 @@ function Table({ v, isHost, waiting, act }: { v: View; isHost: boolean; waiting:
           <p className="el-empty">{t('The middle is empty')}</p>
         )}
       </section>
-      <p className="hh-note">{t('Cards left in the deck: {n}', { n: v.deck })}</p>
+      <DeckCount left={v.deck} />
       <div className="bd-head center">
         <h2 className="bd-title">{myTurn ? (card ? t('Pick what it takes') : t('Your turn: pick a card')) : t('{name}’s turn', { name: name(v.turn) })}</h2>
       </div>

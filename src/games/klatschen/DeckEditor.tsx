@@ -58,7 +58,7 @@ export default function DeckEditor({ initial, onDone }: { initial: { id: string 
             {t('That’s the most decks this phone keeps. Delete one to save another.')}
           </p>
         )}
-        <input className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
+        <input enterKeyHint="done" className="friends-input preset-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} maxLength={40} aria-label={t('Name')} />
 
         <h3 className="section-title">{t('The cards')}</h3>
         <div className="panel nf-opts">
@@ -86,8 +86,8 @@ export default function DeckEditor({ initial, onDone }: { initial: { id: string 
                 </button>
               ))}
             </div>
-            <input className="friends-input preset-input" value={c.title} maxLength={30} placeholder={t('Title')} aria-label={t('Title')} onChange={(e) => setCustom(i, { title: e.target.value })} />
-            <textarea className="friends-input preset-input kc-rule-text" value={c.text} maxLength={160} rows={2} placeholder={t('What to do')} aria-label={t('What to do')} onChange={(e) => setCustom(i, { text: e.target.value })} />
+            <input enterKeyHint="done" className="friends-input preset-input" value={c.title} maxLength={30} placeholder={t('Title')} aria-label={t('Title')} onChange={(e) => setCustom(i, { title: e.target.value })} />
+            <textarea enterKeyHint="done" className="friends-input preset-input kc-rule-text" value={c.text} maxLength={160} rows={2} placeholder={t('What to do')} aria-label={t('What to do')} onChange={(e) => setCustom(i, { text: e.target.value })} />
             <Stepper label={t('How many')} value={c.count} min={0} max={LIMITS.perCard} name={(k) => (k ? String(k) : t('Off'))} onChange={(count) => setCustom(i, { count })} />
             <button type="button" className="text-btn bad" onClick={() => setD({ ...d, custom: d.custom.filter((_, j) => j !== i) })}>
               {t('Delete this card')}

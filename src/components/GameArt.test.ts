@@ -25,7 +25,7 @@ describe('GameArt', () => {
     expect(GAMES.filter((g) => !hasArt(g.id)).map((g) => g.id)).toEqual([]);
   });
 
-  // Drawn in white: on a light page (Discover, the profile, game nights) it can't be seen without a tile.
+  // Drawn in white: on a light page (the profile, game nights) it can't be seen without a tile.
   it("brings the game's colour along, and every list that shows it on the plain page uses it", () => {
     for (const game of GAMES) expect(renderToStaticMarkup(createElement(GameGlyph, { game }))).toContain(`--tile:${game.color}`);
     const css = readFileSync(join(__dirname, '../styles/pop.css'), 'utf8');

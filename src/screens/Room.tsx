@@ -46,7 +46,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
     setNameMissing(true);
     sfx.boo();
     buzz([30, 40, 30]);
-    document.getElementById('room-nick')?.focus();
+    document.getElementById('room-nick')?.focus({ preventScroll: true });
     return false;
   };
 
@@ -54,7 +54,7 @@ function Start({ joinCode }: { joinCode: string | null }) {
     if (!ready()) return;
     if (code.length < 4) {
       sfx.boo();
-      document.getElementById('room-code')?.focus();
+      document.getElementById('room-code')?.focus({ preventScroll: true });
       return;
     }
     // The link's fingerprint counts only for the room the link is for.
@@ -238,13 +238,6 @@ function Lobby() {
           <span className="room-safety">
             <span className="kicker">{t('Safety code')}</span>
             <span className="room-safety-code">{safetyCode(room.fingerprint)}</span>
-            <span className="fine-print">
-              {isHost
-                ? t('The QR code and link carry it. Anyone who typed the room code can compare it with their screen.')
-                : room.verified
-                  ? t('Checked: you joined with the host’s QR code or link.')
-                  : t('Compare it with the host’s screen. If it is different, leave the room.')}
-            </span>
           </span>
         )}
       </section>
@@ -357,7 +350,6 @@ function Lobby() {
               </Tap>
             ))}
           </div>
-          <p className="fine-print">{t('Or use everyone in the room as the player list for the one-phone games:')}</p>
           <BigButton
             variant="glass"
             disabled={room.members.length < 2}

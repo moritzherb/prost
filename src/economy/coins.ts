@@ -1,4 +1,5 @@
 import { cloudFail, signedIn } from '../net/cloud';
+import { lastAnswer } from '../net/last';
 import { flushFinishes } from '../progress/sessions';
 
 /*
@@ -59,6 +60,14 @@ export function cleanCoins(raw: unknown): Coins | null {
   };
 }
 
+/** The wallet as last seen (its newest page). */
+export const lastCoins = lastAnswer<Coins>();
+/** The server said the balance beside something else (a purchase, a collected reward). */
+export const balanceIs = (balance: number) => {
+  const c = lastCoins.get();
+  if (c) lastCoins.set({ ...c, balance });
+};
+
 /** The wallet, with the newest changes (older than `before` when given). */
 export async function fetchCoins(before?: number): Promise<Coins> {
   const sb = await signedIn();
@@ -68,5 +77,5 @@ export async function fetchCoins(before?: number): Promise<Coins> {
   if (error) cloudFail(error);
   const coins = cleanCoins(data);
   if (!coins) throw new Error('bad coins answer');
-  return coins;
+  return before === undefined ? lastCoins.set(coins) : coins;
 }

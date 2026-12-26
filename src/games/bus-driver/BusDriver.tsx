@@ -8,21 +8,19 @@ import Tap from '../../components/Tap';
 import { t } from '../../i18n';
 import { newDeck, type Card } from '../../lib/cards';
 import { buzz, cheer, sfx } from '../../lib/fx';
-import { pick, shuffle } from '../../lib/random';
-import { useTapGuard } from '../../lib/tapGuard';
+import { draw, pick, shuffle } from '../../lib/random';
 import { useCrewButton, useTurnBubble } from '../../lib/turn';
+import { useRandomPick } from '../../lib/useRandomPick';
 import { useApp, type Player } from '../../state/AppState';
 import type { GameProps } from '../types';
-import Answers, { Verdict, VERDICT_DELAY_MS } from './Answers';
+import Answers, { AUTO_NEXT_MS, Verdict, VERDICT_DELAY_MS } from './Answers';
 import BusRide from './BusRide';
 import CardRow from './CardRow';
 import { judge, questionsFor, type Guess, type Result } from './logic';
 import Pyramid from './Pyramid';
 import Tiebreak from './Tiebreak';
 import Avatar from '../../components/Avatar';
-
-/** How long the verdict stays before the next player is on (the bar on the button fills meanwhile; see .bd-auto-next). */
-const AUTO_NEXT_MS = 2200;
+import Waiting from '../../components/Waiting';
 
 export interface Seat {
   player: Player;
@@ -92,10 +90,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
   const host = !online || online.host;
   const waiting = (text: string) => (
     <div className="bd">
-      <div className="connecting">
-        <h2 className="bd-title">{t('Bus Driver')}</h2>
-        <p className="lead">{text}</p>
-      </div>
+      <Waiting game="bus-driver" text={text} />
     </div>
   );
   const timer = useRef<number>(undefined);
@@ -128,48 +123,16 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
 
   // The dealer picked is still playing (in a room someone can leave), else the first player.
   const dealerNow = players.some((p) => p.id === s.dealerId) ? s.dealerId : (players[0]?.id ?? '');
-  const start = (dealerId = dealerNow) =>
-    setS({ ...s, dealerId, stage: roundStart, seats: seatOrder(players, dealerId), deck: shuffle(newDeck()), round: 0, turn: 0, reveal: null });
-
-  // Picking the dealer by chance: the light runs round the players, slowing down, lands on one, and
-  // the cards are dealt. `lit` is who it's on now (null: not rolling).
-  const [lit, setLit] = useState<{ id: string; landed: boolean } | null>(null);
-  const roll = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(roll.current), []);
-  const rollDealer = () => {
-    if (lit) return;
-    const target = pick(players);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || players.length < 2) return start(target.id);
-    const n = players.length;
-    const from = Math.max(0, players.findIndex((p) => p.id === s.dealerId));
-    // A dozen steps or more (laps round the table), then on to the one it lands on.
-    const total = Math.max(3, Math.ceil(12 / n)) * n + ((players.findIndex((p) => p.id === target.id) - from + n) % n);
-    const step = (k: number) => {
-      const p = players[(from + k) % n];
-      if (k >= total) {
-        setLit({ id: p.id, landed: true });
-        sfx.tada();
-        buzz();
-        roll.current = window.setTimeout(() => {
-          setLit(null);
-          start(p.id);
-        }, 900);
-        return;
-      }
-      setLit({ id: p.id, landed: false });
-      sfx.tick();
-      // Quick at first, then slower and slower.
-      roll.current = window.setTimeout(() => step(k + 1), 70 + 380 * (k / total) ** 2.2);
-    };
-    step(1);
-  };
+  const start = () =>
+    setS({ ...s, dealerId: dealerNow, stage: roundStart, seats: seatOrder(players, dealerNow), deck: shuffle(newDeck()), round: 0, turn: 0, reveal: null });
+  const { lit, roll } = useRandomPick(players.map((p) => p.id), (dealerId) => setS({ ...s, dealerId }));
 
   const answer = (guess: Guess) => {
-    if (s.reveal || answered.current || !guard.ready()) return;
+    if (s.reveal || answered.current) return;
     answered.current = true;
+    setFlash(null);
     // Deck empty (lots of players)? Open a fresh one.
-    const fresh = s.deck.length === 0;
-    const [card, ...deck] = fresh ? shuffle(newDeck()) : s.deck;
+    const [card, deck] = draw(s.deck.length ? s.deck : newDeck());
     const result = judge(s.round, seat.hand, guess, card);
     const seats = s.seats.map((x, i) =>
       i === s.turn
@@ -203,10 +166,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.reveal, shotHeld]);
 
-  // The next player's answers come up where the button is, also when it was just pressed for them.
-  const guard = useTapGuard();
   const next = () => {
-    guard.mark();
     const lastTurn = s.turn + 1 >= s.seats.length;
     if (!lastTurn) return setS({ ...s, turn: s.turn + 1, reveal: null });
     const lastRound = s.round + 1 >= questions.length;
@@ -240,9 +200,8 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
             </Tap>
           ))}
         </div>
-        {/* Chance picks the dealer, and the cards are dealt straight away. */}
-        <button type="button" className="text-btn random-btn" disabled={!!lit} onClick={rollDealer}>
-          {t('Pick a random dealer')}
+        <button type="button" className="text-btn random-btn" disabled={!!lit} onClick={roll}>
+          {t('Pick random Dealer')}
         </button>
 
         <div className="settings-list">
@@ -271,7 +230,7 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
         </div>
 
         <div className="sticky-action">
-          <BigButton size="xl" disabled={!!lit} onClick={() => start()}>
+          <BigButton size="xl" disabled={!!lit} onClick={start}>
             {t('Deal the cards')}
           </BigButton>
         </div>
@@ -370,9 +329,9 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
           <h2 className="bd-title big">{t(question.title)}</h2>
           <p className="lead">{t(question.explain)}</p>
           <div className="bd-rules">
-            <span className="bd-rule good">{t('Right → give out {n}', { n: sips })}</span>
-            <span className="bd-rule bad">{t('Wrong → drink {n}', { n: sips })}</span>
-            {hasSame && <span className="bd-rule bad">{t('Same value → drink {n}', { n: sips * 2 })}</span>}
+            <span className="bd-rule good">{t('Right: give out {n}', { n: sips })}</span>
+            <span className="bd-rule bad">{t('Wrong: drink {n}', { n: sips })}</span>
+            {hasSame && <span className="bd-rule bad">{t('Same value: drink {n}', { n: sips * 2 })}</span>}
           </div>
         </div>
         <div className="bd-first">
@@ -442,34 +401,31 @@ export default function BusDriver({ players, exit, online }: GameProps & { onlin
 
       <h2 className="bd-question">{t(question.title)}</h2>
 
-      {/* Answers, or the verdict and "next": one room of the same height, so the cards never move. */}
-      <div className="bd-foot">
-        {reveal ? (
-          <>
-            <ResultBanner result={reveal.result} />
-            {host && (
-              <BigButton size="xl" variant="light" className="bd-auto-next" onClick={next}>
-                {nextLabel} →
-              </BigButton>
-            )}
-          </>
-        ) : host ? (
-          <Answers questionId={question.id} onAnswer={answer} />
-        ) : (
-          <p className="lead center">{t('{name} says the answer, {host} taps it in.', { name: seat.player.name, host: online!.hostName })}</p>
-        )}
-      </div>
+      {reveal && <ResultBanner result={reveal.result} />}
+      {/* Answers, or "next": one room of the same height, so the cards never move. A phone that only watches
+          has no buttons there, so its cards get that room. */}
+      {host ? (
+        <div className="bd-foot">
+          {reveal ? (
+            <BigButton size="xl" variant="light" className="bd-auto-next" onClick={next}>
+              {nextLabel}
+            </BigButton>
+          ) : (
+            <Answers questionId={question.id} onAnswer={answer} />
+          )}
+        </div>
+      ) : (
+        <p className="lead center">{t('{name} says the answer, {host} taps it in.', { name: seat.player.name, host: online!.hostName })}</p>
+      )}
     </div>
   );
 }
 
 function ResultBanner({ result }: { result: Result }) {
-  const n = result.sips;
-  const one = n === 1;
   const copy = {
-    correct: { icon: 'party' as const, title: t('Correct'), sub: one ? t('Give out {n} sip', { n }) : t('Give out {n} sips', { n }) },
-    wrong: { icon: 'beer' as const, title: t('Wrong'), sub: one ? t('Drink {n} sip', { n }) : t('Drink {n} sips', { n }) },
-    same: { icon: 'zap' as const, title: t('Same value'), sub: t('Double trouble: drink {n} sips', { n }) },
+    correct: { icon: 'party' as const, title: t('Correct') },
+    wrong: { icon: 'beer' as const, title: t('Wrong') },
+    same: { icon: 'zap' as const, title: t('Same value') },
   }[result.outcome];
   return <Verdict tone={result.outcome} {...copy} />;
 }

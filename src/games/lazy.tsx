@@ -40,14 +40,12 @@ export function lazyGame<P extends object>(factory: () => Promise<{ default: Com
   return Object.assign(Game, { load });
 }
 
+/** Fetch these screens ahead of time. A failed fetch is forgotten: opening the screen tries again. */
+export const loadAhead = (...screens: unknown[]): Promise<unknown> =>
+  Promise.all(screens.map((c) => (c as Partial<LazyGame<object>> | undefined)?.load?.().catch((e: unknown) => e instanceof GameLoadError && e.retry())));
+
 /** Fetch a game's screens ahead of time (its info page, the room). Failures show when it opens. */
-export function loadGame(game: Pick<GameDefinition, 'component' | 'online'>): Promise<unknown> {
-  const parts = [game.component, game.online].map((c) =>
-    // A failed fetch ahead of time is forgotten: opening the game tries again.
-    (c as Partial<LazyGame<object>> | undefined)?.load?.().catch((e: unknown) => e instanceof GameLoadError && e.retry()),
-  );
-  return Promise.all(parts);
-}
+export const loadGame = (game: Pick<GameDefinition, 'component' | 'online'>) => loadAhead(game.component, game.online);
 
 /** What shows while a game's file is on its way (fades in late, see .skel). */
 export function GameLoading() {

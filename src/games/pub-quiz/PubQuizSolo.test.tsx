@@ -13,7 +13,7 @@ const screen = (players: Player[]) => (
 );
 type Screen = Awaited<ReturnType<typeof show>>;
 /** Whose question it is: marked among the scores. */
-const on = (s: Screen) => s.box.querySelector('.pq-score.mine')?.querySelector('.pq-score-name')?.textContent;
+const on = (s: Screen) => s.box.querySelector('.pq-score.turn')?.querySelector('.pq-score-name')?.textContent;
 const points = (s: Screen, name: string) => s.box.querySelectorAll('.pq-score').find((x) => x.textContent.startsWith(name))?.textContent.slice(name.length);
 async function answer(s: Screen, knew: boolean) {
   await s.wait(2000);

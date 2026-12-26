@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 
-/** A translated "Next: {name} →" with the name picked out in green, so you see at a glance who's up. */
+/** A translated "Next: {name}" with the name picked out in green, so you see at a glance who's up. */
 export default function NextName({ text, name }: { text: string; name: string }) {
   return (
     <>

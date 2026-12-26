@@ -28,6 +28,7 @@ import {
   ChessPawn,
   CircleCheck,
   CircleQuestionMark,
+  CircleStar,
   CircleX,
   Cigarette,
   ClipboardList,
@@ -41,6 +42,7 @@ import {
   Drama,
   Droplet,
   Ear,
+  Earth,
   Ellipsis,
   EighthNotes,
   Eraser,
@@ -77,6 +79,7 @@ import {
   ListOrdered,
   LockOpen,
   Map as MapIcon,
+  MapPinned,
   Mars,
   Medal,
   MessageCircleHeart,
@@ -195,6 +198,11 @@ const Twins: GlyphNode = [
   ['circle', { cx: '8', cy: '7.5', r: '3' }],
   ['circle', { cx: '16', cy: '7.5', r: '3' }],
   ['path', { d: 'M3 20c.4-3.6 2.4-6 5-6s4.6 2.4 5 6M11 20c.4-3.6 2.4-6 5-6s4.6 2.4 5 6' }],
+];
+/** A big city: three houses of different heights, the middle one a tower. */
+const Skyline: GlyphNode = [
+  ['path', { d: 'M2.5 20.5h19M4.5 20.5V12H9M9 20.5V6.5h6v14M12 6.5v-4M15 10h4.5v10.5' }],
+  ['path', { d: 'M12 10.2h.01M12 13.6h.01M12 17h.01' }],
 ];
 const GLYPHS = {
   // Drinks
@@ -332,6 +340,11 @@ const GLYPHS = {
   eraser: Eraser,
   pencil: Pencil,
   map: MapIcon,
+  // On a map (a star in a circle is the sign for a capital)
+  world: Earth,
+  capital: CircleStar,
+  city: Skyline,
+  place: MapPinned,
   phone: Smartphone,
   pause: Pause,
   undo: Undo2,
