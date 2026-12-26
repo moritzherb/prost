@@ -97,6 +97,24 @@ function lift(box: HTMLElement, edge: number) {
   lifted = { box, by };
 }
 
+/** As much room at a box's end as the keyboard takes, so its last lines can come up over it. */
+function giveRoom(box: HTMLElement, edge: number) {
+  box.style.setProperty('--kb', `${Math.max(0, box.getBoundingClientRect().bottom - edge)}px`);
+  roomy.add(box);
+}
+
+/**
+ * Something just added at the end of a list (a player in the crew window): the list, and nothing else, goes
+ * up as far as that needs, also around a field where nothing scrolls. In sight already, nothing moves.
+ */
+export function showOverKeyboard(el: HTMLElement, list: HTMLElement) {
+  const edge = writing() ? keyboardTop() : Infinity;
+  const under = el.getBoundingClientRect().bottom - Math.min(edge - GAP, list.getBoundingClientRect().bottom);
+  if (under <= 0) return;
+  if (edge < Infinity) giveRoom(list, edge);
+  list.scrollBy({ top: under, behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+
 /** Everything in its place for the keyboard as it is now (see the top). */
 function fit() {
   if (!writing()) return;
@@ -107,19 +125,15 @@ function fit() {
   const own = el.closest<HTMLElement>('[data-lift]');
   if (own) lift(own, edge);
   if (el.closest('[data-still]')) return;
-  const giveRoom = (box: HTMLElement) => {
-    box.style.setProperty('--kb', `${Math.max(0, box.getBoundingClientRect().bottom - edge)}px`);
-    roomy.add(box);
-  };
-  document.querySelectorAll<HTMLElement>(LISTS).forEach(giveRoom);
+  document.querySelectorAll<HTMLElement>(LISTS).forEach((list) => giveRoom(list, edge));
   // A search over the page: what it finds has to come up over the keyboard.
-  if (own) return giveRoom(page()!);
+  if (own) return giveRoom(page()!, edge);
   const box = boxOf(el);
   if (!box) return;
   const at = el.getBoundingClientRect();
   const under = at.bottom + GAP - edge;
   // One that fits the screen, its field in sight, gets none: it stands still.
-  if (under > 0 || roomy.has(box) || box.scrollHeight > box.clientHeight + 1) giveRoom(box);
+  if (under > 0 || roomy.has(box) || box.scrollHeight > box.clientHeight + 1) giveRoom(box, edge);
   const head = (box.querySelector('.screen-head, .top-bar')?.getBoundingClientRect() ?? { bottom: box.getBoundingClientRect().top }).bottom;
   const over = at.top - GAP - head;
   const by = under > 0 ? Math.min(under, Math.max(0, over)) : Math.min(0, over);

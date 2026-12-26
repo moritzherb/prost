@@ -36,6 +36,7 @@ export default function Launcher({
   wall,
   date,
   onShuffle,
+  onCrew,
 }: Omit<HomeProps, 'games'> & { favorites: GameDefinition[]; date: string }) {
   /** The drawer: shut, open, or open with its search field ready to type in. */
   const [drawer, setDrawer] = useState<false | 'open' | 'search'>(false);
@@ -109,7 +110,7 @@ export default function Launcher({
         <span className="la-date">{date}</span>
       </header>
       <div className="la-widgets">
-        <CrewCookie players={players} />
+        <CrewCookie players={players} onOpen={onCrew} />
         {recent[0] ? (
           <LastWidget game={recent[0]} onShuffle={onShuffle} />
         ) : (

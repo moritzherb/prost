@@ -25,6 +25,11 @@ export const PlusIcon = () => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+export const CheckIcon = () => (
+  <Icon strokeWidth={2.4}>
+    <path d="M5 12.8 10 17.6 19 7.4" />
+  </Icon>
+);
 export const ChevronIcon = () => (
   <Icon>
     <path d="M9 5l7 7-7 7" />

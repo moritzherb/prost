@@ -28,10 +28,10 @@ function Faces({ players, max = 4 }: { players: Player[]; max?: number }) {
   );
 }
 
-/** Who plays tonight: their faces and how many. Opens the crew. */
-export function CrewWidget({ players }: { players: Player[] }) {
+/** Who plays tonight: their faces and how many. Opens the crew (components/CrewSheet.tsx). */
+export function CrewWidget({ players, onOpen }: { players: Player[]; onOpen: () => void }) {
   return (
-    <Tap className="widget w-crew" onClick={() => navigate(paths.players())} ariaLabel={t('The crew')}>
+    <Tap className="widget w-crew" onClick={onOpen} ariaLabel={t('The crew')}>
       <Faces players={players} />
       <span className="w-title">{t('The crew')}</span>
       <span className="w-sub">{players.length ? t('{n} players', { n: players.length }) : t('Who’s playing tonight?')}</span>
@@ -89,9 +89,9 @@ const COOKIE = `polygon(${Array.from({ length: 72 }, (_, i) => {
 }).join(', ')})`;
 
 /** Android: the crew on a cookie shape (their faces, how many). Opens the crew. The shuffle is in the dock. */
-export function CrewCookie({ players }: { players: Player[] }) {
+export function CrewCookie({ players, onOpen }: { players: Player[]; onOpen: () => void }) {
   return (
-    <Tap className="w-cookie" onClick={() => navigate(paths.players())} ariaLabel={`${t('The crew')}: ${t('{n} players', { n: players.length })}`}>
+    <Tap className="w-cookie" onClick={onOpen} ariaLabel={`${t('The crew')}: ${t('{n} players', { n: players.length })}`}>
       <span className="w-cookie-shape" style={{ clipPath: COOKIE }} aria-hidden />
       <span className="w-cookie-in">
         {/* Three at most: more would reach out over the cookie's bumps. */}

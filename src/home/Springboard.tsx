@@ -39,6 +39,8 @@ export interface HomeProps {
   /** What the search shows before anything is typed. */
   suggestions: GameDefinition[];
   onShuffle: () => void;
+  /** Opens the crew window. */
+  onCrew: () => void;
   /** The wallpaper (lib/wallpaper.ts). */
   wall: { background?: string; photo: boolean };
   /** The games in the order the user arranged them, and how to keep a new order. */
@@ -80,7 +82,7 @@ let lastPage = 0;
  * The pages turn the phone's way, one per swipe: they follow the finger, and a short flick (or
  * past a quarter of the width) brings the next one, never further, never past the last.
  */
-export default function Springboard({ players, recent, returning, dock, wall, suggestions, onShuffle, games, onOrder, onRemove, onAdd }: HomeProps) {
+export default function Springboard({ players, recent, returning, dock, wall, suggestions, onShuffle, onCrew, games, onOrder, onRemove, onAdd }: HomeProps) {
   const grid = useRef<HTMLDivElement>(null);
   // One grid on every page, as on an iPhone; the widgets have the place of its top two rows.
   const fit = useRows(grid, pageRoom);
@@ -305,7 +307,7 @@ export default function Springboard({ players, recent, returning, dock, wall, su
               {i === 0 && (
                 <div className="sb-widgets">
                   <div className="sb-widget">
-                    <CrewWidget players={players} />
+                    <CrewWidget players={players} onOpen={onCrew} />
                     <span className="app-label" aria-hidden>
                       {t('Crew')}
                     </span>

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeNode, fire } from '../testDom';
-import { closesKeyboard, endTyping, watchKeyboard } from './keyboard';
+import { closesKeyboard, endTyping, watchKeyboard, showOverKeyboard } from './keyboard';
 
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(dir, f.name)) : f.name.endsWith('.tsx') && !f.name.includes('.test.') ? [join(dir, f.name)] : []));
 
@@ -207,6 +207,30 @@ describe('a page while someone writes', () => {
     keyboard(500);
     expect(page.scrollBy).not.toHaveBeenCalled();
     expect(drags(own, 0, -80)).toBe(false);
+  });
+
+  it('a player added at the end of a list comes up over it, and only when it lies behind it', () => {
+    const still = add(page, 'div');
+    still.setAttribute('data-still', '');
+    const own = add(still, 'input');
+    at(own, 200, 250);
+    const list = add(still, 'ul', { scrollBy: vi.fn() } as never);
+    at(list, 290, 640);
+    const last = add(list, 'li');
+    focus(own);
+    keyboard(500);
+    expect(room(list)).toBe('0px');
+    at(last, 400, 440);
+    showOverKeyboard(last as unknown as HTMLElement, list as unknown as HTMLElement);
+    expect(list.scrollBy).not.toHaveBeenCalled();
+    at(last, 490, 530);
+    showOverKeyboard(last as unknown as HTMLElement, list as unknown as HTMLElement);
+    expect(room(list)).toBe('140px');
+    expect((list.scrollBy as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0].top).toBe(530 + 16 - 500);
+    expect(page.scrollBy).not.toHaveBeenCalled();
+    blur();
+    vi.advanceTimersByTime(100);
+    expect(room(list)).toBe('0px');
   });
 
   /** A box for writing in the middle of the screen (RuleNote.tsx), 290 to 556 px, under a bar of 70. */

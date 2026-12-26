@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { sharp } from '../lib/photo';
 import Alert from '../components/Alert';
 import { initialOf } from '../components/Avatar';
+import CrewSheet from '../components/CrewSheet';
 import { DiceIcon, PeopleIcon, PersonIcon, SlidersIcon } from '../components/Icons';
 import { findGame, GAMES, playableGames } from '../games/registry';
 import type { GameDefinition } from '../games/types';
@@ -83,6 +84,7 @@ export default function PopHome() {
   const [order, setOrder] = useState(() => loadOrder(os, all) ?? (os === 'android' ? favorites.map((g) => g.id) : all));
   // The games taken off the home screen (still in the App Library, the search and the drawer).
   const [hidden, setHidden] = useState(() => loadHidden(os));
+  const [crew, setCrew] = useState(false);
   const [removing, setRemoving] = useState<GameDefinition | null>(null);
   // Over the shuffle, the strip under the clock dims with it.
   const roulette = useRef<HTMLDivElement>(null);
@@ -184,6 +186,7 @@ export default function PopHome() {
     wall,
     suggestions: suggested(recent.map((g) => g.id), favorites.map((g) => g.id)).map(findGame).filter((g): g is GameDefinition => !!g),
     onShuffle: shuffle,
+    onCrew: () => setCrew(true),
     onOrder: keepOrder,
     onRemove: (id: string) => setRemoving(findGame(id) ?? null),
     onAdd: add,
@@ -195,6 +198,7 @@ export default function PopHome() {
   return (
     <>
       {os === 'android' ? <Launcher {...common} favorites={ordered} date={date} /> : <Springboard {...common} games={ordered} />}
+      <CrewSheet open={crew} onClose={() => setCrew(false)} />
       {removing && (
         <Alert
           title={t('Remove “{name}”?', { name: t(removing.name) })}
