@@ -45,6 +45,8 @@ export interface GameDefinition {
   tagline: string;
   /** Card colour: one of the flat colour tokens, e.g. 'var(--c-yellow)'. Text on it is always dark. */
   color: string;
+  /** The ink of its card backs, where a darker shade of `color` doesn't suit the table. */
+  cardBack?: string;
   categories: CategoryId[];
   minPlayers: number;
   maxPlayers?: number;

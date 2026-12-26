@@ -353,7 +353,8 @@ export function FiveThousandTable({
         )}
       </div>
 
-      {!mine && (g.phase === 'roll' || g.phase === 'choose') && (
+      {/* No button on this phone: a line as tall as one, so the table above keeps its size. */}
+      {(turnOver ? !local && seat == null : !mine && !won) && (
         <div className="sticky-action">
           <p className="fk-wait">{t('{name}’s turn', { name: me.name })}</p>
         </div>
@@ -388,7 +389,7 @@ export function FiveThousandTable({
       {turnOver && (local || seat != null) && (
         <div className="sticky-action">
           <BigButton size="xl" variant="light" className={`bd-auto-next fk-after-stamp${g.end?.kind === 'banked' ? ' banked' : ''}`} onClick={onward}>
-            <NextName text={t('Next: {name} →')} name={players[(g.current + 1) % players.length].name} />
+            <NextName text={t('Next: {name}')} name={players[(g.current + 1) % players.length].name} />
           </BigButton>
         </div>
       )}

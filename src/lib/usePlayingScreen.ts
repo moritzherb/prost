@@ -30,17 +30,30 @@ export function usePageScrolls(ref: RefObject<HTMLElement | null>) {
     const el = ref.current;
     if (!el) return;
     const look = () => {
+      // Someone writes: the page scrolls inside itself for that long (lib/keyboard.ts).
+      if (document.documentElement.classList.contains('kb-open')) return;
       const page = document.scrollingElement ?? document.documentElement;
       setScrolls(page.scrollHeight > window.innerHeight + 1);
     };
     look();
     const watch = new ResizeObserver(look);
     watch.observe(el);
+    // The writing is over: the next screen may have come, and its height changed, while nobody looked.
+    const written = new MutationObserver(look);
+    written.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', look);
     return () => {
       watch.disconnect();
+      written.disconnect();
       window.removeEventListener('resize', look);
     };
   }, [ref]);
   return scrolls;
+}
+
+/** A setup or an end screen may be scrolled down: the screen that follows it starts at its top. */
+export function useStartAtTop(setup: boolean, ended: boolean) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [setup, ended]);
 }

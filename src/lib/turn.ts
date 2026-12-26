@@ -70,12 +70,14 @@ export function useResetButton(run: (() => void) | null) {
 
 /**
  * A turn kept as a place in the crew, in a game whose crew can change while it's played: the player
- * on turn stays on when someone before them leaves (if they leave themself, the next one is on).
+ * on turn stays on when someone before them leaves (if they leave themself, the next one still here
+ * is on; several can leave at once: the crew sheet hands its changes over when it closes).
  */
 export function useTurnStays(ids: string[], turn: number, set: (turn: number) => void) {
   const before = useRef(ids);
   useLayoutEffect(() => {
-    const at = ids.indexOf(before.current[turn % before.current.length]);
+    const was = before.current;
+    const at = was.map((_, i) => ids.indexOf(was[(turn + i) % was.length])).find((i) => i >= 0) ?? -1;
     before.current = ids;
     if (at >= 0 && at !== turn % ids.length) set(at);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the crew changes

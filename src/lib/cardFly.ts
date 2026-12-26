@@ -39,6 +39,12 @@ export function shake(el: Element | null | undefined, px = 6) {
   shaking.set(el, el.animate([k(0), { ...k(-1), offset: 0.18 }, { ...k(0.7), offset: 0.42 }, { ...k(-0.35), offset: 0.66 }, { ...k(0.12), offset: 0.86 }, k(0)], { duration: 400, easing: 'linear', composite: 'add' }));
 }
 
+/** Where an element lies and how big it is, as if it lay straight (the box round a turned card is bigger than the card). */
+export function straightBox(el: HTMLElement) {
+  const r = el.getBoundingClientRect();
+  return new DOMRect(r.left + (r.width - el.offsetWidth) / 2, r.top + (r.height - el.offsetHeight) / 2, el.offsetWidth, el.offsetHeight);
+}
+
 /**
  * A copy of `template` flies from `from` to `to` (shrinking or growing to its size) and is gone:
  * a back dealt to a seat, a card of a trick taken to its winner. Waits `delay` ms first.
@@ -50,6 +56,14 @@ export function flyCopy(template: Element, from: DOMRect, to: DOMRect, { delay =
   el.setAttribute('aria-hidden', 'true');
   el.classList.add('card-fly');
   Object.assign(el.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, transform: 'none' });
+  // A playing card is as big as its place on the table makes it, and comes in with that place's
+  // animation: out here it keeps its size and just flies.
+  const card = template.querySelector<HTMLElement>('.pcard');
+  const copy = el.querySelector<HTMLElement>('.pcard');
+  if (card && copy) {
+    copy.style.setProperty('--cw', `${card.offsetWidth}px`);
+    copy.style.animation = 'none';
+  }
   document.body.appendChild(el);
   if (typeof el.animate !== 'function') return el.remove();
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);

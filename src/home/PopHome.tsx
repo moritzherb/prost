@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { sharp } from '../lib/photo';
 import Alert from '../components/Alert';
 import { initialOf } from '../components/Avatar';
+import CrewSheet from '../components/CrewSheet';
 import { DiceIcon, PeopleIcon, PersonIcon, SlidersIcon } from '../components/Icons';
 import { findGame, GAMES, playableGames } from '../games/registry';
 import type { GameDefinition } from '../games/types';
@@ -21,10 +22,13 @@ import { useRoom } from '../net/RoomProvider';
 import { useApp } from '../state/AppState';
 import { AppButton, GameGlyph, glyphsOf, IconArt } from './AppIcon';
 import Launcher from './Launcher';
-import { loadHidden, loadOrder, saveHidden, saveOrder } from './order';
-import Search from './Search';
+import AlbumSheet from './AlbumSheet';
+import { isWidget, kindOf, loadHidden, loadOrder, loadWidgets, newAlbum, saveHidden, saveOrder, saveWidgets, type Widget } from './order';
 import Springboard from './Springboard';
+import { useStories } from './Stories';
 import { usePlatform } from './usePlatform';
+import WidgetPicker from './WidgetPicker';
+import { AlbumWidget, CrewCookie, CrewWidget, LastWidget, TogetherWidget } from './Widgets';
 import { useProfile } from '../net/profile';
 
 /**
@@ -54,8 +58,6 @@ export default function PopHome() {
   const room = useRoom();
   const { profile: me } = useProfile();
   const inRoom = room.status === 'open' || room.status === 'reconnecting';
-  /** The search: shut, open, or open from pulling home down (its field already in place). */
-  const [searching, setSearching] = useState<false | { pulledBy?: number }>(false);
   const [rolling, setRolling] = useState<GameDefinition | null>(null);
   const timer = useRef<number>(undefined);
   const landing = useRef<number>(undefined);
@@ -81,12 +83,21 @@ export default function PopHome() {
     const ids = [...recentGames(), ...lineup(GAMES.filter((g) => g.component || g.online).map((g) => g.id)), ...GAMES.map((g) => g.id)];
     return [...new Set(ids)].map(findGame).filter((g): g is GameDefinition => !!g);
   });
-  // Where the user put the games (hold one to move them); until then, the order above.
   const all = GAMES.map((g) => g.id);
-  const [order, setOrder] = useState(() => loadOrder(os, all) ?? (os === 'android' ? favorites.map((g) => g.id) : all));
+  const [widgets, setWidgets] = useState(() => loadWidgets(os, all));
+  // Where the user put the widgets and the games (hold one to move them); until then, the order above.
+  const [order, setOrder] = useState(() => {
+    const first = widgets.map((w) => w.id);
+    return loadOrder(os, all, first) ?? [...first, ...(os === 'android' ? favorites.map((g) => g.id) : all)];
+  });
   // The games taken off the home screen (still in the App Library, the search and the drawer).
   const [hidden, setHidden] = useState(() => loadHidden(os));
-  const [removing, setRemoving] = useState<GameDefinition | null>(null);
+  const [crew, setCrew] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  /** The widgets to add are showing: the new one goes in front of `before`. */
+  const [adding, setAdding] = useState<{ before: string | null; full?: boolean } | null>(null);
+  /** The album whose name and games are being changed. */
+  const [album, setAlbum] = useState<string | null>(null);
   // Over the shuffle, the strip under the clock dims with it.
   const roulette = useRef<HTMLDivElement>(null);
   useTopTint(roulette, !!rolling);
@@ -96,10 +107,7 @@ export default function PopHome() {
     setRolling(null);
   };
   useLayer(!!rolling, stopShuffle);
-  const ordered = order
-    .filter((id) => !hidden.includes(id))
-    .map(findGame)
-    .filter((g): g is GameDefinition => !!g);
+  const items = order.filter((id) => !hidden.includes(id));
   const keepOrder = useCallback(
     (ids: string[]) => {
       setOrder(ids);
@@ -107,16 +115,34 @@ export default function PopHome() {
     },
     [os],
   );
+  const keepWidgets = (next: Widget[]) => {
+    setWidgets(next);
+    saveWidgets(os, next);
+  };
+  const addWidget = (kind: string) => {
+    const w = kind === 'album' ? newAlbum(widgets) : { id: `w:${kind}` };
+    const before = adding?.before;
+    const at = before ? order.indexOf(before) : order.length;
+    keepWidgets([...widgets, w]);
+    keepOrder([...order.slice(0, at), w.id, ...order.slice(at)]);
+    setAdding(null);
+    // An album is nothing yet: its games come next.
+    if (kind === 'album') setAlbum(w.id);
+  };
   // Android: what fits on its home screen; taking one off leaves its place free (the next game
   // doesn't move up into it), so a game can be put there from all games.
   const visible = useRef<string[] | null>(null);
   const remove = (id: string) => {
+    setRemoving(null);
+    if (isWidget(id)) {
+      keepWidgets(widgets.filter((w) => w.id !== id));
+      return keepOrder(order.filter((x) => x !== id));
+    }
     const shown = visible.current;
-    const beyond = os === 'android' && shown ? ordered.map((g) => g.id).filter((x) => !shown.includes(x)) : [];
+    const beyond = os === 'android' && shown ? items.filter((x) => !isWidget(x) && !shown.includes(x)) : [];
     const next = [...new Set([...hidden, id, ...beyond])];
     setHidden(next);
     saveHidden(os, next);
-    setRemoving(null);
   };
   // Back on the home screen (Android, held in all games): no longer hidden, and placed right after
   // the last app that shows, so it shows too.
@@ -125,7 +151,8 @@ export default function PopHome() {
     setHidden(next);
     saveHidden(os, next);
     const rest = order.filter((x) => x !== id);
-    const at = after ? rest.indexOf(after) + 1 : 0;
+    // First of the games: after the widgets that stand in front.
+    const at = after ? rest.indexOf(after) + 1 : [...rest, ''].findIndex((x) => !isWidget(x));
     keepOrder([...rest.slice(0, at), id, ...rest.slice(at)]);
   };
 
@@ -176,20 +203,42 @@ export default function PopHome() {
     </>
   );
 
+  const stories = useStories(widgets.some((w) => w.id === 'w:story'));
+  /** A widget as it shows on this phone's home screen, and its name. */
+  const widget = (w: Widget): { node: ReactNode; label: string } => {
+    const android = os === 'android';
+    switch (kindOf(w.id)) {
+      case 'crew': {
+        const Crew = android ? CrewCookie : CrewWidget;
+        return { node: <Crew players={players} onOpen={() => setCrew(true)} />, label: t('Crew') };
+      }
+      case 'last':
+        if (android && !recent[0]) return { node: <TogetherWidget />, label: t('Together') };
+        return { node: <LastWidget game={recent[0] ?? null} onShuffle={shuffle} />, label: recent[0] ? t('Last played') : t('Shuffle') };
+      case 'story':
+        return { node: stories.widget, label: t('Stories') };
+      case 'album':
+        return { node: <AlbumWidget name={w.name} apps={w.apps ?? []} onEdit={() => setAlbum(w.id)} />, label: w.name || t('Album') };
+    }
+  };
+  const editing = widgets.find((w) => w.id === album);
+
   const lang = getLang();
   // "Tue 3 Nov" / "Di. 3. Nov."
   const date = new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
-  const closeSearch = useCallback(() => setSearching(false), []);
   const common = {
-    players,
-    recent,
+    items,
+    widgets: Object.fromEntries(widgets.map((w) => [w.id, widget(w)])),
     returning,
     dock,
     wall,
-    onSearch: (pulledBy?: number) => setSearching({ pulledBy }),
-    onShuffle: shuffle,
+    suggestions: suggested(recent.map((g) => g.id), favorites.map((g) => g.id)).map(findGame).filter((g): g is GameDefinition => !!g),
     onOrder: keepOrder,
-    onRemove: (id: string) => setRemoving(findGame(id) ?? null),
+    onRemove: setRemoving,
+    onTap: (id: string) => {
+      if (isWidget(id) && kindOf(id) === 'album') setAlbum(id);
+    },
+    onPlus: (before: string | null, full?: boolean) => setAdding({ before, full }),
     onAdd: add,
     onVisible: (ids: string[]) => {
       visible.current = ids;
@@ -198,14 +247,17 @@ export default function PopHome() {
 
   return (
     <>
-      {os === 'android' ? <Launcher {...common} favorites={ordered} date={date} /> : <Springboard {...common} games={ordered} />}
-      {searching && <Search suggestions={suggested(recent.map((g) => g.id), favorites.map((g) => g.id)).map(findGame).filter((g): g is GameDefinition => !!g)} pulledBy={searching.pulledBy} onClose={closeSearch} />}
+      {os === 'android' ? <Launcher {...common} date={date} /> : <Springboard {...common} />}
+      <CrewSheet open={crew} onClose={() => setCrew(false)} />
+      {stories.windows}
+      <WidgetPicker open={!!adding} full={!!adding?.full} have={widgets} show={widget} onPick={addWidget} onClose={() => setAdding(null)} />
+      <AlbumSheet album={editing} onChange={(w) => keepWidgets(widgets.map((x) => (x.id === w.id ? w : x)))} onClose={() => setAlbum(null)} />
       {removing && (
         <Alert
-          title={t('Remove “{name}”?', { name: t(removing.name) })}
-          text={os === 'android' ? t('It stays with all games and in the search.') : t('It stays in the App Library and in the search.')}
+          title={t('Remove “{name}”?', { name: isWidget(removing) ? common.widgets[removing].label : t(findGame(removing)!.name) })}
+          text={isWidget(removing) ? t('The + next to Done brings it back.') : os === 'android' ? t('It stays with all games and in the search.') : t('It stays in the App Library and in the search.')}
           action={t('Remove')}
-          onConfirm={() => remove(removing.id)}
+          onConfirm={() => remove(removing)}
           onCancel={() => setRemoving(null)}
         />
       )}

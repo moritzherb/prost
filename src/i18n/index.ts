@@ -2,7 +2,7 @@
  * Tiny i18n: English is the source language and doubles as the lookup key.
  *
  *   t('Deal the cards')                       → "Karten austeilen" in German
- *   t('Next: {name} →', { name })             → placeholders in {braces}
+ *   t('Next: {name}', { name })             → placeholders in {braces}
  *   tx('Pick a dealer.')                      → marks text in module-level data (rules, game info)
  *                                               for translation; translate it later with t(text)
  *   t('Fool@card')                            → "Fool" in English, its own German entry: a tag

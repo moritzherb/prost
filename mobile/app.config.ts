@@ -38,8 +38,10 @@ const config: ExpoConfig = {
     // Sign in with Apple (required by App Review once Google sign-in is offered). Needs the capability on the App ID.
     usesAppleSignIn: true,
     infoPlist: {
-      // The profile photo: the page's file picker offers "Take Photo" too.
-      NSCameraUsageDescription: 'Take a photo for your profile.',
+      // The profile photo and stories: the page's file picker offers "Take Photo or Video" too. Without the
+      // second text iOS ends the app as soon as a video with sound is filmed.
+      NSCameraUsageDescription: 'Take a photo for your profile, or a photo or video for a story.',
+      NSMicrophoneUsageDescription: 'Records the sound of a video you film for a story.',
     },
     privacyManifests: {
       NSPrivacyAccessedAPITypes: [
@@ -68,7 +70,8 @@ const config: ExpoConfig = {
   locales: {
     de: {
       ios: {
-        NSCameraUsageDescription: 'Mach ein Foto für dein Profil.',
+        NSCameraUsageDescription: 'Mach ein Foto für dein Profil, oder ein Foto oder Video für eine Story.',
+        NSMicrophoneUsageDescription: 'Nimmt den Ton eines Videos auf, das du für eine Story filmst.',
         NSUserTrackingUsageDescription: 'Erlaube Tracking, um Werbung zu sehen, die besser zu dir passt. Die Spiele bleiben so oder so kostenlos.',
         ...Object.fromEntries(AREAS.map((a: { en: string; de: string }) => [a.en, a.de])),
       },

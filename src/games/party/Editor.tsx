@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import BigButton from '../../components/BigButton';
 import Sheet from '../../components/Sheet';
+import SearchPill from '../../components/SearchPill';
 import { t, tx } from '../../i18n';
 import { buzz, sfx } from '../../lib/fx';
 import { pick } from '../../lib/random';
@@ -554,16 +555,7 @@ export default function Editor({ board, asNew, draft, onSave, onDraft, onDelete,
           <div className="pt-kinds">
             {/* The search stays at the top while the fields scroll under it. */}
             <div className="pt-kind-search-wrap">
-              <input
-                type="search"
-                className="add-player-input pt-kind-search"
-                value={query}
-                placeholder={t('Search fields')}
-                autoComplete="off"
-                enterKeyHint="search"
-                aria-label={t('Search fields')}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+              <SearchPill value={query} placeholder={t('Search fields')} aria-label={t('Search fields')} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
             </div>
             {editing === last && matches(query, t('Finish'), t('The path ends here: the finish.')) && (
               <button

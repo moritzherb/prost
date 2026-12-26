@@ -69,7 +69,7 @@ describe('a game that ends is reported on its end screen', () => {
     await s.close();
   });
 
-  it('Max und Moritz for lives: when one is left', async () => {
+  it('Max for lives: when one is left', async () => {
     setDevEntitlements(['premium']);
     const s = await open('maexchen', 2, { 'maexchen-scoring': { kind: 'lives', lives: 1 } });
     s.tap('Let’s go');

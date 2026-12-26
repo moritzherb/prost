@@ -2,13 +2,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../premium/catalog';
 import { HUB_AREAS, isHubArea } from './areas';
-import { premiumByGame } from './Discover';
 import GameNights from './GameNightsView';
 import Hub from './Hub';
+import { premiumByGame } from './Shop';
 
 describe('the Hub', () => {
   it('has the five approved areas, each an address of its own', () => {
-    expect(HUB_AREAS.map((a) => a.id)).toEqual(['game-nights', 'profile', 'friends', 'discover', 'collection']);
+    expect(HUB_AREAS.map((a) => a.id)).toEqual(['game-nights', 'profile', 'friends', 'store', 'collection']);
     expect(isHubArea('friends')).toBe(true);
     expect(isHubArea('admin')).toBe(false);
     expect(isHubArea(undefined)).toBe(false);
@@ -17,7 +17,8 @@ describe('the Hub', () => {
   it('shows the five areas, and itself for an unknown one', () => {
     for (const area of [undefined, 'nope']) {
       const out = renderToStaticMarkup(<Hub area={area} />);
-      for (const a of ['Discover', 'My Profile', 'Friends', 'Game Nights', 'Collection &amp; Studio']) expect(out).toContain(a);
+      for (const a of ['Store', 'My Profile', 'Friends', 'Game Nights', 'Collection &amp; Studio']) expect(out).toContain(a);
+      expect(out).not.toContain('Discover');
     }
   });
 

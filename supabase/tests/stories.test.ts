@@ -153,7 +153,8 @@ describe('rollback', () => {
     const fresh = new PGlite();
     await fresh.exec(SETUP);
     for (const m of MIGRATIONS) await fresh.exec(sql(m));
-    await fresh.exec(readFileSync(new URL('../rollbacks/20261220000000_stories_down.sql', import.meta.url), 'utf8'));
+    // The newest first, as always: pictures and videos build on these tables.
+    for (const m of ['20270115000000_story_media', '20261220000000_stories']) await fresh.exec(readFileSync(new URL(`../rollbacks/${m}_down.sql`, import.meta.url), 'utf8'));
     const left = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_proc where proname like 'stor%'`);
     expect(left.rows[0].n).toBe(0);
     const tables = await fresh.query<{ n: number }>(`select count(*)::int as n from pg_tables where tablename like 'stor%'`);

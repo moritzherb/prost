@@ -3,7 +3,7 @@ import { DEFAULT_ROWS, ROW_OPTIONS, STAKE_MAX } from './logic';
 
 /*
  * Horse Race's Premium options (master spec 6.13): the track from 3 to 12 rows and fewer side
- * cards (horse-race.settings, presets of the whole race too); Championship and Mystery Race
+ * cards (horse-race.settings); Championship and Mystery Race
  * (horse-race.modes); points instead of sips and a lower most-a-stake-can-be (horse-race.betting).
  * Betting never adds alcohol: a stake stays at most the classic 10 sips, and a Championship is
  * played for points only, as is a track past 8 rows. Track lengths 5 to 8 with a side card in every row stay free.

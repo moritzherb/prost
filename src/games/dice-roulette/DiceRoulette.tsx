@@ -157,15 +157,11 @@ function useLevel(target: number) {
   return level;
 }
 
-/**
- * A tumbler seen from a little above: thick glass, a rim you can see into, a base that bends the
- * light, the drink with its surface and foam, and a shadow on the table.
- */
 /** The same milky, frosted look inside the top of every glass: a pale opening and an inner ring. */
 function FrostRim({ cx, cy, rx, ry }: { cx: number; cy: number; rx: number; ry: number }) {
   return (
     <>
-      <ellipse className="dr-frost" cx={cx} cy={cy} rx={rx} ry={ry} fill="rgba(240,248,252,.5)" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
+      <ellipse className="dr-frost" cx={cx} cy={cy} rx={rx} ry={ry} fill="rgba(240,248,252,.34)" stroke="rgba(255,255,255,.9)" strokeWidth="1.5" />
       <ellipse cx={cx} cy={cy + ry * 0.12} rx={rx * 0.91} ry={ry * 0.8} fill="none" stroke="rgba(120,160,180,.55)" strokeWidth="1" />
     </>
   );
@@ -174,155 +170,125 @@ function FrostRim({ cx, cy, rx, ry }: { cx: number; cy: number; rx: number; ry: 
 const kindName = (k: GlassKind) => (k === 'tumbler' ? t('Tumbler') : k === 'beer' ? t('Beer') : k === 'wine' ? t('Wine') : t('Water'));
 
 export function Glass({ full, kind }: { full: boolean; kind: GlassKind }) {
-  if (kind !== 'tumbler') return <OtherGlass full={full} kind={kind} />;
+  return kind === 'wine' ? <WineGlass full={full} /> : <StraightGlass full={full} kind={kind} />;
+}
+
+const Sheen = ({ id }: { id: string }) => (
+  <linearGradient id={id} x1="0" x2="1">
+    <stop offset="0" stopColor="#fff" stopOpacity=".55" />
+    <stop offset=".18" stopColor="#fff" stopOpacity=".08" />
+    <stop offset=".8" stopColor="#fff" stopOpacity=".04" />
+    <stop offset="1" stopColor="#fff" stopOpacity=".4" />
+  </linearGradient>
+);
+
+function WineGlass({ full }: { full: boolean }) {
   const id = useId().replace(/:/g, '');
   const level = useLevel(full ? 1 : 0);
-  const TOP = 12;
-  const BOT = 78;
-  const y = BOT - level * (BOT - TOP - 10);
-  const w = 31 - ((y - TOP) * 10) / (BOT - TOP);
-  const body = `M${40 - w} ${y} L19 ${BOT} A21 4 0 0 0 61 ${BOT} L${40 + w} ${y} A${w} ${w * 0.18} 0 0 1 ${40 - w} ${y}Z`;
+  // Bowl from y 10 to 58 (widest at the top, 22 each side of 40), a stem and a foot.
+  const BOT = 58;
+  const TOP = 10;
+  const y = BOT - level * (BOT - TOP - 14);
+  const w = 22 * Math.sqrt(Math.max(0, 1 - ((y - TOP) / (BOT - TOP)) ** 2));
+  const bowl = 'M18 10C18 38 27 58 40 58C53 58 62 38 62 10A22 4.2 0 0 1 18 10Z';
   return (
     <svg viewBox="0 0 80 100" className="dr-glass" aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}s`} x1="0" x2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".55" />
-          <stop offset=".18" stopColor="#fff" stopOpacity=".08" />
-          <stop offset=".8" stopColor="#fff" stopOpacity=".04" />
-          <stop offset="1" stopColor="#fff" stopOpacity=".4" />
-        </linearGradient>
+        <Sheen id={`${id}s`} />
         <linearGradient id={`${id}d`} x1="0" x2="1">
-          <stop offset="0" stopColor="#c47a12" />
-          <stop offset=".35" stopColor="#f6bd3e" />
-          <stop offset=".75" stopColor="#e19a1f" />
-          <stop offset="1" stopColor="#a8650c" />
+          <stop offset="0" stopColor="#6e0f2a" />
+          <stop offset=".4" stopColor="#b3223f" />
+          <stop offset="1" stopColor="#5d0c24" />
         </linearGradient>
         <clipPath id={`${id}c`}>
-          <path d={`M9 ${TOP} L19 ${BOT} A21 4 0 0 0 61 ${BOT} L71 ${TOP}Z`} />
+          <path d={bowl} />
         </clipPath>
       </defs>
-      <ellipse className="dr-glass-shadow" cx="44" cy="90" rx="32" ry="6.5" />
-      {/* the outer glass, behind the drink */}
-      <path d="M6 12 L16 84 A24 6 0 0 0 64 84 L74 12 A34 7 0 0 1 6 12Z" fill="rgba(190,225,240,.22)" />
+      <ellipse className="dr-glass-shadow" cx="42" cy="90" rx="26" ry="5.5" />
+      <path d={bowl} fill="rgba(190,225,240,.22)" />
       <g clipPath={`url(#${id}c)`}>
         {level > 0.01 && (
           <>
-            <path d={body} fill={`url(#${id}d)`} />
-            <ellipse cx="40" cy={y} rx={w} ry={w * 0.18} fill="#f9d36b" />
-            {level > 0.55 && <ellipse cx="40" cy={y - 0.4} rx={w - 1.5} ry={(w - 1.5) * 0.15} fill="#fffaf0" opacity=".9" />}
+            <rect x="10" y={y} width="60" height="60" fill={`url(#${id}d)`} />
+            <ellipse cx="40" cy={y} rx={w} ry={w * 0.16} fill="#c8324f" />
           </>
         )}
       </g>
-      {/* thick base */}
-      <path d="M16 84 A24 6 0 0 0 64 84 L62.5 78 A21 4 0 0 1 17.5 78Z" fill="rgba(210,238,250,.55)" />
-      {/* sheen down both sides, and the rim */}
-      <path d="M6 12 L16 84 A24 6 0 0 0 64 84 L74 12 A34 7 0 0 1 6 12Z" fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
-      <FrostRim cx={40} cy={12} rx={34} ry={7} />
-      <path d="M14 22 L21 70" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" opacity=".75" />
-      <path d="M66 24 L62 48" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity=".5" />
+      <path d="M38.2 58H41.8V84H38.2Z" fill="rgba(210,238,250,.6)" stroke="rgba(255,255,255,.7)" strokeWidth=".8" />
+      <ellipse cx="40" cy="85" rx="19" ry="4.2" fill="rgba(210,238,250,.6)" stroke="rgba(255,255,255,.8)" strokeWidth="1" />
+      <path d={bowl} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.8)" strokeWidth="1.2" />
+      <FrostRim cx={40} cy={10} rx={22} ry={4.2} />
+      <path d="M24 18C25 30 29 42 34 50" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity=".7" fill="none" />
     </svg>
   );
 }
 
-/** A beer mug, a wine glass or a plain water glass: the same table, the same level, another shape. */
-function OtherGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 'tumbler'> }) {
+/**
+ * The glasses with straight sides, each as three rings seen from a little above: the rim, the floor
+ * inside, and the foot it stands on. Between the floor and the foot the glass is solid. The lower a
+ * ring, the rounder it looks, as in life. `wall` is how thick the sides are.
+ */
+interface Ring {
+  y: number;
+  rx: number;
+  ry: number;
+}
+const SHAPES: Record<Exclude<GlassKind, 'wine'>, { mid: number; wall: number; rim: Ring; floor: Ring; foot: Ring; drink: string[]; surface: string; foam?: boolean }> = {
+  tumbler: { mid: 40, wall: 3, rim: { y: 12, rx: 34, ry: 7 }, floor: { y: 73, rx: 21.5, ry: 5.6 }, foot: { y: 84, rx: 24, ry: 6.4 }, drink: ['#c47a12', '#f6bd3e', '#a8650c'], surface: '#f9d36b', foam: true },
+  beer: { mid: 38, wall: 3, rim: { y: 14, rx: 24, ry: 4.6 }, floor: { y: 73, rx: 18.5, ry: 5 }, foot: { y: 84, rx: 22, ry: 5.8 }, drink: ['#c47a12', '#f6bd3e', '#a8650c'], surface: '#f9d36b', foam: true },
+  water: { mid: 40, wall: 1.8, rim: { y: 8, rx: 20, ry: 4 }, floor: { y: 77.5, rx: 15.8, ry: 4.4 }, foot: { y: 84.5, rx: 18, ry: 5 }, drink: ['#7cc4ee', '#bfe6fb', '#6fb4e0'], surface: '#dff3ff' },
+};
+
+function StraightGlass({ full, kind }: { full: boolean; kind: Exclude<GlassKind, 'wine'> }) {
   const id = useId().replace(/:/g, '');
   const level = useLevel(full ? 1 : 0);
-  const sheen = (
-    <linearGradient id={`${id}s`} x1="0" x2="1">
-      <stop offset="0" stopColor="#fff" stopOpacity=".55" />
-      <stop offset=".2" stopColor="#fff" stopOpacity=".08" />
-      <stop offset=".8" stopColor="#fff" stopOpacity=".04" />
-      <stop offset="1" stopColor="#fff" stopOpacity=".4" />
-    </linearGradient>
-  );
-  if (kind === 'wine') {
-    // Bowl from y 10 to 58 (widest at the top, 22 each side of 40), a stem and a foot.
-    const BOT = 58;
-    const TOP = 10;
-    const y = BOT - level * (BOT - TOP - 14);
-    const w = 22 * Math.sqrt(Math.max(0, 1 - ((y - TOP) / (BOT - TOP)) ** 2));
-    const bowl = 'M18 10C18 38 27 58 40 58C53 58 62 38 62 10A22 4.2 0 0 1 18 10Z';
-    return (
-      <svg viewBox="0 0 80 100" className="dr-glass" aria-hidden="true">
-        <defs>
-          {sheen}
-          <linearGradient id={`${id}d`} x1="0" x2="1">
-            <stop offset="0" stopColor="#6e0f2a" />
-            <stop offset=".4" stopColor="#b3223f" />
-            <stop offset="1" stopColor="#5d0c24" />
-          </linearGradient>
-          <clipPath id={`${id}c`}>
-            <path d={bowl} />
-          </clipPath>
-        </defs>
-        <ellipse className="dr-glass-shadow" cx="42" cy="90" rx="26" ry="5.5" />
-        <path d={bowl} fill="rgba(190,225,240,.22)" />
-        <g clipPath={`url(#${id}c)`}>
-          {level > 0.01 && (
-            <>
-              <rect x="10" y={y} width="60" height="60" fill={`url(#${id}d)`} />
-              <ellipse cx="40" cy={y} rx={w} ry={w * 0.16} fill="#c8324f" />
-            </>
-          )}
-        </g>
-        <path d="M38.2 58H41.8V84H38.2Z" fill="rgba(210,238,250,.6)" stroke="rgba(255,255,255,.7)" strokeWidth=".8" />
-        <ellipse cx="40" cy="85" rx="19" ry="4.2" fill="rgba(210,238,250,.6)" stroke="rgba(255,255,255,.8)" strokeWidth="1" />
-        <path d={bowl} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.8)" strokeWidth="1.2" />
-        <FrostRim cx={40} cy={10} rx={22} ry={4.2} />
-        <path d="M24 18C25 30 29 42 34 50" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity=".7" fill="none" />
-      </svg>
-    );
-  }
-  // Beer mug and water glass: straight sides. The mug is shorter, thick, with a handle and foam.
-  const mug = kind === 'beer';
-  const L = mug ? 14 : 20;
-  const R = mug ? 62 : 60;
-  const TOP = mug ? 14 : 8;
-  const BOT = 80;
-  const y = BOT - level * (BOT - TOP - 8);
-  const half = (R - L) / 2;
-  const mid = (L + R) / 2;
+  const { mid, wall, rim, floor, foot, drink, surface, foam } = SHAPES[kind];
+  // The drink's surface: a ring on its way from the floor to a little under the rim.
+  const k = level * 0.86;
+  const on = (a: number, b: number) => a + (b - a) * k;
+  const top: Ring = { y: on(floor.y, rim.y), rx: on(floor.rx, rim.rx - wall), ry: on(floor.ry, rim.ry) };
+  /** Straight sides between two rings, closed along the near edge of the lower and the far one of the upper. */
+  const sides = (a: Ring, b: Ring) => `M${mid - a.rx} ${a.y}L${mid - b.rx} ${b.y}A${b.rx} ${b.ry} 0 0 0 ${mid + b.rx} ${b.y}L${mid + a.rx} ${a.y}A${a.rx} ${a.ry} 0 0 0 ${mid - a.rx} ${a.y}Z`;
+  const outer = sides(rim, foot);
   return (
     <svg viewBox="0 0 80 100" className="dr-glass" aria-hidden="true">
       <defs>
-        {sheen}
+        <Sheen id={`${id}s`} />
         <linearGradient id={`${id}d`} x1="0" x2="1">
-          {mug ? (
-            <>
-              <stop offset="0" stopColor="#c47a12" />
-              <stop offset=".35" stopColor="#f6bd3e" />
-              <stop offset="1" stopColor="#a8650c" />
-            </>
-          ) : (
-            <>
-              <stop offset="0" stopColor="#7cc4ee" />
-              <stop offset=".4" stopColor="#bfe6fb" />
-              <stop offset="1" stopColor="#6fb4e0" />
-            </>
-          )}
+          <stop offset="0" stopColor={drink[0]} />
+          <stop offset=".35" stopColor={drink[1]} />
+          <stop offset="1" stopColor={drink[2]} />
         </linearGradient>
-        <clipPath id={`${id}c`}>
-          <path d={`M${L} ${TOP}L${L + 2} ${BOT}H${R - 2}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} />
-        </clipPath>
+        {/* The hollow gets darker towards the far wall; the solid foot catches the light. */}
+        <linearGradient id={`${id}f`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#3f5560" stopOpacity=".5" />
+          <stop offset="1" stopColor="#dff1fa" stopOpacity=".5" />
+        </linearGradient>
+        <linearGradient id={`${id}b`} x1="0" x2="1">
+          <stop offset="0" stopColor="#eaf7fd" stopOpacity=".85" />
+          <stop offset=".3" stopColor="#a9c6d3" stopOpacity=".5" />
+          <stop offset=".62" stopColor="#f4fbff" stopOpacity=".8" />
+          <stop offset="1" stopColor="#b4d0dc" stopOpacity=".65" />
+        </linearGradient>
       </defs>
-      <ellipse className="dr-glass-shadow" cx="42" cy="90" rx={mug ? 34 : 28} ry="6" />
+      <ellipse className="dr-glass-shadow" cx={mid + 3} cy="90" rx={foot.rx + 9} ry="6.2" />
       {/* The handle starts and ends on the outer wall (butt caps), so the beer never paints over it. */}
-      {mug && <path className="dr-handle" d={`M${R} 26C${R + 19} 24 ${R + 19} 64 ${R - 1.3} 64`} fill="none" stroke="rgba(190,225,240,.75)" strokeWidth="5" strokeLinecap="butt" />}
-      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q${mid} ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill="rgba(190,225,240,.22)" />
-      <g clipPath={`url(#${id}c)`}>
-        {level > 0.01 && (
-          <>
-            <rect x={L - 2} y={y} width={R - L + 4} height="90" fill={`url(#${id}d)`} />
-            <ellipse cx={mid} cy={y} rx={half} ry="2.8" fill={mug ? '#f9d36b' : '#dff3ff'} />
-            {mug && level > 0.5 && <ellipse cx={mid} cy={y - 0.6} rx={half - 1} ry="2.5" fill="#fffaf0" opacity=".9" />}
-          </>
-        )}
-      </g>
-      <path d={`M${L + 2} ${BOT - 3}Q${mid} ${BOT + 3} ${R - 2} ${BOT - 3}L${R - 2} ${BOT + 3}Q${mid} ${BOT + 8} ${L + 2} ${BOT + 3}Z`} fill="rgba(210,238,250,.55)" />
-      <path d={`M${L} ${TOP}L${L + 2} ${BOT + 3}Q${mid} ${BOT + 8} ${R - 2} ${BOT + 3}L${R} ${TOP}A${half} 3.6 0 0 1 ${L} ${TOP}Z`} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
-      <FrostRim cx={mid} cy={TOP} rx={half} ry={3.6} />
-      <path d={`M${L + 5} ${TOP + 8}L${L + 7} ${BOT - 8}`} stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
+      {kind === 'beer' && <path className="dr-handle" d="M62 26C81 24 81 64 60.7 64" fill="none" stroke="rgba(190,225,240,.75)" strokeWidth="5" strokeLinecap="butt" />}
+      <path d={outer} fill="rgba(190,225,240,.2)" />
+      <path d={sides(floor, foot)} fill={`url(#${id}b)`} />
+      <ellipse className="dr-floor" cx={mid} cy={floor.y} rx={floor.rx} ry={floor.ry} fill={`url(#${id}f)`} stroke="rgba(255,255,255,.85)" strokeWidth="1.1" />
+      {level > 0.01 && (
+        <>
+          <path d={sides(top, floor)} fill={`url(#${id}d)`} />
+          <ellipse cx={mid} cy={top.y} rx={top.rx} ry={top.ry} fill={surface} />
+          {foam && level > 0.55 && <ellipse cx={mid} cy={top.y - 0.4} rx={top.rx - 1.5} ry={top.ry * 0.82} fill="#fffaf0" opacity=".9" />}
+          {/* The floor's near edge shows through the drink too. */}
+          <path d={`M${mid - floor.rx} ${floor.y}A${floor.rx} ${floor.ry} 0 0 0 ${mid + floor.rx} ${floor.y}`} fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="1.1" />
+        </>
+      )}
+      <path d={outer} fill={`url(#${id}s)`} stroke="rgba(255,255,255,.75)" strokeWidth="1.2" strokeLinejoin="round" />
+      <FrostRim cx={mid} cy={rim.y} rx={rim.rx} ry={rim.ry} />
+      <path d={`M${mid - rim.rx + 7.5} ${rim.y + 11}L${mid - foot.rx + 6} ${floor.y - 9}`} stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
     </svg>
   );
 }

@@ -1,18 +1,20 @@
 import { load, save } from '../lib/storage';
-import { alreadySignedIn, cleanCode, cloudFail, cloudOn, CloudError, signedIn } from './cloud';
+import type { StoryFile } from '../lib/storyFile';
+import { alreadySignedIn, cleanCode, cloudFail, cloudOn, CloudError, keptUser, signedIn } from './cloud';
+import { lastAnswer } from './last';
 
 /*
  * The Hub's social part on the server (supabase/migrations/20261208000000_social.sql): a profile
- * with a friend code, friends, groups, the activity feed and the friends' leaderboards. Joining is
- * a choice: until then nothing about this phone is on the server. Everything here can fail
- * (offline, no backend): the screens say so and the rest of the app works on.
+ * with a friend code, friends, the friends' leaderboard and stories (the home screen's widget). Joining
+ * is a choice: until then nothing about this phone is on the server. Everything here can fail (offline,
+ * no backend): the screens say so and the rest of the app works on. The server also knows groups and
+ * an activity feed: the app doesn't use them any more.
  */
 
 export interface SocialMe {
   handle: string;
   name: string;
   color: string;
-  showActivity: boolean;
   showStats: boolean;
   /** Friends see when the app is open (supabase/migrations/20261219000000_social_accounts.sql). */
   showOnline: boolean;
@@ -30,31 +32,6 @@ export interface Friend {
   username: string | null;
   /** Friends only: the app was open in the last five minutes (null: not shown, or not a friend). */
   online: boolean | null;
-}
-
-export interface GroupMember {
-  handle: string;
-  name: string;
-  color: string;
-}
-export interface Group {
-  id: string;
-  name: string;
-  code: string;
-  mine: boolean;
-  members: GroupMember[];
-}
-
-export type ActivityKind = 'result' | 'record' | 'challenge' | 'game-night' | 'design';
-export interface Activity {
-  handle: string;
-  name: string;
-  color: string;
-  kind: ActivityKind;
-  game: string | null;
-  value: number | null;
-  at: number;
-  mine: boolean;
 }
 
 export interface BoardRow {
@@ -106,7 +83,19 @@ export async function socialMe(): Promise<SocialMe | null> {
     return null;
   }
   save(JOINED_KEY, str(r.handle));
-  return { ...person(r), showActivity: r.show_activity !== false, showStats: r.show_stats !== false, showOnline: r.show_online !== false, username: name(r.username) };
+  return { ...person(r), showStats: r.show_stats !== false, showOnline: r.show_online !== false, username: name(r.username) };
+}
+
+export const lastFriends = lastAnswer<{ me: SocialMe | null; friends: Friend[] }>();
+/** My profile there and my friends, asked for at the same time. */
+export async function fetchFriends() {
+  // Without a profile the server refuses the list.
+  const none = (e: unknown): Friend[] => {
+    if (e instanceof CloudError && e.kind === 'not-found') return [];
+    throw e;
+  };
+  const [me, friends] = await Promise.all([socialMe(), listFriends().catch(none)]);
+  return lastFriends.set({ me, friends });
 }
 
 /** Join (or update the name and colour): returns the friend code. */
@@ -117,7 +106,7 @@ export async function joinSocial(name: string, color: string): Promise<string> {
 }
 
 export const setOnline = (on: boolean) => call<void>('social_online', { p_on: on });
-export const setPrivacy = (activity: boolean | null, stats: boolean | null) => call<void>('social_privacy', { p_activity: activity, p_stats: stats });
+export const setShowStats = (on: boolean) => call<void>('social_privacy', { p_activity: null, p_stats: on });
 export const publishStats = (played: Record<string, number>) => call<void>('social_publish', { p_played: played });
 
 export type AddResult = 'requested' | 'friends' | 'not-found';
@@ -161,38 +150,6 @@ export async function listFriends(): Promise<Friend[]> {
     .map((r) => ({ ...person(r), state: r.state as FriendState, username: name(r.username), online: r.state === 'friend' && typeof r.online === 'boolean' ? r.online : null }));
 }
 
-export async function createGroup(name: string): Promise<{ id: string; code: string }> {
-  const r = rows(await call('group_create', { p_name: name }))[0];
-  return { id: str(r?.id), code: str(r?.code) };
-}
-export type JoinResult = 'joined' | 'not-found' | 'full';
-export const joinGroup = async (code: string) => (await call<JoinResult>('group_join', { p_code: cleanCode(code).slice(0, 6) })) ?? 'not-found';
-export const leaveGroup = (id: string) => call<void>('group_leave', { p_id: id });
-export const deleteGroup = (id: string) => call<void>('group_delete', { p_id: id });
-export async function myGroups(): Promise<Group[]> {
-  return rows(await call('social_groups_mine')).map((r) => ({
-    id: str(r.id),
-    name: str(r.name),
-    code: str(r.code),
-    mine: r.mine === true,
-    members: rows(r.members).map(person),
-  }));
-}
-
-const KINDS: ActivityKind[] = ['result', 'record', 'challenge', 'game-night', 'design'];
-export async function feed(): Promise<Activity[]> {
-  return rows(await call('social_feed'))
-    .filter((r) => KINDS.includes(r.kind as ActivityKind))
-    .map((r) => ({
-      ...person(r),
-      kind: r.kind as ActivityKind,
-      game: typeof r.game === 'string' ? r.game : null,
-      value: typeof r.value === 'number' ? r.value : null,
-      at: Date.parse(str(r.created_at)) || 0,
-      mine: r.mine === true,
-    }));
-}
-
 const board = (data: unknown): BoardRow[] =>
   rows(data).map((r) => ({
     ...person(r),
@@ -200,7 +157,6 @@ const board = (data: unknown): BoardRow[] =>
     played: Object.fromEntries(Object.entries((r.played && typeof r.played === 'object' ? r.played : {}) as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number' && e[1] >= 0)),
   }));
 export const friendsBoard = async () => board(await call('friends_board'));
-export const groupBoard = async (id: string) => board(await call('group_board', { p_id: id }));
 
 /** A board's total games per person, the most first (ties by name). */
 export const ranked = (rows: BoardRow[]) =>
@@ -214,19 +170,12 @@ export function headToHead(a: Record<string, number>, b: Record<string, number>)
 }
 
 /**
- * A game finished on this phone: share it (and the updated counts) when this phone has joined.
- * Fire and forget: offline or failing, the game is still counted on the phone.
+ * A game finished on this phone: the friends' leaderboard gets the new counts, when this phone has
+ * joined. Fire and forget: offline or failing, the game is still counted on the phone.
  */
-export function shareFinished(game: string, played: Record<string, number>) {
+export function shareFinished(played: Record<string, number>) {
   if (!cloudOn || !joinedHandle()) return;
   void publishStats(played).catch(() => undefined);
-  void call('activity_post', { p_kind: 'result', p_game: game, p_value: null }).catch(() => undefined);
-}
-
-/** A game night played to its last game. */
-export function shareGameNight(games: number) {
-  if (!cloudOn || !joinedHandle()) return;
-  void call('activity_post', { p_kind: 'game-night', p_game: null, p_value: games }).catch(() => undefined);
 }
 
 /** What the server verified (games it saw finish, room wins and losses, achievements). */
@@ -252,6 +201,7 @@ export function readVerified(data: unknown): VerifiedStats | null {
   };
 }
 
+export const lastStats = lastAnswer<VerifiedStats | null>();
 /**
  * Your verified stats (no friend code), or a friend's who shares them; null when there is nothing
  * to show (not signed in yet, or not a friend who shares). Never signs in by itself.
@@ -262,7 +212,8 @@ export async function profileStats(handle?: string): Promise<VerifiedStats | nul
   if (!sb) return null;
   const { data, error } = await sb.rpc('profile_stats', handle ? { p_handle: handle } : {});
   if (error) cloudFail(error);
-  return readVerified(data);
+  const stats = readVerified(data);
+  return handle ? stats : lastStats.set(stats);
 }
 
 /** How often the app says it is open, while it is in front. The server writes at most once a minute. */
@@ -294,15 +245,26 @@ export function watchPresence(win: Pick<Window, 'setInterval' | 'clearInterval'>
   };
 }
 
-/* ---------- Stories (supabase/migrations/20261220000000_stories.sql) ---------- */
+/* ---------- Stories (supabase/migrations/20270115000000_story_media.sql) ---------- */
 
-/** The longest story, in characters (the server's check too). */
-export const STORY_MAX = 120;
+/** The longest text on a picture (the server takes up to 200), and how many there can be. */
+export const STORY_TEXT_MAX = 80;
+export const STORY_TEXTS = 10;
 
+/** A text on a picture or video: its middle (0 to 1 of the width and height), its size and colour. */
+export interface StoryText {
+  t: string;
+  x: number;
+  y: number;
+  s: number;
+  c: string;
+}
 export interface Story {
   id: string;
-  body: string;
-  game: string | null;
+  /** The file's name in the private bucket (storyUrl). */
+  media: string;
+  video: boolean;
+  texts: StoryText[];
   at: number;
   seen: boolean;
 }
@@ -316,13 +278,20 @@ export interface StoryRing {
   unseen: boolean;
 }
 
-/** The feed's rows (yours first, then by person, oldest first) as one ring per person. */
+const within = (v: unknown, from: number, to: number) => typeof v === 'number' && v >= from && v <= to;
+const storyTexts = (data: unknown): StoryText[] =>
+  rows(data)
+    .filter((e) => e && str(e.t) && within(e.x, 0, 1) && within(e.y, 0, 1) && within(e.s, 0.3, 5) && /^#[0-9a-f]{6}$/.test(str(e.c)))
+    .map(({ t, x, y, s, c }) => ({ t, x, y, s, c }) as StoryText);
+
+/** The feed's rows (by person, oldest first) as one ring per person: yours, those with something new, the others. */
 export function storyRings(data: unknown): StoryRing[] {
   const out: StoryRing[] = [];
   for (const r of rows(data)) {
-    const body = str(r.body);
-    if (!str(r.id) || !body) continue;
-    const story: Story = { id: str(r.id), body: body.slice(0, STORY_MAX), game: typeof r.game === 'string' ? r.game : null, at: Date.parse(str(r.created_at)) || 0, seen: r.seen === true };
+    const media = str(r.media);
+    // (Without a file it is a text story of an earlier version.)
+    if (!str(r.id) || !media) continue;
+    const story: Story = { id: str(r.id), media, video: !media.endsWith('.jpg'), texts: storyTexts(r.texts), at: Date.parse(str(r.created_at)) || 0, seen: r.seen === true };
     const p = person(r);
     const ring = out.find((x) => x.handle === p.handle);
     if (ring) {
@@ -330,12 +299,62 @@ export function storyRings(data: unknown): StoryRing[] {
       ring.unseen ||= !story.seen;
     } else out.push({ ...p, mine: r.mine === true, stories: [story], unseen: !story.seen });
   }
-  return out;
+  const rank = (r: StoryRing) => (r.mine ? 0 : r.unseen ? 1 : 2);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
 
-export const storyFeed = async () => storyRings(await call('stories_feed'));
-export const postStory = (body: string, game: string | null) => call<string>('story_post', { p_body: body.trim().slice(0, STORY_MAX), p_game: game });
-export const deleteStory = (id: string) => call<void>('story_delete', { p_id: id });
+export const lastStories = lastAnswer<StoryRing[]>();
+export const storyFeed = async () => lastStories.set(storyRings(await call('stories_feed')));
+
+const files = async () => (await signedIn()).storage.from('stories');
+
+/** The file goes into your own folder of the bucket, then the story names it. */
+export async function postStory(file: StoryFile, texts: StoryText[]) {
+  const bucket = await files();
+  const path = `${keptUser()?.id}/${crypto.randomUUID()}.${file.ext}`;
+  const { error } = await bucket.upload(path, file.blob, { contentType: file.blob.type });
+  if (error) cloudFail(error);
+  try {
+    await call('story_share', { p_media: path, p_texts: texts });
+  } catch (e) {
+    void bucket.remove([path]).catch(() => undefined);
+    throw e;
+  }
+}
+
+/** Its file goes with it (dropOldStories tries again, should this fail). */
+export async function deleteStory(story: { id: string; media: string }) {
+  await call('story_delete', { p_id: story.id });
+  await (await files()).remove([story.media]).catch(() => undefined);
+}
+
+/** Takes your files off whose story is over: `live` are the ones still shown. One just sent, by another phone too, stays. */
+export async function dropOldStories(live: string[]) {
+  const me = keptUser()?.id;
+  const bucket = await files();
+  const { data } = await bucket.list(me);
+  const over = (data ?? []).filter((f) => !live.includes(`${me}/${f.name}`) && Date.parse(f.created_at ?? '') < Date.now() - 3600_000);
+  if (over.length) await bucket.remove(over.map((f) => `${me}/${f.name}`));
+}
+
+/** How long an address of a file works, s. */
+const URL_S = 3600;
+const urls = new Map<string, { url: Promise<string>; until: number }>();
+/** The address of a story's file: the server gives it to friends only, for an hour. */
+export function storyUrl(media: string): Promise<string> {
+  const kept = urls.get(media);
+  if (kept && kept.until > Date.now()) return kept.url;
+  const url = files().then(async (bucket) => {
+    const { data, error } = await bucket.createSignedUrl(media, URL_S);
+    if (error) cloudFail(error);
+    return data.signedUrl;
+  });
+  // (Five minutes less, so a video doesn't stop in the middle. Not kept when it failed.)
+  urls.set(media, { url, until: Date.now() + (URL_S - 300) * 1000 });
+  url.catch(() => urls.delete(media));
+  return url;
+}
+
 /** Fire and forget: a story that failed to be marked seen just stays green. */
 export const markStorySeen = (id: string) => void call('story_seen', { p_id: id }).catch(() => undefined);
 export const reportStory = (id: string, reason: string) => call<void>('story_report', { p_id: id, p_reason: reason });

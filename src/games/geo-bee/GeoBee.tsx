@@ -2,11 +2,15 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import BigButton from '../../components/BigButton';
 import EndActions from '../../components/EndActions';
 import Finished from '../../components/Finished';
+import Glyph from '../../components/Glyph';
 import Stepper from '../../components/Stepper';
 import { getLang, t } from '../../i18n';
 import { celebrate, sfx } from '../../lib/fx';
+import { winTitle } from '../../lib/winTitle';
+import type { GlyphName } from '../../lib/glyphs';
 import { usePersistentState } from '../../lib/storage';
 import Sheet from '../../components/Sheet';
+import Waiting from '../../components/Waiting';
 import { useCrewButton } from '../../lib/turn';
 import { useShared } from '../../net/shared';
 import { canSeal } from '../../net/table';
@@ -160,10 +164,7 @@ export function GeoBeeOnline() {
     const host = room.members.find((m) => m.host)?.name;
     return (
       <div className="bd">
-        <div className="connecting">
-          <h2 className="bd-title">{t('Geography Bee')}</h2>
-          <p className="lead">{host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')}</p>
-        </div>
+        <Waiting game="geo-bee" text={host ? t('Waiting for {name} to start…', { name: host }) : t('Waiting for the host to start…')} />
       </div>
     );
   }
@@ -177,7 +178,6 @@ export function GeoBeeOnline() {
       data={data}
       me={me}
       onGuess={(p) => act((x) => guess(x, myId, p))}
-      waiting={g.players.filter((p) => here(p.id)).length}
     />
   );
 }
@@ -195,11 +195,11 @@ function Loading() {
 }
 
 const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');
-const KIND_INFO: Record<Kind, { icon: string; name: () => string }> = {
-  world: { icon: '🌍', name: () => t('Countries') },
-  capitals: { icon: '🏛️', name: () => t('Capitals') },
-  cities: { icon: '🏙️', name: () => t('Big cities') },
-  country: { icon: '📍', name: () => t('Cities of a country') },
+const KIND_INFO: Record<Kind, { icon: GlyphName; name: () => string }> = {
+  world: { icon: 'world', name: () => t('Countries') },
+  capitals: { icon: 'capital', name: () => t('Capitals') },
+  cities: { icon: 'city', name: () => t('Big cities') },
+  country: { icon: 'place', name: () => t('Cities of a country') },
 };
 
 function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; setup: Setup; onChange: (s: Setup) => void; onStart: () => void; notice?: ReactNode }) {
@@ -230,7 +230,7 @@ function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; s
               }}
             >
               <span className="gb-kind-icon" aria-hidden="true">
-                {KIND_INFO[k].icon}
+                <Glyph name={KIND_INFO[k].icon} />
               </span>
               {KIND_INFO[k].name()}
             </button>
@@ -250,9 +250,9 @@ function SetupScreen({ data, setup, onChange, onStart, notice }: { data: Data; s
           )}
         </div>
         <Stepper label={t('Rounds')} value={setup.rounds} min={MIN_ROUNDS} max={MAX_ROUNDS} name={String} onChange={(rounds) => onChange({ ...setup, rounds })} />
-        <p className="fine-print center">{t('Maps made with Natural Earth (public domain).')}</p>
       </div>
-      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')}>
+      {/* locked: scrolling the list back up pulled the whole sheet shut. */}
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={t('Pick a country')} closeLabel={t('Close')} locked>
         <div className="gb-countries" role="radiogroup" aria-label={t('Country')}>
           {list.map((c) => (
             <button
@@ -291,11 +291,10 @@ function Prompt({ g }: { g: Geo }) {
   );
 }
 
-function Guess({ g, data, me, onGuess, waiting }: { g: Geo; data: Data; me?: Contestant; onGuess: (p: Point) => void; waiting?: number }) {
+function Guess({ g, data, me, onGuess }: { g: Geo; data: Data; me?: Contestant; onGuess: (p: Point) => void }) {
   const [pin, setPin] = useState<Point | null>(null);
   const done = me ? g.guesses[me.id] : undefined;
   const shown = done ?? pin;
-  const count = Object.keys(g.guesses).length;
   return (
     <div className="bd gb">
       <Prompt g={g} />
@@ -311,7 +310,7 @@ function Guess({ g, data, me, onGuess, waiting }: { g: Geo; data: Data; me?: Con
         {!me ? (
           <p className="lead center">{t('You’re watching this round.')}</p>
         ) : done ? (
-          <p className="lead center">{t('Pin set. Waiting for the others ({n} of {m})…', { n: count, m: waiting ?? g.players.length })}</p>
+          <p className="lead center">{t('Waiting for others…')}</p>
         ) : (
           <BigButton size="xl" disabled={!pin} onClick={() => pin && onGuess(pin)}>
             {pin ? t('Lock in my pin') : t('Tap the map to put your pin')}
@@ -394,7 +393,7 @@ function End({ g, again, exit }: { g: Geo; again?: () => void; exit?: () => void
       <Finished game="geo-bee" end />
       <div className="bd-head center">
         <span className="kicker">{t('{n} rounds', { n: g.results.length })}</span>
-        <h2 className="bd-title big">{winners.length ? t('{name} wins', { name: winners.map((w) => w.name).join(' & ') }) : t('Game over')}</h2>
+        <h2 className="bd-title big">{winners.length ? winTitle(winners.map((w) => w.name)) : t('Game over')}</h2>
       </div>
       <ol className="vr-results gb-final">
         {rows.map((r) => (

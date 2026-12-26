@@ -9,7 +9,7 @@ export const HUB_AREAS = [
   { id: 'game-nights', name: tx('Game Nights'), glyph: 'calendar', color: '#ff8a3d' },
   { id: 'profile', name: tx('My Profile'), glyph: 'person', color: '#6b95ff' },
   { id: 'friends', name: tx('Friends'), glyph: 'people', color: '#3ddc97' },
-  { id: 'discover', name: tx('Discover'), glyph: 'star', color: '#ffc83d' },
+  { id: 'store', name: tx('Store'), glyph: 'cart', color: '#ffc83d' },
   { id: 'collection', name: tx('Collection & Studio'), glyph: 'cards', color: '#b49cff' },
 ] as const satisfies readonly { id: string; name: string; glyph: GlyphName; color: string }[];
 
@@ -17,8 +17,11 @@ export type HubAreaId = (typeof HUB_AREAS)[number]['id'];
 
 export const isHubArea = (id: string | undefined): id is HubAreaId => HUB_AREAS.some((a) => a.id === id);
 
-/** Pages inside the Hub that aren't tiles of their own (reached from Discover and My Profile). */
-export const HUB_PAGES = ['achievements', 'pass', 'store', 'coins', 'shop'] as const;
+/**
+ * Pages inside the Hub that aren't tiles of their own (reached from the Store and My Profile). `shop` and
+ * `discover` are the Store's old addresses: widgets and shortcuts of apps up to build 8 still open Discover.
+ */
+export const HUB_PAGES = ['achievements', 'pass', 'coins', 'shop', 'discover'] as const;
 export type HubPageId = (typeof HUB_PAGES)[number];
 
 /** Whether #/hub/<id> (or prost://hub/<id>) names something the Hub shows. */

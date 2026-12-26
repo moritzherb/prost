@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../i18n';
 import { buzz } from '../lib/fx';
 import { useLayer } from '../lib/layers';
@@ -131,7 +132,8 @@ export default function PhotoCrop({
   };
 
   const s = base * view.zoom;
-  return (
+  // Outside what it is asked from: in a sheet it would only fill the sheet.
+  return createPortal(
     <div className="crop-backdrop" ref={backdrop}>
       <div className={`crop${wallpaper ? ' wall' : ''}`} role="dialog" aria-modal aria-label={t('Move and zoom')}>
         {wallpaper && (
@@ -177,6 +179,7 @@ export default function PhotoCrop({
           <BigButton onClick={done}>{t('Use photo')}</BigButton>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

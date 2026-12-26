@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import EndActions from '../../components/EndActions';
 import { t } from '../../i18n';
+import { celebrate } from '../../lib/fx';
 import type { Player } from '../../state/AppState';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
@@ -27,6 +29,7 @@ export default function RideFinish({
   onPlayAgain?: () => void;
   onExit?: () => void;
 }) {
+  useEffect(() => celebrate(), []);
   const fails = stats.attempt - 1;
   return (
     <div className="bd driver">

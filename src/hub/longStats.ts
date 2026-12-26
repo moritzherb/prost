@@ -1,4 +1,5 @@
 import type { Played } from '../lib/stats';
+import { findGame } from '../games/registry';
 
 /*
  * Long-term stats (spec §5.2, Premium): worked out from the history of finished games on this
@@ -29,7 +30,7 @@ export interface LongStats {
   total: number;
   /** Nights with at least one game. */
   nights: number;
-  /** Different games played. */
+  /** Different games played, of those in the app. */
   tried: number;
   /** The night with the most games. */
   bestNight: { night: string; games: number } | null;
@@ -64,7 +65,7 @@ export function longStats(history: Played[], now = Date.now(), recentCount = 20)
     since: sorted[0]?.at ?? null,
     total: sorted.length,
     nights: perNight.size,
-    tried: new Set(sorted.map((e) => e.g)).size,
+    tried: new Set(sorted.map((e) => e.g).filter((g) => findGame(g))).size,
     bestNight,
     weekday: sorted.length ? days.indexOf(top) : null,
     trends: [...trends.values()].sort((a, b) => b.now - a.now || b.before - a.before || a.game.localeCompare(b.game)),

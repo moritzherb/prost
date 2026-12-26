@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import BigButton from '../components/BigButton';
 import Dice, { Die, fill } from '../components/Dice';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
-import { claimChallenge, fetchChallenges, type Challenge } from '../economy/challenges';
-import { COIN_PAGE, fetchCoins, type CoinEntry, type Coins } from '../economy/coins';
-import { buyPack, fetchPacks, type Pack } from '../economy/packs';
+import { claimChallenge, fetchChallenges, lastChallenges, type Challenge } from '../economy/challenges';
+import { COIN_PAGE, fetchCoins, lastCoins, type CoinEntry, type Coins } from '../economy/coins';
 import { captchaProblem } from '../components/CloudBits';
 import { getLang, t, tx } from '../i18n';
 import { cloudOn } from '../net/cloud';
@@ -101,42 +100,19 @@ export function Challenges({ list, busy, onClaim }: { list: Challenge[]; busy: s
   );
 }
 
-/** Coin packages: the server's amount, the store's price. Nothing shows outside the store app. */
-export function Packs({ packs, busy, onBuy }: { packs: Pack[]; busy: string | null; onBuy: (p: Pack) => void }) {
-  if (!packs.length) return null;
-  return (
-    <HubSection
-      title={fill(t('Buy {dice}'), { dice: <Die /> })}
-      note={t('Payment goes through your App Store or Google Play account. What you buy never turns into XP. You can ask Apple or Google for a refund under their refund policies; if they grant it, what is still unspent from that purchase is taken back.')}
-    >
-      {packs.map((p) => (
-        <HubRow
-          key={p.product}
-          icon="cart"
-          label={<Dice n={p.coins} />}
-          hint={busy === p.product ? t('Waiting for the store…') : undefined}
-          onClick={busy ? undefined : () => onBuy(p)}
-          trailing={<span className="coins-price">{p.price}</span>}
-        />
-      ))}
-    </HubSection>
-  );
-}
-
-/** #/hub/coins: the wallet, how its currency is earned, and every change. */
+/** #/hub/coins: the balance, the challenges, how the currency is earned, and every change. Ads and packages are in the Store's wallet (Wallet.tsx). */
 export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
-  const [coins, setCoins] = useState<Coins | null>(null);
+  const [coins, setCoins] = useState<Coins | null>(() => lastCoins.get() ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(coins?.history.length === COIN_PAGE);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: ReactNode } | null>(null);
-  const [packs, setPacks] = useState<Pack[]>([]);
-  const [buying, setBuying] = useState<string | null>(null);
-  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [challenges, setChallenges] = useState<Challenge[]>(() => lastChallenges.get() ?? []);
   const [claiming, setClaiming] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
+    void fetchChallenges().then(setChallenges, () => setChallenges([]));
     try {
       const c = await fetchCoins();
       setCoins(c);
@@ -144,8 +120,6 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
     } catch (e) {
       setError(captchaProblem(e) ?? t('That didn’t work. Try again.'));
     }
-    setPacks(await fetchPacks().catch(() => []));
-    setChallenges(await fetchChallenges().catch(() => []));
   }, []);
 
   const claim = async (c: Challenge) => {
@@ -160,32 +134,6 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
       setNotice({ ok: false, text: t('That didn’t work. Try again.') });
     }
     setClaiming(null);
-  };
-
-  const buy = async (pack: Pack) => {
-    const before = coins?.balance ?? 0;
-    setBuying(pack.product);
-    setNotice(null);
-    const result = await buyPack(pack.product);
-    if (result === 'cancelled') setNotice({ ok: false, text: t('Purchase cancelled. Nothing was charged.') });
-    else if (result === 'pending') setNotice({ ok: false, text: t('The store still has to approve this purchase. It is added to your balance once it does.') });
-    else if (result !== 'ok') setNotice({ ok: false, text: t('The purchase didn’t go through. Check your connection and try again.') });
-    else {
-      // The server pays once RevenueCat has the purchase (its webhook, or the sync the app asks for).
-      let arrived = false;
-      for (let i = 0; i < 15 && !arrived; i++) {
-        await new Promise((r) => setTimeout(r, 2000));
-        const c = await fetchCoins().catch(() => null);
-        if (c) setCoins(c);
-        arrived = !!c && c.balance > before;
-      }
-      setNotice(
-        arrived
-          ? { ok: true, text: fill(t('{amount} added.'), { amount: <Dice n={pack.coins} sign /> }) }
-          : { ok: true, text: t('Bought. It shows up here as soon as the store confirms the purchase.') },
-      );
-    }
-    setBuying(null);
   };
 
   useEffect(() => {
@@ -206,7 +154,7 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
   };
 
   return (
-    <HubPage title={t('Wallet')} lead={t('Rewards for the games you finish. Spend them on looks in the shop.')}>
+    <HubPage title={t('Wallet')} lead={t('Rewards for the games you finish. Spend them on looks in the Store.')}>
       {!cloudOn && <p className="lead">{t('The wallet needs the prost server, which this copy of the app isn’t connected to.')}</p>}
       {cloudOn && error && (
         <>
@@ -232,7 +180,6 @@ export default function CoinsPage({ nameOf }: { nameOf: NameOf }) {
             </p>
           )}
           <Challenges list={challenges} busy={claiming} onClaim={(c) => void claim(c)} />
-          <Packs packs={packs} busy={buying} onBuy={(p) => void buy(p)} />
           <Earn coins={coins} />
           <HubSection title={t('History')} note={coins.history.length ? undefined : t('Nothing yet. Finish a game for your first reward.')}>
             {coins.history.map((e) => (

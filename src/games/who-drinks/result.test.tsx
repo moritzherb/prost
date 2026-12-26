@@ -45,3 +45,17 @@ it('nobody can leave while the wheel is turning', async () => {
   expect(crewButton).toHaveBeenLastCalledWith('crew');
   await s.close();
 });
+
+it('the whole screen takes the colour of the one it landed on, until the next spin', async () => {
+  const ground = () => document.documentElement.style.getPropertyValue('--bg');
+  const s = await show(wheel(players));
+  expect(ground()).toBe('');
+  s.tap('Spin');
+  await s.wait(10_000);
+  expect(ground()).toBe('#ffd23f');
+  s.tap('Spin again');
+  expect(ground()).toBe('');
+  await s.wait(10_000);
+  await s.close();
+  expect(ground()).toBe('');
+});

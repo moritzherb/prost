@@ -109,7 +109,7 @@ export default function PubQuizSolo({ players, exit }: GameProps) {
   return (
     <div className="pq fill">
       <VerdictFlash q={q} />
-      <Board q={q} mine={group ? on.id : undefined} />
+      <Board q={q} turn={group ? on.id : undefined} />
       {/* Once the answer shows, the player says how it went, not the clock. */}
       <ModeLine q={q} onTimeUp={() => !shown && next(false)} />
       <div className="pq-card" key={q.at}>

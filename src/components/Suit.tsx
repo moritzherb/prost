@@ -4,6 +4,15 @@ import type { Suit as SuitName } from '../lib/cards';
 export default function Suit({ suit, className }: { suit: SuitName; className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden>
+      <SuitShape suit={suit} />
+    </svg>
+  );
+}
+
+/** The shape alone, 24 by 24, for a drawing that holds several. */
+export function SuitShape({ suit }: { suit: SuitName }) {
+  return (
+    <>
       {suit === 'hearts' && (
         <path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z" />
       )}
@@ -21,6 +30,6 @@ export default function Suit({ suit, className }: { suit: SuitName; className?: 
           <path d="M10.6 12.5h2.8c.3 4.1 1.3 7 3.4 10H7.2c2.1-3 3.1-5.9 3.4-10z" />
         </>
       )}
-    </svg>
+    </>
   );
 }

@@ -41,6 +41,15 @@ describe('text colours', () => {
     expect(weak.filter((x) => x.ratio < 4.5)).toEqual([]);
   });
 
+  it.each(themes)('the phone’s question ("Start over?") is as bright as the rest: %s', (_, colour) => {
+    // Its line isn't greyed and small, and its red isn't the washed-out one for small print.
+    expect(pop).toMatch(/\.os-alert p \{[^}]*font-size: 15px;[^}]*color: var\(--ink\);/);
+    expect(pop).toMatch(/\.os-alert-btn\.danger \{\s*color: var\(--alert-red\);/);
+    expect(contrast(colour['--alert-red'], colour['--surface'])).toBeGreaterThanOrEqual(4.5);
+    expect(css('material.css')).not.toMatch(/\.os-alert p \{[^}]*color:/);
+    expect(css('material.css')).not.toMatch(/\.os-alert-btn\.danger \{[^}]*--bad-ink/);
+  });
+
   it('small green and red words use the inks made for text', () => {
     expect(base).toMatch(/\.stat-trend\.up \{\s*color: var\(--good-ink\);/);
     expect(css('premium.css')).toMatch(/\.nf-opt-note\.bad \{\s*color: var\(--bad-ink\);/);

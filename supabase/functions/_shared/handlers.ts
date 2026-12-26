@@ -144,6 +144,12 @@ export interface DeleteDb {
     admin: { deleteUser(id: string): PromiseLike<{ error: unknown }> };
   };
   rpc(fn: 'account_delete', args: { p_user: string; p_confirm: string }): PromiseLike<{ data: unknown; error: unknown }>;
+  storage: {
+    from(bucket: string): {
+      list(folder: string, options: { limit: number }): PromiseLike<{ data: { name: string }[] | null; error: unknown }>;
+      remove(paths: string[]): PromiseLike<{ error: unknown }>;
+    };
+  };
 }
 
 export interface DeleteDeps {
@@ -155,9 +161,9 @@ export interface DeleteDeps {
 /**
  * "Delete my account": only for the signed-in caller (the user comes from the verified token, never
  * from the request), and only when they typed their username (or, without one, their email):
- * public.account_delete checks that and removes every row, then the auth user is deleted. A guest
+ * public.account_delete checks that and removes every row, then their files and the auth user go. A guest
  * has nothing to type and uses delete_my_data instead. Subscriptions are not cancelled here (the
- * stores manage them); the app says so before asking. If deleting the auth user fails after the data
+ * stores manage them); the app says so before asking. If deleting the files or the auth user fails after the data
  * is gone, the answer is 500 and the next one takes the e-mail (the username is gone too).
  *
  * An account with an Apple sign-in is also cut loose at Apple, with the one-time code the iPhone app
@@ -187,6 +193,11 @@ export async function handleDeleteAccount(req: Request, deps: DeleteDeps): Promi
   const done = await db.rpc('account_delete', { p_user: user.id, p_confirm: confirm });
   if (done.error) return reply('delete failed', 500);
   if (done.data !== true) return reply('confirmation does not match', 403);
+  // The pictures and videos of their stories: no row's deletion takes a file along, and Supabase keeps a user who has files.
+  const bucket = db.storage.from('stories');
+  const files = await bucket.list(user.id, { limit: 1000 });
+  if (files.error || !files.data) return reply('delete failed', 500);
+  if (files.data.length && (await bucket.remove(files.data.map((f) => `${user.id}/${f.name}`))).error) return reply('delete failed', 500);
   const gone = await db.auth.admin.deleteUser(user.id);
   if (gone.error) return reply('delete failed', 500);
   const subject = user.identities?.find((i) => i.provider === 'apple')?.identity_data?.sub;
