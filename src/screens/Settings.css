@@ -84,25 +84,6 @@ html[data-look='pop'] .set-box .setting-row .look-seg {
 
 /* ---------- iPhone ---------- */
 
-/* Black in the dark, as an iPhone's settings are. On the root, so that the strip under the clock, the
-   sheets and the copies between two screens (lib/pageTurn.ts) go along. */
-@media (prefers-color-scheme: dark) {
-  html[data-look='pop'][data-os='ios'][data-page='settings']:not([data-theme='light']) {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #2c2c2e;
-    --line: #38383b;
-    --ink: #ffffff;
-    --ink-2: #98989f;
-    --muted: #98989f;
-    --fill: rgba(118, 118, 128, 0.24);
-    --fill-2: #59595e;
-    --seg-on: #636366;
-    --glass: rgba(58, 58, 60, 0.62);
-    --search: var(--glass);
-  }
-}
-
 html[data-look='pop'][data-os='ios'] .settings-page {
   gap: 36px;
   padding-bottom: calc(max(16px, env(safe-area-inset-bottom) - 6px) + 47px + 24px);
@@ -282,6 +263,13 @@ html[data-look='pop'][data-os='ios'] .settings-page > .set-search {
 html[data-look='pop'][data-os='ios'] .set-search .search-pill {
   -webkit-backdrop-filter: blur(12px) saturate(1.6);
   backdrop-filter: blur(12px) saturate(1.6);
+}
+
+/* On the copy that moves in (lib/pageTurn.ts) an iPhone doesn't blur behind it: the same colour, solid. */
+html[data-look='pop'][data-os='ios'] .page-still .set-search .search-pill {
+  background: linear-gradient(var(--search, var(--glass)), var(--search, var(--glass))), var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* ---------- Android ---------- */

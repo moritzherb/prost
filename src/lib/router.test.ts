@@ -96,6 +96,24 @@ describe('from one screen to the next', () => {
     expect(copies()).toEqual([]);
   });
 
+  it('out of its icon: not to be seen until it moves (it stood there small, went away and came back)', async () => {
+    const { navigate, paths } = await import('./router');
+    let moving = false;
+    vi.spyOn(FakeNode.prototype, 'animate').mockImplementation(() => ((moving = true), { cancel() {}, finished: Promise.resolve() }));
+    navigate(paths.settings);
+    const waiting: number[] = [];
+    for (let t = 0; t < 1000 && !moving; t += 8) {
+      vi.advanceTimersByTime(8);
+      const next = document.querySelectorAll('.page-still')[1] as unknown as FakeNode | undefined;
+      if (next && !moving) waiting.push(Number(next.style.opacity));
+    }
+    expect(moving).toBe(true);
+    expect(waiting.length).toBeGreaterThan(0);
+    // (Not 0: a phone doesn't draw what can't be seen at all, and it has to be drawn before it moves.)
+    expect(Math.max(...waiting)).toBeLessThan(0.02);
+    expect(Math.min(...waiting)).toBeGreaterThan(0);
+  });
+
   it('is over at once when the next step comes, from the screen it was going to', async () => {
     const { navigate, paths } = await import('./router');
     navigate(paths.settings);

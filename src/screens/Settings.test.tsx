@@ -192,12 +192,18 @@ describe('each phone’s own way', () => {
     }
   });
 
-  it('only this page is black on an iPhone in the dark, as its settings are', async () => {
+  it('its search bar is solid while the screen moves in: there the glass doesn’t blur, and the rows were read through it', () => {
+    const rule = /\.page-still \.set-search \.search-pill \{([^}]*)\}/.exec(readFileSync('src/screens/Settings.css', 'utf8'))?.[1];
+    expect(rule).toMatch(/[^-]backdrop-filter: none;/);
+    expect(rule).toContain('var(--surface)');
+  });
+
+  it('stands on the same ground as every other screen, in the dark too: opening it changes no colour', async () => {
     const ui = await open('ios');
-    expect(document.documentElement.dataset.page).toBe('settings');
-    await ui.close();
     expect(document.documentElement.dataset.page).toBeUndefined();
-    const css = readFileSync('src/screens/Settings.css', 'utf8');
-    expect(css).toMatch(/prefers-color-scheme: dark\) \{\s*html\[data-look='pop'\]\[data-os='ios'\]\[data-page='settings'\][^{]*\{\s*--bg: #000000;/);
+    await ui.close();
+    expect(readFileSync('src/screens/Settings.css', 'utf8')).not.toMatch(/--(bg|surface|ink)\s*:/);
+    // (The strip under the clock and the bars round the page.)
+    expect(readFileSync('src/screens/Settings.tsx', 'utf8')).not.toContain('setThemeColor');
   });
 });

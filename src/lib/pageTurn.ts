@@ -18,9 +18,6 @@ export type Way = 'on' | 'back' | 'open';
 const MS = { on: 420, back: 380, open: 380 };
 const DEAF = 200;
 
-/** The colours a page can have of its own (Settings.css): a copy keeps them when the page's go. */
-export const COLOURS = ['--bg', '--surface', '--surface-2', '--line', '--ink', '--ink-2', '--muted', '--fill', '--fill-2', '--seg-on', '--glass', '--search'];
-
 /** Where the last tap was: the icon a screen opens from. */
 let tap = { x: 0, y: 0 };
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => (tap = { x: e.clientX, y: e.clientY }), { capture: true, passive: true });
@@ -31,8 +28,6 @@ function still(stage: Element): HTMLElement {
   page.className = 'page-still';
   // Nothing in it can be tapped or written in (the stage itself takes the taps meanwhile, see DEAF).
   page.setAttribute('inert', '');
-  const look = getComputedStyle(document.documentElement);
-  for (const name of COLOURS) page.style.setProperty(name, look.getPropertyValue(name));
   const roll = document.createElement('div');
   page.append(roll);
   const scrolled: [to: Element, top: number, left: number][] = [[roll, window.scrollY, 0]];
@@ -118,6 +113,9 @@ export function turn(way: Way, show: () => void, done: () => void): () => void {
     ];
     if (back) for (const part of parts) [part[1], part[2]] = [part[2], part[1]];
     for (const [el, from] of parts) Object.assign(el.style, from);
+    // Out of its icon it can't be seen while it is drawn, before it moves: it stood there small for a
+    // moment, went away and came back. (Not 0: what can't be seen at all isn't drawn.)
+    if (way === 'open') over.style.opacity = '0.01';
     unfollow = followFade(dim, back ? after : before, back ? before : after, strip.set);
 
     // Off once both are drawn: an animation's clock runs from the moment it is made.
@@ -125,7 +123,7 @@ export function turn(way: Way, show: () => void, done: () => void): () => void {
       for (const [el, , to] of parts) Object.assign(el.style, to);
       halt = glide(parts, MS[way], android ? EMPHASIZED : PUSH, stop);
       // Out of its icon it's there at once, not see-through all the way.
-      if (way === 'open') over.animate([{ opacity: 0 }, { opacity: 1 }], 50);
+      if (way === 'open') over.animate([{ opacity: 0 }, { opacity: 1 }], 90);
     });
   });
   return stop;

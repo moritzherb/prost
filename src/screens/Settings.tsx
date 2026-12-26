@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Alert from '../components/Alert';
 import AccountSection, { AccountBox } from '../components/AccountSection';
 import Avatar from '../components/Avatar';
@@ -23,7 +23,6 @@ import { useShareNote } from '../lib/share';
 import { appIcon, isNative, onNative, privacyOptions, toNative } from '../lib/native';
 import { type PhoneSetting } from '../lib/platform';
 import { backTo, navigate, paths } from '../lib/router';
-import { GROUND, setThemeColor } from '../lib/themeColor';
 import { loadPhoto, openPhoto, photoFrom, savePhoto, WALLPAPERS } from '../lib/wallpaper';
 import PhotoCrop from '../components/PhotoCrop';
 import { useAccount } from '../net/account';
@@ -450,18 +449,6 @@ export default function Settings({ page }: { page?: string }) {
   const premium = useEntitlements().has('premium');
   const inside = isPage(page) ? page : null;
   const language = LANGS.find((l) => l.id === getLang())?.label ?? '';
-
-  // An iPhone's settings are black in the dark (Settings.css), the strip and the bars round the page too.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.page = 'settings';
-    return () => void delete document.documentElement.dataset.page;
-  }, []);
-  // (After the app's own colour: state/AppState.tsx sets that later than a layout effect in here.)
-  useEffect(() => {
-    if (!ios) return;
-    setThemeColor(GROUND[0], '#000000');
-    return () => setThemeColor(GROUND[0], GROUND[1]);
-  }, [ios]);
 
   // iPhone: the large title scrolled away under the bar, its small one shows there.
   const head = useRef<HTMLDivElement>(null);
