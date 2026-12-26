@@ -683,6 +683,13 @@ html[data-look='pop'][data-os='ios'] .search-pill {
   font: 400 1.0625rem/1.2 var(--font-body);
 }
 
+/* On the copy of a screen that moves in (lib/pageTurn.ts) an iPhone doesn't blur behind it: the same colour, solid. */
+html[data-look='pop'][data-os='ios'] .page-turn .page-still .search-pill {
+  background: linear-gradient(var(--search, var(--glass)), var(--search, var(--glass))), var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 html[data-look='pop'][data-os='ios'] :is(.search-pill, .la-search-go) > svg {
   color: var(--ink);
   font-size: 22px;

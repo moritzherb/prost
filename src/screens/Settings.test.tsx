@@ -193,7 +193,7 @@ describe('each phone’s own way', () => {
   });
 
   it('its search bar is solid while the screen moves in: there the glass doesn’t blur, and the rows were read through it', () => {
-    const rule = /\.page-still \.set-search \.search-pill \{([^}]*)\}/.exec(readFileSync('src/screens/Settings.css', 'utf8'))?.[1];
+    const rule = /\.page-turn \.page-still \.search-pill \{([^}]*)\}/.exec(readFileSync('src/styles/apple.css', 'utf8'))?.[1];
     expect(rule).toMatch(/[^-]backdrop-filter: none;/);
     expect(rule).toContain('var(--surface)');
   });

@@ -265,13 +265,6 @@ html[data-look='pop'][data-os='ios'] .set-search .search-pill {
   backdrop-filter: blur(12px) saturate(1.6);
 }
 
-/* On the copy that moves in (lib/pageTurn.ts) an iPhone doesn't blur behind it: the same colour, solid. */
-html[data-look='pop'][data-os='ios'] .page-still .set-search .search-pill {
-  background: linear-gradient(var(--search, var(--glass)), var(--search, var(--glass))), var(--surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
 /* ---------- Android ---------- */
 
 html[data-look='pop'][data-os='android'] .settings-page {
