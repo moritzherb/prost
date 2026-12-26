@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { fire, show } from '../testDom';
 import AgeGate from './AgeGate';
 
-it('asks one question over the cards; "Not yet" makes the drink a juice until you go back', async () => {
+it('asks one question over the cards; "Not yet" covers the drink until you go back', async () => {
   const yes = vi.fn();
   const { box } = await show(<AgeGate onConfirm={yes} />);
   // The cards come from the games themselves, loaded after the first frame.

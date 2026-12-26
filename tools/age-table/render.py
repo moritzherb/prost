@@ -204,8 +204,8 @@ def lathe(name, outline, m, n=192):
 def arc(cx, cz, r, a, b, n=8):
     return [(cx + r * math.cos(math.radians(a + (b - a) * i / n)), cz + r * math.sin(math.radians(a + (b - a) * i / n))) for i in range(n + 1)]
 
-def drink(juice):
-    """The glass of Dice Roulette with ice and a slice of fruit: sparkling water, or orange juice."""
+def drink():
+    """The glass of Dice Roulette with sparkling water, ice and lime."""
     high, wide, foot_r, wall, foot, level = 9.2, 3.75, 3.0, .17, 1.05, 6.6
     side = lambda z: foot_r + (wide - foot_r) * z / high
     inner = side(foot) - wall - .45
@@ -213,10 +213,7 @@ def drink(juice):
                    + arc(wide - wall / 2, high, wall / 2, 0, 180, 10) + [(side(z) - wall, z) for z in (7, 4, 2)] + arc(inner, foot + .45, .45, 0, -90) + [(0, foot)], clear('glass', 1.47))]
     e = .012    # the drink reaches into the wall a little: no gap of air between them
     s = lambda z: side(z) - wall + e
-    if juice:
-        full = material('juice', Base_Color=lin('#ff9a0a'), Roughness=.12, Coat_Weight=1, Coat_Roughness=.03, Subsurface_Weight=.6, Subsurface_Radius=(1, .45, .05))
-    else:
-        full = clear('water', 1.333, (.985, 1, .995, 1))
+    full = clear('water', 1.333, (.985, 1, .995, 1))
     parts.append(lathe('drink', [(0, foot - e)] + arc(inner, foot + .45, .45 + e, -90, 0) + [(s(z), z) for z in (2, 4, level - .1)] + [(s(level), level + .06), (s(level) - .08, level), (0, level)], full))
     ice = clear('ice', 1.31, roughness=.03)
     t = ice.node_tree
@@ -232,23 +229,22 @@ def drink(juice):
         b.width, b.segments = .28, 6
         smooth(c, 50)
         parts.append(c)
-    if not juice:
-        r = random.Random(7)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=20, ring_count=14, location=(0, 0, -50))
-        one = bpy.context.object
-        one.data.materials.append(clear('air', .76))
-        smooth(one, 180)
-        one.hide_render = True
-        for i in range(150):
-            z, a = r.uniform(foot + .25, level - .15), r.uniform(0, 2 * math.pi)
-            d = (side(z) - wall - .09) * (1 if i % 3 else math.sqrt(r.random()) * .9)
-            q = bpy.data.objects.new('bubble', one.data)
-            bpy.context.collection.objects.link(q)
-            q.location, q.scale = (d * math.cos(a), d * math.sin(a), z), (r.uniform(.025, .07),) * 3
-            parts.append(q)
-    fruit = material('fruit', 'orange.webp' if juice else 'lime.webp', Roughness=.25, Subsurface_Weight=.35, Subsurface_Radius=(.3, .5, .1), Coat_Weight=.5, Emission_Strength=.18)
+    r = random.Random(7)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=20, ring_count=14, location=(0, 0, -50))
+    one = bpy.context.object
+    one.data.materials.append(clear('air', .76))
+    smooth(one, 180)
+    one.hide_render = True
+    for i in range(150):
+        z, a = r.uniform(foot + .25, level - .15), r.uniform(0, 2 * math.pi)
+        d = (side(z) - wall - .09) * (1 if i % 3 else math.sqrt(r.random()) * .9)
+        q = bpy.data.objects.new('bubble', one.data)
+        bpy.context.collection.objects.link(q)
+        q.location, q.scale = (d * math.cos(a), d * math.sin(a), z), (r.uniform(.025, .07),) * 3
+        parts.append(q)
+    fruit = material('fruit', 'lime.webp', Roughness=.25, Subsurface_Weight=.35, Subsurface_Radius=(.3, .5, .1), Coat_Weight=.5, Emission_Strength=.18)
     fruit.node_tree.links.new(next(q for q in fruit.node_tree.nodes if q.type == 'TEX_IMAGE').outputs['Color'], shader(fruit).inputs['Emission Color'])
-    piece = disc(2.2, .55, rough(material('peel', Base_Color=lin('#f08a12' if juice else '#4f8f1d'), Roughness=.35), 9, .35), fruit, .06)
+    piece = disc(2.2, .55, rough(material('peel', Base_Color=lin('#4f8f1d'), Roughness=.35), 9, .35), fruit, .06)
     piece.location = (-.75, .35, 7.75)
     turn(piece, 9, -11, 0)
     root = bpy.data.objects.new('drink', None)
@@ -307,33 +303,69 @@ def shoot(name, x, y, wide, px, z=0):
 def save(i, name, quality):
     i.save(OUT / f'{name}.webp', quality=quality, alpha_quality=90, method=6)
 
+def beer_mat():
+    o = disc(4.7, .15, rough(material('board', Base_Color=lin('#cfc3a4'), Roughness=.95), 40, .3), rough(material('mat', 'mat.webp', Roughness=.8), 90, .06), .025)
+    o.location = (*MAT, .375)
+    turn(o, 0, 0, 12)
+    return o
+
+def sides():
+    light((14, -8, 14), (0, 0, 2), (4, 9), 2600)
+    for a, b in ((-16, -4), (16, 2), (0, 19)):
+        light((MAT[0] + a, MAT[1] + b, 8), (*MAT, 6), (9, 3), 700)
+
+def black(i, px, blur):
+    """Only a shadow: how dark it is as black, its darkest full (the app lays them together and then makes them light)."""
+    a = np.asarray(i)[..., 3].astype(float)
+    a = np.where(a < 5, 0, a - 4) / (.46 * 255)
+    o = Image.new('RGBA', (px, px))
+    o.putalpha(Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8')).resize((px, px), Image.LANCZOS).filter(ImageFilter.GaussianBlur(blur)))
+    return o
+
 def drinks():
-    x, y, wide = 2.2, 1.6, 15.6
-    for name in ('glass', 'juice'):
+    # At rest: the glass on its mat, with everything they do to each other.
+    studio(SAMPLES)
+    sides()
+    ground(.27)
+    beer_mat()
+    drink().location = (*MAT, .45)
+    a = np.asarray(shoot('glass', 2.2, 1.6, 15.6, 1237)).astype(float)
+    # The last of its shadow ends before the picture does.
+    n = np.arange(1237)
+    n = np.minimum(n, 1236 - n)
+    a[..., 3] = np.where(a[..., 3] < 5, 0, a[..., 3]) * np.clip(np.minimum.outer(n, n) / 70, 0, 1)
+    save(Image.fromarray(a.round().astype('uint8'), 'RGBA').resize((1100, 1100), Image.LANCZOS), 'glass', 84)
+    parts()
+
+def parts():
+    """The two on their own, for the way from hand to hand: the glass seen through, the mat, and the shadow of each."""
+    studio(SAMPLES)
+    sides()
+    s = bpy.context.scene
+    s.cycles.film_transparent_glass = True
+    # Its thick sides mirror light cards, not a dark room; the lime keeps the light it has at rest.
+    t = s.world.node_tree
+    ray, room = t.nodes.new('ShaderNodeLightPath'), t.nodes.new('ShaderNodeMixRGB')
+    room.inputs[1].default_value, room.inputs[2].default_value = lin('#fff8ea'), lin('#6a6a66')
+    t.links.new(ray.outputs['Is Diffuse Ray'], room.inputs[0])
+    t.links.new(room.outputs[0], t.nodes['Background'].inputs[0])
+    drink().location = (*MAT, .45)
+    save(shoot('drink', .12, 3.1, 9, 714), 'drink', 84)
+
+    studio(SAMPLES)
+    bpy.context.scene.objects['l'].data.energy = 7600    # nothing takes light off it here
+    beer_mat()
+    save(shoot('mat', *MAT, 10, 760, .45), 'mat', 84)
+
+    for name, make in (('drink-shadow', drink), ('mat-shadow', beer_mat)):
         studio(SAMPLES)
-        light((14, -8, 14), (0, 0, 2), (4, 9), 2600)
-        for a, b in ((-16, -4), (16, 2), (0, 19)):
-            light((MAT[0] + a, MAT[1] + b, 8), (*MAT, 6), (9, 3), 700)
+        o = make()
+        o.location = (*MAT, .45 if make is drink else 9.8)
+        for p in [o, *o.children_recursive]:
+            p.visible_camera = False
         ground(.27)
-        beer = disc(4.7, .15, rough(material('board', Base_Color=lin('#cfc3a4'), Roughness=.95), 40, .3), rough(material('mat', 'mat.webp', Roughness=.8), 90, .06), .025)
-        beer.location = (*MAT, .375)
-        turn(beer, 0, 0, 12)
-        drink(name == 'juice').location = (*MAT, .45)
-        i = shoot(name, x, y, wide, 1237)
-        a = np.asarray(i).astype(float)
-        if name == 'glass':
-            # The last of its shadow ends before the picture does.
-            n = np.arange(1237)
-            n = np.minimum(n, 1236 - n)
-            a[..., 3] = np.where(a[..., 3] < 5, 0, a[..., 3]) * np.clip(np.minimum.outer(n, n) / 70, 0, 1)
-        else:
-            # Only what is inside the rim: laid over the water, nothing but the drink changes.
-            k, near = 1237 / wide, HIGH / (HIGH - 9.6)
-            cx, cy, r = (MAT[0] * near - x + wide / 2) * k, (y - MIDDLE - (MAT[1] - MIDDLE) * near + wide / 2) * k, 3.75 * near * k - 4.5
-            inside = Image.new('L', i.size)
-            ImageDraw.Draw(inside).ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
-            a[..., 3] *= np.asarray(inside.filter(ImageFilter.GaussianBlur(2))) / 255
-        save(Image.fromarray(a.round().astype('uint8'), 'RGBA').resize((1100, 1100), Image.LANCZOS), name, 84)
+        x, y, wide = (4.2, .4, 15) if make is drink else (8.4, -2.9, 22)    # the lamp is at -14, 12, 26
+        save(black(shoot(name, x, y, wide, 400), 200, 1), name, 80)
 
 def dice(path):
     studio(SAMPLES)

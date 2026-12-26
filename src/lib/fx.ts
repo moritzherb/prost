@@ -112,23 +112,41 @@ function grainOf(ac: AudioContext) {
   return grain;
 }
 
-/** A short burst of filtered noise: the paper and wood in a card laid down or a tap. */
-function noise(start: number, duration: number, freq: number, volume: number) {
+/** A short burst of filtered noise: the paper and wood in a card laid down or a tap. With `swell` seconds it comes up slowly instead, as water does. */
+function noise(start: number, duration: number, freq: number, volume: number, swell = 0) {
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + start;
   const src = ac.createBufferSource();
   src.buffer = grainOf(ac);
+  src.loop = true; // the grain is only 0.2 s long
   const band = ac.createBiquadFilter();
   band.type = 'bandpass';
   band.frequency.value = freq * drift;
   band.Q.value = 1.2;
   const gain = ac.createGain();
-  gain.gain.setValueAtTime(volume * (2 - drift), t);
+  gain.gain.setValueAtTime(swell ? 0.0001 : volume * (2 - drift), t);
+  if (swell) gain.gain.exponentialRampToValueAtTime(volume * (2 - drift), t + swell);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
   src.connect(band).connect(gain).connect(ac.destination);
   src.start(t);
   src.stop(t + duration + 0.02);
+}
+
+/** Ice knocking on a full glass: always the same glass that rings, short, each time struck a little differently. */
+function clinks(at: number[], volume: number) {
+  at.forEach((start, i) => {
+    const hard = volume * 0.78 ** i;
+    noise(start, 0.012, 6200, hard * 0.9);
+    [2140, 3480, 5230].forEach((f, k) => tone(f * (1 + ((i * 7 + k * 3) % 5) * 0.012), start, 0.12 - k * 0.035, 'sine', hard * [0.5, 0.42, 0.24][(k + i) % 3]));
+  });
+}
+
+/** Water swaying in the glass, with a few bubbles. */
+function slosh(start: number, volume: number) {
+  noise(start, 0.34, 620, volume, 0.09);
+  noise(start + 0.2, 0.36, 430, volume * 0.6, 0.12);
+  [0.06, 0.13, 0.24, 0.33].forEach((at, i) => tone(520 + ((i * 230) % 410), start + at, 0.05, 'sine', volume * 0.35, 900 + ((i * 310) % 520)));
 }
 
 export const sfx = {
@@ -160,6 +178,21 @@ export const sfx = {
     src.stop(t + 0.24);
     tone(587, 0.05, 0.28, 'sine', 0.1);
     tone(880, 0.12, 0.42, 'sine', 0.09);
+  },
+  // A full glass set down on its mat: the dull knock on the cardboard, then the ice and the water in it.
+  glass: () => {
+    vary();
+    tone(165, 0, 0.13, 'sine', 0.17, 85);
+    noise(0, 0.045, 750, 0.17);
+    tone(1130, 0, 0.12, 'sine', 0.035);
+    clinks([0.015, 0.07, 0.115, 0.2, 0.33], 0.12);
+    slosh(0.03, 0.09);
+  },
+  // The same glass taken up: only what is in it moves.
+  ice: () => {
+    vary();
+    clinks([0, 0.09, 0.15], 0.08);
+    slosh(0.02, 0.06);
   },
   // A tick, like a wheel's peg passing: tiny and dry.
   tick: () => {

@@ -4,10 +4,14 @@ import { reducedMotion } from '../lib/cardFly';
 import { native } from '../lib/native';
 import { tintTop } from '../lib/themeColor';
 import dieArt from './age/die.webp';
+import drinkShadowArt from './age/drink-shadow.webp';
+import drinkArt from './age/drink.webp';
 import glassArt from './age/glass.webp';
-import juiceArt from './age/juice.webp';
+import matShadowArt from './age/mat-shadow.webp';
+import matArt from './age/mat.webp';
 import rollArt from './age/roll.webp';
 import shadowArt from './age/shadow.webp';
+import { seen, swapper } from './age/swap';
 import { THROW } from './age/throw';
 
 const classic = (value: number, suit: 'hearts' | 'clubs') => (
@@ -93,22 +97,17 @@ const ACROSS = 8;
 
 /** The die is thrown in from the right and comes to rest where it lies. Moved in shares of its own size, so it fits every phone. */
 function throwDie(die: HTMLElement, shadow: HTMLElement): Animation[] {
-  const [endX, endY, endZ] = THROW[THROW.length - 1];
-  const nearer = (z: number) => 80 / (80 - z); // seen from 80 steps above the table
-  const step = 25 / nearer(endZ); // its picture is 4 steps wide, the shadow's 8
+  const end = THROW[THROW.length - 1];
+  const [endX, endY, endZ] = end;
   const time = { duration: ((THROW.length - 1) * 1000) / 60, delay: 400, fill: 'backwards' as const };
   const [still, roll] = die.children;
   return [
     die.animate(
-      THROW.map(([x, y, z], i) => {
-        const right = x * nearer(z) - endX * nearer(endZ);
-        const down = (endY + 1.1) * nearer(endZ) - (y + 1.1) * nearer(z);
-        // A wide window shows where it comes from: it fades in there.
-        return { transform: `translate(${right * step}%, ${down * step}%) scale(${nearer(z) / nearer(endZ)})`, opacity: Math.min(1, i / 4) };
-      }),
+      // A wide window shows where it comes from: it fades in there.
+      THROW.map((at, i) => ({ transform: seen(at, end, 4), opacity: Math.min(1, i / 4) })),
       time,
     ),
-    // Its shadow falls away from the light, further and fainter the higher it is.
+    // Its shadow (8 steps wide) falls away from the light, further and fainter the higher it is.
     shadow.animate(
       THROW.map(([x, y, z], i) => {
         const high = z - endZ;
@@ -126,11 +125,13 @@ function throwDie(die: HTMLElement, shadow: HTMLElement): Animation[] {
 
 export default function AgeCards({ young }: { young: boolean }) {
   const table = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const swap = useRef<ReturnType<typeof swapper>>(null);
   // The store app reaches under the phone's clock and battery: over the two light cards in the top corners they
   // read best dark. (A browser would colour its own bar with it.)
   useLayoutEffect(() => (native ? tintTop('#f7f4ec') : undefined), []);
   useLayoutEffect(() => {
-    const [shadow, , , die] = [...table.current!.children].slice(CARDS.length) as HTMLElement[];
+    const [shadow, , die] = [...table.current!.children].slice(CARDS.length) as HTMLElement[];
     if (reducedMotion() || typeof die.animate !== 'function') return;
     const all = throwDie(die, shadow);
     for (const a of all) a.pause();
@@ -146,6 +147,11 @@ export default function AgeCards({ young }: { young: boolean }) {
       for (const a of all) a.cancel();
     };
   }, []);
+  useLayoutEffect(() => {
+    if ((!young && !swap.current) || reducedMotion() || typeof bar.current!.animate !== 'function') return;
+    (swap.current ??= swapper(bar.current!)).to(young);
+  }, [young]);
+  useLayoutEffect(() => () => swap.current?.stop(), []);
   return (
     <div className={`gate-pile${young ? ' young' : ''}`} aria-hidden>
       <div className="gate-table" ref={table}>
@@ -155,8 +161,16 @@ export default function AgeCards({ young }: { young: boolean }) {
           </div>
         ))}
         <img className="gate-shadow" src={shadowArt} alt="" />
-        <img className="gate-glass" src={glassArt} alt="" />
-        <img className="gate-glass juice" src={juiceArt} alt="" />
+        <div className="gate-bar" ref={bar}>
+          <div className="gate-dark">
+            <img className="gate-mat-shadow" src={matShadowArt} alt="" />
+            <img className="gate-drink-shadow" src={drinkShadowArt} alt="" />
+          </div>
+          <img className="gate-mat" src={matArt} alt="" />
+          <img className="gate-drink" src={drinkArt} alt="" />
+          <img className="gate-glass" src={glassArt} alt="" />
+          <img className="gate-mat lid" src={matArt} alt="" />
+        </div>
         <span className="gate-die">
           <img src={dieArt} alt="" />
           <img className="gate-roll" src={rollArt} alt="" />

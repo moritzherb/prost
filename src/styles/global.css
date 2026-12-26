@@ -867,21 +867,69 @@ li {
   box-shadow: none;
 }
 
-/* The picture reaches further to the right and down, where the shadow of the glass falls. */
-.gate-glass {
+/* The glass on its mat, in one picture that reaches further to the right and down, where its shadow falls. The
+   others are the two on their own, for the way "Not yet" and "Go back" go (age/swap.ts), and lie where they lie in it. */
+.gate-bar {
   --x: 259;
   --y: 224;
   --size: 412;
 }
 
-/* "Not yet": the water turns into orange juice. */
-.gate-glass.juice {
+.gate-bar > *,
+.gate-dark > * {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
   opacity: 0;
-  transition: opacity 0.6s ease-in-out;
 }
 
-.gate-pile.young .juice {
+.gate-dark {
+  height: 100%;
+}
+
+/* Both shadows are black on black and made light together: where they meet it doesn't get darker. */
+.gate-dark > * {
   opacity: 1;
+}
+
+.gate-dark > .gate-mat-shadow {
+  inset: 1.53% auto auto -0.27%;
+  width: 105.13%;
+  max-width: none;
+}
+
+.gate-dark > .gate-drink-shadow {
+  inset: 9.62% auto auto 14.74%;
+  width: 96.15%;
+  opacity: 0.65; /* light goes through the glass */
+}
+
+.gate-bar > .gate-mat {
+  inset: 11.22% auto auto 4.31%;
+  width: 64.47%;
+}
+
+.gate-bar > .gate-drink {
+  inset: 11.54% auto auto 7.82%;
+  width: 57.69%;
+}
+
+.gate-bar > .gate-glass,
+.young .gate-bar > .lid {
+  opacity: 1;
+}
+
+.young .gate-bar > .gate-glass {
+  opacity: 0;
+}
+
+.young .gate-bar > .gate-dark {
+  opacity: 0.46;
+}
+
+/* On top of the glass, nearer to the eye. */
+.gate-bar > .lid {
+  transform: translate(0.13%, -4.84%) scale(1.1308);
 }
 
 .gate-die {
