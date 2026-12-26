@@ -10,7 +10,7 @@ const table = (over: Partial<Game> = {}): Game => ({ ...newGame(2), beaches: [we
 const down12 = beach([[1], [2], [3], [4]], [[5], [6], [7], [8]], [[9], [10], [11], [12]]);
 
 describe('Low Tide', () => {
-  it('has a deck of 140: water 1 to 12, dry sand, shells and pearls', () => {
+  it('has a deck of 140: water 1 to 12, dry sand, and −1 and −2', () => {
     const count = (n: number) => DECK.filter((x) => x === n).length;
     expect(DECK).toHaveLength(140);
     expect([count(-2), count(-1), count(0), count(1), count(12)]).toEqual([8, 10, 14, 9, 9]);

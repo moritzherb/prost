@@ -17,7 +17,7 @@ const lowTide: GameDefinition = {
   minutes: [20, 40],
   explains: true,
   rules: [
-    tx('Everyone gets twelve face-down cards, three rows of four: your beach. The number on a card is how much water stands on it, from 1 to 12. Sand is 0, a shell takes 1 off, a pearl 2.'),
+    tx('Everyone gets twelve face-down cards, three rows of four: your beach. The number on a card is how much water stands on it, from 1 to 12. A 0 is dry, −1 and −2 take water off.'),
     tx('First everyone turns over two of their own cards. Whoever has the most water starts.'),
     tx('On your turn, take the top card of the pile or of the stock. Swap it for any card of your beach; the old one goes on the pile. A card from the stock can also go straight on the pile, but then you turn over one of your cards.'),
     tx('Three open cards with the same number in a column: the tide takes them, and the column counts nothing.'),

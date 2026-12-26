@@ -3,7 +3,7 @@ import { shuffle } from '../../lib/random';
 /*
  * Low Tide: the rules (a game of the Golf family: swap high cards for low ones without seeing them all)
  * - Everyone's beach is twelve face-down cards, three rows of four. A card says how much water stands
- *   on it: 1 to 12, 0 is dry sand; a shell (−1) or a pearl (−2) takes water off.
+ *   on it: 1 to 12, 0 is dry sand; −1 and −2 take water off.
  * - First everyone turns two of their own. The wettest two start.
  * - On your turn take the top card of the stock or of the pile. Swap it for any card of your beach (that
  *   one goes on the pile), or put a card from the stock straight on the pile and turn one of yours.

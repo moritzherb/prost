@@ -14,7 +14,7 @@ A board with a bottle on it and a Spin button, nothing else. One phone only; the
 
 A card game for 2 to 8 players, on one phone or in a room (Ebbe in German). Everyone has twelve cards in three rows of four, two of them open, and swaps high numbers for low ones. It belongs to the same family as the public card game Golf. Game rules are free to use; names, drawings and rule texts are not, so name, deck, drawings and words are our own. No other game's name belongs in it.
 
-- The deck has 140 cards: eight pearls (-2), ten shells (-1), fourteen dry cards (0) and nine each of 1 to 12. The water on a card stands as high as its number.
+- The deck has 140 cards: eight -2, ten -1, fourteen 0 and nine each of 1 to 12. The water on a card stands as high as its number.
 - A turn: take from the pile and put it in place of one of your cards, or draw from the stock and either swap it in or toss it and turn one of your cards over. The stock is shuffled from the pile when it runs out.
 - Three equal open cards in a column are washed away and count nothing.
 - Who has everything open ends the round after one more turn for each of the others. Who ended it without having the fewest points alone counts double, if the points are above zero.

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { act } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResetContext } from '../../lib/turn';
 import { save } from '../../lib/storage';
@@ -7,6 +8,7 @@ import { AppProvider, type Player } from '../../state/AppState';
 import { fire, phone, show, type FakeNode } from '../../testDom';
 import * as logic from './logic';
 import LowTide, { TideTable } from './LowTide';
+import TideCard from './TideCard';
 
 const crew = ['Lena', 'Tom', 'Mia', 'Ben'].map((name, i): Player => ({ id: `p${i}`, name, avatar: '🙂', color: '#ffd23f' }));
 const css = readFileSync('src/games/low-tide/LowTide.css', 'utf8');
@@ -38,6 +40,16 @@ const big = (s: Screen) => inside(s, '.lt-big', '.lt-name')[0].textContent;
 const small = (s: Screen) => inside(s, '.lt-mini', '.lt-name').map((n) => n.textContent);
 /** What the line over the big cards says to the eye. */
 const line = (s: Screen) => inside(s, '.lt-status', '.cc-status')[0]?.textContent ?? '';
+
+it('−2, −1 and 0 are the number alone in the middle of the sand', () => {
+  for (const n of [-2, -1, 0]) {
+    const card = renderToStaticMarkup(<TideCard n={n} />);
+    expect(card.match(/<(rect|path|circle|g|text)\b/g)).toEqual(['<rect', '<text']);
+    const [, y, size] = /y="([\d.]+)".*font-size="([\d.]+)"/.exec(card)!.map(Number);
+    // Digits are about 0.73 of the letter size high: their middle is the card's, 35 of 70.
+    expect(Math.abs(y - size * 0.365 - 35)).toBeLessThan(1);
+  }
+});
 
 describe('Low Tide on one phone', () => {
   it('a tap on the stock right after the last player’s move counts, for the one who is on now', async () => {

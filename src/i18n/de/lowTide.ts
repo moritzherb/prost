@@ -19,8 +19,8 @@ const lowTide: Record<string, string> = {
   'Card {i}, face down': 'Karte {i}, verdeckt',
   '{n} points in all': 'insgesamt {n} Punkte',
   Doubled: 'Verdoppelt',
-  'Everyone gets twelve face-down cards, three rows of four: your beach. The number on a card is how much water stands on it, from 1 to 12. Sand is 0, a shell takes 1 off, a pearl 2.':
-    'Jeder bekommt zwölf verdeckte Karten, drei Reihen mit je vier: der eigene Strand. Die Zahl auf einer Karte sagt, wie viel Wasser darauf steht, von 1 bis 12. Sand zählt 0, eine Muschel zieht 1 ab, eine Perle 2.',
+  'Everyone gets twelve face-down cards, three rows of four: your beach. The number on a card is how much water stands on it, from 1 to 12. A 0 is dry, −1 and −2 take water off.':
+    'Jeder bekommt zwölf verdeckte Karten, drei Reihen mit je vier: der eigene Strand. Die Zahl auf einer Karte sagt, wie viel Wasser darauf steht, von 1 bis 12. Eine 0 ist trocken, −1 und −2 ziehen Wasser ab.',
   'First everyone turns over two of their own cards. Whoever has the most water starts.': 'Zuerst deckt jeder zwei eigene Karten auf. Wer am meisten Wasser hat, fängt an.',
   'On your turn, take the top card of the pile or of the stock. Swap it for any card of your beach; the old one goes on the pile. A card from the stock can also go straight on the pile, but then you turn over one of your cards.':
     'Wenn du dran bist, nimm die oberste Karte vom Ablagestapel oder vom verdeckten Stapel. Tausch sie gegen eine beliebige Karte deines Strands; die alte kommt auf den Ablagestapel. Eine Karte vom verdeckten Stapel darf auch gleich auf den Ablagestapel, dann deckst du aber eine deiner Karten auf.',
