@@ -1,0 +1,385 @@
+/* Low Tide: the others' cards at the top, stock and pile in the middle, the big cards below. The three
+   share the screen's height, so nothing scrolls; card sizes come from that room (--cw, lib/useBox.ts). */
+.lt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  touch-action: manipulation;
+}
+
+.lt-card {
+  position: relative;
+  display: block;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+  padding: 0;
+  border-radius: calc(var(--cw) * 0.13);
+  background: #f6e3b4;
+  overflow: hidden;
+}
+
+.lt-back,
+.lt-card.lt-back {
+  background: var(--back-art, var(--back-classic));
+  box-shadow: inset 0 0 0 max(1px, calc(var(--cw) * 0.05)) #fff;
+}
+
+.lt-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lt-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* ---------- The others ---------- */
+
+.lt-others,
+.lt-count {
+  /* Two rows of them get more of the height, never less than their names and cards need. */
+  flex: calc(1 + 0.55 * var(--rows)) 1 0;
+  min-height: calc(var(--rows) * 92px - 8px);
+  display: grid;
+  align-content: center;
+  grid-template-columns: repeat(var(--per), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lt-board {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  background: radial-gradient(ellipse at 50% 25%, #1c5a6b, #0f3b49 78%);
+  border-radius: var(--radius-lg);
+}
+
+/* Whose turn it is: the ring is drawn on top and only fades, the board itself never changes. */
+.lt-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--turn-ring);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+.lt-board.on::after {
+  opacity: 1;
+}
+
+.lt-mini {
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 6px 7px;
+  border-radius: 14px;
+}
+
+.lt-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  font-weight: 700;
+}
+
+.lt-mini .lt-head {
+  /* As wide as the cards under it. */
+  width: max(calc(var(--cw) * 4 + 9px), min(100%, 88px));
+  font-size: 0.8rem;
+  line-height: 18px;
+}
+
+.lt-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-sum {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-spots {
+  position: relative;
+  --gap: 3px;
+  display: grid;
+  grid-template-columns: repeat(4, var(--cw));
+  grid-auto-rows: calc(var(--cw) * 1.4);
+  gap: var(--gap);
+}
+
+/* ---------- Stock and pile ---------- */
+
+.lt-middle {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  /* A little smaller on a short phone, so the big cards keep their room. */
+  --cw: clamp(46px, calc(var(--app-h, 100dvh) * 0.082), 72px);
+  padding: 4px 0;
+}
+
+.lt-stock,
+.lt-pile {
+  overflow: visible;
+}
+
+.lt-pile {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.lt-hand {
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+  border-radius: calc(var(--cw) * 0.13);
+}
+
+.lt-held {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+}
+
+.lt-left {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* Kept while there is nothing to say: words coming and going never move the cards. */
+  height: 34px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.lt-status .cc-status {
+  margin: 0;
+  padding: 4px 16px;
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+/* ---------- The big cards ---------- */
+
+.lt-big {
+  flex: 3 1 0;
+  min-height: 236px;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+/* The next player's cards fade in; the board under them stands still. */
+.lt-big > * {
+  animation: lt-in 0.24s var(--ease-out);
+}
+
+.lt-big .lt-head {
+  gap: 8px;
+  height: 26px;
+}
+
+.lt-big .bd-avatar.xs {
+  width: 26px;
+  height: 26px;
+  font-size: 0.9rem;
+}
+
+.lt-big .lt-sum {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.lt-room {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow: visible;
+  display: grid;
+  place-content: center;
+}
+
+.lt-big .lt-spots {
+  --gap: 8px;
+}
+
+/* What can be tapped now. Your own cards only when it's some of them: all twelve ringed is just noise. */
+.lt-card.can {
+  transition: transform 0.12s var(--ease-out);
+}
+
+.lt-middle .can,
+.lt.turning .lt-big .can {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.lt-card.can:active {
+  transform: scale(0.96);
+}
+
+@keyframes lt-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- The tide takes a column ---------- */
+
+.lt-sunk {
+  opacity: 0;
+  animation: lt-sink 0.75s linear;
+}
+
+@keyframes lt-sink {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  71%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.lt-wave {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--col) * (var(--cw) + var(--gap)) - var(--gap) / 2);
+  width: calc(var(--cw) + var(--gap));
+  border-radius: calc(var(--cw) * 0.13);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lt-wave > span {
+  position: absolute;
+  inset: 0;
+  transform: translateY(101%);
+  animation: lt-wave 1s var(--ease-in-out) 0.3s;
+}
+
+.lt-wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes lt-wave {
+  45%,
+  55% {
+    transform: none;
+  }
+}
+
+/* ---------- The count ---------- */
+
+.lt-over .lt-count {
+  flex: 1 1 0;
+  min-height: calc(var(--rows) * 108px - 8px);
+}
+
+.lt-over:not(.fill) .lt-count {
+  flex: none;
+}
+
+.lt-count .lt-mini {
+  padding: 8px;
+}
+
+.lt-count .lt-head {
+  width: 100%;
+  /* Room for the names of eight on the narrowest phones. */
+  font-size: clamp(0.8rem, 4vw, 0.95rem);
+  line-height: 24px;
+}
+
+.lt-count .lt-sum {
+  gap: 6px;
+}
+
+.lt-count .lt-sum b {
+  font-size: 1.3em;
+}
+
+.lt-double {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f3b49;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Whole pixels, so a card doesn't jump as it lands. An older phone that can't round keeps the size above. */
+@supports (width: round(down, 1.5px, 1px)) {
+  .lt-middle {
+    --cw: round(down, clamp(46px, calc(var(--app-h, 100dvh) * 0.082), 72px), 1px);
+  }
+}
+
+/* A short phone: eight players still fit without scrolling, during a round and at its count. */
+@media (max-height: 660px) {
+  .lt {
+    gap: 6px;
+  }
+
+  .lt-others {
+    min-height: calc(var(--rows) * 78px - 8px);
+  }
+
+  .lt-middle {
+    --cw: 40px;
+  }
+
+  .lt-big {
+    min-height: 208px;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .lt-over .lt-count {
+    min-height: calc(var(--rows) * 90px - 8px);
+  }
+
+  .lt-count .lt-mini {
+    padding: 5px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-big > *,
+  .lt-sunk,
+  .lt-wave > span {
+    animation: none;
+  }
+}

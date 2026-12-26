@@ -90,7 +90,9 @@ export interface Account {
 }
 
 const GUEST: Account = { signedIn: false, permanent: false, email: null, pendingEmail: null, username: null, changeableAt: null, providers: [] };
-let state: Account = GUEST;
+// Known from the first picture on (the phone keeps who is signed in); the server says the rest (refreshAccount).
+const kept = keptUser();
+let state: Account = kept && !kept.is_anonymous ? { ...GUEST, signedIn: true, permanent: true, email: kept.email || null } : GUEST;
 const listeners = new Set<() => void>();
 const set = (next: Account) => {
   state = next;

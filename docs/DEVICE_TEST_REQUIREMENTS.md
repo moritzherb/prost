@@ -56,9 +56,10 @@ At least two iPhones or two Android phones are not required: a room test needs p
 | D22 | Shop advertisement three times, then a fourth time; again after midnight UTC | 5 Dice each, no fourth one, three again the next day |
 | D23 | Advertisement after a game as a free player, with No Ads and with Premium | Only the free player sees one, never during a game |
 | D24 | A challenge across midnight UTC and across the start of a week | The old one closes, the new one starts at zero |
-| D25 | Friends and stories between an iPhone and an Android phone | Requests, active now, stories, block and report on both |
+| D25 | Friends between an iPhone and an Android phone | Requests, active now, leaderboard and block on both |
+| D26 | Stories between an iPhone and an Android phone: a picture from the library, one just taken, a video from the library and one just filmed, with texts. Refuse the microphone once | Both see the same picture with the texts on the same spots, the video plays on the other kind of phone with sound, the ring turns grey after watching. Without the microphone the app goes on |
 
-D17 to D25 wait for the services and server settings named in `docs/STAGING_SETUP.md`.
+D17 to D26 wait for the services and server settings named in `docs/STAGING_SETUP.md`.
 
 ## Only iPhone
 

@@ -17,13 +17,14 @@ import { savedFor } from '../../net/saved';
 import { useApp } from '../../state/AppState';
 import { CLASSIC_SPEED, draw, limitOf, markReady, newGame, newSpit, overDrawn, play, putBack, sortHand, stuck, targetFor, turnOver, type Game, type SpeedRules, type Who } from './logic';
 import { addDuel, allowedSpeed, cleanSeries, cleanSpeed, duelSeats, isClassic, newSeries, seriesWinner, type Series } from './premium';
-import RulesPanel, { cleanSetup, modeText } from './RulesPanel';
+import RulesPanel, { cleanSetup, modeName } from './RulesPanel';
 import { OldApps, OldPhones, useMay, useStored } from '../../premium/RulesBits';
 import { unlocked } from '../../premium/catalog';
 import { getEntitlements } from '../../premium/store';
 import { outdated, ROOM_CAPS } from '../../net/protocol';
 import Finished from '../../components/Finished';
 import Avatar from '../../components/Avatar';
+import Waiting from '../../components/Waiting';
 import { usePhotoOf } from '../../net/photos';
 import { BLANK, canSeal, isBlank } from '../../net/table';
 
@@ -299,11 +300,7 @@ export default function Speed() {
       const host = room.members.find((m) => m.host);
       return (
         <div className="bd">
-          <div className="connecting">
-            <div className="connecting-emoji">⚡</div>
-            <h2 className="bd-title">{t('Speed')}</h2>
-            <p className="lead">{host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')}</p>
-          </div>
+          <Waiting game="speed" text={host ? t('Waiting for {name} to deal…', { name: host.name }) : t('Waiting for the host to deal…')} />
         </div>
       );
     }
@@ -485,14 +482,12 @@ export default function Speed() {
         {/* Ready? Over the table, not under your cards: nothing moves once the game starts. */}
         {!playing && g.phase === 'ready' && g.rules && (
           <div className="sp-ready">
-            <p className="sp-ready-hint">{matchLine(match)}</p>
+            <MatchScore match={match} />
           </div>
         )}
         {playing && g.phase === 'ready' && (
           <div className="sp-ready">
-            {g.rules && <p className="sp-ready-hint">{matchLine(match)}</p>}
-            {!known && <p className="sp-ready-hint">{t('Tap a card to put it on a middle pile that’s one higher or lower. Ace goes on King or 2.')}</p>}
-            {g.spit && <p className="sp-ready-hint">{t('Spit rules: your four cards refill from your pile by themselves.')}</p>}
+            {g.rules && <MatchScore match={match} />}
             {g.ready[mine] ? (
               <BigButton variant="glass" disabled>
                 {t('Waiting for {name}…', { name: match.seats[them].name })}
@@ -522,12 +517,18 @@ export default function Speed() {
   );
 }
 
-/** Before a Premium game: how the match is played, and the score so far. */
-function matchLine(m: Match) {
-  const rules = m.game.rules ?? CLASSIC_SPEED;
-  const limit = rules.hand === CLASSIC_SPEED.hand ? '' : ` ${t('Hand limit {n}.', { n: rules.hand })}`;
-  const score = m.series ? ` ${t('Score {a} : {b}.', { a: m.series.wins[0], b: m.series.wins[1] })}` : '';
-  return `${modeText(rules)}${limit}${score}`;
+/** Before a Premium game: what is played and the games won so far. */
+function MatchScore({ match: { series, game } }: { match: Match }) {
+  return (
+    <div className="sp-match">
+      <span className="sp-match-name">{modeName(game.rules ?? CLASSIC_SPEED)}</span>
+      {series && (
+        <span className="sp-match-score" aria-label={t('Score {a} : {b}.', { a: series.wins[0], b: series.wins[1] })}>
+          {series.wins[0]} : {series.wins[1]}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** The other player: how many cards they have left, their hand face down. */

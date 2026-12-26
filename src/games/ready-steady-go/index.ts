@@ -5,6 +5,8 @@ import { MIN_PLAYERS } from './logic';
 
 const readySteadyGo: GameDefinition = {
   id: 'ready-steady-go',
+  // The boxes and the die are the game: a clean table would change nothing.
+  table: 'full',
   name: tx('Ready Steady Go'),
   emoji: '🎲',
   tagline: tx('Three sixes: one chooses, one buys, one drinks.'),

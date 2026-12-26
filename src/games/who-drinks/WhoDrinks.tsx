@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { buzz, celebrate, sfx } from '../../lib/fx';
 import { randomInt } from '../../lib/random';
 import { useBarButton, useCrewButton } from '../../lib/turn';
+import { useLightGround } from '../../lib/useTableDark';
 import type { GameProps } from '../types';
 import { pick } from '../../lib/random';
 import Sheet from '../../components/Sheet';
@@ -82,6 +83,7 @@ export default function WhoDrinks({ players }: GameProps) {
   };
 
   const winner = result && players.find((p) => p.id === result.id);
+  useLightGround(!!winner, winner?.color ?? '');
 
   return (
     // More than 12: smaller chips, four a row, so a crew of 20 fits under the board without scrolling.

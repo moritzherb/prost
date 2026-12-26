@@ -21,11 +21,10 @@ export default function Kemps() {
   const { view, act, isHost, room, waiting } = useHosted('kemps', GAME);
   const known = useApp().knows('kemps');
   if (!view) {
-    if (!isHost && room.status !== 'open') return <Connecting emoji="🤫" title={t('Kemp’s')} />;
+    if (!isHost && room.status !== 'open') return <Connecting game="kemps" />;
     return (
       <Lobby
-        emoji="🤫"
-        title={t('Kemp’s')}
+        game="kemps"
         kicker={t('Two teams, one secret signal')}
         lead={!known && t('Four players, each on their own phone. Players sitting opposite are a team: agree on a secret signal before you start.')}
         min={PLAYERS}

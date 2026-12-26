@@ -1,51 +1,54 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PhoneIcon, SearchIcon } from '../components/Icons';
-import Tap from '../components/Tap';
-import { GAMES } from '../games/registry';
-import { CATEGORIES, type GameDefinition } from '../games/types';
+import { SearchIcon } from '../components/Icons';
+import SearchPill from '../components/SearchPill';
+import { findGame, GAMES } from '../games/registry';
+import { CATEGORIES } from '../games/types';
 import { t } from '../i18n';
 import { buzz, sfx } from '../lib/fx';
 import { useLayer } from '../lib/layers';
 import { navigate, paths } from '../lib/router';
 import { useTopTint } from '../lib/useTopTint';
 import { GameApp } from './AppIcon';
+import { isWidget, kindOf } from './order';
 import { searchGames } from './search-logic';
 import type { HomeProps } from './Springboard';
 import { useHomeEdit } from './useHomeEdit';
 import { usePassPanel } from './PassPanel';
 import { useRows } from './useRows';
-import { CrewCookie, LastWidget } from './Widgets';
+import { EditBar, WidgetCell } from './Widgets';
 
 /**
- * The Android home screen (a Pixel's): the date and the crew at a glance, the shuffle on a cookie
- * and the last game as widgets, four rows of games, the dock and the search bar at the bottom.
+ * The Android home screen (a Pixel's): the date at a glance, the widgets two by two, as many rows of
+ * games as the phone has room for, the dock and the search bar at the bottom.
  * All games sit in the drawer: a swipe up opens it, the search bar opens it searching.
  */
 export default function Launcher({
-  players,
-  recent,
-  favorites,
+  items,
+  widgets,
   onOrder,
   onRemove,
+  onTap,
+  onPlus,
   onAdd,
   onVisible,
   returning,
   dock,
   wall,
   date,
-  onShuffle,
-}: Omit<HomeProps, 'games'> & { favorites: GameDefinition[]; date: string }) {
+}: HomeProps & { date: string }) {
   /** The drawer: shut, open, or open with its search field ready to type in. */
   const [drawer, setDrawer] = useState<false | 'open' | 'search'>(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const rows = useRows(grid, 2, 4);
+  const { rows } = useRows(grid);
   const main = useRef<HTMLElement>(null);
-  const edit = useHomeEdit(main, favorites.map((g) => g.id), onOrder, { onRemove });
+  const edit = useHomeEdit(main, items, onOrder, { onRemove, onTap });
+  const apps = items.filter((id) => !isWidget(id));
+  const cells = items.filter(isWidget);
   // The Season Pass, pulled in from the left by a swipe to the right, as on the iPhone look.
   const pass = usePassPanel();
   const pull = useRef<{ x: number; y: number; on: boolean; dx: number; trail: [number, number][] } | null>(null);
-  const shownIds = favorites.slice(0, rows * 4).map((g) => g.id);
+  const shownIds = apps.slice(0, rows * 4);
   const shownKey = shownIds.join();
   useEffect(() => {
     onVisible?.(shownIds);
@@ -81,7 +84,7 @@ export default function Launcher({
         s.dx = dx;
         s.trail.push([Date.now(), x]);
         if (s.trail.length > 6) s.trail.shift();
-        pass.api.follow(dx);
+        pass.api.follow(Math.max(0, dx) / (main.current?.clientWidth ?? 1));
       }}
       onTouchEnd={() => {
         const s = pull.current;
@@ -106,44 +109,39 @@ export default function Launcher({
       <header className="la-glance">
         <span className="la-date">{date}</span>
       </header>
-      <div className="la-widgets">
-        <CrewCookie players={players} />
-        {recent[0] ? (
-          <LastWidget game={recent[0]} onShuffle={onShuffle} />
-        ) : (
-          <Tap className="widget w-last w-together" onClick={() => navigate(paths.room)} ariaLabel={t('Together')}>
-            <span className="w-kicker">{t('Together')}</span>
-            <span className="w-pop" aria-hidden>
-              <PhoneIcon />
-            </span>
-            <span className="w-title">{t('Every phone joins')}</span>
-          </Tap>
-        )}
-      </div>
+      {cells.length > 0 && (
+        <div className="la-widgets">
+          {cells.map((id) => (
+            // An Android widget has no name under it; an album is a folder, which has.
+            <WidgetCell key={id} id={id} label={kindOf(id) === 'album' ? widgets[id].label : undefined}>
+              {widgets[id].node}
+            </WidgetCell>
+          ))}
+        </div>
+      )}
       <div className="os-grid la-grid movable" ref={grid}>
-        {favorites.slice(0, rows * 4).map((g) => (
-          <GameApp key={g.id} game={g} returning={g.id === returning} removable />
+        {shownIds.map((id) => (
+          <GameApp key={id} game={findGame(id)!} returning={id === returning} removable />
         ))}
       </div>
       <nav className="la-dock" aria-label={t('Dock')}>
         {dock}
       </nav>
-      {/* While moving apps, Done takes the search bar's place. */}
+      {/* While moving apps, Done and the plus take the search bar's place. Another row of widgets takes
+          the room of up to two rows of games: one has to be left. */}
       {edit.editing ? (
-        <button type="button" className="la-search os-done" onClick={edit.done}>
-          {t('Done')}
-        </button>
+        <EditBar className="la-search" onDone={edit.done} onPlus={() => onPlus(null, cells.length % 2 === 0 && rows < 3)} />
       ) : (
-        <div className="la-search">
+        <div className="la-search search-pill">
+          <button type="button" className="la-search-go" onClick={() => setDrawer('search')}>
+            <SearchIcon />
+            {t('Search games')}
+          </button>
           {/* A house: straight to the Hub. */}
           <button type="button" className="la-mark" aria-label={t('Hub')} onClick={() => navigate(paths.hub())}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
               <path d="M12 3.6 3.4 10.7a1.2 1.2 0 0 0 1.5 1.9l.6-.5v7.1c0 .9.7 1.6 1.6 1.6h3.2v-5.2h3.4v5.2h3.2c.9 0 1.6-.7 1.6-1.6v-7.1l.6.5a1.2 1.2 0 0 0 1.5-1.9z" />
             </svg>
-          </button>
-          <button type="button" className="la-search-go" onClick={() => setDrawer('search')}>
-            <span className="la-search-text">{t('Search games')}</span>
-            <SearchIcon />
           </button>
         </div>
       )}
@@ -154,7 +152,7 @@ export default function Launcher({
           searching={drawer === 'search'}
           returning={returning}
           home={shownIds}
-          full={favorites.length >= rows * 4}
+          full={apps.length >= rows * 4}
           onAdd={onAdd}
         />
       )}
@@ -316,22 +314,18 @@ function Drawer({
         }}
       >
         <button type="button" className="la-handle" onClick={close} aria-label={t('Close')} />
-        <label className="la-drawer-search">
-          <SearchIcon />
-          <input
-            ref={input}
-            type="search"
-            enterKeyHint="done"
-            autoComplete="off"
-            placeholder={t('Search games')}
-            aria-label={t('Search games')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setKb((k) => k ?? 0)}
-            onBlur={() => setKb(null)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          />
-        </label>
+        <SearchPill
+          ref={input}
+          enterKeyHint="done"
+          placeholder={t('Search games')}
+          aria-label={t('Search games')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onClear={() => setQuery('')}
+          onFocus={() => setKb((k) => k ?? 0)}
+          onBlur={() => setKb(null)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
         {shown.length ? (
           <div className="os-grid la-drawer-grid" ref={list} {...holdHandlers}>
             {shown.map((g) => (

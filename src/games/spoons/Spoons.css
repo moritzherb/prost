@@ -43,7 +43,7 @@
 .spn-new.empty {
   width: 64px;
   aspect-ratio: 5 / 7;
-  border: 2px dashed var(--line);
+  border: 1.5px solid var(--line);
 }
 .spn-new-label {
   font-size: 0.8rem;

@@ -3,7 +3,7 @@ import { DEFAULT_RULES, newGame, TEAM_TARGET, type Game, type Rules } from './lo
 
 /*
  * 5000's Premium settings (master spec 6.6): the target, the entry threshold and the penalty for a
- * first roll without points; rule sets saved, shared and loaded as presets; team mode, always to
+ * first roll without points; team mode, always to
  * 5,000. Custom scoring is excluded (the spec rejected it): what dice are worth never changes.
  */
 

@@ -1,0 +1,346 @@
+/* ---------- A story, full screen (home/StoryViewer.tsx) and one being made (home/StoryEditor.tsx) ---------- */
+
+.snap {
+  position: fixed;
+  inset: 0 0 auto;
+  /* The window as it was before the keyboard, which only lies over it (as .sheet-backdrop). */
+  height: max(100%, var(--app-h, 0px));
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: fade-in 0.18s var(--ease-out);
+}
+
+.snap-room {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+}
+
+/* The same shape on every phone, so a text stands on the same spot of the picture for everyone. */
+.snap-stage {
+  position: relative;
+  width: min(100cqw, 56.25cqh);
+  height: min(100cqh, 177.78cqw);
+  margin-inline: auto;
+  border-radius: 12px;
+  background: #1c1c1e;
+  overflow: hidden;
+  container-type: size;
+}
+
+.snap-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.snap-text {
+  position: absolute;
+  width: max-content;
+  max-width: 92cqw;
+  padding: 0.3em 0.4em;
+  font-size: 7cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+button.snap-text {
+  touch-action: none;
+}
+
+/* Over the bin: it will be gone. */
+.snap-text.over {
+  opacity: 0.45;
+}
+
+.snap .away {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.snap-wait {
+  position: absolute;
+  inset: 0;
+  width: 30px;
+  height: 30px;
+  margin: auto;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  /* Not for a picture that is there at once. */
+  animation:
+    ptr-spin 0.7s linear infinite,
+    fade-in 0.2s 0.3s both;
+}
+
+.snap-bad {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  font-size: 17px;
+  text-align: center;
+}
+
+/* Back on the left third, on with the rest. */
+.snap-zones {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.snap-zones button {
+  flex: 2;
+  touch-action: none;
+}
+
+.snap-zones button:first-child {
+  flex: 1;
+}
+
+.snap-head {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 8px 8px 24px 12px;
+  /* The name is read on a white picture too. */
+  background: linear-gradient(rgba(0, 0, 0, 0.55), transparent);
+  pointer-events: none;
+}
+
+.snap-head button {
+  pointer-events: auto;
+}
+
+.snap-bars {
+  flex: 0 0 100%;
+  display: flex;
+  gap: 4px;
+  padding-right: 4px;
+}
+
+.snap-bars span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+
+.snap-bars i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.snap-bars .on i {
+  transform: none;
+}
+
+.snap-face {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.snap-face > * {
+  width: 100%;
+  height: 100%;
+}
+
+.snap-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.snap-who strong {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snap-act {
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.snap-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 22px;
+}
+
+.snap-tools {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  width: min(100cqw, 56.25cqh);
+  margin-inline: auto;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.snap-tools .snap-btn {
+  background: rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+}
+
+.snap-tools .snap-btn + .snap-btn {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* Over the picture: nothing makes room for it. */
+.snap-note {
+  position: absolute;
+  inset: auto 0 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.8);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* The button where a game page's Start game button is. */
+.snap-foot {
+  position: relative;
+  flex: none;
+  padding: 10px var(--gutter) 2px;
+}
+
+.snap-foot .big-btn {
+  width: 100%;
+}
+
+/* In the button's place while a text is dragged. */
+.snap-bin {
+  position: absolute;
+  z-index: 1;
+  inset: 10px 0 2px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 26px;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.15s var(--ease-out);
+}
+
+.snap-bin.on {
+  opacity: 1;
+}
+
+.snap-bin.over {
+  background: #ff453a;
+  transform: scale(1.15);
+}
+
+/* Writing: all of it above the keyboard, on a dark veil. */
+.snap-write {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.snap-write > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  /* The keyboard with its row of keys on top is about 390px on the big phones, 300 on the small ones. */
+  height: max(250px, 100% - 390px);
+  padding: env(safe-area-inset-top) var(--gutter) 0;
+}
+
+.snap-write .snap-act {
+  align-self: flex-end;
+  margin-right: -10px;
+  font-size: 17px;
+}
+
+.snap-write textarea {
+  flex: none;
+  width: 100%;
+  height: 132px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  resize: none;
+  caret-color: #fff;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.snap-colours {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.snap-colours button {
+  width: 32px;
+  height: 32px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+}
+
+.snap-colours button.on {
+  box-shadow:
+    0 0 0 2px #000,
+    0 0 0 4px #fff;
+}

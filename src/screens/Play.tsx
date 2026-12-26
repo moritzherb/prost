@@ -4,7 +4,7 @@ import BackToNight from '../components/BackToNight';
 import CrewSheet from '../components/CrewSheet';
 import { CrewContext } from '../components/Finished';
 import { useTableDark } from '../lib/useTableDark';
-import GameBar, { hasTable, isClean } from '../components/GameBar';
+import GameBar, { cardBack, hasTable, isClean } from '../components/GameBar';
 import RulesList from '../components/RulesList';
 import Sheet from '../components/Sheet';
 import { GameLoadBoundary, GameLoading } from '../games/lazy';
@@ -12,10 +12,11 @@ import type { GameDefinition } from '../games/types';
 import { t } from '../i18n';
 import { markPlayed } from '../lib/recent';
 import { BarContext, CrewButtonContext, EndedContext, PlayingContext, ResetContext, TurnContext, type BarButton, type CrewButton, type TurnPlayer } from '../lib/turn';
-import { usePageScrolls, usePlayingScreen } from '../lib/usePlayingScreen';
+import { usePageScrolls, usePlayingScreen, useStartAtTop } from '../lib/usePlayingScreen';
 import { navigate, paths } from '../lib/router';
 import { forgetSetups } from '../lib/storage';
 import { useGameSession } from '../progress/useGameSession';
+import { diceAhead } from '../lib/fx';
 import { useWakeLock } from '../lib/wakeLock';
 import { useApp } from '../state/AppState';
 
@@ -27,6 +28,10 @@ export default function Play({ game }: { game: GameDefinition }) {
   const [showCrew, setShowCrew] = useState(false);
   // The crew button: only while the game shows its setup menu (it says so).
   const [crewButton, setCrewButton] = useState<CrewButton>(null);
+  const crewOpen = showCrew && !!crewButton;
+  // The page behind the crew sheet stands still while names are added: it takes them once the sheet goes.
+  const table = useRef(players);
+  if (!crewOpen) table.current = players;
   // Who's on, named by the game: a bubble in the bar on a clean table.
   const [turn, setTurn] = useState<TurnPlayer | null>(null);
   // Whether the game is past its setup screen (a game that doesn't say: always).
@@ -37,6 +42,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   useTableDark(!!game && hasTable(game.id));
   // Whether it shows its end screen (no rules and no clean-table switch in the bar then).
   const [ended, setEnded] = useState(false);
+  useStartAtTop(!!crewButton, ended);
   // A game's "start over" (see useResetButton).
   const [reset, setReset] = useState<{ run: () => void } | null>(null);
   // The options and undo buttons a game puts in the bar (see useBarButton).
@@ -44,6 +50,7 @@ export default function Play({ game }: { game: GameDefinition }) {
   const setBar = useCallback((id: 'options' | 'undo', b: BarButton | null) => setBarState((s) => ({ ...s, [id]: b ?? undefined })), []);
   const setResetFn = useCallback((run: (() => void) | null) => setReset(run ? { run } : null), []);
   useWakeLock();
+  useEffect(diceAhead, []);
   // Quitting forgets the rules and modes picked: the next game starts classic.
   useEffect(() => forgetSetups, []);
 
@@ -62,10 +69,10 @@ export default function Play({ game }: { game: GameDefinition }) {
   if (!playable) return null;
 
   return (
-    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}${ended ? ' ended' : ''}`}>
+    <main ref={screen} className={`screen play-screen${hasTable(game.id) ? ' tabled' : ''}${isClean(game, settings.clean) ? ' clean' : ''}${scrolls ? ' scrolls' : ''}${ended ? ' ended' : ''}`} style={cardBack(game)}>
       <GameBar game={game} turn={turn} playing={playing} ended={ended} onReset={reset?.run} onExit={() => setConfirmExit(true)} onRules={() => setShowRules(true)} onCrew={crewButton ? () => setShowCrew(true) : undefined} options={bar.options} undo={bar.undo} />
 
-      <CrewContext.Provider value={players}>
+      <CrewContext.Provider value={table.current}>
         <TurnContext.Provider value={setTurn}>
           <PlayingContext.Provider value={setPlaying}>
             <EndedContext.Provider value={setEnded}>
@@ -74,7 +81,7 @@ export default function Play({ game }: { game: GameDefinition }) {
                 <CrewButtonContext.Provider value={setCrewButton}>
                   <GameLoadBoundary onBack={() => navigate(paths.home)}>
                     <Suspense fallback={<GameLoading />}>
-                      <Game players={players} exit={exit} />
+                      <Game players={table.current} exit={exit} />
                     </Suspense>
                   </GameLoadBoundary>
                 </CrewButtonContext.Provider>
@@ -89,7 +96,7 @@ export default function Play({ game }: { game: GameDefinition }) {
         <RulesList rules={game.rules} />
       </Sheet>
 
-      <CrewSheet game={game} open={showCrew && !!crewButton} onClose={() => setShowCrew(false)} />
+      <CrewSheet game={game} open={crewOpen} onClose={() => setShowCrew(false)} />
 
       <Sheet
         open={confirmExit}

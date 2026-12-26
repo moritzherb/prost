@@ -3,11 +3,11 @@ import { addToTurn, canBank, canRoll, endTurn, startLuck, validDice, type LuckGa
 /*
  * Pigs' dice mode (approved rules, Phase 3 Q1): one or two dice, picked before the start. Roll on
  * to add to the turn, or bank it. A 1 (on either die, with two) loses the turn's unbanked points
- * and ends the turn; banked points are never lost. Otherwise the dice's sum is added. First to 50
- * banked wins.
+ * and ends the turn; banked points are never lost. Otherwise the dice's sum is added. As with the
+ * pigs, the rounds are picked before the start and the most points win (owner, 2026-12-25; before:
+ * first to 50).
  */
 
-export const DICE_TARGET = 50;
 export type DiceCount = 1 | 2;
 
 export interface DiceGame extends LuckGame<'one' | 'banked'> {
@@ -16,7 +16,7 @@ export interface DiceGame extends LuckGame<'one' | 'banked'> {
 
 export const cleanDiceCount = (raw: unknown): DiceCount => (raw === 2 ? 2 : 1);
 
-export const newDiceGame = (players: number, starter: number, dice: DiceCount): DiceGame => ({ ...startLuck(players, starter, DICE_TARGET), dice });
+export const newDiceGame = (players: number, starter: number, dice: DiceCount, rounds: number): DiceGame => ({ ...startLuck(players, starter, rounds), dice });
 
 export function rollDice(g: DiceGame, values: number[]): DiceGame {
   if (!canRoll(g) || !validDice(values, g.dice)) return g;

@@ -180,18 +180,26 @@ describe('sync-entitlements', () => {
 });
 
 describe('delete-account', () => {
-  /** A fake service client: who the token belongs to, what account_delete answers, whether deleteUser works. */
-  const db = (user: { id: string; is_anonymous?: boolean; identities?: { provider: string; identity_data?: Record<string, unknown> }[] } | null, answer: { data?: unknown; error?: unknown } = { data: true }, deleteFails = false) => {
+  /** A fake service client: who the token belongs to, what account_delete answers, whether deleteUser works, and the stories' files. */
+  const db = (user: { id: string; is_anonymous?: boolean; identities?: { provider: string; identity_data?: Record<string, unknown> }[] } | null, answer: { data?: unknown; error?: unknown } = { data: true }, deleteFails = false, files: { names?: string[]; listFails?: boolean; removeFails?: boolean } = {}) => {
     const calls: { fn: string; args: Record<string, unknown> }[] = [];
     const deleted: string[] = [];
+    const removed: string[] = [];
     const client: DeleteDb = {
       auth: {
         getUser: async () => (user ? { data: { user }, error: null } : { data: { user: null }, error: new Error('bad jwt') }),
-        admin: { deleteUser: async (id) => (deleteFails ? { error: new Error('x') } : (deleted.push(id), { error: null })) },
+        // As Supabase: a user who still has files cannot be deleted.
+        admin: { deleteUser: async (id) => (deleteFails || removed.length < (files.names?.length ?? 0) ? { error: new Error('x') } : (deleted.push(id), { error: null })) },
+      },
+      storage: {
+        from: (bucket) => ({
+          list: async (folder) => (files.listFails ? { data: null, error: new Error('x') } : { data: bucket === 'stories' && folder === user?.id ? (files.names ?? []).map((name) => ({ name })) : [], error: null }),
+          remove: async (paths) => (files.removeFails ? { error: new Error('x') } : (removed.push(...paths), { error: null })),
+        }),
       },
       rpc: async (fn, args) => (calls.push({ fn, args }), { data: answer.data, error: answer.error ?? null }),
     };
-    return { client, calls, deleted };
+    return { client, calls, deleted, removed };
   };
   const run = (req: Request, d: ReturnType<typeof db>, revoke?: (code: string, subject: string) => Promise<void>) => handleDeleteAccount(req, { db: () => d.client, revoke });
   const signed = (body: unknown) => post(body, { Authorization: `Bearer ${JWT}` });
@@ -231,6 +239,24 @@ describe('delete-account', () => {
     expect((await run(signed({ confirm: 'a' }), down)).status).toBe(500);
     expect(down.deleted).toEqual([]);
     expect((await run(signed({ confirm: 'a' }), db({ id: ALICE }, { data: true }, true))).status).toBe(500);
+  });
+
+  it('takes the pictures and videos of their stories off first, and only after the typed name was right', async () => {
+    const d = db({ id: ALICE }, { data: true }, false, { names: ['a.jpg', 'b.mp4'] });
+    expect((await run(signed({ confirm: 'a' }), d)).status).toBe(200);
+    expect(d.removed).toEqual([`${ALICE}/a.jpg`, `${ALICE}/b.mp4`]);
+    expect(d.deleted).toEqual([ALICE]);
+    const wrong = db({ id: ALICE }, { data: false }, false, { names: ['a.jpg'] });
+    expect((await run(signed({ confirm: 'nope' }), wrong)).status).toBe(403);
+    expect(wrong.removed).toEqual([]);
+  });
+
+  it('files that cannot be listed or removed: 500, and the auth user stays for the next try', async () => {
+    for (const files of [{ names: ['a.jpg'], removeFails: true }, { names: ['a.jpg'], listFails: true }]) {
+      const d = db({ id: ALICE }, { data: true }, false, files);
+      expect((await run(signed({ confirm: 'a' }), d)).status).toBe(500);
+      expect(d.deleted).toEqual([]);
+    }
   });
 
   describe('an account with Sign in with Apple', () => {
