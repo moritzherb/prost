@@ -13279,8 +13279,8 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
 /* Clean or not, Next stays where it is, as it is, under the table: the table only grows into the
    room the hidden lines leave. */
 
-/* Bus Driver: the cards, the question and everyone's hand. Row numbers, sips per row and
-   counters go (their room stays, so nothing shifts). */
+/* Bus Driver: the cards, the question, everyone's hand and the pyramid's numbers. The ride's row
+   numbers, its sips per row and counters go (their room stays, so nothing shifts). */
 .play-screen.clean .bd-turn > .bd-progress,
 .play-screen.clean .bd-turn > .bd-player,
 .play-screen.clean .bd-question-num,
@@ -13289,7 +13289,6 @@ body:has(.confetti-layer) .play-screen:not(:has(.ar-reveal)) :is(.bd-title.big, 
   display: none;
 }
 
-.play-screen.clean .pyramid-sips,
 .play-screen.clean .board-row-num,
 .play-screen.clean .board-row-sips,
 .play-screen.clean .bd-foot-note {

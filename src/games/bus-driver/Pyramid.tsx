@@ -325,7 +325,7 @@ export function PyramidCards({ game, nextRow, onFlip, bubble, lay }: {
     <div ref={ref} className="pyramid">
       {[...sizes.keys()].reverse().map((r) => (
         <div key={r} className={`pyramid-row${r === nextRow ? ' current' : ''}`}>
-          <span className="pyramid-sips">×{rowSips(r, game.sipMode)}</span>
+          <span className="pyramid-sips">{rowSips(r, game.sipMode)}</span>
           <div className="pyramid-cards">
             {Array.from({ length: sizes[r] }, (_, k) => {
               const idx = starts[r] + k;
