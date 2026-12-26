@@ -20,7 +20,7 @@ export default function AgeGate({ onConfirm }: { onConfirm: () => void }) {
         <div className="gate-ask" inert={tooYoung}>
           <h1>{t('Are you of legal drinking age?')}</h1>
           {/* The store app says right away that any drink works: Apple rejects apps that push drinking (rule 1.4.3). */}
-          {storeSafe && <p>{t('Party games for adults. Every sip can be water or a soft drink.')}</p>}
+          {storeSafe && <p>{t('Party games for adults. You don’t need alcohol to play.')}</p>}
           <div className="gate-legal">
             <button type="button" onClick={() => openLegal('terms')}>
               {t('Terms of use')}
