@@ -878,14 +878,6 @@ li {
   box-shadow: none;
 }
 
-.gate-pile .gate-side .cc-card {
-  display: flex;
-}
-
-.gate-pile .gate-side :is(.cc-card, .cc-back) {
-  height: calc(var(--w) * 1.4);
-}
-
 .gate-pile .gate-side .gate-back {
   height: calc(var(--w) * 1.4);
   border-radius: calc(var(--w) * 0.12);
